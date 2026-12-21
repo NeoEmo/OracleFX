@@ -38,10 +38,10 @@ public final class TarotCatalog {
 		this.majorPredictions = List.copyOf(majorPredictions);
 		this.predictionsX3 = List.copyOf(predictionsX3);
 		requireSize(this.cardNames, CARD_COUNT, "Cards");
-		requireSize(this.predictions, CARD_COUNT, "AllPrediction");
-		requireSize(this.userPredictions, CARD_COUNT, "AllUserPrediction");
-		requireSize(this.majorPredictions, MAJOR_PREDICTION_LINES, "MajorPrediction");
-		requireSize(this.predictionsX3, PREDICTION_X3_LINES, "AllPredictionX3");
+		requireSize(this.predictions, CARD_COUNT, "FullPrediction");
+		requireSize(this.userPredictions, CARD_COUNT, "FullUserPrediction");
+		requireSize(this.majorPredictions, MAJOR_PREDICTION_LINES, "MajorArcanaPrediction");
+		requireSize(this.predictionsX3, PREDICTION_X3_LINES, "FullPredictionX3");
 	}
 
 	/**
@@ -77,10 +77,10 @@ public final class TarotCatalog {
 	private static TarotCatalog load() {
 		return new TarotCatalog(
 				lines("Cards"),
-				lines("AllPrediction"),
-				lines("AllUserPrediction"),
-				lines("MajorPrediction"),
-				lines("AllPredictionX3")
+				lines("FullPrediction"),
+				lines("FullUserPrediction"),
+				lines("MajorArcanaPrediction"),
+				lines("FullPredictionX3")
 		);
 	}
 
