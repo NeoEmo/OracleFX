@@ -74,7 +74,6 @@ public final class TarotCardRenderer {
 			"XX",
 			"XXI",
 	};
-	private static final String[] COURT_RU = {"ПАЖ", "РЫЦАРЬ", "КОРОЛЕВА", "КОРОЛЬ"};
 	private static final Color GOLD = Color.web("#e6c36a");
 	private static final Color GOLD_LIGHT = Color.web("#ffe6a6");
 	private static final Color GOLD_DARK = Color.web("#9d7333");
@@ -342,12 +341,11 @@ public final class TarotCardRenderer {
 	}
 
 	private static String caption(Card card) {
-		if (card instanceof MajorArcana major) {
-			String name = TarotCatalog.standard().cardName(major.id());
+		String name = TarotCatalog.standard().cardName(card.id());
+		if (card instanceof MajorArcana) {
 			return name.replaceFirst("^[0-9IVXLC]+\\.\\s*", "").toUpperCase(Locale.ROOT);
 		}
-		MinorArcana minor = (MinorArcana) card;
-		return (minor.rank().displayName() + " " + minor.suit().displayName()).toUpperCase(Locale.ROOT);
+		return name.toUpperCase(Locale.ROOT);
 	}
 
 	private static String topLabel(Card card) {
@@ -357,7 +355,8 @@ public final class TarotCardRenderer {
 		if (number(card) <= 10) {
 			return number(card) == 1 ? "ТУЗ" : ROMAN[number(card)];
 		}
-		return COURT_RU[courtRank(card)];
+		String name = TarotCatalog.standard().cardName(card.id());
+		return name.substring(0, name.indexOf(' ')).toUpperCase(Locale.ROOT);
 	}
 
 	private static void drawMiniSuit(GraphicsContext gc, Suit suit, double x, double y, double s) {

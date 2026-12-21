@@ -1,6 +1,5 @@
 package org.fxstudy.oraclefx.logic;
 
-import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Random;
@@ -15,11 +14,7 @@ import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 
 class TarotServiceTest {
-	private static final List<String> CARD_NAMES = values(78, "Card");
-	private static final List<String> PREDICTIONS = values(78, "Pred");
-	private static final List<String> USER_PREDICTIONS = values(78, "User");
-	private static final List<String> MAJOR_PREDICTIONS = majorValues();
-	private static final List<String> PREDICTIONS_X3 = x3Values();
+	private static final TarotCatalog CATALOG = TarotCatalog.standard();
 
 	@Test
 	void seededServicesProduceSameDrawOrder() {
@@ -117,16 +112,11 @@ class TarotServiceTest {
 		Reading full = service.spread(DeckKind.FULL, SpreadSize.ONE);
 		Reading major = service.spread(DeckKind.MAJOR_ARCANA, SpreadSize.ONE);
 
-		Assertions.assertEquals(
-				List.of(CARD_NAMES.get(full.cards().getFirst().id())),
-				List.of(full.cardsText())
-		);
-		Assertions.assertEquals(PREDICTIONS.get(full.cards().getFirst().id()), full.prediction());
+		int fullId = full.cards().getFirst().id();
+		Assertions.assertEquals(List.of(CATALOG.cardName(fullId)), List.of(full.cardsText()));
+		Assertions.assertEquals(CATALOG.prediction(fullId), full.prediction());
 		int majorId = major.cards().getFirst().id();
-		Assertions.assertEquals(
-				MAJOR_PREDICTIONS.get(majorId * 2) + "\n" + MAJOR_PREDICTIONS.get(majorId * 2 + 1),
-				major.prediction()
-		);
+		Assertions.assertEquals(CATALOG.majorPrediction(majorId), major.prediction());
 	}
 
 	@Test
@@ -138,18 +128,17 @@ class TarotServiceTest {
 
 		Assertions.assertEquals(3, cards.size());
 		Assertions.assertEquals(
-				"Прошлое "
-				+ cards.get(0).id()
-				+ "\n\nНастоящее "
-				+ cards.get(1).id()
-				+ "\n\nБудущее "
-				+ cards.get(2).id(),
+						CATALOG.predictionX3(cards.get(0).id(), 0)
+				+ "\n\n"
+				+ CATALOG.predictionX3(cards.get(1).id(), 1)
+				+ "\n\n"
+				+ CATALOG.predictionX3(cards.get(2).id(), 2),
 				reading.prediction()
 		);
 		Assertions.assertEquals(
 				cards
 					.stream()
-				 .map(card -> CARD_NAMES.get(card.id()))
+				 .map(card -> CATALOG.cardName(card.id()))
 				 .collect(Collectors.joining("\n\n")),
 				reading.cardsText()
 		);
@@ -164,9 +153,9 @@ class TarotServiceTest {
 			Card card = reading.cards().getFirst();
 			asked.add(card);
 			Assertions.assertEquals(1, reading.cards().size());
-			Assertions.assertEquals(CARD_NAMES.get(card.id()), reading.cardsText());
+			Assertions.assertEquals(CATALOG.cardName(card.id()), reading.cardsText());
 			Assertions.assertEquals(
-					"На вопрос \"Будет ли успех?\" карты отвечают: " + USER_PREDICTIONS.get(card.id()),
+					"На вопрос \"Будет ли успех?\" карты отвечают: " + CATALOG.userPrediction(card.id()),
 					reading.prediction()
 			);
 		}
@@ -182,7 +171,7 @@ class TarotServiceTest {
 		Card card = reading.cards().getFirst();
 
 		Assertions.assertEquals(
-				"На вопрос \"\" карты отвечают: " + USER_PREDICTIONS.get(card.id()),
+				"На вопрос \"\" карты отвечают: " + CATALOG.userPrediction(card.id()),
 				reading.prediction()
 		);
 	}
@@ -201,33 +190,6 @@ class TarotServiceTest {
 	}
 
 	private static TarotCatalog catalog() {
-		return TarotCatalog.of(CARD_NAMES, PREDICTIONS, USER_PREDICTIONS, MAJOR_PREDICTIONS, PREDICTIONS_X3);
-	}
-
-	private static List<String> values(int size, String prefix) {
-		List<String> values = new ArrayList<>(size);
-		for (int i = 0; i < size; i++) {
-			values.add(prefix + " " + i);
-		}
-		return values;
-	}
-
-	private static List<String> majorValues() {
-		List<String> values = new ArrayList<>(44);
-		for (int id = 0; id < 22; id++) {
-			values.add("Major " + id + " first");
-			values.add("Major " + id + " second");
-		}
-		return values;
-	}
-
-	private static List<String> x3Values() {
-		List<String> values = new ArrayList<>(234);
-		for (int id = 0; id < 78; id++) {
-			values.add("Прошлое " + id);
-			values.add("Настоящее " + id);
-			values.add("Будущее " + id);
-		}
-		return values;
+		return CATALOG;
 	}
 }
