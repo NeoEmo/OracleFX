@@ -299,9 +299,10 @@ final class MajorArcanaArt {
 							x,
 							y,
 							3.0,
-							(i + j) % 3 == 0
-							? TarotCardRenderer.alpha(TarotCardRenderer.TEAL, 0.55)
-							: TarotCardRenderer.alpha(TarotCardRenderer.CRIMSON, 0.55)
+							TarotCardRenderer.alpha(
+									(i + j) % 3 == 0 ? TarotCardRenderer.TEAL : TarotCardRenderer.CRIMSON,
+									0.55
+							)
 					);
 					TarotCardRenderer.dot(gc, x - 0.8, y - 0.8, 1.0, TarotCardRenderer.gold(0.55));
 				}
@@ -2060,7 +2061,7 @@ final class MajorArcanaArt {
 	}
 
 	static void drawChainedFigure(GraphicsContext gc, double cx, double cy, boolean female, boolean tail) {
-		gc.setFill(female ? Color.web("#d8c8e8") : Color.web("#c8b8a8"));
+		gc.setFill(Color.web(female ? "#d8c8e8" : "#c8b8a8"));
 		gc.beginPath();
 		gc.moveTo(cx - 13, cy + 30);
 		gc.quadraticCurveTo(cx - 14, cy - 6, cx, cy - 10);
@@ -2902,7 +2903,7 @@ final class MajorArcanaArt {
 			gc.setFill(Color.web("#15112c"));
 			gc.fillRoundRect(cx - 30, 424, 60, 16, 5, 5);
 			// Фигура
-			gc.setFill(i == 1 ? Color.web(TarotCardRenderer.HEX_F0E6D2) : Color.web("#cdbfe2"));
+			gc.setFill(Color.web(i == 1 ? TarotCardRenderer.HEX_F0E6D2 : "#cdbfe2"));
 			gc.beginPath();
 			gc.moveTo(cx - 12, 426);
 			gc.quadraticCurveTo(cx - 13, 392, cx, 384);

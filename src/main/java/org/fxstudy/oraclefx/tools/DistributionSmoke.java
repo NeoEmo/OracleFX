@@ -33,23 +33,36 @@ public final class DistributionSmoke {
 
 	@SuppressWarnings("java:S1172")
 	public static void main(String[] args) throws Exception {
+		checkResourcesPresent();
+		Class.forName("com.google.gson.Gson");
+		URL location = DistributionSmoke.class.getProtectionDomain().getCodeSource().getLocation();
+		if ("jar".equals(location.getProtocol())) {
+			checkJarEntries(location);
+		}
+		checkCatalogContent();
+		LOGGER.log(System.Logger.Level.INFO, "Distribution smoke OK: {0}", location);
+	}
+
+	private static void checkResourcesPresent() {
 		for (String entry : REQUIRED_ENTRIES) {
 			if (DistributionSmoke.class.getResource("/" + entry) == null) {
 				throw new IllegalStateException("В classpath нет ресурса: " + entry);
 			}
 		}
-		Class.forName("com.google.gson.Gson");
-		URL location = DistributionSmoke.class.getProtectionDomain().getCodeSource().getLocation();
-		if ("jar".equals(location.getProtocol())) {
-			Path jarPath = Path.of(location.toURI());
-			try (JarFile jar = new JarFile(jarPath.toFile())) {
-				for (String entry : REQUIRED_ENTRIES) {
-					if (jar.getEntry(entry) == null) {
-						throw new IllegalStateException("В JAR нет записи: " + entry);
-					}
+	}
+
+	private static void checkJarEntries(URL location) throws Exception {
+		Path jarPath = Path.of(location.toURI());
+		try (JarFile jar = new JarFile(jarPath.toFile())) {
+			for (String entry : REQUIRED_ENTRIES) {
+				if (jar.getEntry(entry) == null) {
+					throw new IllegalStateException("В JAR нет записи: " + entry);
 				}
 			}
 		}
+	}
+
+	private static void checkCatalogContent() {
 		TarotCatalog catalog = TarotCatalog.standard();
 		for (int id = 0; id < 78; id++) {
 			if (catalog.cardName(id).isBlank()
@@ -57,11 +70,7 @@ public final class DistributionSmoke {
 					|| catalog.userPrediction(id).isBlank()) {
 				throw new IllegalStateException("Пустой контент для карты " + id);
 			}
-			for (int position = 0; position < 3; position++) {
-				if (catalog.predictionX3(id, position).isBlank()) {
-					throw new IllegalStateException("Пустой трёхкарточный текст для карты " + id);
-				}
-			}
+			checkThreeCardContent(catalog, id);
 		}
 		for (int id = 0; id < 22; id++) {
 			if (catalog.majorPrediction(id).isBlank()) {
@@ -72,6 +81,13 @@ public final class DistributionSmoke {
 		if (oracle.welcome().isBlank() || oracle.intro().isBlank()) {
 			throw new IllegalStateException("Пустой текст Оракула");
 		}
-		LOGGER.log(System.Logger.Level.INFO, "Distribution smoke OK: {0}", location);
+	}
+
+	private static void checkThreeCardContent(TarotCatalog catalog, int id) {
+		for (int position = 0; position < 3; position++) {
+			if (catalog.predictionX3(id, position).isBlank()) {
+				throw new IllegalStateException("Пустой трёхкарточный текст для карты " + id);
+			}
+		}
 	}
 }
