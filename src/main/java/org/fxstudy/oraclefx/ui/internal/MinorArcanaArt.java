@@ -290,8 +290,8 @@ final class MinorArcanaArt {
 			}
 		}
 		// Декоративная линия «земли» под раскладкой
-		if (suit == Suit.PENTACLES) {
-			TarotCardRenderer.wavyLine(
+		switch (suit) {
+			case PENTACLES -> TarotCardRenderer.wavyLine(
 					gc,
 					40,
 					438,
@@ -302,8 +302,7 @@ final class MinorArcanaArt {
 					TarotCardRenderer.alpha(TarotCardRenderer.EMERALD, 0.35),
 					2.0
 			);
-		} else if (suit == Suit.CUPS) {
-			TarotCardRenderer.wavyLine(
+			case CUPS -> TarotCardRenderer.wavyLine(
 					gc,
 					40,
 					440,
@@ -314,30 +313,32 @@ final class MinorArcanaArt {
 					TarotCardRenderer.alpha(TarotCardRenderer.TEAL, 0.38),
 					2.2
 			);
-		} else if (suit == Suit.WANDS) {
-			for (int i = 0; i < 5; i++) {
-				TarotCardRenderer.star(
-						gc,
-						70.0 + i * 40.0,
-						434.0 + (i % 2.0) * 5.0,
-						4,
-						4.5,
-						1.1,
-						0,
-						TarotCardRenderer.alpha(TarotCardRenderer.EMBER, 0.5)
-				);
+			case WANDS -> {
+				for (int i = 0; i < 5; i++) {
+					TarotCardRenderer.star(
+							gc,
+							70.0 + i * 40.0,
+							434.0 + (i % 2.0) * 5.0,
+							4,
+							4.5,
+							1.1,
+							0,
+							TarotCardRenderer.alpha(TarotCardRenderer.EMBER, 0.5)
+					);
+				}
 			}
-		} else {
-			TarotCardRenderer.line(
-					gc,
-					70,
-					438,
-					230,
-					438,
-					1.4,
-					TarotCardRenderer.alpha(TarotCardRenderer.STEEL, 0.35)
-			);
-			TarotCardRenderer.diamond(gc, 150, 438, 5, 9, TarotCardRenderer.alpha(TarotCardRenderer.STEEL, 0.55));
+			case SWORDS -> {
+				TarotCardRenderer.line(
+						gc,
+						70,
+						438,
+						230,
+						438,
+						1.4,
+						TarotCardRenderer.alpha(TarotCardRenderer.STEEL, 0.35)
+				);
+				TarotCardRenderer.diamond(gc, 150, 438, 5, 9, TarotCardRenderer.alpha(TarotCardRenderer.STEEL, 0.55));
+			}
 		}
 	}
 
@@ -559,6 +560,9 @@ final class MinorArcanaArt {
 						false
 				);
 				drawBeard(gc, cx, headY, rw, prof);
+			}
+			default -> {
+				// nothing to draw
 			}
 		}
 		drawCourtEarrings(gc, cx, headY, rw, prof);
