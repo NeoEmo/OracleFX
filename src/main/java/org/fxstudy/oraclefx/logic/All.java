@@ -1,4 +1,4 @@
-package org.fxstudy.oraclefx;
+package org.fxstudy.oraclefx.logic;
 
 import java.io.BufferedReader;
 import java.io.InputStream;
@@ -8,42 +8,49 @@ import java.util.List;
 import java.util.Objects;
 import java.util.stream.Collectors;
 
-public class Major {
+public class All {
     private final List<String> listOfCards;
-    private final List<String> listOfMajorPrediction;
+    private final List<String> listOfAllPrediction;
     private final List<String> listOfAscii;
     private List<String> asciiArts;
-    private final List<String> listOfMajorPredictionX3;
+    private final List<String> listOfAllUserPrediction;
+    private final List<String> listOfAllPredictionX3;
     private int firstCard;
     private int secondCard;
     private int thirdCard;
 
     InputStream cards = getClass().getResourceAsStream("/org/fxstudy/oraclefx/Cards");
-    InputStream majorPrediction = getClass().getResourceAsStream("/org/fxstudy/oraclefx/MajorPrediction");
+    InputStream allPrediction = getClass().getResourceAsStream("/org/fxstudy/oraclefx/AllPrediction");
     InputStream ascii = getClass().getResourceAsStream("/org/fxstudy/oraclefx/AsciiCards");
-    InputStream majorPredictionX3 = getClass().getResourceAsStream("/org/fxstudy/oraclefx/AllPredictionX3");
+    InputStream allUserPrediction = getClass().getResourceAsStream("/org/fxstudy/oraclefx/AllUserPrediction");
+    InputStream allPredictionX3 = getClass().getResourceAsStream("/org/fxstudy/oraclefx/AllPredictionX3");
 
+    public All(){
+        this.firstCard = (int) (Math.random() * 78);
+        this.secondCard = (int) (Math.random() * 78);
+        this.thirdCard = (int) (Math.random() * 78);
 
-    public Major() {
-        this.firstCard  = (int) (Math.random() * 22) + 1;
-        this.secondCard = (int) (Math.random() * 22) + 1;
-        this.thirdCard  = (int) (Math.random() * 22) + 1;
-
-        if (firstCard == secondCard) {
-            secondCard = (secondCard + (int)(Math.random() * 10) + 1) % 22 + 1;
+        if(firstCard == secondCard) {
+            int index = (int) (Math.random() * 10);
+            secondCard = secondCard + index;
+        } else if (secondCard == thirdCard) {
+            int index = (int) (Math.random() * 10);
+            thirdCard = thirdCard + index;
         }
-        if (secondCard == thirdCard) {
-            thirdCard = (thirdCard + (int)(Math.random() * 10) + 1) % 22 + 1;
-        }
-        if (firstCard == thirdCard) {
-            thirdCard = (thirdCard + (int)(Math.random() * 10) + 1) % 22 + 1;
+
+        if (firstCard > 78) {
+            firstCard = firstCard - 78;
+        } else if (secondCard > 78) {
+            secondCard = secondCard - 78;
+        } else if (thirdCard > 78) {
+            thirdCard = thirdCard - 78;
         }
 
         listOfCards = new BufferedReader(new InputStreamReader(Objects.requireNonNull(cards)))
                 .lines()
                 .collect(Collectors.toList());
 
-        listOfMajorPrediction = new BufferedReader(new InputStreamReader(Objects.requireNonNull(majorPrediction)))
+        listOfAllPrediction = new BufferedReader(new InputStreamReader(Objects.requireNonNull(allPrediction)))
                 .lines()
                 .collect(Collectors.toList());
 
@@ -51,7 +58,11 @@ public class Major {
                 .lines()
                 .collect(Collectors.toList());
 
-        listOfMajorPredictionX3 = new BufferedReader(new InputStreamReader(Objects.requireNonNull(majorPredictionX3)))
+        listOfAllUserPrediction = new BufferedReader(new InputStreamReader(Objects.requireNonNull(allUserPrediction)))
+                .lines()
+                .collect(Collectors.toList());
+
+        listOfAllPredictionX3 = new BufferedReader(new InputStreamReader(Objects.requireNonNull(allPredictionX3)))
                 .lines()
                 .collect(Collectors.toList());
     }
@@ -74,19 +85,25 @@ public class Major {
         if (!current.isEmpty()) asciiArts.add(current.toString());
     }
 
-    public String getMajorCard() {
+    public String getAllCard() {
         return listOfCards.stream()
                 .skip(firstCard - 1)
                 .findFirst()
                 .orElse("Карта не найдена");
-
     }
 
-    public String getMajorPrediction() {
-        return listOfMajorPrediction.stream()
-                .skip((firstCard - 1) * 2L)
-                .limit(2)
-                .collect(Collectors.joining("\n"));
+    public String getAllPrediction(){
+        return listOfAllPrediction.stream()
+                .skip(firstCard - 1)
+                .findFirst()
+                .orElse("Не найдено предсказание");
+    }
+
+    public String getAllUserPrediction() {
+        return listOfAllUserPrediction.stream()
+                .skip(firstCard - 1)
+                .findFirst()
+                .orElse("Не найдено пользовательское предсказание");
     }
 
     public String getAsciiArt() {
@@ -97,21 +114,21 @@ public class Major {
                 .orElse("Арт не найден");
     }
 
-    public String getMajorCardsX3() {
+    public String getAllCardsX3() {
         List<Integer> indexes = List.of(firstCard - 1, secondCard - 1, thirdCard - 1);
         return indexes.stream()
                 .map(listOfCards::get)
                 .collect(Collectors.joining("\n\n"));
     }
 
-    public String getMajorPredictionsX3() {
+    public String getAllPredictionsX3() {
         List<Integer> indexes = List.of(firstCard*3-3, secondCard*3-2, thirdCard*3-1);
         return indexes.stream()
-                .map(listOfMajorPredictionX3::get)
+                .map(listOfAllPredictionX3::get)
                 .collect(Collectors.joining("\n\n"));
     }
 
-    public String getMajorAsciiX3(int i) {
+    public String getAllAsciiX3(int i) {
         loadAsciiArts();
         switch (i) {
             case 1 -> {

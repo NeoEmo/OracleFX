@@ -1,22 +1,29 @@
-package org.fxstudy.oraclefx;
+package org.fxstudy.oraclefx.controller;
 
 import javafx.animation.KeyFrame;
 import javafx.animation.Timeline;
+import javafx.application.Platform;
 import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
 import javafx.scene.control.Label;
 import javafx.scene.control.TextArea;
 import javafx.scene.control.TextField;
 import javafx.util.Duration;
+import org.fxstudy.oraclefx.logic.All;
+import org.fxstudy.oraclefx.logic.Major;
+import org.fxstudy.oraclefx.ui.OracleView;
+import org.fxstudy.oraclefx.ui.TarotDeck;
+import org.fxstudy.oraclefx.ui.TarotView;
 
 import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 
-public class HelloController {
+public class TarotController {
     public TextArea chat;
     public TextArea prediction;
     public TextArea card;
@@ -24,7 +31,12 @@ public class HelloController {
     public TextField questionField;
     public Label ascii2;
     public Label ascii3;
+    @FXML
+    public OracleView oracle;
+    @FXML
+    public TarotView tarot;
     private String userQuestion;
+    private boolean tarotUpdateScheduled = false;
 
     private List<String> welcomeLines;
     Timeline currentTimeLine;
@@ -36,6 +48,62 @@ public class HelloController {
             welcomeLines = List.of("Ошибка загрузки текста.");
         }
         welcome();
+        wireOracle();
+    }
+
+    private void wireOracle() {
+        if (oracle == null) {
+            return;
+        }
+        chat.textProperty().addListener((obs, oldValue, newValue) -> {
+            if (newValue != null && !newValue.isEmpty()) {
+                oracle.speak();
+            }
+        });
+        card.textProperty().addListener((obs, oldValue, newValue) -> {
+            if (newValue != null && !newValue.isEmpty()) {
+                oracle.speak();
+            }
+        });
+        prediction.textProperty().addListener((obs, oldValue, newValue) -> {
+            if (newValue != null && !newValue.isEmpty()) {
+                oracle.speak();
+            }
+        });
+        for (Label ascii : List.of(ascii1, ascii2, ascii3)) {
+            ascii.textProperty().addListener((obs, oldValue, newValue) -> {
+                if (newValue != null && !newValue.isEmpty() && !newValue.equals(oldValue)) {
+                    oracle.vision();
+                }
+                scheduleTarotUpdate();
+            });
+        }
+    }
+
+    /** Старая логика меняет ascii1..3 по очереди; склеиваем изменения в один вызов на пульсе JavaFX. */
+    private void scheduleTarotUpdate() {
+        if (tarot == null || tarotUpdateScheduled) {
+            return;
+        }
+        tarotUpdateScheduled = true;
+        Platform.runLater(() -> {
+            tarotUpdateScheduled = false;
+            updateTarot();
+        });
+    }
+
+    private void updateTarot() {
+        if (tarot == null) {
+            return;
+        }
+        List<Integer> ids = new ArrayList<>();
+        for (Label ascii : List.of(ascii1, ascii2, ascii3)) {
+            int id = TarotDeck.idForArt(ascii.getText());
+            if (id >= 0) {
+                ids.add(id);
+            }
+        }
+        tarot.show(ids);
     }
 
     private void animateText(TextArea target, String text, Runnable onFinished) {
