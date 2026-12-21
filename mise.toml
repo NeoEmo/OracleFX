@@ -1,0 +1,22 @@
+[tools]
+java = "temurin-25.0.5.1+2.0.LTS"
+
+[tasks.format]
+description = "Apply Spotless formatting"
+run = "make format"
+
+[tasks.check]
+description = "Run Spotless check, tests, coverage and package"
+run = "make check"
+
+[tasks.test]
+description = "Run tests"
+run = "make test"
+
+[tasks.package]
+description = "Build the application package"
+run = "make package"
+
+[tasks.clean]
+description = "Clean build output"
+run = "make clean"
