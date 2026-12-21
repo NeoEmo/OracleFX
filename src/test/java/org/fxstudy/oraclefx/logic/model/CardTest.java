@@ -43,9 +43,7 @@ class CardTest {
 			}
 		}
 		for (int i = 0; i < seen.length; i++) {
-			if (!seen[i]) {
-				throw new AssertionError("Не встретился id " + i);
-			}
+			Assertions.assertTrue(seen[i], "Не встретился id " + i);
 		}
 	}
 }
