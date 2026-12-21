@@ -6,7 +6,7 @@ import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
+import java.util.Objects;
 import javafx.animation.AnimationTimer;
 import javafx.scene.canvas.Canvas;
 import javafx.scene.canvas.GraphicsContext;
@@ -51,8 +51,6 @@ public class TarotView extends Region {
 	private long lastPaintNanos = 0L;
 	private double dealEndTime = 0.0;
 	private double auraTime = 0.0;
-	private double zoneCx = 0.0;
-	private double centerY = 0.0;
 
 	public TarotView() {
 		// Слой декоративный: не перехватывает клики/фокус и растягивается на всю ячейку
@@ -102,18 +100,13 @@ public class TarotView extends Region {
 	 * Показывает 1–3 карты; пустой список — очистить сцену.
 	 */
 	public void show(List<Card> cards) {
-		List<Card> valid = new ArrayList<>();
-		if (cards != null) {
-			Set<Card> seen = new HashSet<>();
-			for (Card card : cards) {
-				if (card == null || !seen.add(card)) {
-					continue;
-				}
-				valid.add(card);
-				if (valid.size() == MAX_CARDS) {
-					break;
-				}
-			}
+		Objects.requireNonNull(cards, "cards");
+		List<Card> valid = List.copyOf(cards);
+		if (valid.size() > MAX_CARDS) {
+			throw new IllegalArgumentException("В раскладе не может быть больше " + MAX_CARDS + " карт");
+		}
+		if (new HashSet<>(valid).size() != valid.size()) {
+			throw new IllegalArgumentException("Карты в раскладе не должны повторяться");
 		}
 		if (valid.isEmpty()) {
 			clear();
@@ -186,24 +179,16 @@ public class TarotView extends Region {
 		// Слева оставляем место Оракулу, карты живут в оставшейся части окна
 		double leftInset = Math.min(470.0, w * 0.44);
 		double zoneW = Math.max(80.0, w - leftInset - 10.0);
-		double zoneX = leftInset;
-		zoneCx = zoneX + zoneW * 0.5;
+		double zoneCx = leftInset + zoneW * 0.5;
 		double availH = Math.max(140.0, h - 64.0);
-		centerY = h * 0.47;
+		double centerY = h * 0.47;
 
 		int n = slots.size();
 		double cardW;
 		if (n == 1) {
 			cardW = Math.min(zoneW * 0.72, availH * 0.76 * ASPECT);
 			cardW = Math.max(90.0, Math.min(cardW, 330.0));
-			Slot s = slots.get(0);
-			s.w = cardW;
-			s.h = cardW / ASPECT;
-			s.cx = zoneCx;
-			s.cy = centerY;
-			s.rot = -2.5;
-			s.z = 1;
-			s.delay = 0.0;
+			slots.get(0).place(zoneCx, centerY, cardW, cardW / ASPECT, -2.5, 1, 0.0);
 		} else if (n == 2) {
 			cardW = Math.min((zoneW - 26.0) / 2.16, availH * 0.72 * ASPECT);
 			cardW = Math.max(80.0, Math.min(cardW, 285.0));
@@ -212,56 +197,30 @@ public class TarotView extends Region {
 			double[] dx = {-step, step};
 			double[] rot = {-4.5, 4.5};
 			for (int i = 0; i < 2; i++) {
-				Slot s = slots.get(i);
-				s.w = cardW;
-				s.h = cardH;
-				s.cx = zoneCx + dx[i];
-				s.cy = centerY + 6.0;
-				s.rot = rot[i];
-				s.z = i + 1;
-				s.delay = i * DEAL_STAGGER;
+				slots.get(i).place(zoneCx + dx[i], centerY + 6.0, cardW, cardH, rot[i], i + 1, i * DEAL_STAGGER);
 			}
 		} else {
 			cardW = Math.min((zoneW - 14.0) / 2.84, availH * 0.66 * ASPECT);
 			cardW = Math.max(74.0, Math.min(cardW, 208.0));
 			double cardH = cardW / ASPECT;
 			double step = cardW * 0.94;
+			double[] dx = {-step, 0.0, step};
+			double[] dy = {14.0, -10.0, 14.0};
+			double[] rot = {-7.0, 0.0, 7.0};
+			int[] z = {1, 3, 2};
 			for (int i = 0; i < 3; i++) {
-				Slot s = slots.get(i);
-				s.w = cardW;
-				s.h = cardH;
-				s.delay = i * DEAL_STAGGER;
-				if (i == 0) {
-					s.cx = zoneCx - step;
-					s.cy = centerY + 14.0;
-					s.rot = -7.0;
-					s.z = 1;
-				} else if (i == 1) {
-					s.cx = zoneCx;
-					s.cy = centerY - 10.0;
-					s.rot = 0.0;
-					s.z = 3;
-				} else {
-					s.cx = zoneCx + step;
-					s.cy = centerY + 14.0;
-					s.rot = 7.0;
-					s.z = 2;
-				}
+				slots.get(i).place(zoneCx + dx[i], centerY + dy[i], cardW, cardH, rot[i], z[i], i * DEAL_STAGGER);
 			}
 		}
 	}
 
 	private void ensureImages() {
 		for (Slot s : slots) {
-			int pw = Math.max(8, (int) Math.round(s.w * SUPERSAMPLE));
-			int ph = Math.max(8, (int) Math.round(s.h * SUPERSAMPLE));
-			long key = ((long) s.card.id() << 42) | ((long) pw << 21) | ph;
-			Image face = cache.get(key);
-			if (face == null) {
-				face = TarotCardRenderer.render(s.card, pw, ph);
-				cache.put(key, face);
-			}
-			s.face = face;
+			int pw = Math.max(8, (int) Math.round(s.w() * SUPERSAMPLE));
+			int ph = Math.max(8, (int) Math.round(s.h() * SUPERSAMPLE));
+			long key = ((long) s.card().id() << 42) | ((long) pw << 21) | ph;
+			Image face = cache.computeIfAbsent(key, ignored -> TarotCardRenderer.render(s.card(), pw, ph));
+			s.face(face);
 		}
 		int pw = Math.max(8, (int) Math.round(defaultDeckWidth() * SUPERSAMPLE));
 		int ph = Math.max(8, (int) Math.round(defaultDeckWidth() / ASPECT * SUPERSAMPLE));
@@ -309,29 +268,29 @@ public class TarotView extends Region {
 		}
 
 		List<Slot> order = new ArrayList<>(slots);
-		order.sort(Comparator.comparingInt(s -> s.z));
+		order.sort(Comparator.comparingInt(s -> s.z()));
 
 		for (Slot s : order) {
-			double p = settled ? 1.0 : clamp((t - s.delay) / DEAL_DUR);
+			double p = settled ? 1.0 : clamp((t - s.delay()) / DEAL_DUR);
 			if (p <= 0.0) {
 				continue;
 			}
 			double e = 1.0 - Math.pow(1.0 - p, 3.0);
 			double startCx = cx;
 			double startCy = cy + 120.0;
-			double startRot = s.rot - 16.0;
+			double startRot = s.rot() - 16.0;
 			double startSc = 0.66;
 
-			double pcx = startCx + (s.cx - startCx) * e;
-			double pcy = startCy + (s.cy - startCy) * e;
-			double prot = startRot + (s.rot - startRot) * e;
+			double pcx = startCx + (s.cx() - startCx) * e;
+			double pcy = startCy + (s.cy() - startCy) * e;
+			double prot = startRot + (s.rot() - startRot) * e;
 			double psc = startSc + (1.0 - startSc) * e;
 			// Переворот: 0..pi. До середины видна обложка, после — лицо.
 			double theta = Math.PI * clamp((p - 0.30) / 0.46);
 			boolean faceUp = theta > Math.PI * 0.5;
 			double flip = Math.max(0.045, Math.abs(Math.cos(theta)));
 			// Свечение: разгорается при появлении, вспыхивает на перевороте, гаснет в покое до мягкой ауры
-			double twinkle = settled ? 0.55 + 0.35 * Math.sin(auraTime * 0.8 + s.order * 1.7) : 1.0;
+			double twinkle = settled ? 0.55 + 0.35 * Math.sin(auraTime * 0.8 + s.order() * 1.7) : 1.0;
 			double glow;
 			if (settled) {
 				glow = twinkle;
@@ -342,10 +301,10 @@ public class TarotView extends Region {
 				glow = Math.min(1.3, (appear * 0.55 + burst * 0.9) * fade);
 			}
 
-			drawCardShadow(gc, pcx, pcy, s.w * psc, s.h * psc, Math.min(1.0, p * 1.4));
-			drawCardGlow(gc, pcx, pcy, s.w * psc, s.h * psc, s.accent, glow);
+			drawCardShadow(gc, pcx, pcy, s.w() * psc, s.h() * psc, Math.min(1.0, p * 1.4));
+			drawCardGlow(gc, pcx, pcy, s.w() * psc, s.h() * psc, s.accent(), glow);
 
-			Image img = faceUp ? s.face : backImage;
+			Image img = faceUp ? s.face() : backImage;
 			if (img == null) {
 				continue;
 			}
@@ -353,11 +312,11 @@ public class TarotView extends Region {
 			gc.translate(pcx, pcy);
 			gc.rotate(prot);
 			gc.scale(psc * flip, psc);
-			gc.drawImage(img, -s.w * 0.5, -s.h * 0.5, s.w, s.h);
+			gc.drawImage(img, -s.w() * 0.5, -s.h() * 0.5, s.w(), s.h());
 			gc.restore();
 			// Искры в момент переворота
 			if (!settled && p > 0.48 && p < 0.92) {
-				drawSparkles(gc, pcx, pcy, s.w * psc, s.h * psc, s.accent, (p - 0.48) / 0.44, s.order);
+				drawSparkles(gc, pcx, pcy, s.w() * psc, s.h() * psc, s.accent(), (p - 0.48) / 0.44, s.order());
 			}
 		}
 	}

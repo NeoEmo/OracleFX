@@ -3386,12 +3386,12 @@ public final class TarotCardRenderer {
 		CourtProfile prof = COURT_PROFILES[suit(card).ordinal()][rank];
 		double headR = rank == 0 ? 24 : 26;
 		double headY = rank == 0 ? 228 : 224;
-		double rw = headR * prof.faceW;
-		double rh = headR * prof.faceH;
+		double rw = headR * prof.face().widthFactor();
+		double rh = headR * prof.face().heightFactor();
 		// Шея и голова
-		gc.setFill(mix(prof.skin, Color.web("#6b3b2e"), 0.30));
+		gc.setFill(mix(prof.colors().skin(), Color.web("#6b3b2e"), 0.30));
 		gc.fillRoundRect(cx - 10, 246, 20, 34, 8, 8);
-		gc.setFill(prof.skin);
+		gc.setFill(prof.colors().skin());
 		gc.fillOval(cx - rw, headY - rh, rw * 2, rh * 2.1);
 		// Лёгкая тень у лица
 		gc.setFill(rgba(150, 85, 72, 0.16));
@@ -3401,8 +3401,8 @@ public final class TarotCardRenderer {
 		switch (rank) {
 			case 0 -> {
 				// Паж: мягкий берет с пером и прядями волос
-				if (prof.hairStyle == 2) {
-					drawSlimLocks(gc, cx, headY, prof.hair, 294);
+				if (prof.hair().style() == 2) {
+					drawSlimLocks(gc, cx, headY, prof.colors().hair(), 294);
 				}
 				gc.setFill(mix(accent, Color.web("#2a1655"), 0.45));
 				gc.fillOval(cx - 28, headY - 38, 56, 26);
@@ -3415,8 +3415,8 @@ public final class TarotCardRenderer {
 			}
 			case 1 -> {
 				// Рыцарь: шлем с плюмажем
-				if (prof.hairStyle == 4) {
-					drawSlimLocks(gc, cx, headY, prof.hair, 288);
+				if (prof.hair().style() == 4) {
+					drawSlimLocks(gc, cx, headY, prof.colors().hair(), 288);
 				}
 				gc.setFill(Color.web("#8c9ab8"));
 				gc.beginPath();
@@ -3442,13 +3442,13 @@ public final class TarotCardRenderer {
 			case 2 -> {
 				// Королева: корона и длинные волосы (лицо открыто)
 				drawQueenHair(gc, cx, headY, prof);
-				crown(gc, cx, headY - 36, 0.82, gold(0.96), prof.crownJewel, true);
+				crown(gc, cx, headY - 36, 0.82, gold(0.96), prof.colors().crownJewel(), true);
 			}
 			case 3 -> {
 				// Король: волосы, корона и борода
-				gc.setFill(prof.hair);
+				gc.setFill(prof.colors().hair());
 				gc.fillOval(cx - rw * 1.03, headY - 33, rw * 2.06, 22);
-				crown(gc, cx, headY - 36, 1.0, gold(0.98), prof.crownJewel, false);
+				crown(gc, cx, headY - 36, 1.0, gold(0.98), prof.colors().crownJewel(), false);
 				drawBeard(gc, cx, headY, rw, prof);
 			}
 		}
@@ -3499,25 +3499,10 @@ public final class TarotCardRenderer {
 			boolean blush
 	) {
 		return new CourtProfile(
-				skin,
-				fw,
-				fh,
-				eyes,
-				iris,
-				brows,
-				mouth,
-				lips,
-				hair,
-				hairStyle,
-				null,
-				0,
-				false,
-				freckles,
-				false,
-				blush,
-				0,
-				null,
-				null
+				new CourtColors(skin, iris, lips, hair, null, null, null),
+				new CourtFace(fw, fh, eyes, brows, mouth),
+				new CourtHair(hairStyle, 0, false),
+				new CourtDetails(freckles, false, blush, 0)
 		);
 	}
 
@@ -3536,25 +3521,10 @@ public final class TarotCardRenderer {
 			boolean mustache
 	) {
 		return new CourtProfile(
-				skin,
-				fw,
-				fh,
-				eyes,
-				iris,
-				brows,
-				mouth,
-				null,
-				hair,
-				hairStyle,
-				beard,
-				beardLen,
-				mustache,
-				false,
-				false,
-				false,
-				0,
-				null,
-				null
+				new CourtColors(skin, iris, null, hair, beard, null, null),
+				new CourtFace(fw, fh, eyes, brows, mouth),
+				new CourtHair(hairStyle, beardLen, mustache),
+				new CourtDetails(false, false, false, 0)
 		);
 	}
 
@@ -3576,25 +3546,10 @@ public final class TarotCardRenderer {
 			Color jewel
 	) {
 		return new CourtProfile(
-				skin,
-				fw,
-				fh,
-				eyes,
-				iris,
-				brows,
-				mouth,
-				lips,
-				hair,
-				hairStyle,
-				null,
-				0,
-				false,
-				false,
-				mole,
-				blush,
-				earringStyle,
-				earring,
-				jewel
+				new CourtColors(skin, iris, lips, hair, null, earring, jewel),
+				new CourtFace(fw, fh, eyes, brows, mouth),
+				new CourtHair(hairStyle, 0, false),
+				new CourtDetails(false, mole, blush, earringStyle)
 		);
 	}
 
@@ -3615,25 +3570,10 @@ public final class TarotCardRenderer {
 			Color jewel
 	) {
 		return new CourtProfile(
-				skin,
-				fw,
-				fh,
-				eyes,
-				iris,
-				brows,
-				mouth,
-				null,
-				hair,
-				0,
-				beard,
-				beardLen,
-				mustache,
-				freckles,
-				mole,
-				false,
-				0,
-				null,
-				jewel
+				new CourtColors(skin, iris, null, hair, beard, null, jewel),
+				new CourtFace(fw, fh, eyes, brows, mouth),
+				new CourtHair(0, beardLen, mustache),
+				new CourtDetails(freckles, mole, false, 0)
 		);
 	}
 
@@ -3906,14 +3846,14 @@ public final class TarotCardRenderer {
 																				   CourtProfile p
 																		   ) {
 																			   // Румянец
-																			   if (p.blush) {
+																			   if (p.details().blush()) {
 																				   gc.setFill(rgba(230, 110, 120, 0.20));
 																				   gc.fillOval(cx - rw * 0.88, headY + 2.6, 9.5, 5.5);
 																				   gc.fillOval(cx + rw * 0.88 - 9.5, headY + 2.6, 9.5, 5.5);
 																			   }
 																			   // Веснушки
-																			   if (p.freckles) {
-																				   Color fc = alpha(mix(p.skin, Color.web("#9a5a3a"), 0.65), 0.60);
+																			   if (p.details().freckles()) {
+																				   Color fc = alpha(mix(p.colors().skin(), Color.web("#9a5a3a"), 0.65), 0.60);
 																				   double[][] pts = {
 																				   		{-10.2, 0.7},
 																				   		{-7.4, 2.5},
@@ -3928,7 +3868,7 @@ public final class TarotCardRenderer {
 																				   }
 																			   }
 																			   // Нос
-																			   gc.setStroke(alpha(mix(p.skin, Color.web("#6b3b2e"), 0.55), 0.80));
+																			   gc.setStroke(alpha(mix(p.colors().skin(), Color.web("#6b3b2e"), 0.55), 0.80));
 																			   gc.setLineWidth(1.25);
 																			   gc.beginPath();
 																			   gc.moveTo(cx - 1.1, headY + 2.0);
@@ -3937,35 +3877,35 @@ public final class TarotCardRenderer {
 
 																			   double ex = Math.min(10.6, rw * 0.40);
 																			   double ey = headY - 1.6;
-																			   Color lineCol = mix(p.skin, Color.web("#2a1528"), 0.78);
-																			   switch (p.eyes) {
+																			   Color lineCol = mix(p.colors().skin(), Color.web("#2a1528"), 0.78);
+																			   switch (p.face().eyes()) {
 																				   case 0 -> {
-																					   drawOpenEye(gc, cx - ex, ey, 4.6, 2.8, p.iris, 0, lineCol);
-																					   drawOpenEye(gc, cx + ex, ey, 4.6, 2.8, p.iris, 0, lineCol);
+																					   drawOpenEye(gc, cx - ex, ey, 4.6, 2.8, p.colors().iris(), 0, lineCol);
+																					   drawOpenEye(gc, cx + ex, ey, 4.6, 2.8, p.colors().iris(), 0, lineCol);
 																				   }
 																				   case 1 -> {
-																					   drawOpenEye(gc, cx - ex, ey, 5.2, 3.3, p.iris, 0, lineCol);
-																					   drawOpenEye(gc, cx + ex, ey, 5.2, 3.3, p.iris, 0, lineCol);
+																					   drawOpenEye(gc, cx - ex, ey, 5.2, 3.3, p.colors().iris(), 0, lineCol);
+																					   drawOpenEye(gc, cx + ex, ey, 5.2, 3.3, p.colors().iris(), 0, lineCol);
 																				   }
 																				   case 2 -> {
 																					   drawClosedEye(gc, cx - ex, ey, -1, lineCol);
 																					   drawClosedEye(gc, cx + ex, ey, 1, lineCol);
 																				   }
 																				   case 3 -> {
-																					   drawSternEye(gc, cx - ex, ey, -1, p.iris, lineCol);
-																					   drawSternEye(gc, cx + ex, ey, 1, p.iris, lineCol);
+																					   drawSternEye(gc, cx - ex, ey, -1, p.colors().iris(), lineCol);
+																					   drawSternEye(gc, cx + ex, ey, 1, p.colors().iris(), lineCol);
 																				   }
 																				   case 4 -> {
-																					   drawOpenEye(gc, cx - ex, ey, 4.8, 2.9, p.iris, 1.7, lineCol);
-																					   drawOpenEye(gc, cx + ex, ey, 4.8, 2.9, p.iris, 1.7, lineCol);
+																					   drawOpenEye(gc, cx - ex, ey, 4.8, 2.9, p.colors().iris(), 1.7, lineCol);
+																					   drawOpenEye(gc, cx + ex, ey, 4.8, 2.9, p.colors().iris(), 1.7, lineCol);
 																				   }
 																				   default -> {
 																				   }
 																			   }
 																			   // Брови
-																			   Color browCol = mix(p.hair, Color.web("#1f1426"), 0.35);
+																			   Color browCol = mix(p.colors().hair(), Color.web("#1f1426"), 0.35);
 																			   double by = headY - 7.3;
-																			   switch (p.brows) {
+																			   switch (p.face().brows()) {
 																				   case 0 -> {
 																					   drawBrow(gc, cx - ex, by, -1, 0, browCol, 1.6);
 																					   drawBrow(gc, cx + ex, by, 1, 0, browCol, 1.6);
@@ -3991,17 +3931,16 @@ public final class TarotCardRenderer {
 																			   }
 																			   // Губы
 																			   double my = headY + 9.3;
-																			   Color lipLine =
-																			   		p.lips != null
-																			   		? mix(p.lips, Color.web("#3a1626"), 0.45)
-																			   		: mix(p.skin, Color.web("#7a2f3c"), 0.62);
-																			   if (p.lips != null && p.mouth != 4) {
-																				   gc.setFill(alpha(p.lips, 0.45));
+																			   Color lipLine = p.colors().lips() != null
+																			   		? mix(p.colors().lips(), Color.web("#3a1626"), 0.45)
+																			   		: mix(p.colors().skin(), Color.web("#7a2f3c"), 0.62);
+																			   if (p.colors().lips() != null && p.face().mouth() != 4) {
+																				   gc.setFill(alpha(p.colors().lips(), 0.45));
 																				   gc.fillOval(cx - 3.2, my + 0.2, 6.4, 2.9);
 																			   }
 																			   gc.setStroke(lipLine);
 																			   gc.setLineWidth(1.5);
-																			   switch (p.mouth) {
+																			   switch (p.face().mouth()) {
 																				   case 0 -> {
 																					   gc.beginPath();
 																					   gc.moveTo(cx - 4.8, my - 0.3);
@@ -4032,7 +3971,7 @@ public final class TarotCardRenderer {
 																				   }
 																			   }
 																			   // Родинка
-																			   if (p.mole) {
+																			   if (p.details().mole()) {
 																				   dot(gc, cx + rw * 0.44, headY + 5.6, 0.95, rgba(70, 35, 45, 0.85));
 																			   }
 																		   }
@@ -4163,11 +4102,11 @@ public final class TarotCardRenderer {
 																				   double headY,
 																				   CourtProfile p
 																		   ) {
-																			   Color hair = p.hair;
-																			   boolean wavy = p.hairStyle == 1 || p.hairStyle == 2;
-																			   double out = p.hairStyle == 2 ? 50 : (p.hairStyle == 1 ? 48 : 44);
-																			   double mid = p.hairStyle == 2 ? 42 : (p.hairStyle == 1 ? 40 : 44);
-																			   double end = p.hairStyle == 2 ? 36 : 34;
+																			   Color hair = p.colors().hair();
+																			   boolean wavy = p.hair().style() == 1 || p.hair().style() == 2;
+																			   double out = p.hair().style() == 2 ? 50 : (p.hair().style() == 1 ? 48 : 44);
+																			   double mid = p.hair().style() == 2 ? 42 : (p.hair().style() == 1 ? 40 : 44);
+																			   double end = p.hair().style() == 2 ? 36 : 34;
 																			   gc.setFill(hair);
 																			   // Левая прядь
 																			   gc.beginPath();
@@ -4185,7 +4124,7 @@ public final class TarotCardRenderer {
 																			   gc.bezierCurveTo(cx + 24, headY + 42, cx + 22, headY + 10, cx + 13, headY - 16);
 																			   gc.closePath();
 																			   gc.fill();
-																			   if (p.hairStyle == 2) {
+																			   if (p.hair().style() == 2) {
 																				   // Круглые завитки у плеч
 																				   gc.fillOval(cx - end - 8, 288, 16, 18);
 																				   gc.fillOval(cx + end - 8, 288, 16, 18);
@@ -4243,8 +4182,8 @@ public final class TarotCardRenderer {
 																				   double headY,
 																				   CourtProfile p
 																		   ) {
-																			   gc.setFill(p.hair);
-																			   switch (p.hairStyle) {
+																			   gc.setFill(p.colors().hair());
+																			   switch (p.hair().style()) {
 																				   case 0 -> {
 																					   // короткие пряди у висков
 																					   gc.fillOval(cx - 27.5, headY - 11, 8.5, 17);
@@ -4291,15 +4230,15 @@ public final class TarotCardRenderer {
 																				   double rw,
 																				   CourtProfile p
 																		   ) {
-																			   if (p.beard == null || p.beardLen <= 0) {
+																			   if (p.colors().beard() == null || p.hair().beardLength() <= 0) {
 																				   return;
 																			   }
 																			   // Короткая щетина (len <= 0.32) — полупрозрачная, полноценная борода — плотная
-																			   double opacity = p.beardLen <= 0.32 ? 0.42 : 0.96;
+																			   double opacity = p.hair().beardLength() <= 0.32 ? 0.42 : 0.96;
 																			   double hw = rw * 0.92;
-																			   double len = p.beardLen;
+																			   double len = p.hair().beardLength();
 																			   double topY = headY + 10;
-																			   gc.setFill(alpha(p.beard, opacity));
+																			   gc.setFill(alpha(p.colors().beard(), opacity));
 																			   gc.beginPath();
 																			   gc.moveTo(cx - hw, topY);
 																			   gc.bezierCurveTo(
@@ -4330,7 +4269,8 @@ public final class TarotCardRenderer {
 																			   gc.fill();
 																			   // Пряди на длинной бороде
 																			   if (len >= 0.7) {
-																				   Color strand = alpha(mix(p.beard, Color.web("#000000"), 0.25), 0.35 * opacity);
+																				   Color strand =
+																				   		alpha(mix(p.colors().beard(), Color.web("#000000"), 0.25), 0.35 * opacity);
 																				   gc.setStroke(strand);
 																				   gc.setLineWidth(1.2);
 																				   gc.beginPath();
@@ -4358,12 +4298,12 @@ public final class TarotCardRenderer {
 																						   cx,
 																						   topY + 62 * len,
 																						   1.1,
-																						   alpha(mix(p.beard, Color.web("#000000"), 0.22), 0.30 * opacity)
+																						   alpha(mix(p.colors().beard(), Color.web("#000000"), 0.22), 0.30 * opacity)
 																				   );
 																			   }
 																			   // Усы: под носом, кончиками к уголкам рта
-																			   if (p.mustache) {
-																				   gc.setStroke(alpha(p.beard, 0.92));
+																			   if (p.hair().mustache()) {
+																				   gc.setStroke(alpha(p.colors().beard(), 0.92));
 																				   gc.setLineWidth(2.1);
 																				   gc.beginPath();
 																				   gc.moveTo(cx - 0.4, headY + 6.3);
@@ -4383,22 +4323,22 @@ public final class TarotCardRenderer {
 																				   double rw,
 																				   CourtProfile p
 																		   ) {
-																			   if (p.earringStyle <= 0 || p.earring == null) {
+																			   if (p.details().earringStyle() <= 0 || p.colors().earring() == null) {
 																				   return;
 																			   }
 																			   double x = rw + 1.6;
 																			   double y = headY + 7.5;
 																			   for (int side = -1; side <= 1; side += 2) {
 																				   double ex = cx + side * x;
-																				   switch (p.earringStyle) {
-																					   case 1 -> dot(gc, ex, y, 1.9, p.earring);
+																				   switch (p.details().earringStyle()) {
+																					   case 1 -> dot(gc, ex, y, 1.9, p.colors().earring());
 																					   case 2 -> {
 																						   line(gc, ex, y - 1, ex, y + 3.5, 1.0, gold(0.85));
-																						   dot(gc, ex, y + 5.2, 2.4, p.earring);
+																						   dot(gc, ex, y + 5.2, 2.4, p.colors().earring());
 																					   }
-																					   case 3 -> diamond(gc, ex, y + 3.0, 2.6, 4.2, p.earring);
+																					   case 3 -> diamond(gc, ex, y + 3.0, 2.6, 4.2, p.colors().earring());
 																					   case 4 -> {
-																						   ring(gc, ex, y + 2.4, 2.5, p.earring, 1.3);
+																						   ring(gc, ex, y + 2.4, 2.5, p.colors().earring(), 1.3);
 																						   dot(gc, ex, y + 2.4, 1.1, rgba(255, 255, 255, 0.85));
 																					   }
 																					   default -> {

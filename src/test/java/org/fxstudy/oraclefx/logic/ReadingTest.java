@@ -24,6 +24,13 @@ class ReadingTest {
 	}
 
 	@Test
+	void rejectsDuplicateCards() {
+		List<Card> cards = List.of(new MajorArcana(0), new MajorArcana(0));
+
+		Assertions.assertThrows(IllegalArgumentException.class, () -> new Reading(cards, "cards", "prediction"));
+	}
+
+	@Test
 	void rejectsNullArguments() {
 		List<Card> cards = List.of(new MajorArcana(0));
 
