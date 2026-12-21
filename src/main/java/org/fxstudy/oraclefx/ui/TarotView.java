@@ -17,6 +17,7 @@ import javafx.scene.paint.CycleMethod;
 import javafx.scene.paint.RadialGradient;
 import javafx.scene.paint.Stop;
 import org.fxstudy.oraclefx.logic.model.Card;
+import org.fxstudy.oraclefx.ui.internal.Slot;
 
 /**
  * Сцена с картами Таро в центре окна: рисует одну или три карты (веером)
@@ -119,7 +120,7 @@ public class TarotView extends Region {
 		}
 		slots.clear();
 		for (int i = 0; i < valid.size(); i++) {
-			slots.add(new Slot(valid.get(i), i));
+			slots.add(new Slot(valid.get(i), i, TarotCardRenderer.accentColor(valid.get(i))));
 		}
 		layoutSlots();
 		ensureImages();
@@ -516,20 +517,5 @@ public class TarotView extends Region {
 
 	private static double clamp(double v) {
 		return Math.max(0.0, Math.min(1.0, v));
-	}
-
-	private static final class Slot {
-		final Card card;
-		final Color accent;
-		final int order;
-		Image face;
-		double cx, cy, w, h, rot, delay;
-		int z;
-
-		Slot(Card card, int order) {
-			this.card = card;
-			this.order = order;
-			this.accent = TarotCardRenderer.accentColor(card);
-		}
 	}
 }

@@ -25,6 +25,7 @@ import org.fxstudy.oraclefx.logic.model.MajorArcana;
 import org.fxstudy.oraclefx.logic.model.MinorArcana;
 import org.fxstudy.oraclefx.logic.model.Rank;
 import org.fxstudy.oraclefx.logic.model.Suit;
+import org.fxstudy.oraclefx.ui.internal.CourtProfile;
 
 /**
  * Векторная отрисовка карт Таро в стилистике проекта: тёмный индиго-фон, золотая
@@ -3483,60 +3484,6 @@ final class TarotCardRenderer {
 	// =====================================================================
 	//  Индивидуальные профили лиц придворных карт
 	// =====================================================================
-	/**
-	 * Внешность одной придворной карты. eyes: 0 мягкие, 1 большие, 2 закрытые, 3 строгие, 4 взгляд в сторону.
-	 *  brows: 0 дуги, 1 прямые, 2 суровые, 3 приподнятая, 4 тонкие изогнутые.
-	 *  mouth: 0 мягкая улыбка, 1 тёплая улыбка, 2 спокойные губы, 3 ухмылка, 4 плотно сжатые.
-	 */
-	private static final class CourtProfile {
-		final Color skin, iris, lips, hair, beard, earring, crownJewel;
-		final double faceW, faceH, beardLen;
-		final int eyes, brows, mouth, hairStyle, earringStyle;
-		final boolean mustache, freckles, mole, blush;
-
-		CourtProfile(
-				Color skin,
-				double faceW,
-				double faceH,
-				int eyes,
-				Color iris,
-				int brows,
-				int mouth,
-				Color lips,
-				Color hair,
-				int hairStyle,
-				Color beard,
-				double beardLen,
-				boolean mustache,
-				boolean freckles,
-				boolean mole,
-				boolean blush,
-				int earringStyle,
-				Color earring,
-				Color crownJewel
-		) {
-			this.skin = skin;
-			this.faceW = faceW;
-			this.faceH = faceH;
-			this.eyes = eyes;
-			this.iris = iris;
-			this.brows = brows;
-			this.mouth = mouth;
-			this.lips = lips;
-			this.hair = hair;
-			this.hairStyle = hairStyle;
-			this.beard = beard;
-			this.beardLen = beardLen;
-			this.mustache = mustache;
-			this.freckles = freckles;
-			this.mole = mole;
-			this.blush = blush;
-			this.earringStyle = earringStyle;
-			this.earring = earring;
-			this.crownJewel = crownJewel;
-		}
-	}
-
 	private static CourtProfile page(
 			Color skin,
 			double fw,

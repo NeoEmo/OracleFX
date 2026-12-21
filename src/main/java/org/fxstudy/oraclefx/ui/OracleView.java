@@ -16,6 +16,8 @@ import javafx.scene.paint.Stop;
 import javafx.scene.shape.FillRule;
 import javafx.scene.shape.StrokeLineCap;
 import javafx.scene.shape.StrokeLineJoin;
+import org.fxstudy.oraclefx.ui.internal.Mote;
+import org.fxstudy.oraclefx.ui.internal.Star;
 
 /**
  * Анимированная сцена предсказательницы: шатёр, свечи, хрустальный шар и сама гадалка.
@@ -421,35 +423,6 @@ public class OracleView extends Region {
 							r.nextBoolean()
 					)
 			);
-		}
-	}
-
-	private static final class Star {
-		final double nx, ny, r, phase, speed;
-		final boolean sparkle;
-		final int tint;
-
-		Star(double nx, double ny, double r, double phase, double speed, boolean sparkle, int tint) {
-			this.nx = nx;
-			this.ny = ny;
-			this.r = r;
-			this.phase = phase;
-			this.speed = speed;
-			this.sparkle = sparkle;
-			this.tint = tint;
-		}
-	}
-
-	private static final class Mote {
-		final double x, phase, speed, size;
-		final boolean warm;
-
-		Mote(double x, double phase, double speed, double size, boolean warm) {
-			this.x = x;
-			this.phase = phase;
-			this.speed = speed;
-			this.size = size;
-			this.warm = warm;
 		}
 	}
 
