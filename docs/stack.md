@@ -15,7 +15,8 @@
   `ui`, `launcher`, `controller`.
 - **SonarCloud** — `projectKey=NeoEmo_OracleFX`, `organization=neoemo`,
   анализ только из CI, токен в секрете `SONAR_TOKEN`; Automatic Analysis
-  выключен.
+  выключен; `sonar.coverage.exclusions` повторяет исключения JaCoCo
+  (`ui`, `launcher`, `controller`), `sonar.cpd.exclusions` исключает `ui`.
 - **mise + Makefile** — фасад команд: `format`, `check`, `test`, `package`,
   `clean`.
 
