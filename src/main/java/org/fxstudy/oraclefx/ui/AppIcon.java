@@ -226,7 +226,7 @@ public final class AppIcon {
 				)
 		);
 		gc.setLineWidth(7.0 * Math.min(boost, 1.2));
-		gc.strokeArc(128 - 70, 132 - 70, 140, 140, 198, 144, ArcType.OPEN);
+		gc.strokeArc(128.0 - 70.0, 132.0 - 70.0, 140, 140, 198, 144, ArcType.OPEN);
 
 		gc.restore();
 		// Двойная золотая рамка

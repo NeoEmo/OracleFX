@@ -18,7 +18,7 @@ public final class TarotCatalog {
 	private static final int MAJOR_COUNT = 22;
 	private static final int PREDICTION_X3_LINES = CARD_COUNT * 3;
 	private static final int MAJOR_PREDICTION_LINES = MAJOR_COUNT * 2;
-	private static volatile TarotCatalog instance;
+	private static TarotCatalog instance;
 	private final List<String> cardNames;
 	private final List<String> predictions;
 	private final List<String> userPredictions;
@@ -47,18 +47,11 @@ public final class TarotCatalog {
 	/**
 	 * Стандартный набор текстов из ресурсов приложения; загружается один раз.
 	 */
-	public static TarotCatalog standard() {
-		TarotCatalog local = instance;
-		if (local == null) {
-			synchronized (TarotCatalog.class) {
-				local = instance;
-				if (local == null) {
-					local = load();
-					instance = local;
-				}
-			}
+	public static synchronized TarotCatalog standard() {
+		if (instance == null) {
+			instance = load();
 		}
-		return local;
+		return instance;
 	}
 
 	/**

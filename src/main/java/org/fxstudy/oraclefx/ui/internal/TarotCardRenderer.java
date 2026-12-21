@@ -1252,7 +1252,7 @@ public final class TarotCardRenderer {
 		gc.setFill(rgba(92, 84, 140, 0.55));
 		gc.fillRect(34, 286, 232, 58);
 		for (int i = 0; i < 12; i++) {
-			gc.fillRect(34 + i * 20, 276, 12, 14);
+			gc.fillRect(34.0 + i * 20.0, 276, 12, 14);
 		}
 		line(gc, 34, 286, 266, 286, 1.6, gold(0.35));
 		// Звёздный полог
@@ -1899,7 +1899,7 @@ public final class TarotCardRenderer {
 		gc.setStroke(Color.web("#c9cfe4"));
 		gc.setLineWidth(4);
 		for (int i = 0; i < 4; i++) {
-			gc.strokeLine(184 + i * 5, 334 - i * 8, 206 + i * 4, 340 - i * 4);
+			gc.strokeLine(184.0 + i * 5.0, 334.0 - i * 8.0, 206.0 + i * 4.0, 340.0 - i * 4.0);
 		}
 		// Ноги
 		line(gc, 92, 392, 84, 436, 8, Color.web("#cdd4e8"));
@@ -2052,8 +2052,8 @@ public final class TarotCardRenderer {
 		gc.setStroke(rgba(140, 150, 220, 0.45));
 		gc.setLineWidth(1.6);
 		for (int i = 0; i < 3; i++) {
-			gc.strokeArc(50 - i * 6, 178 + i * 24, 70, 50, 190 + i * 8, 80, ArcType.OPEN);
-			gc.strokeArc(196 + i * 6, 178 + i * 24, 70, 50, 270 - i * 8, 80, ArcType.OPEN);
+			gc.strokeArc(50.0 - i * 6.0, 178.0 + i * 24.0, 70, 50, 190.0 + i * 8.0, 80, ArcType.OPEN);
+			gc.strokeArc(196.0 + i * 6.0, 178.0 + i * 24.0, 70, 50, 270.0 - i * 8.0, 80, ArcType.OPEN);
 		}
 		// Платье
 		gc.setFill(
@@ -2300,7 +2300,7 @@ public final class TarotCardRenderer {
 		strokeRoundRect(gc, 118, 174, 64, 250, 0, 0, gold(0.5), 2.0);
 		// Зубцы
 		for (int i = 0; i < 4; i++) {
-			gc.fillRect(112 + i * 18, 158, 12, 18);
+			gc.fillRect(112.0 + i * 18.0, 158, 12, 18);
 		}
 		// Камни
 		gc.setStroke(rgba(20, 14, 44, 0.35));
@@ -2308,7 +2308,7 @@ public final class TarotCardRenderer {
 		for (int i = 0; i < 7; i++) {
 			double y = 208 + i * 28;
 			gc.strokeLine(120, y, 180, y);
-			gc.strokeLine(138 + (i % 2) * 22, y, 138 + (i % 2) * 22, y + 28);
+			gc.strokeLine(138.0 + (i % 2) * 22.0, y, 138.0 + (i % 2) * 22.0, y + 28.0);
 		}
 		// Окна с пламенем
 		for (double[] w : new double[][] {{140, 268}, {140, 336}}) {
@@ -2690,10 +2690,10 @@ public final class TarotCardRenderer {
 		gc.setStroke(rgba(20, 14, 44, 0.35));
 		gc.setLineWidth(1.4);
 		for (int i = 0; i < 3; i++) {
-			gc.strokeLine(22, 382 + i * 10, 278, 382 + i * 10);
+			gc.strokeLine(22, 382.0 + i * 10.0, 278, 382.0 + i * 10.0);
 		}
 		for (int i = 0; i < 9; i++) {
-			gc.strokeLine(48 + i * 28, 372, 48 + i * 28, 406);
+			gc.strokeLine(48.0 + i * 28.0, 372, 48.0 + i * 28.0, 406);
 		}
 		// Земля
 		gc.setFill(
@@ -3112,14 +3112,14 @@ public final class TarotCardRenderer {
 				gc.setStroke(alpha(EMBER, 0.10));
 				gc.setLineWidth(18);
 				for (int i = 0; i < 3; i++) {
-					gc.strokeLine(40 + i * 30, 440, 190 + i * 35, 90);
+					gc.strokeLine(40.0 + i * 30.0, 440, 190.0 + i * 35.0, 90);
 				}
 			}
 			case SWORDS -> {
 				gc.setStroke(alpha(STEEL, 0.10));
 				for (int i = 0; i < 5; i++) {
-					gc.setLineWidth(6 - i);
-					gc.strokeLine(20, 150 + i * 46, 280, 40 + i * 46);
+					gc.setLineWidth(6.0 - i);
+					gc.strokeLine(20, 150.0 + i * 46.0, 280, 40.0 + i * 46.0);
 				}
 				cloudPuff(gc, 78, 120, 46, alpha(STEEL, 0.10));
 			}
