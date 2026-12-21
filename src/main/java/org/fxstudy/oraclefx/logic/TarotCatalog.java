@@ -13,7 +13,7 @@ import java.util.Objects;
  * толкования и тексты для расклада на три карты.
  */
 public final class TarotCatalog {
-	private static final String RESOURCE_ROOT = "/org/fxstudy/oraclefx/";
+	private static final String RESOURCE_ROOT = "/org/fxstudy/oraclefx/fixtures/";
 	private static final int CARD_COUNT = 78;
 	private static final int MAJOR_COUNT = 22;
 	private static final int PREDICTION_X3_LINES = CARD_COUNT * 3;

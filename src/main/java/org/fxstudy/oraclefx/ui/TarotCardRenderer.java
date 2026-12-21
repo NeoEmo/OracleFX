@@ -37,7 +37,7 @@ final class TarotCardRenderer {
 	static final double CARD_W = 300.0;
 	static final double CARD_H = 520.0;
 	static final double CARD_ASPECT = CARD_W / CARD_H;
-	private static final String FONT = "Palatino Linotype";
+	private static final String FONT = "PT Serif";
 	private static final String[] MAJOR_NAMES = {
 			"ШУТ",
 			"МАГ",

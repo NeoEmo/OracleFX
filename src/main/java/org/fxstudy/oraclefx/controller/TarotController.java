@@ -35,7 +35,7 @@ public class TarotController {
 	private Timeline currentTimeLine;
 
 	public void initialize() {
-		try (InputStream is = getClass().getResourceAsStream("/org/fxstudy/oraclefx/TextOracle")) {
+		try (InputStream is = getClass().getResourceAsStream("/org/fxstudy/oraclefx/fixtures/TextOracle")) {
 			welcomeLines = new BufferedReader(new InputStreamReader(Objects.requireNonNull(is)))
 				.lines()
 			 .toList();

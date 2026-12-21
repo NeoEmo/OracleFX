@@ -36,12 +36,6 @@
     -fx-border-width: 0;
 }
 
-#ascii1, #ascii2, #ascii3 {
-    -fx-font-family: "Consolas";
-    -fx-font-size: 14px;
-}
-
-
 #card, #prediction {
     -fx-alignment: center;
 }
