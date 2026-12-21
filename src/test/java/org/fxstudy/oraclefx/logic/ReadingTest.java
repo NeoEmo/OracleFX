@@ -1,5 +1,6 @@
 package org.fxstudy.oraclefx.logic;
 
+import java.util.ArrayList;
 import java.util.List;
 import org.fxstudy.oraclefx.logic.model.Card;
 import org.fxstudy.oraclefx.logic.model.MajorArcana;
@@ -9,11 +10,15 @@ import org.junit.jupiter.api.Test;
 class ReadingTest {
 	@Test
 	void storesCopiedCardsAndTexts() {
-		List<Card> cards = List.of(new MajorArcana(0));
+		List<Card> cards = new ArrayList<>(List.of(new MajorArcana(0)));
 
 		Reading reading = new Reading(cards, "cards", "prediction");
+		cards.add(new MajorArcana(1));
 
 		Assertions.assertEquals(List.of(new MajorArcana(0)), reading.cards());
+		Assertions.assertThrows(UnsupportedOperationException.class, () -> reading
+			.cards()
+		 .add(new MajorArcana(2)));
 		Assertions.assertEquals("cards", reading.cardsText());
 		Assertions.assertEquals("prediction", reading.prediction());
 	}

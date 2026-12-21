@@ -13,17 +13,17 @@ class TarotCatalogTest {
 		Assertions.assertSame(catalog, TarotCatalog.standard());
 		Assertions.assertEquals("0. ШУТ", catalog.cardName(0));
 		Assertions.assertEquals("XXI. МИР", catalog.cardName(21));
-		Assertions.assertTrue(catalog.cardName(77).length() > 0);
+		Assertions.assertFalse(catalog.cardName(77).isEmpty());
 	}
 
 	@Test
 	void standardCatalogProvidesAllPredictionKinds() {
 		TarotCatalog catalog = TarotCatalog.standard();
 
-		Assertions.assertTrue(!catalog.prediction(0).isBlank());
-		Assertions.assertTrue(!catalog.userPrediction(77).isBlank());
+		Assertions.assertFalse(catalog.prediction(0).isBlank());
+		Assertions.assertFalse(catalog.userPrediction(77).isBlank());
 		Assertions.assertEquals(2, catalog.majorPrediction(0).split("\n", -1).length);
-		Assertions.assertTrue(!catalog.predictionX3(77, 2).isBlank());
+		Assertions.assertFalse(catalog.predictionX3(77, 2).isBlank());
 	}
 
 	@Test

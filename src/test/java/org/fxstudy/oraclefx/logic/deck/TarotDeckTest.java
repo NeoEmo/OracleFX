@@ -75,7 +75,7 @@ class TarotDeckTest {
 	}
 
 	@Test
-	void drawIsIdempotentWithResetForSameSeed() {
+	void sameSeedProducesSameFirstDraws() {
 		TarotDeck deck = new TarotDeck(DeckKind.FULL, new Random(11L));
 		List<Card> first = List.of(deck.draw(), deck.draw(), deck.draw());
 		TarotDeck fresh = new TarotDeck(DeckKind.FULL, new Random(11L));
