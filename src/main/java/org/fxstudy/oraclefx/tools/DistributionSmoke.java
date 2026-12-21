@@ -1,5 +1,7 @@
 package org.fxstudy.oraclefx.tools;
 
+import java.io.IOException;
+import java.net.URISyntaxException;
 import java.net.URL;
 import java.nio.file.Path;
 import java.util.List;
@@ -51,7 +53,7 @@ public final class DistributionSmoke {
 		}
 	}
 
-	private static void checkJarEntries(URL location) throws Exception {
+	private static void checkJarEntries(URL location) throws IOException, URISyntaxException {
 		Path jarPath = Path.of(location.toURI());
 		try (JarFile jar = new JarFile(jarPath.toFile())) {
 			for (String entry : REQUIRED_ENTRIES) {
