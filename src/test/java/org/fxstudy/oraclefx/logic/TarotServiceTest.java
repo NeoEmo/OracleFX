@@ -9,6 +9,7 @@ import java.util.stream.Collectors;
 import org.fxstudy.oraclefx.logic.deck.DeckKind;
 import org.fxstudy.oraclefx.logic.model.Card;
 import org.fxstudy.oraclefx.logic.model.MajorArcana;
+import org.fxstudy.oraclefx.logic.model.MinorArcana;
 import org.fxstudy.oraclefx.logic.model.SpreadSize;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
@@ -45,6 +46,28 @@ class TarotServiceTest {
 		}
 
 		Assertions.assertEquals(78, drawn.size());
+	}
+
+	@Test
+	void threeCardSpreadsHaveNoRepeatsAcrossExhaustion() {
+		for (long seed = 0; seed < 40; seed++) {
+			TarotService majorService = service(seed);
+			for (int i = 0; i < 7; i++) {
+				majorService.spread(DeckKind.MAJOR_ARCANA, SpreadSize.THREE);
+			}
+			for (int i = 0; i < 8; i++) {
+				Reading reading = majorService.spread(DeckKind.MAJOR_ARCANA, SpreadSize.THREE);
+				Assertions.assertEquals(3, new HashSet<>(reading.cards()).size());
+			}
+
+			TarotService fullService = service(seed);
+			fullService.spread(DeckKind.FULL, SpreadSize.ONE);
+			for (int i = 0; i < 25; i++) {
+				fullService.spread(DeckKind.FULL, SpreadSize.THREE);
+			}
+			Reading crossing = fullService.spread(DeckKind.FULL, SpreadSize.THREE);
+			Assertions.assertEquals(3, new HashSet<>(crossing.cards()).size());
+		}
 	}
 
 	@Test
@@ -135,16 +158,20 @@ class TarotServiceTest {
 	@Test
 	void questionIsAnsweredBySingleCardFromFullDeck() {
 		TarotService service = service(13L);
-
-		Reading reading = service.ask("Будет ли успех?");
-		Card card = reading.cards().getFirst();
-
-		Assertions.assertEquals(1, reading.cards().size());
-		Assertions.assertEquals(CARD_NAMES.get(card.id()), reading.cardsText());
-		Assertions.assertEquals(
-				"На вопрос \"Будет ли успех?\" карты отвечают: " + USER_PREDICTIONS.get(card.id()),
-				reading.prediction()
-		);
+		Set<Card> asked = new HashSet<>();
+		for (int i = 0; i < 78; i++) {
+			Reading reading = service.ask("Будет ли успех?");
+			Card card = reading.cards().getFirst();
+			asked.add(card);
+			Assertions.assertEquals(1, reading.cards().size());
+			Assertions.assertEquals(CARD_NAMES.get(card.id()), reading.cardsText());
+			Assertions.assertEquals(
+					"На вопрос \"Будет ли успех?\" карты отвечают: " + USER_PREDICTIONS.get(card.id()),
+					reading.prediction()
+			);
+		}
+		Assertions.assertEquals(78, asked.size());
+		Assertions.assertTrue(asked.stream().anyMatch(MinorArcana.class::isInstance));
 	}
 
 	@Test

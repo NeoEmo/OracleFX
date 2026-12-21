@@ -36,8 +36,12 @@ public final class TarotService {
 		Objects.requireNonNull(kind, "kind");
 		Objects.requireNonNull(size, "size");
 		TarotDeck deck = deck(kind);
-		List<Card> cards = new ArrayList<>(size.count());
-		for (int i = 0; i < size.count(); i++) {
+		int count = size.count();
+		if (deck.remaining() < count) {
+			deck.reset();
+		}
+		List<Card> cards = new ArrayList<>(count);
+		for (int i = 0; i < count; i++) {
 			cards.add(deck.draw());
 		}
 		String cardsText =
