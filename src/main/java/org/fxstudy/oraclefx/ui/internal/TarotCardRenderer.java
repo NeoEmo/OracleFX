@@ -73,36 +73,58 @@ public final class TarotCardRenderer {
 			"XX",
 			"XXI",
 	};
-	static final Color GOLD = Color.web("#e6c36a");
+	static final String HEX_GOLD = "#e6c36a";
+	static final String HEX_TEAL = "#59e0d2";
+	static final String HEX_EMBER = "#ff9a4d";
+	static final String HEX_STEEL = "#bfe9f2";
+	static final String HEX_FFD166 = "#ffd166";
+	static final String HEX_FFE6A6 = "#ffe6a6";
+	static final String HEX_F0E6D2 = "#f0e6d2";
+	static final String HEX_3A2233 = "#3a2233";
+	static final String HEX_FFD9E2 = "#ffd9e2";
+	static final String HEX_2A1A33 = "#2a1a33";
+	static final String HEX_E7B85C = "#e7b85c";
+	static final String HEX_F0C878 = "#f0c878";
+	static final String HEX_5A3324 = "#5a3324";
+	static final String HEX_59507A = "#59507a";
+	static final String HEX_6B4A2F = "#6b4a2f";
+	static final String HEX_C3CADE = "#c3cade";
+	static final String HEX_FFE08A = "#ffe08a";
+	static final String HEX_2A1424 = "#2a1424";
+	static final String HEX_FFF3C4 = "#fff3c4";
+	static final String HEX_E0A537 = "#e0a537";
+	static final String HEX_3FB3AD = "#3fb3ad";
+	static final String HEX_7F9BD6 = "#7f9bd6";
+	static final String HEX_A9C8FF = "#a9c8ff";
 	static final Color IVORY = Color.web("#f4ecd8");
 	static final Color SKIN = Color.web("#f0c8a0");
-	static final Color TEAL = Color.web("#59e0d2");
+	static final Color TEAL = Color.web(HEX_TEAL);
 	static final Color VIOLET = Color.web("#9b7bff");
-	static final Color EMBER = Color.web("#ff9a4d");
+	static final Color EMBER = Color.web(HEX_EMBER);
 	static final Color CRIMSON = Color.web("#c94b63");
 	static final Color EMERALD = Color.web("#6fd39a");
-	static final Color STEEL = Color.web("#bfe9f2");
+	static final Color STEEL = Color.web(HEX_STEEL);
 	static final Color[] MAJOR_ACCENT = {
-			Color.web("#ffd166"), // 0 Fool
-			Color.web("#59e0d2"), // I Magician
+			Color.web(HEX_FFD166), // 0 Fool
+			Color.web(HEX_TEAL), // I Magician
 			Color.web("#8f9bff"), // II High Priestess
 			Color.web("#ffb36b"), // III Empress
-			Color.web("#e6c36a"), // IV Emperor
+			Color.web(HEX_GOLD), // IV Emperor
 			Color.web("#d9a94f"), // V Hierophant
 			Color.web("#ff8fa3"), // VI Lovers
-			Color.web("#bfe9f2"), // VII Chariot
+			Color.web(HEX_STEEL), // VII Chariot
 			Color.web("#ffc857"), // VIII Strength
 			Color.web("#9fb7ff"), // IX Hermit
-			Color.web("#e6c36a"), // X Wheel
+			Color.web(HEX_GOLD), // X Wheel
 			Color.web("#b79cff"), // XI Justice
 			Color.web("#7fe3d4"), // XII Hanged Man
 			Color.web("#b9c7e8"), // XIII Death
 			Color.web("#7fe3d4"), // XIV Temperance
 			Color.web("#e0607a"), // XV Devil
-			Color.web("#ff9a4d"), // XVI Tower
-			Color.web("#59e0d2"), // XVII Star
+			Color.web(HEX_EMBER), // XVI Tower
+			Color.web(HEX_TEAL), // XVII Star
 			Color.web("#8f9bff"), // XVIII Moon
-			Color.web("#ffd166"), // XIX Sun
+			Color.web(HEX_FFD166), // XIX Sun
 			Color.web("#ffe0a3"), // XX Judgement
 			Color.web("#6fd39a"), // XXI World
 	};
@@ -160,7 +182,7 @@ public final class TarotCardRenderer {
 
 	static void drawCard(GraphicsContext gc, Card card) {
 		Color accent = accentFor(card);
-		drawBase(gc, card, accent);
+		drawBase(gc, accent);
 		gc.save();
 		// Внутренняя область иллюстрации
 		gc.beginPath();
@@ -168,7 +190,7 @@ public final class TarotCardRenderer {
 		gc.closePath();
 		gc.clip();
 		if (isMajor(card)) {
-			MajorArcanaArt.drawMajor(gc, number(card), accent);
+			MajorArcanaArt.drawMajor(gc, number(card));
 		} else if (number(card) <= 10) {
 			if (number(card) == 1) {
 				MinorArcanaArt.drawAce(gc, suit(card), accent);
@@ -192,16 +214,16 @@ public final class TarotCardRenderer {
 		}
 		return switch (suit(card)) {
 			case PENTACLES -> Color.web("#f0c96a");
-			case WANDS -> Color.web("#ff9a4d");
-			case CUPS -> Color.web("#59e0d2");
-			case SWORDS -> Color.web("#a9c8ff");
+			case WANDS -> Color.web(HEX_EMBER);
+			case CUPS -> Color.web(HEX_TEAL);
+			case SWORDS -> Color.web(HEX_A9C8FF);
 		};
 	}
 
 	// =====================================================================
 	//  База, рамка и обложка
 	// =====================================================================
-	static void drawBase(GraphicsContext gc, Card card, Color accent) {
+	static void drawBase(GraphicsContext gc, Color accent) {
 		Paint base = new LinearGradient(
 				0,
 				0,
@@ -444,7 +466,7 @@ public final class TarotCardRenderer {
 		star(gc, cx, cy, 4, 44, 7, 22.5, rgba(89, 224, 210, 0.35));
 		ring(gc, cx, cy, 18, gold(0.85), 1.6);
 		dot(gc, cx, cy, 6.5, gold(0.95));
-		dot(gc, cx, cy, 3.2, Color.web("#59e0d2"));
+		dot(gc, cx, cy, 3.2, Color.web(HEX_TEAL));
 		// Полумесяцы сверху и снизу
 		crescent(gc, cx, cy - 148, 26, -90, gold(0.85));
 		crescent(gc, cx, cy + 148, 26, 90, gold(0.85));
@@ -466,7 +488,7 @@ public final class TarotCardRenderer {
 	//  Символы мастей и мелкие фигуры
 	// =====================================================================
 	static void pentacleIcon(GraphicsContext gc, double cx, double cy, double r, double detail) {
-		glow(gc, cx, cy, r * 1.9, "#ffd166", 0.32);
+		glow(gc, cx, cy, r * 1.9, HEX_FFD166, 0.32);
 		gc.setFill(
 				new RadialGradient(
 						0,
@@ -476,8 +498,8 @@ public final class TarotCardRenderer {
 						r * 1.4,
 						false,
 						CycleMethod.NO_CYCLE,
-						new Stop(0, Color.web("#fff3c4")),
-						new Stop(0.55, Color.web("#e6c36a")),
+						new Stop(0, Color.web(HEX_FFF3C4)),
+						new Stop(0.55, Color.web(HEX_GOLD)),
 						new Stop(1, Color.web("#9d7333"))
 				)
 		);
@@ -511,7 +533,7 @@ public final class TarotCardRenderer {
 
 	static void cupIcon(GraphicsContext gc, double cx, double cy, double s) {
 		// s — примерная полуширина чаши; общая высота ~4.2*s
-		glow(gc, cx, cy, s * 2.7, "#59e0d2", 0.26);
+		glow(gc, cx, cy, s * 2.7, HEX_TEAL, 0.26);
 		double top = cy - s * 1.45;
 		double rimHalf = s;
 		double bowlBottom = cy + s * 0.55;
@@ -525,8 +547,8 @@ public final class TarotCardRenderer {
 						false,
 						CycleMethod.NO_CYCLE,
 						new Stop(0, Color.web("#9d7333")),
-						new Stop(0.35, Color.web("#ffe6a6")),
-						new Stop(0.65, Color.web("#e6c36a")),
+						new Stop(0.35, Color.web(HEX_FFE6A6)),
+						new Stop(0.65, Color.web(HEX_GOLD)),
 						new Stop(1, Color.web("#8c6428"))
 				)
 		);
@@ -566,7 +588,7 @@ public final class TarotCardRenderer {
 		gc.save();
 		gc.translate(cx, cy);
 		gc.rotate(angleDeg);
-		glow(gc, 0, 0, len * 0.62, "#ff9a4d", 0.24);
+		glow(gc, 0, 0, len * 0.62, HEX_EMBER, 0.24);
 		double half = len / 2;
 		// Древко
 		Paint wood = new LinearGradient(
@@ -606,7 +628,7 @@ public final class TarotCardRenderer {
 		gc.save();
 		gc.translate(cx, cy);
 		gc.rotate(angleDeg);
-		glow(gc, 0, 0, len * 0.55, "#bfe9f2", 0.24);
+		glow(gc, 0, 0, len * 0.55, HEX_STEEL, 0.24);
 		double half = len / 2;
 		double bw = Math.max(2.2, s * 3.0);
 		// Клинок

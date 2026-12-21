@@ -11,6 +11,8 @@ import java.util.Map;
 public final class TarotCatalog {
 	private static final int CARD_COUNT = 78;
 	private static final int MAJOR_COUNT = 22;
+	private static final String CARDS_RESOURCE = "cards.json";
+	private static final String CARD_DESCRIPTION = "карта";
 	private static TarotCatalog instance;
 	private final Map<Integer, String> cardNames;
 	private final Map<Integer, String> predictions;
@@ -67,15 +69,15 @@ public final class TarotCatalog {
 	}
 
 	public String cardName(int cardId) {
-		return required(cardNames, cardId, "карта");
+		return required(cardNames, cardId, CARD_DESCRIPTION);
 	}
 
 	public String prediction(int cardId) {
-		return required(predictions, cardId, "карта");
+		return required(predictions, cardId, CARD_DESCRIPTION);
 	}
 
 	public String userPrediction(int cardId) {
-		return required(userPredictions, cardId, "карта");
+		return required(userPredictions, cardId, CARD_DESCRIPTION);
 	}
 
 	public String majorPrediction(int cardId) {
@@ -84,7 +86,7 @@ public final class TarotCatalog {
 	}
 
 	public String predictionX3(int cardId, int position) {
-		return required(threeCardPredictions, cardId, "карта").text(position);
+		return required(threeCardPredictions, cardId, CARD_DESCRIPTION).text(position);
 	}
 
 	public OracleText oracleText() {
@@ -92,17 +94,17 @@ public final class TarotCatalog {
 	}
 
 	private static Map<Integer, String> cardNames(List<CardData> cards) {
-		requireList(cards, "cards.json");
+		requireList(cards, CARDS_RESOURCE);
 		Map<Integer, String> result = new HashMap<>();
 		for (CardData card : cards) {
-			requireEntry(card, "cards.json");
-			requireId(card.id(), CARD_COUNT, "cards.json");
-			requireText(card.name(), "cards.json id " + card.id());
+			requireEntry(card, CARDS_RESOURCE);
+			requireId(card.id(), CARD_COUNT, CARDS_RESOURCE);
+			requireText(card.name(), CARDS_RESOURCE + " id " + card.id());
 			if (result.put(card.id(), card.name().trim()) != null) {
-				throw new IllegalStateException("Дублируется id " + card.id() + " в cards.json");
+				throw new IllegalStateException("Дублируется id " + card.id() + " в " + CARDS_RESOURCE);
 			}
 		}
-		requireComplete(result, CARD_COUNT, "cards.json");
+		requireComplete(result, CARD_COUNT, CARDS_RESOURCE);
 		return Map.copyOf(result);
 	}
 

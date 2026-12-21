@@ -13,38 +13,39 @@ final class MajorArcanaArt {
 	private MajorArcanaArt() {
 	}
 
-	static void drawMajor(GraphicsContext gc, int number, Color accent) {
+	static void drawMajor(GraphicsContext gc, int number) {
 		switch (number) {
-			case 0 -> majorFool(gc, accent);
-			case 1 -> majorMagician(gc, accent);
-			case 2 -> majorPriestess(gc, accent);
-			case 3 -> majorEmpress(gc, accent);
-			case 4 -> majorEmperor(gc, accent);
-			case 5 -> majorHierophant(gc, accent);
-			case 6 -> majorLovers(gc, accent);
-			case 7 -> majorChariot(gc, accent);
-			case 8 -> majorStrength(gc, accent);
-			case 9 -> majorHermit(gc, accent);
-			case 10 -> majorWheel(gc, accent);
-			case 11 -> majorJustice(gc, accent);
-			case 12 -> majorHangedMan(gc, accent);
-			case 13 -> majorDeath(gc, accent);
-			case 14 -> majorTemperance(gc, accent);
-			case 15 -> majorDevil(gc, accent);
-			case 16 -> majorTower(gc, accent);
-			case 17 -> majorStar(gc, accent);
-			case 18 -> majorMoon(gc, accent);
-			case 19 -> majorSun(gc, accent);
-			case 20 -> majorJudgement(gc, accent);
-			case 21 -> majorWorld(gc, accent);
+			case 0 -> majorFool(gc);
+			case 1 -> majorMagician(gc);
+			case 2 -> majorPriestess(gc);
+			case 3 -> majorEmpress(gc);
+			case 4 -> majorEmperor(gc);
+			case 5 -> majorHierophant(gc);
+			case 6 -> majorLovers(gc);
+			case 7 -> majorChariot(gc);
+			case 8 -> majorStrength(gc);
+			case 9 -> majorHermit(gc);
+			case 10 -> majorWheel(gc);
+			case 11 -> majorJustice(gc);
+			case 12 -> majorHangedMan(gc);
+			case 13 -> majorDeath(gc);
+			case 14 -> majorTemperance(gc);
+			case 15 -> majorDevil(gc);
+			case 16 -> majorTower(gc);
+			case 17 -> majorStar(gc);
+			case 18 -> majorMoon(gc);
+			case 19 -> majorSun(gc);
+			case 20 -> majorJudgement(gc);
+			case 21 -> majorWorld(gc);
 			default -> {
+				// nothing to draw
 			}
 		}
 	}
 
 	// ---------------------------------------------------------------- 0 Шут
-	static void majorFool(GraphicsContext gc, Color accent) {
-		TarotCardRenderer.glow(gc, 216, 126, 82, "#ffd166", 0.42);
+	static void majorFool(GraphicsContext gc) {
+		TarotCardRenderer.glow(gc, 216, 126, 82, TarotCardRenderer.HEX_FFD166, 0.42);
 		// Солнце
 		for (int i = 0; i < 12; i++) {
 			double a = i * Math.PI / 6.0;
@@ -59,7 +60,7 @@ final class MajorArcanaArt {
 			);
 		}
 		TarotCardRenderer.dot(gc, 216, 126, 27, TarotCardRenderer.gold(0.95));
-		TarotCardRenderer.dot(gc, 216, 126, 20, Color.web("#ffe6a6"));
+		TarotCardRenderer.dot(gc, 216, 126, 20, Color.web(TarotCardRenderer.HEX_FFE6A6));
 		// Горы вдали
 		TarotCardRenderer.mountain(
 				gc,
@@ -110,7 +111,7 @@ final class MajorArcanaArt {
 		TarotCardRenderer.line(gc, 112, 330, 104, 360, 6, Color.web("#e9dcc5"));
 		TarotCardRenderer.line(gc, 124, 330, 130, 356, 6, Color.web("#d6c6ad"));
 		// Туника
-		gc.setFill(Color.web("#f0e6d2"));
+		gc.setFill(Color.web(TarotCardRenderer.HEX_F0E6D2));
 		gc.beginPath();
 		gc.moveTo(110, 250);
 		gc.lineTo(132, 250);
@@ -136,7 +137,7 @@ final class MajorArcanaArt {
 		gc.closePath();
 		gc.fill();
 		TarotCardRenderer.leaf(gc, 132, 212, 22, -52, TarotCardRenderer.alpha(TarotCardRenderer.CRIMSON, 0.9));
-		TarotCardRenderer.dot(gc, 122, 232, 2.2, Color.web("#3a2233"));
+		TarotCardRenderer.dot(gc, 122, 232, 2.2, Color.web(TarotCardRenderer.HEX_3A2233));
 		// Посох через плечо
 		TarotCardRenderer.line(gc, 100, 272, 176, 212, 4, Color.web("#9a6a3a"));
 		TarotCardRenderer.dot(gc, 179, 210, 13, Color.web("#3b8f8a"));
@@ -148,7 +149,7 @@ final class MajorArcanaArt {
 		TarotCardRenderer.line(gc, 108, 268, 86, 288, 6, TarotCardRenderer.SKIN);
 		TarotCardRenderer.line(gc, 86, 288, 82, 274, 2.2, TarotCardRenderer.EMERALD);
 		TarotCardRenderer.dot(gc, 82, 268, 9, TarotCardRenderer.IVORY);
-		TarotCardRenderer.dot(gc, 82, 268, 4, Color.web("#ffd9e2"));
+		TarotCardRenderer.dot(gc, 82, 268, 4, Color.web(TarotCardRenderer.HEX_FFD9E2));
 		// Собачка
 		gc.setFill(TarotCardRenderer.IVORY);
 		gc.fillOval(180, 350, 42, 22);
@@ -159,7 +160,7 @@ final class MajorArcanaArt {
 		TarotCardRenderer.line(gc, 208, 368, 210, 386, 5, TarotCardRenderer.IVORY);
 		TarotCardRenderer.line(gc, 182, 360, 168, 350, 4, TarotCardRenderer.IVORY);
 		TarotCardRenderer.line(gc, 214, 362, 226, 362, 2.4, TarotCardRenderer.CRIMSON);
-		TarotCardRenderer.dot(gc, 225, 347, 2.2, Color.web("#2a1a33"));
+		TarotCardRenderer.dot(gc, 225, 347, 2.2, Color.web(TarotCardRenderer.HEX_2A1A33));
 		// Край бездны
 		TarotCardRenderer.wavyLine(
 				gc,
@@ -175,8 +176,8 @@ final class MajorArcanaArt {
 	}
 
 	// ---------------------------------------------------------------- I Маг
-	static void majorMagician(GraphicsContext gc, Color accent) {
-		TarotCardRenderer.glow(gc, 150, 202, 120, "#59e0d2", 0.26);
+	static void majorMagician(GraphicsContext gc) {
+		TarotCardRenderer.glow(gc, 150, 202, 120, TarotCardRenderer.HEX_TEAL, 0.26);
 		// Гирлянда из роз сверху
 		gc.setStroke(TarotCardRenderer.alpha(TarotCardRenderer.EMERALD, 0.55));
 		gc.setLineWidth(4);
@@ -193,7 +194,7 @@ final class MajorArcanaArt {
 					x - 10,
 					y,
 					14,
-					200 + (i % 2) * 40,
+					200.0 + (i % 2.0) * 40.0,
 					TarotCardRenderer.alpha(TarotCardRenderer.EMERALD, 0.8)
 			);
 			TarotCardRenderer.dot(
@@ -201,11 +202,11 @@ final class MajorArcanaArt {
 					x,
 					y + 2,
 					4.2,
-					i % 2 == 0 ? TarotCardRenderer.CRIMSON : Color.web("#ffd9e2")
+					i % 2 == 0 ? TarotCardRenderer.CRIMSON : Color.web(TarotCardRenderer.HEX_FFD9E2)
 			);
 		}
 		// Знак бесконечности
-		TarotCardRenderer.glow(gc, 150, 112, 44, "#59e0d2", 0.35);
+		TarotCardRenderer.glow(gc, 150, 112, 44, TarotCardRenderer.HEX_TEAL, 0.35);
 		gc.setStroke(TarotCardRenderer.TEAL);
 		gc.setLineWidth(4.2);
 		gc.strokeOval(104, 100, 48, 24);
@@ -271,7 +272,7 @@ final class MajorArcanaArt {
 	}
 
 	// ---------------------------------------------------------------- II Жрица
-	static void majorPriestess(GraphicsContext gc, Color accent) {
+	static void majorPriestess(GraphicsContext gc) {
 		TarotCardRenderer.glow(gc, 150, 250, 130, "#8f9bff", 0.26);
 		// Занавес между колоннами
 		gc.setFill(
@@ -290,8 +291,8 @@ final class MajorArcanaArt {
 		// Гранаты на занавесе
 		for (int i = 0; i < 7; i++) {
 			for (int j = 0; j < 8; j++) {
-				double x = 102 + i * 16 + (j % 2) * 8;
-				double y = 152 + j * 26;
+				double x = 102.0 + i * 16.0 + (j % 2.0) * 8.0;
+				double y = 152.0 + j * 26.0;
 				if (x < 202) {
 					TarotCardRenderer.dot(
 							gc,
@@ -397,12 +398,12 @@ final class MajorArcanaArt {
 		TarotCardRenderer.line(gc, 126, 341, 178, 341, 1.4, TarotCardRenderer.rgba(60, 45, 100, 0.7));
 		TarotCardRenderer.line(gc, 126, 347, 170, 347, 1.4, TarotCardRenderer.rgba(60, 45, 100, 0.7));
 		// Полумесяц у ног
-		TarotCardRenderer.glow(gc, 150, 424, 42, "#59e0d2", 0.32);
+		TarotCardRenderer.glow(gc, 150, 424, 42, TarotCardRenderer.HEX_TEAL, 0.32);
 		TarotCardRenderer.crescent(gc, 150, 422, 22, -90, TarotCardRenderer.gold(0.95));
 	}
 
 	// ---------------------------------------------------------------- III Императрица
-	static void majorEmpress(GraphicsContext gc, Color accent) {
+	static void majorEmpress(GraphicsContext gc) {
 		TarotCardRenderer.glow(gc, 150, 250, 140, "#ffb36b", 0.26);
 		// Дальние холмы и река
 		gc.setFill(TarotCardRenderer.rgba(110, 86, 170, 0.45));
@@ -427,7 +428,7 @@ final class MajorArcanaArt {
 			gc.quadraticCurveTo(baseX + dir * 14, 340, baseX + dir * 2, 236);
 			gc.stroke();
 			for (int i = 0; i < 8; i++) {
-				double y = 260 + i * 18;
+				double y = 260.0 + i * 18.0;
 				double x = baseX + dir * (8 - i * 0.7);
 				gc.setFill(TarotCardRenderer.gold(0.85));
 				gc.fillOval(x - 5, y - 8, 10, 15);
@@ -464,8 +465,8 @@ final class MajorArcanaArt {
 		for (int i = 0; i < 5; i++) {
 			TarotCardRenderer.star(
 					gc,
-					104 + i * 23,
-					358 - (i % 2) * 22,
+					104.0 + i * 23.0,
+					358.0 - (i % 2.0) * 22.0,
 					4,
 					6,
 					1.6,
@@ -475,7 +476,7 @@ final class MajorArcanaArt {
 		}
 		// Голова и волосы
 		TarotCardRenderer.dot(gc, 150, 192, 18, TarotCardRenderer.SKIN);
-		gc.setFill(Color.web("#e7b85c"));
+		gc.setFill(Color.web(TarotCardRenderer.HEX_E7B85C));
 		gc.beginPath();
 		gc.moveTo(132, 194);
 		gc.quadraticCurveTo(130, 162, 150, 166);
@@ -486,7 +487,7 @@ final class MajorArcanaArt {
 		gc.fill();
 		// Венец из звёзд
 		for (int i = 0; i < 7; i++) {
-			double a = Math.toRadians(-150 + i * 20);
+			double a = Math.toRadians(-150.0 + i * 20.0);
 			TarotCardRenderer.star(
 					gc,
 					150 + Math.cos(a) * 29,
@@ -500,7 +501,7 @@ final class MajorArcanaArt {
 		}
 		// Скипетр
 		TarotCardRenderer.line(gc, 198, 326, 198, 202, 4.2, TarotCardRenderer.gold(0.9));
-		TarotCardRenderer.glow(gc, 198, 196, 20, "#ffd166", 0.4);
+		TarotCardRenderer.glow(gc, 198, 196, 20, TarotCardRenderer.HEX_FFD166, 0.4);
 		TarotCardRenderer.dot(gc, 198, 196, 9, TarotCardRenderer.gold(0.98));
 		TarotCardRenderer.ring(gc, 198, 196, 12, TarotCardRenderer.gold(0.6), 1.6);
 		// Щит с сердцем и знаком Венеры
@@ -522,8 +523,8 @@ final class MajorArcanaArt {
 	}
 
 	// ---------------------------------------------------------------- IV Император
-	static void majorEmperor(GraphicsContext gc, Color accent) {
-		TarotCardRenderer.glow(gc, 150, 250, 130, "#e6c36a", 0.24);
+	static void majorEmperor(GraphicsContext gc) {
+		TarotCardRenderer.glow(gc, 150, 250, 130, TarotCardRenderer.HEX_GOLD, 0.24);
 		// Горы
 		TarotCardRenderer.mountain(
 				gc,
@@ -568,7 +569,7 @@ final class MajorArcanaArt {
 			gc.beginPath();
 			gc.arc(rx - 7, 178, 14, 14, 290, 280);
 			gc.stroke();
-			TarotCardRenderer.dot(gc, rx - 3, 174, 2.2, Color.web("#2a1a33"));
+			TarotCardRenderer.dot(gc, rx - 3, 174, 2.2, Color.web(TarotCardRenderer.HEX_2A1A33));
 		}
 		// Король
 		gc.setFill(
@@ -624,7 +625,7 @@ final class MajorArcanaArt {
 				false
 		);
 		// Держава
-		TarotCardRenderer.glow(gc, 116, 330, 24, "#ffd166", 0.35);
+		TarotCardRenderer.glow(gc, 116, 330, 24, TarotCardRenderer.HEX_FFD166, 0.35);
 		TarotCardRenderer.dot(gc, 116, 330, 13, TarotCardRenderer.gold(0.95));
 		TarotCardRenderer.ring(gc, 116, 330, 13, TarotCardRenderer.gold(0.8), 2.0);
 		TarotCardRenderer.line(gc, 116, 318, 116, 342, 2.2, Color.web("#7a5520"));
@@ -637,7 +638,7 @@ final class MajorArcanaArt {
 	}
 
 	// ---------------------------------------------------------------- V Иерофант
-	static void majorHierophant(GraphicsContext gc, Color accent) {
+	static void majorHierophant(GraphicsContext gc) {
 		TarotCardRenderer.glow(gc, 150, 250, 130, "#d9a94f", 0.28);
 		// Колонны
 		gc.setFill(Color.web("#39335a"));
@@ -685,8 +686,8 @@ final class MajorArcanaArt {
 		gc.fill();
 		// Тройная корона
 		for (int i = 0; i < 3; i++) {
-			double y = 178 - i * 13;
-			double w = 20 - i * 2;
+			double y = 178.0 - i * 13.0;
+			double w = 20.0 - i * 2.0;
 			gc.setFill(TarotCardRenderer.gold(0.98));
 			gc.fillRoundRect(150 - w, y - 5, w * 2, 8, 4, 4);
 			TarotCardRenderer.dot(gc, 150, y - 1, 2.4, TarotCardRenderer.TEAL);
@@ -731,7 +732,7 @@ final class MajorArcanaArt {
 	}
 
 	// ---------------------------------------------------------------- VI Влюблённые
-	static void majorLovers(GraphicsContext gc, Color accent) {
+	static void majorLovers(GraphicsContext gc) {
 		TarotCardRenderer.glow(gc, 150, 126, 86, "#ffb36b", 0.38);
 		TarotCardRenderer.cloudPuff(gc, 66, 132, 30, TarotCardRenderer.rgba(220, 210, 245, 0.20));
 		TarotCardRenderer.cloudPuff(gc, 234, 132, 30, TarotCardRenderer.rgba(220, 210, 245, 0.20));
@@ -770,8 +771,8 @@ final class MajorArcanaArt {
 		gc.setFill(TarotCardRenderer.gold(0.9));
 		gc.fillOval(132, 103, 36, 18);
 		TarotCardRenderer.ring(gc, 150, 122, 32, TarotCardRenderer.gold(0.65), 1.8);
-		TarotCardRenderer.dot(gc, 144, 121, 1.8, Color.web("#3a2233"));
-		TarotCardRenderer.dot(gc, 156, 121, 1.8, Color.web("#3a2233"));
+		TarotCardRenderer.dot(gc, 144, 121, 1.8, Color.web(TarotCardRenderer.HEX_3A2233));
+		TarotCardRenderer.dot(gc, 156, 121, 1.8, Color.web(TarotCardRenderer.HEX_3A2233));
 		TarotCardRenderer.line(gc, 146, 130, 154, 130, 1.6, Color.web("#8f4c58"));
 		// Гора между людьми
 		TarotCardRenderer.mountain(
@@ -839,7 +840,7 @@ final class MajorArcanaArt {
 						386,
 						false,
 						CycleMethod.NO_CYCLE,
-						new Stop(0, Color.web("#ffd9e2")),
+						new Stop(0, Color.web(TarotCardRenderer.HEX_FFD9E2)),
 						new Stop(1, Color.web("#b46aa0"))
 				)
 		);
@@ -868,15 +869,22 @@ final class MajorArcanaArt {
 		for (double[] c : new double[][] {{240, 246, 25}, {222, 270, 19}, {258, 268, 19}}) {
 			TarotCardRenderer.dot(gc, c[0], c[1], c[2], TarotCardRenderer.alpha(TarotCardRenderer.EMBER, 0.65));
 		}
-		TarotCardRenderer.leaf(gc, 240, 252, 20, -40, TarotCardRenderer.alpha(Color.web("#ffd166"), 0.75));
+		TarotCardRenderer.leaf(
+				gc,
+				240,
+				252,
+				20,
+				-40,
+				TarotCardRenderer.alpha(Color.web(TarotCardRenderer.HEX_FFD166), 0.75)
+		);
 		TarotCardRenderer.dot(gc, 230, 290, 4, TarotCardRenderer.EMBER);
 		TarotCardRenderer.dot(gc, 252, 286, 4, TarotCardRenderer.EMBER);
 		// Цветы
 		for (int i = 0; i < 5; i++) {
 			TarotCardRenderer.dot(
 					gc,
-					58 + i * 46,
-					416 + (i % 2) * 14,
+					58.0 + i * 46.0,
+					416.0 + (i % 2.0) * 14.0,
 					4,
 					i % 2 == 0 ? TarotCardRenderer.CRIMSON : TarotCardRenderer.gold(0.85)
 			);
@@ -884,8 +892,8 @@ final class MajorArcanaArt {
 	}
 
 	// ---------------------------------------------------------------- VII Колесница
-	static void majorChariot(GraphicsContext gc, Color accent) {
-		TarotCardRenderer.glow(gc, 150, 260, 130, "#bfe9f2", 0.22);
+	static void majorChariot(GraphicsContext gc) {
+		TarotCardRenderer.glow(gc, 150, 260, 130, TarotCardRenderer.HEX_STEEL, 0.22);
 		// Городская стена вдали
 		gc.setFill(TarotCardRenderer.rgba(92, 84, 140, 0.55));
 		gc.fillRect(34, 286, 232, 58);
@@ -918,8 +926,8 @@ final class MajorArcanaArt {
 		gc.quadraticCurveTo(150, 86, 214, 176);
 		gc.stroke();
 		for (int i = 0; i < 8; i++) {
-			double x = 108 + i * 12 + (i % 2) * 5;
-			double y = 140 + (i % 3) * 12;
+			double x = 108.0 + i * 12.0 + (i % 2.0) * 5.0;
+			double y = 140.0 + (i % 3.0) * 12.0;
 			TarotCardRenderer.star(gc, x, y, 4, 4.5, 1.2, 0, TarotCardRenderer.gold(0.85));
 		}
 		TarotCardRenderer.line(gc, 88, 176, 88, 280, 4, TarotCardRenderer.gold(0.8));
@@ -964,7 +972,7 @@ final class MajorArcanaArt {
 		gc.fillRoundRect(92, 276, 116, 86, 14, 14);
 		TarotCardRenderer.strokeRoundRect(gc, 92, 276, 116, 86, 14, 14, TarotCardRenderer.gold(0.85), 2.6);
 		// Крылатый диск
-		TarotCardRenderer.glow(gc, 150, 314, 42, "#59e0d2", 0.35);
+		TarotCardRenderer.glow(gc, 150, 314, 42, TarotCardRenderer.HEX_TEAL, 0.35);
 		TarotCardRenderer.leaf(gc, 150, 314, 42, 180, TarotCardRenderer.alpha(TarotCardRenderer.TEAL, 0.8));
 		TarotCardRenderer.leaf(gc, 150, 314, 42, 0, TarotCardRenderer.alpha(TarotCardRenderer.TEAL, 0.8));
 		TarotCardRenderer.dot(gc, 150, 314, 17, TarotCardRenderer.gold(0.95));
@@ -1023,7 +1031,7 @@ final class MajorArcanaArt {
 	}
 
 	// ---------------------------------------------------------------- VIII Сила
-	static void majorStrength(GraphicsContext gc, Color accent) {
+	static void majorStrength(GraphicsContext gc) {
 		TarotCardRenderer.glow(gc, 150, 260, 140, "#ffc857", 0.30);
 		// Гирлянда с розами
 		gc.setStroke(TarotCardRenderer.alpha(TarotCardRenderer.EMERALD, 0.55));
@@ -1037,7 +1045,13 @@ final class MajorArcanaArt {
 			double x = 40 + 220 * u;
 			double y = 128 + 4 * 21 * u * (1 - u);
 			TarotCardRenderer.leaf(gc, x - 9, y, 14, 190, TarotCardRenderer.alpha(TarotCardRenderer.EMERALD, 0.8));
-			TarotCardRenderer.dot(gc, x, y + 2, 5, i % 2 == 0 ? TarotCardRenderer.CRIMSON : Color.web("#ffd9e2"));
+			TarotCardRenderer.dot(
+					gc,
+					x,
+					y + 2,
+					5,
+					i % 2 == 0 ? TarotCardRenderer.CRIMSON : Color.web(TarotCardRenderer.HEX_FFD9E2)
+			);
 		}
 		// Женщина в светлом платье
 		gc.setFill(
@@ -1064,17 +1078,17 @@ final class MajorArcanaArt {
 		for (int i = 0; i < 4; i++) {
 			TarotCardRenderer.dot(
 					gc,
-					100 + i * 9,
-					386 - i * 30,
+					100.0 + i * 9.0,
+					386.0 - i * 30.0,
 					4.2,
 					i % 2 == 0 ? TarotCardRenderer.CRIMSON : TarotCardRenderer.alpha(TarotCardRenderer.EMERALD, 0.8)
 			);
 			TarotCardRenderer.leaf(
 					gc,
-					100 + i * 9,
-					386 - i * 30,
+					100.0 + i * 9.0,
+					386.0 - i * 30.0,
 					11,
-					30 + i * 40,
+					30.0 + i * 40.0,
 					TarotCardRenderer.alpha(TarotCardRenderer.EMERALD, 0.65)
 			);
 		}
@@ -1120,14 +1134,14 @@ final class MajorArcanaArt {
 		TarotCardRenderer.star(gc, 190, 328, 18, 48, 36, 0, Color.web("#b8772c"));
 		TarotCardRenderer.dot(gc, 190, 328, 36, Color.web("#e2ae57"));
 		// Морда
-		TarotCardRenderer.dot(gc, 190, 328, 23, Color.web("#f0c878"));
-		TarotCardRenderer.dot(gc, 174, 320, 9, Color.web("#f0c878"));
-		TarotCardRenderer.dot(gc, 206, 320, 9, Color.web("#f0c878"));
-		TarotCardRenderer.dot(gc, 181, 322, 3, Color.web("#3a2233"));
-		TarotCardRenderer.dot(gc, 199, 322, 3, Color.web("#3a2233"));
-		gc.setFill(Color.web("#5a3324"));
+		TarotCardRenderer.dot(gc, 190, 328, 23, Color.web(TarotCardRenderer.HEX_F0C878));
+		TarotCardRenderer.dot(gc, 174, 320, 9, Color.web(TarotCardRenderer.HEX_F0C878));
+		TarotCardRenderer.dot(gc, 206, 320, 9, Color.web(TarotCardRenderer.HEX_F0C878));
+		TarotCardRenderer.dot(gc, 181, 322, 3, Color.web(TarotCardRenderer.HEX_3A2233));
+		TarotCardRenderer.dot(gc, 199, 322, 3, Color.web(TarotCardRenderer.HEX_3A2233));
+		gc.setFill(Color.web(TarotCardRenderer.HEX_5A3324));
 		gc.fillPolygon(new double[] {185, 195, 190}, new double[] {330, 330, 338}, 3);
-		gc.setStroke(Color.web("#5a3324"));
+		gc.setStroke(Color.web(TarotCardRenderer.HEX_5A3324));
 		gc.setLineWidth(2.2);
 		gc.beginPath();
 		gc.moveTo(190, 338);
@@ -1139,7 +1153,7 @@ final class MajorArcanaArt {
 		gc.stroke();
 		// Розы внизу
 		for (int i = 0; i < 3; i++) {
-			double x = 62 + i * 88;
+			double x = 62.0 + i * 88.0;
 			TarotCardRenderer.leaf(
 					gc,
 					x,
@@ -1149,7 +1163,7 @@ final class MajorArcanaArt {
 					TarotCardRenderer.alpha(TarotCardRenderer.EMERALD, 0.8)
 			);
 			TarotCardRenderer.dot(gc, x, 424, 8, TarotCardRenderer.CRIMSON);
-			TarotCardRenderer.dot(gc, x - 2, 422, 3, Color.web("#ffd9e2"));
+			TarotCardRenderer.dot(gc, x - 2, 422, 3, Color.web(TarotCardRenderer.HEX_FFD9E2));
 		}
 		TarotCardRenderer.line(
 				gc,
@@ -1163,7 +1177,7 @@ final class MajorArcanaArt {
 	}
 
 	// ---------------------------------------------------------------- IX Отшельник
-	static void majorHermit(GraphicsContext gc, Color accent) {
+	static void majorHermit(GraphicsContext gc) {
 		TarotCardRenderer.glow(gc, 96, 300, 76, "#b9fff5", 0.30);
 		// Звёзды на тёмном небе
 		for (double[] s :
@@ -1265,8 +1279,8 @@ final class MajorArcanaArt {
 		for (int i = 0; i < 7; i++) {
 			TarotCardRenderer.dot(
 					gc,
-					48 + (i * 37 % 210),
-					116 + (i * 53 % 200),
+					48.0 + (i * 37.0 % 210.0),
+					116.0 + (i * 53.0 % 200.0),
 					2.0,
 					TarotCardRenderer.rgba(230, 245, 255, 0.4)
 			);
@@ -1274,13 +1288,15 @@ final class MajorArcanaArt {
 	}
 
 	// ---------------------------------------------------------------- X Колесо Фортуны
-	static void majorWheel(GraphicsContext gc, Color accent) {
-		TarotCardRenderer.glow(gc, 150, 268, 116, "#e6c36a", 0.32);
+	static void majorWheel(GraphicsContext gc) {
+		TarotCardRenderer.glow(gc, 150, 268, 116, TarotCardRenderer.HEX_GOLD, 0.32);
 		TarotCardRenderer.cloudPuff(gc, 66, 112, 28, TarotCardRenderer.rgba(180, 170, 240, 0.20));
 		TarotCardRenderer.cloudPuff(gc, 234, 112, 28, TarotCardRenderer.rgba(180, 170, 240, 0.20));
 		TarotCardRenderer.cloudPuff(gc, 62, 420, 26, TarotCardRenderer.rgba(180, 170, 240, 0.16));
 		TarotCardRenderer.cloudPuff(gc, 238, 420, 26, TarotCardRenderer.rgba(180, 170, 240, 0.16));
-		double cx = 150, cy = 268, R = 82;
+		double cx = 150;
+		double cy = 268;
+		double R = 82;
 		// Ободья
 		TarotCardRenderer.ring(gc, cx, cy, R, TarotCardRenderer.gold(0.95), 4.5);
 		TarotCardRenderer.ring(gc, cx, cy, R - 12, TarotCardRenderer.gold(0.55), 2.0);
@@ -1329,7 +1345,7 @@ final class MajorArcanaArt {
 		// Змея слева
 		TarotCardRenderer.wavyLine(gc, 58, 178, 52, 388, 11, 32, Color.web("#b58cff"), 6.0);
 		TarotCardRenderer.dot(gc, 58, 178, 7, Color.web("#b58cff"));
-		TarotCardRenderer.dot(gc, 56, 176, 2, Color.web("#2a1a33"));
+		TarotCardRenderer.dot(gc, 56, 176, 2, Color.web(TarotCardRenderer.HEX_2A1A33));
 		// Анубис справа
 		gc.setStroke(Color.web("#3d3558"));
 		gc.setLineWidth(11);
@@ -1337,17 +1353,17 @@ final class MajorArcanaArt {
 		gc.moveTo(242, 392);
 		gc.quadraticCurveTo(252, 300, 238, 226);
 		gc.stroke();
-		TarotCardRenderer.dot(gc, 238, 214, 12, Color.web("#59507a"));
-		gc.setFill(Color.web("#59507a"));
+		TarotCardRenderer.dot(gc, 238, 214, 12, Color.web(TarotCardRenderer.HEX_59507A));
+		gc.setFill(Color.web(TarotCardRenderer.HEX_59507A));
 		gc.fillPolygon(new double[] {226, 232, 238}, new double[] {208, 178, 208}, 3);
 		gc.fillPolygon(new double[] {238, 244, 250}, new double[] {208, 178, 208}, 3);
 		TarotCardRenderer.dot(gc, 238, 214, 2.2, TarotCardRenderer.gold(0.9));
 		TarotCardRenderer.line(gc, 232, 296, 254, 318, 5, TarotCardRenderer.gold(0.75));
-		TarotCardRenderer.line(gc, 244, 380, 262, 388, 5, Color.web("#59507a"));
+		TarotCardRenderer.line(gc, 244, 380, 262, 388, 5, Color.web(TarotCardRenderer.HEX_59507A));
 	}
 
 	// ---------------------------------------------------------------- XI Правосудие
-	static void majorJustice(GraphicsContext gc, Color accent) {
+	static void majorJustice(GraphicsContext gc) {
 		TarotCardRenderer.glow(gc, 150, 250, 130, "#b79cff", 0.26);
 		// Занавес
 		gc.setFill(
@@ -1372,10 +1388,10 @@ final class MajorArcanaArt {
 		for (int i = 0; i < 5; i++) {
 			TarotCardRenderer.line(
 					gc,
-					102 + i * 24,
+					102.0 + i * 24.0,
 					136,
-					106 + i * 22,
-					356 + (i == 2 ? 16 : 0),
+					106.0 + i * 22.0,
+					356.0 + (i == 2.0 ? 16.0 : 0.0),
 					2.0,
 					TarotCardRenderer.rgba(20, 10, 50, 0.35)
 			);
@@ -1465,12 +1481,12 @@ final class MajorArcanaArt {
 	}
 
 	// ---------------------------------------------------------------- XII Повешенный
-	static void majorHangedMan(GraphicsContext gc, Color accent) {
+	static void majorHangedMan(GraphicsContext gc) {
 		TarotCardRenderer.glow(gc, 150, 320, 110, "#7fe3d4", 0.24);
 		// Дерево
-		TarotCardRenderer.line(gc, 150, 112, 150, 446, 16, Color.web("#6b4a2f"));
+		TarotCardRenderer.line(gc, 150, 112, 150, 446, 16, Color.web(TarotCardRenderer.HEX_6B4A2F));
 		TarotCardRenderer.line(gc, 150, 112, 150, 446, 4, TarotCardRenderer.rgba(190, 140, 86, 0.45));
-		TarotCardRenderer.line(gc, 72, 124, 228, 124, 14, Color.web("#6b4a2f"));
+		TarotCardRenderer.line(gc, 72, 124, 228, 124, 14, Color.web(TarotCardRenderer.HEX_6B4A2F));
 		TarotCardRenderer.line(gc, 72, 124, 228, 124, 3.2, TarotCardRenderer.rgba(190, 140, 86, 0.4));
 		gc.setFill(Color.web("#2f5a44"));
 		gc.fillOval(136, 432, 28, 12);
@@ -1478,18 +1494,18 @@ final class MajorArcanaArt {
 		for (int i = 0; i < 5; i++) {
 			TarotCardRenderer.leaf(
 					gc,
-					74 + i * 6,
+					74.0 + i * 6.0,
 					116,
 					20,
-					-130 - i * 16,
+					-130.0 - i * 16.0,
 					TarotCardRenderer.alpha(TarotCardRenderer.EMERALD, 0.75)
 			);
 			TarotCardRenderer.leaf(
 					gc,
-					226 - i * 6,
+					226.0 - i * 6.0,
 					116,
 					20,
-					130 + i * 16,
+					130.0 + i * 16.0,
 					TarotCardRenderer.alpha(TarotCardRenderer.EMERALD, 0.75)
 			);
 		}
@@ -1497,9 +1513,9 @@ final class MajorArcanaArt {
 			TarotCardRenderer.leaf(
 					gc,
 					150,
-					190 + i * 34,
+					190.0 + i * 34.0,
 					18,
-					150 + (i % 2) * 40,
+					150.0 + (i % 2.0) * 40.0,
 					TarotCardRenderer.alpha(TarotCardRenderer.EMERALD, 0.55)
 			);
 		}
@@ -1537,7 +1553,7 @@ final class MajorArcanaArt {
 		TarotCardRenderer.line(gc, 138, 308, 108, 330, 7, TarotCardRenderer.SKIN);
 		TarotCardRenderer.line(gc, 108, 330, 142, 350, 7, TarotCardRenderer.SKIN);
 		// Голова и ореол
-		TarotCardRenderer.glow(gc, 150, 348, 52, "#ffe6a6", 0.36);
+		TarotCardRenderer.glow(gc, 150, 348, 52, TarotCardRenderer.HEX_FFE6A6, 0.36);
 		TarotCardRenderer.ring(gc, 150, 348, 34, TarotCardRenderer.gold(0.85), 2.6);
 		TarotCardRenderer.dot(gc, 150, 348, 21, TarotCardRenderer.SKIN);
 		gc.setFill(Color.web("#c98d4e"));
@@ -1562,10 +1578,10 @@ final class MajorArcanaArt {
 	}
 
 	// ---------------------------------------------------------------- XIII Смерть
-	static void majorDeath(GraphicsContext gc, Color accent) {
+	static void majorDeath(GraphicsContext gc) {
 		TarotCardRenderer.glow(gc, 214, 310, 60, "#ffe0a3", 0.34);
 		// Солнце на горизонте и две башни
-		TarotCardRenderer.dot(gc, 214, 312, 26, Color.web("#ffe6a6"));
+		TarotCardRenderer.dot(gc, 214, 312, 26, Color.web(TarotCardRenderer.HEX_FFE6A6));
 		gc.setFill(Color.web("#2c2148"));
 		gc.fillRect(190, 250, 14, 62);
 		gc.fillRect(232, 250, 14, 62);
@@ -1619,7 +1635,7 @@ final class MajorArcanaArt {
 		gc.fillOval(200, 278, 36, 24);
 		TarotCardRenderer.fillTriangle(gc, 222, 282, 234, 268, 236, 290);
 		// Глаз, уздечка, грива
-		TarotCardRenderer.dot(gc, 224, 290, 2.6, Color.web("#2a1a33"));
+		TarotCardRenderer.dot(gc, 224, 290, 2.6, Color.web(TarotCardRenderer.HEX_2A1A33));
 		TarotCardRenderer.line(gc, 202, 292, 220, 314, 2.4, TarotCardRenderer.gold(0.9));
 		TarotCardRenderer.line(gc, 220, 300, 238, 294, 2.4, TarotCardRenderer.gold(0.9));
 		gc.setStroke(Color.web("#c9cfe4"));
@@ -1629,11 +1645,11 @@ final class MajorArcanaArt {
 		}
 		// Ноги
 		TarotCardRenderer.line(gc, 92, 392, 84, 436, 8, Color.web("#cdd4e8"));
-		TarotCardRenderer.line(gc, 118, 398, 116, 438, 8, Color.web("#c3cade"));
-		TarotCardRenderer.line(gc, 176, 398, 182, 436, 8, Color.web("#c3cade"));
+		TarotCardRenderer.line(gc, 118, 398, 116, 438, 8, Color.web(TarotCardRenderer.HEX_C3CADE));
+		TarotCardRenderer.line(gc, 176, 398, 182, 436, 8, Color.web(TarotCardRenderer.HEX_C3CADE));
 		TarotCardRenderer.line(gc, 194, 388, 216, 424, 8, Color.web("#b9c2dd"));
 		// Хвост
-		gc.setStroke(Color.web("#c3cade"));
+		gc.setStroke(Color.web(TarotCardRenderer.HEX_C3CADE));
 		gc.setLineWidth(7);
 		gc.beginPath();
 		gc.moveTo(72, 366);
@@ -1656,15 +1672,15 @@ final class MajorArcanaArt {
 		TarotCardRenderer.strokeRoundRect(gc, 152, 250, 34, 25, 12, 12, TarotCardRenderer.gold(0.65), 1.6);
 		// Череп
 		TarotCardRenderer.dot(gc, 150, 226, 20, TarotCardRenderer.IVORY);
-		gc.setFill(Color.web("#2a1a33"));
+		gc.setFill(Color.web(TarotCardRenderer.HEX_2A1A33));
 		gc.fillOval(137, 220, 10, 12);
 		gc.fillOval(153, 220, 10, 12);
 		gc.fillPolygon(new double[] {146, 154, 150}, new double[] {234, 234, 240}, 3);
 		for (int i = -2; i <= 2; i++) {
-			TarotCardRenderer.line(gc, 150 + i * 4, 242, 150 + i * 4, 248, 1.4, Color.web("#6b5e58"));
+			TarotCardRenderer.line(gc, 150.0 + i * 4.0, 242.0, 150.0 + i * 4.0, 248.0, 1.4, Color.web("#6b5e58"));
 		}
 		// Знамя с белой розой
-		TarotCardRenderer.line(gc, 178, 140, 178, 346, 5, Color.web("#2a1a33"));
+		TarotCardRenderer.line(gc, 178, 140, 178, 346, 5, Color.web(TarotCardRenderer.HEX_2A1A33));
 		gc.setFill(Color.web("#1c1433"));
 		gc.beginPath();
 		gc.moveTo(178, 140);
@@ -1691,9 +1707,9 @@ final class MajorArcanaArt {
 	}
 
 	// ---------------------------------------------------------------- XIV Умеренность
-	static void majorTemperance(GraphicsContext gc, Color accent) {
-		TarotCardRenderer.glow(gc, 208, 132, 58, "#ffe6a6", 0.4);
-		TarotCardRenderer.dot(gc, 208, 134, 18, Color.web("#ffe6a6"));
+	static void majorTemperance(GraphicsContext gc) {
+		TarotCardRenderer.glow(gc, 208, 132, 58, TarotCardRenderer.HEX_FFE6A6, 0.4);
+		TarotCardRenderer.dot(gc, 208, 134, 18, Color.web(TarotCardRenderer.HEX_FFE6A6));
 		for (int i = 0; i < 10; i++) {
 			double a = i * Math.PI / 5;
 			TarotCardRenderer.line(
@@ -1754,8 +1770,8 @@ final class MajorArcanaArt {
 		TarotCardRenderer.wavyLine(gc, 180, 384, 210, 320, 4, 20, TarotCardRenderer.gold(0.35), 3.0);
 		// Ирисы слева
 		for (int i = 0; i < 3; i++) {
-			double x = 48 + i * 15;
-			double y = 354 - i * 10;
+			double x = 48.0 + i * 15.0;
+			double y = 354.0 - i * 10.0;
 			TarotCardRenderer.line(
 					gc,
 					x,
@@ -1770,11 +1786,11 @@ final class MajorArcanaArt {
 					x + 2,
 					420,
 					22,
-					200 + i * 30,
+					200.0 + i * 30.0,
 					TarotCardRenderer.alpha(TarotCardRenderer.EMERALD, 0.75)
 			);
 			for (int p = 0; p < 3; p++) {
-				double a = -130 + p * 40;
+				double a = -130.0 + p * 40.0;
 				gc.save();
 				gc.translate(x + i * 4, y);
 				gc.rotate(a + 90);
@@ -1854,7 +1870,7 @@ final class MajorArcanaArt {
 		gc.strokePolygon(new double[] {150, 164, 136}, new double[] {262, 286, 286}, 3);
 		// Голова и волосы
 		TarotCardRenderer.dot(gc, 150, 202, 18, TarotCardRenderer.SKIN);
-		gc.setFill(Color.web("#e7b85c"));
+		gc.setFill(Color.web(TarotCardRenderer.HEX_E7B85C));
 		gc.beginPath();
 		gc.moveTo(131, 204);
 		gc.quadraticCurveTo(128, 174, 150, 178);
@@ -1872,7 +1888,7 @@ final class MajorArcanaArt {
 		TarotCardRenderer.cupIcon(gc, 102, 326, 7.5);
 		TarotCardRenderer.cupIcon(gc, 200, 296, 7.5);
 		// Поток воды между чашами
-		TarotCardRenderer.glow(gc, 152, 304, 54, "#59e0d2", 0.25);
+		TarotCardRenderer.glow(gc, 152, 304, 54, TarotCardRenderer.HEX_TEAL, 0.25);
 		gc.setStroke(TarotCardRenderer.alpha(TarotCardRenderer.TEAL, 0.9));
 		gc.setLineWidth(4.2);
 		gc.beginPath();
@@ -1882,8 +1898,8 @@ final class MajorArcanaArt {
 		for (int i = 0; i < 5; i++) {
 			TarotCardRenderer.dot(
 					gc,
-					188 - i * 18,
-					310 + (i % 2) * 10 + i * 2,
+					188.0 - i * 18.0,
+					310.0 + (i % 2.0) * 10.0 + i * 2.0,
 					2.4,
 					TarotCardRenderer.alpha(TarotCardRenderer.TEAL, 0.85)
 			);
@@ -1894,7 +1910,7 @@ final class MajorArcanaArt {
 	}
 
 	// ---------------------------------------------------------------- XV Дьявол
-	static void majorDevil(GraphicsContext gc, Color accent) {
+	static void majorDevil(GraphicsContext gc) {
 		TarotCardRenderer.glow(gc, 150, 250, 140, "#e0607a", 0.30);
 		// Крылья
 		gc.setFill(TarotCardRenderer.rgba(42, 20, 58, 0.92));
@@ -1945,9 +1961,17 @@ final class MajorArcanaArt {
 		TarotCardRenderer.line(gc, 178, 252, 204, 288, 10, Color.web("#2c163e"));
 		TarotCardRenderer.line(gc, 204, 288, 212, 268, 8, Color.web("#5a3448"));
 		// Факел в левой руке
-		TarotCardRenderer.line(gc, 88, 332, 74, 366, 5, Color.web("#6b4a2f"));
-		TarotCardRenderer.glow(gc, 72, 372, 34, "#ff9a4d", 0.5);
-		TarotCardRenderer.flameShape(gc, 72, 384, 22, 38, TarotCardRenderer.EMBER, Color.web("#ffe08a"));
+		TarotCardRenderer.line(gc, 88, 332, 74, 366, 5, Color.web(TarotCardRenderer.HEX_6B4A2F));
+		TarotCardRenderer.glow(gc, 72, 372, 34, TarotCardRenderer.HEX_EMBER, 0.5);
+		TarotCardRenderer.flameShape(
+				gc,
+				72,
+				384,
+				22,
+				38,
+				TarotCardRenderer.EMBER,
+				Color.web(TarotCardRenderer.HEX_FFE08A)
+		);
 		// Голова козла
 		TarotCardRenderer.dot(gc, 150, 186, 28, Color.web("#4a2a4a"));
 		gc.setFill(Color.web("#5e3658"));
@@ -1973,9 +1997,9 @@ final class MajorArcanaArt {
 		// Глаза и морда
 		TarotCardRenderer.dot(gc, 139, 190, 3.8, Color.web("#ff7a59"));
 		TarotCardRenderer.dot(gc, 161, 190, 3.8, Color.web("#ff7a59"));
-		TarotCardRenderer.dot(gc, 145, 208, 2.2, Color.web("#2a1424"));
-		TarotCardRenderer.dot(gc, 155, 208, 2.2, Color.web("#2a1424"));
-		TarotCardRenderer.line(gc, 144, 216, 156, 216, 1.8, Color.web("#2a1424"));
+		TarotCardRenderer.dot(gc, 145, 208, 2.2, Color.web(TarotCardRenderer.HEX_2A1424));
+		TarotCardRenderer.dot(gc, 155, 208, 2.2, Color.web(TarotCardRenderer.HEX_2A1424));
+		TarotCardRenderer.line(gc, 144, 216, 156, 216, 1.8, Color.web(TarotCardRenderer.HEX_2A1424));
 		// Постамент
 		gc.setFill(Color.web("#241436"));
 		gc.fillRoundRect(114, 344, 72, 60, 10, 10);
@@ -1991,8 +2015,8 @@ final class MajorArcanaArt {
 		for (int i = 0; i < 8; i++) {
 			TarotCardRenderer.dot(
 					gc,
-					48 + (i * 43 % 204),
-					330 + (i * 29 % 100),
+					48.0 + (i * 43.0 % 204.0),
+					330.0 + (i * 29.0 % 100.0),
 					2.2,
 					TarotCardRenderer.alpha(TarotCardRenderer.EMBER, 0.45)
 			);
@@ -2008,7 +2032,7 @@ final class MajorArcanaArt {
 		gc.closePath();
 		gc.fill();
 		TarotCardRenderer.dot(gc, cx, cy - 18, 10, TarotCardRenderer.SKIN);
-		gc.setFill(Color.web("#3a2233"));
+		gc.setFill(Color.web(TarotCardRenderer.HEX_3A2233));
 		gc.fillOval(cx - 11, cy - 32, 22, 12);
 		if (!female) {
 			gc.setStroke(TarotCardRenderer.gold(0.85));
@@ -2041,16 +2065,16 @@ final class MajorArcanaArt {
 	}
 
 	// ---------------------------------------------------------------- XVI Башня
-	static void majorTower(GraphicsContext gc, Color accent) {
-		TarotCardRenderer.glow(gc, 150, 220, 120, "#ff9a4d", 0.34);
+	static void majorTower(GraphicsContext gc) {
+		TarotCardRenderer.glow(gc, 150, 220, 120, TarotCardRenderer.HEX_EMBER, 0.34);
 		// Грозовые тучи
 		TarotCardRenderer.cloudPuff(gc, 72, 108, 40, TarotCardRenderer.rgba(86, 70, 140, 0.55));
 		TarotCardRenderer.cloudPuff(gc, 226, 108, 40, TarotCardRenderer.rgba(86, 70, 140, 0.55));
 		TarotCardRenderer.cloudPuff(gc, 150, 96, 34, TarotCardRenderer.rgba(70, 56, 120, 0.55));
 		// Дождь
 		for (int i = 0; i < 18; i++) {
-			double x = 34 + (i * 47 % 230);
-			double y = 118 + (i * 29 % 210);
+			double x = 34.0 + (i * 47.0 % 230.0);
+			double y = 118.0 + (i * 29.0 % 210.0);
 			TarotCardRenderer.line(
 					gc,
 					x,
@@ -2062,8 +2086,8 @@ final class MajorArcanaArt {
 			);
 		}
 		// Молния
-		TarotCardRenderer.glow(gc, 96, 128, 50, "#fff3c4", 0.5);
-		gc.setStroke(Color.web("#fff3c4"));
+		TarotCardRenderer.glow(gc, 96, 128, 50, TarotCardRenderer.HEX_FFF3C4, 0.5);
+		gc.setStroke(Color.web(TarotCardRenderer.HEX_FFF3C4));
 		gc.setLineWidth(5.5);
 		gc.beginPath();
 		gc.moveTo(44, 86);
@@ -2071,7 +2095,7 @@ final class MajorArcanaArt {
 		gc.lineTo(68, 134);
 		gc.lineTo(122, 186);
 		gc.stroke();
-		TarotCardRenderer.line(gc, 86, 126, 102, 108, 3.0, Color.web("#ffe08a"));
+		TarotCardRenderer.line(gc, 86, 126, 102, 108, 3.0, Color.web(TarotCardRenderer.HEX_FFE08A));
 		// Башня
 		gc.setFill(
 				new LinearGradient(
@@ -2096,7 +2120,7 @@ final class MajorArcanaArt {
 		gc.setStroke(TarotCardRenderer.rgba(20, 14, 44, 0.35));
 		gc.setLineWidth(1.4);
 		for (int i = 0; i < 7; i++) {
-			double y = 208 + i * 28;
+			double y = 208.0 + i * 28.0;
 			gc.strokeLine(120, y, 180, y);
 			gc.strokeLine(138.0 + (i % 2) * 22.0, y, 138.0 + (i % 2) * 22.0, y + 28.0);
 		}
@@ -2119,16 +2143,56 @@ final class MajorArcanaArt {
 		gc.setFill(Color.web("#1a1234"));
 		gc.fillRoundRect(138, 378, 24, 46, 12, 12);
 		// Пламя на крыше и справа
-		TarotCardRenderer.flameShape(gc, 150, 186, 46, 76, TarotCardRenderer.EMBER, Color.web("#ffe08a"));
-		TarotCardRenderer.flameShape(gc, 122, 200, 26, 46, Color.web("#ff7a4d"), Color.web("#ffe08a"));
-		TarotCardRenderer.flameShape(gc, 184, 192, 32, 58, Color.web("#ff7a4d"), Color.web("#ffe08a"));
-		TarotCardRenderer.flameShape(gc, 192, 300, 28, 52, TarotCardRenderer.EMBER, Color.web("#ffe08a"));
-		TarotCardRenderer.flameShape(gc, 108, 270, 20, 38, TarotCardRenderer.EMBER, Color.web("#ffe08a"));
+		TarotCardRenderer.flameShape(
+				gc,
+				150,
+				186,
+				46,
+				76,
+				TarotCardRenderer.EMBER,
+				Color.web(TarotCardRenderer.HEX_FFE08A)
+		);
+		TarotCardRenderer.flameShape(
+				gc,
+				122,
+				200,
+				26,
+				46,
+				Color.web("#ff7a4d"),
+				Color.web(TarotCardRenderer.HEX_FFE08A)
+		);
+		TarotCardRenderer.flameShape(
+				gc,
+				184,
+				192,
+				32,
+				58,
+				Color.web("#ff7a4d"),
+				Color.web(TarotCardRenderer.HEX_FFE08A)
+		);
+		TarotCardRenderer.flameShape(
+				gc,
+				192,
+				300,
+				28,
+				52,
+				TarotCardRenderer.EMBER,
+				Color.web(TarotCardRenderer.HEX_FFE08A)
+		);
+		TarotCardRenderer.flameShape(
+				gc,
+				108,
+				270,
+				20,
+				38,
+				TarotCardRenderer.EMBER,
+				Color.web(TarotCardRenderer.HEX_FFE08A)
+		);
 		for (int i = 0; i < 10; i++) {
 			TarotCardRenderer.dot(
 					gc,
-					106 + (i * 43 % 100),
-					140 + (i * 37 % 120),
+					106.0 + (i * 43.0 % 100.0),
+					140.0 + (i * 37.0 % 120.0),
 					2.2,
 					TarotCardRenderer.alpha(TarotCardRenderer.EMBER, 0.75)
 			);
@@ -2174,9 +2238,9 @@ final class MajorArcanaArt {
 	}
 
 	// ---------------------------------------------------------------- XVII Звезда
-	static void majorStar(GraphicsContext gc, Color accent) {
-		TarotCardRenderer.glow(gc, 150, 134, 70, "#ffe6a6", 0.42);
-		TarotCardRenderer.star(gc, 150, 134, 8, 38, 15, 0, Color.web("#fff3c4"));
+	static void majorStar(GraphicsContext gc) {
+		TarotCardRenderer.glow(gc, 150, 134, 70, TarotCardRenderer.HEX_FFE6A6, 0.42);
+		TarotCardRenderer.star(gc, 150, 134, 8, 38, 15, 0, Color.web(TarotCardRenderer.HEX_FFF3C4));
 		TarotCardRenderer.star(gc, 150, 134, 4, 46, 6, 0, TarotCardRenderer.gold(0.75));
 		double[][] small = {
 				{78, 108, 13},
@@ -2188,7 +2252,7 @@ final class MajorArcanaArt {
 				{150, 196, 7},
 		};
 		for (double[] s : small) {
-			TarotCardRenderer.glow(gc, s[0], s[1], s[2] * 2.2, "#ffe6a6", 0.28);
+			TarotCardRenderer.glow(gc, s[0], s[1], s[2] * 2.2, TarotCardRenderer.HEX_FFE6A6, 0.28);
 			TarotCardRenderer.star(
 					gc,
 					s[0],
@@ -2288,7 +2352,7 @@ final class MajorArcanaArt {
 		gc.fill();
 		// Голова и волосы
 		TarotCardRenderer.dot(gc, 140, 270, 14, TarotCardRenderer.SKIN);
-		gc.setFill(Color.web("#e7b85c"));
+		gc.setFill(Color.web(TarotCardRenderer.HEX_E7B85C));
 		gc.beginPath();
 		gc.moveTo(126, 268);
 		gc.quadraticCurveTo(128, 248, 144, 252);
@@ -2317,15 +2381,15 @@ final class MajorArcanaArt {
 		for (int i = 0; i < 4; i++) {
 			TarotCardRenderer.dot(
 					gc,
-					70 + i * 14,
-					410 + (i % 2) * 10,
+					70.0 + i * 14.0,
+					410.0 + (i % 2.0) * 10.0,
 					2.4,
 					TarotCardRenderer.alpha(TarotCardRenderer.TEAL, 0.85)
 			);
 			TarotCardRenderer.dot(
 					gc,
-					228 + (i % 2) * 12,
-					388 + i * 12,
+					228.0 + (i % 2.0) * 12.0,
+					388.0 + i * 12.0,
 					2.2,
 					TarotCardRenderer.alpha(TarotCardRenderer.TEAL, 0.8)
 			);
@@ -2334,7 +2398,7 @@ final class MajorArcanaArt {
 		for (int i = 0; i < 5; i++) {
 			TarotCardRenderer.leaf(
 					gc,
-					48 + i * 12,
+					48.0 + i * 12.0,
 					444,
 					16,
 					-110,
@@ -2364,7 +2428,7 @@ final class MajorArcanaArt {
 	}
 
 	// ---------------------------------------------------------------- XVIII Луна
-	static void majorMoon(GraphicsContext gc, Color accent) {
+	static void majorMoon(GraphicsContext gc) {
 		TarotCardRenderer.glow(gc, 150, 140, 92, "#c9b8ff", 0.36);
 		// Луна с профилем
 		TarotCardRenderer.crescent(gc, 150, 140, 56, -90, TarotCardRenderer.gold(0.95));
@@ -2382,8 +2446,8 @@ final class MajorArcanaArt {
 		gc.strokeArc(160, 160, 14, 8, 20, 120, ArcType.OPEN);
 		// Капли-йоды
 		for (int i = 0; i < 12; i++) {
-			double x = 68 + (i * 59 % 165);
-			double y = 192 + (i * 41 % 74);
+			double x = 68.0 + (i * 59.0 % 165.0);
+			double y = 192.0 + (i * 41.0 % 74.0);
 			gc.setFill(TarotCardRenderer.gold(0.8));
 			gc.fillOval(x - 2.2, y - 3.2, 4.4, 8.8);
 			TarotCardRenderer.line(gc, x, y - 10, x, y - 4, 1.4, TarotCardRenderer.gold(0.55));
@@ -2424,7 +2488,7 @@ final class MajorArcanaArt {
 		gc.bezierCurveTo(124, 436, 178, 422, 150, 400);
 		gc.stroke();
 		// Собака и волк
-		howlingCanid(gc, 92, 388, 1.0, false, Color.web("#f0e6d2"));
+		howlingCanid(gc, 92, 388, 1.0, false, Color.web(TarotCardRenderer.HEX_F0E6D2));
 		howlingCanid(gc, 208, 388, 1.0, true, Color.web("#9a90b8"));
 		// Озеро и рак
 		gc.setFill(TarotCardRenderer.alpha(TarotCardRenderer.TEAL, 0.34));
@@ -2476,12 +2540,12 @@ final class MajorArcanaArt {
 		gc.moveTo(-32, -26);
 		gc.quadraticCurveTo(-54, -34, -50, -14);
 		gc.stroke();
-		TarotCardRenderer.dot(gc, 40, -70, 2.4, Color.web("#2a1a33"));
+		TarotCardRenderer.dot(gc, 40, -70, 2.4, Color.web(TarotCardRenderer.HEX_2A1A33));
 		gc.restore();
 	}
 
 	static void drawCrayfish(GraphicsContext gc, double cx, double cy) {
-		TarotCardRenderer.glow(gc, cx, cy, 24, "#ff9a4d", 0.3);
+		TarotCardRenderer.glow(gc, cx, cy, 24, TarotCardRenderer.HEX_EMBER, 0.3);
 		gc.setFill(TarotCardRenderer.EMBER);
 		gc.fillOval(cx - 10, cy - 7, 20, 14);
 		gc.fillOval(cx - 6, cy + 4, 12, 10);
@@ -2489,17 +2553,18 @@ final class MajorArcanaArt {
 		TarotCardRenderer.line(gc, cx + 8, cy - 4, cx + 22, cy - 12, 3, TarotCardRenderer.EMBER);
 		TarotCardRenderer.dot(gc, cx - 24, cy - 14, 5, TarotCardRenderer.EMBER);
 		TarotCardRenderer.dot(gc, cx + 24, cy - 14, 5, TarotCardRenderer.EMBER);
-		TarotCardRenderer.dot(gc, cx - 4, cy - 4, 1.8, Color.web("#2a1a33"));
-		TarotCardRenderer.dot(gc, cx + 4, cy - 4, 1.8, Color.web("#2a1a33"));
+		TarotCardRenderer.dot(gc, cx - 4, cy - 4, 1.8, Color.web(TarotCardRenderer.HEX_2A1A33));
+		TarotCardRenderer.dot(gc, cx + 4, cy - 4, 1.8, Color.web(TarotCardRenderer.HEX_2A1A33));
 	}
 
 	// ---------------------------------------------------------------- XIX Солнце
-	static void majorSun(GraphicsContext gc, Color accent) {
-		TarotCardRenderer.glow(gc, 150, 146, 110, "#ffd166", 0.46);
+	static void majorSun(GraphicsContext gc) {
+		TarotCardRenderer.glow(gc, 150, 146, 110, TarotCardRenderer.HEX_FFD166, 0.46);
 		// Лучи
 		for (int i = 0; i < 16; i++) {
 			double a = i * Math.PI / 8;
-			double r1 = 58, r2 = (i % 2 == 0) ? 84 : 74;
+			double r1 = 58;
+			double r2 = (i % 2 == 0) ? 84 : 74;
 			TarotCardRenderer.line(
 					gc,
 					150 + Math.cos(a) * r1,
@@ -2525,8 +2590,8 @@ final class MajorArcanaArt {
 		TarotCardRenderer.dot(gc, 176, 154, 5, TarotCardRenderer.rgba(255, 140, 110, 0.35));
 		// Подсолнухи
 		for (int i = 0; i < 6; i++) {
-			double fx = 48 + i * 41;
-			double fy = 322 + (i % 2) * 12;
+			double fx = 48.0 + i * 41.0;
+			double fy = 322.0 + (i % 2.0) * 12.0;
 			TarotCardRenderer.line(
 					gc,
 					fx,
@@ -2552,8 +2617,8 @@ final class MajorArcanaArt {
 					i % 2 == 0 ? 30 : 150,
 					TarotCardRenderer.alpha(TarotCardRenderer.EMERALD, 0.7)
 			);
-			TarotCardRenderer.star(gc, fx, fy, 12, 18, 9, i * 11, TarotCardRenderer.EMBER);
-			TarotCardRenderer.star(gc, fx, fy, 12, 15, 8, i * 11 + 8, TarotCardRenderer.gold(0.95));
+			TarotCardRenderer.star(gc, fx, fy, 12, 18, 9, i * 11.0, TarotCardRenderer.EMBER);
+			TarotCardRenderer.star(gc, fx, fy, 12, 15, 8, i * 11.0 + 8.0, TarotCardRenderer.gold(0.95));
 			TarotCardRenderer.dot(gc, fx, fy, 8.5, Color.web("#5a3620"));
 			TarotCardRenderer.dot(gc, fx - 2, fy - 2, 2.2, TarotCardRenderer.gold(0.7));
 		}
@@ -2616,7 +2681,7 @@ final class MajorArcanaArt {
 		gc.fill();
 		gc.fillOval(206, 288, 38, 24);
 		TarotCardRenderer.fillTriangle(gc, 228, 292, 240, 278, 242, 300);
-		TarotCardRenderer.dot(gc, 230, 299, 2.6, Color.web("#2a1a33"));
+		TarotCardRenderer.dot(gc, 230, 299, 2.6, Color.web(TarotCardRenderer.HEX_2A1A33));
 		TarotCardRenderer.line(gc, 102, 378, 96, 436, 9, Color.web("#e9eaf5"));
 		TarotCardRenderer.line(gc, 128, 380, 124, 438, 9, Color.web("#dfe2f0"));
 		TarotCardRenderer.line(gc, 172, 380, 178, 436, 9, Color.web("#dfe2f0"));
@@ -2625,10 +2690,10 @@ final class MajorArcanaArt {
 		for (int i = 0; i < 5; i++) {
 			TarotCardRenderer.line(
 					gc,
-					186 + i * 4,
-					334 - i * 6,
-					206 + i * 3,
-					344 - i * 4,
+					186.0 + i * 4.0,
+					334.0 - i * 6.0,
+					206.0 + i * 3.0,
+					344.0 - i * 4.0,
 					4,
 					TarotCardRenderer.gold(0.85)
 			);
@@ -2639,14 +2704,14 @@ final class MajorArcanaArt {
 		gc.setFill(Color.web("#f2cfa8"));
 		gc.fillRoundRect(136, 292, 24, 48, 10, 10);
 		TarotCardRenderer.dot(gc, 148, 274, 15, TarotCardRenderer.SKIN);
-		gc.setFill(Color.web("#e7b85c"));
+		gc.setFill(Color.web(TarotCardRenderer.HEX_E7B85C));
 		gc.fillOval(134, 258, 28, 14);
 		TarotCardRenderer.line(gc, 140, 300, 110, 288, 6, TarotCardRenderer.SKIN);
 		TarotCardRenderer.line(gc, 158, 300, 186, 286, 6, TarotCardRenderer.SKIN);
 		TarotCardRenderer.line(gc, 140, 336, 132, 370, 7, TarotCardRenderer.SKIN);
 		TarotCardRenderer.line(gc, 158, 336, 170, 368, 7, TarotCardRenderer.SKIN);
 		// Красное знамя
-		TarotCardRenderer.line(gc, 196, 262, 200, 350, 4.2, Color.web("#3a2233"));
+		TarotCardRenderer.line(gc, 196, 262, 200, 350, 4.2, Color.web(TarotCardRenderer.HEX_3A2233));
 		TarotCardRenderer.glow(gc, 226, 282, 42, "#ff8a6b", 0.25);
 		gc.setFill(TarotCardRenderer.CRIMSON);
 		gc.beginPath();
@@ -2663,7 +2728,7 @@ final class MajorArcanaArt {
 	}
 
 	// ---------------------------------------------------------------- XX Суд
-	static void majorJudgement(GraphicsContext gc, Color accent) {
+	static void majorJudgement(GraphicsContext gc) {
 		TarotCardRenderer.glow(gc, 150, 140, 100, "#ffe0a3", 0.36);
 		TarotCardRenderer.cloudPuff(gc, 62, 156, 32, TarotCardRenderer.rgba(210, 200, 245, 0.30));
 		TarotCardRenderer.cloudPuff(gc, 238, 156, 32, TarotCardRenderer.rgba(210, 200, 245, 0.30));
@@ -2719,11 +2784,11 @@ final class MajorArcanaArt {
 		gc.closePath();
 		gc.fill();
 		TarotCardRenderer.dot(gc, 150, 138, 17, TarotCardRenderer.SKIN);
-		gc.setFill(Color.web("#e7b85c"));
+		gc.setFill(Color.web(TarotCardRenderer.HEX_E7B85C));
 		gc.fillOval(132, 120, 36, 16);
 		TarotCardRenderer.ring(gc, 150, 136, 25, TarotCardRenderer.gold(0.85), 2.4);
 		// Труба
-		TarotCardRenderer.glow(gc, 214, 208, 44, "#ffd166", 0.35);
+		TarotCardRenderer.glow(gc, 214, 208, 44, TarotCardRenderer.HEX_FFD166, 0.35);
 		TarotCardRenderer.line(gc, 166, 148, 212, 194, 6, TarotCardRenderer.gold(0.95));
 		gc.setFill(TarotCardRenderer.gold(0.95));
 		gc.beginPath();
@@ -2768,9 +2833,9 @@ final class MajorArcanaArt {
 			TarotCardRenderer.wavyLine(
 					gc,
 					134,
-					330 + i * 8,
+					330.0 + i * 8.0,
 					276,
-					330 + i * 8,
+					330.0 + i * 8.0,
 					4,
 					22,
 					TarotCardRenderer.alpha(TarotCardRenderer.TEAL, 0.45 - i * 0.07),
@@ -2792,7 +2857,7 @@ final class MajorArcanaArt {
 		gc.fillRect(22, 352, 256, 112);
 		// Восставшие из гробов
 		for (int i = 0; i < 3; i++) {
-			double cx = 80 + i * 70;
+			double cx = 80.0 + i * 70.0;
 			TarotCardRenderer.glow(gc, cx, 412, 46, "#8ff7ec", 0.3);
 			// Гроб
 			gc.setFill(Color.web("#3a335a"));
@@ -2801,7 +2866,7 @@ final class MajorArcanaArt {
 			gc.setFill(Color.web("#15112c"));
 			gc.fillRoundRect(cx - 30, 424, 60, 16, 5, 5);
 			// Фигура
-			gc.setFill(i == 1 ? Color.web("#f0e6d2") : Color.web("#cdbfe2"));
+			gc.setFill(i == 1 ? Color.web(TarotCardRenderer.HEX_F0E6D2) : Color.web("#cdbfe2"));
 			gc.beginPath();
 			gc.moveTo(cx - 12, 426);
 			gc.quadraticCurveTo(cx - 13, 392, cx, 384);
@@ -2824,7 +2889,7 @@ final class MajorArcanaArt {
 	}
 
 	// ---------------------------------------------------------------- XXI Мир
-	static void majorWorld(GraphicsContext gc, Color accent) {
+	static void majorWorld(GraphicsContext gc) {
 		TarotCardRenderer.glow(gc, 150, 262, 140, "#6fd39a", 0.32);
 		// Четыре угловых медальона
 		drawWorldCorner(gc, 58, 112, 0);
@@ -2832,7 +2897,10 @@ final class MajorArcanaArt {
 		drawWorldCorner(gc, 58, 420, 2);
 		drawWorldCorner(gc, 242, 420, 3);
 		// Лавровый венок
-		double cx = 150, cy = 262, rx = 88, ry = 126;
+		double cx = 150;
+		double cy = 262;
+		double rx = 88;
+		double ry = 126;
 		for (int i = 0; i < 40; i++) {
 			double a = i * Math.PI * 2 / 40 - Math.PI / 2;
 			double x = cx + Math.cos(a) * rx;
@@ -3016,16 +3084,24 @@ final class MajorArcanaArt {
 				gc.moveTo(cx + 9, cy - 2);
 				gc.quadraticCurveTo(cx + 18, cy - 8, cx + 13, cy - 16);
 				gc.stroke();
-				TarotCardRenderer.dot(gc, cx - 3, cy + 2, 1.8, Color.web("#2a1a33"));
-				TarotCardRenderer.dot(gc, cx + 3, cy + 2, 1.8, Color.web("#2a1a33"));
+				TarotCardRenderer.dot(gc, cx - 3, cy + 2, 1.8, Color.web(TarotCardRenderer.HEX_2A1A33));
+				TarotCardRenderer.dot(gc, cx + 3, cy + 2, 1.8, Color.web(TarotCardRenderer.HEX_2A1A33));
 			}
 			default -> {
 				// Лев
 				TarotCardRenderer.star(gc, cx, cy, 14, 16, 11, 0, Color.web("#d99a3e"));
-				TarotCardRenderer.dot(gc, cx, cy, 10, Color.web("#f0c878"));
-				TarotCardRenderer.dot(gc, cx - 3, cy - 2, 1.8, Color.web("#3a2233"));
-				TarotCardRenderer.dot(gc, cx + 3, cy - 2, 1.8, Color.web("#3a2233"));
-				TarotCardRenderer.line(gc, cx - 2, cy + 4, cx + 2, cy + 4, 1.6, Color.web("#5a3324"));
+				TarotCardRenderer.dot(gc, cx, cy, 10, Color.web(TarotCardRenderer.HEX_F0C878));
+				TarotCardRenderer.dot(gc, cx - 3, cy - 2, 1.8, Color.web(TarotCardRenderer.HEX_3A2233));
+				TarotCardRenderer.dot(gc, cx + 3, cy - 2, 1.8, Color.web(TarotCardRenderer.HEX_3A2233));
+				TarotCardRenderer.line(
+						gc,
+						cx - 2,
+						cy + 4,
+						cx + 2,
+						cy + 4,
+						1.6,
+						Color.web(TarotCardRenderer.HEX_5A3324)
+				);
 			}
 		}
 	}

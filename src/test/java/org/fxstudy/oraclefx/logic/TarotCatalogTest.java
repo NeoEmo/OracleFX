@@ -53,126 +53,54 @@ class TarotCatalogTest {
 	void rejectsWrongCardCounts() {
 		var cards = cards();
 		cards.removeLast();
-		Assertions.assertThrows(IllegalStateException.class, () -> catalog(
-				cards,
-				text("full", 78),
-				text("question", 78),
-				majors(),
-				threeCards()
-		));
-		Assertions.assertThrows(IllegalStateException.class, () -> catalog(
-				cards(78),
-				text("full", 77),
-				text("question", 78),
-				majors(),
-				threeCards()
-		));
-		Assertions.assertThrows(IllegalStateException.class, () -> catalog(
-				cards(78),
-				text("full", 78),
-				text("question", 77),
-				majors(),
-				threeCards()
-		));
-		Assertions.assertThrows(IllegalStateException.class, () -> catalog(
-				cards(78),
-				text("full", 78),
-				text("question", 78),
-				majors(21),
-				threeCards()
-		));
-		Assertions.assertThrows(IllegalStateException.class, () -> catalog(
-				cards(78),
-				text("full", 78),
-				text("question", 78),
-				majors(),
-				threeCards(77)
-		));
+		assertInvalid(cards, text("full", 78), text("question", 78), majors(), threeCards());
+		assertInvalid(cards(78), text("full", 77), text("question", 78), majors(), threeCards());
+		assertInvalid(cards(78), text("full", 78), text("question", 77), majors(), threeCards());
+		assertInvalid(cards(78), text("full", 78), text("question", 78), majors(21), threeCards());
+		assertInvalid(cards(78), text("full", 78), text("question", 78), majors(), threeCards(77));
 	}
 
 	@Test
 	void rejectsDuplicateAndOutOfRangeIds() {
 		var duplicateCards = cards();
 		duplicateCards.set(1, new CardData(0, "duplicate"));
-		Assertions.assertThrows(IllegalStateException.class, () -> catalog(
-				duplicateCards,
-				text("full", 78),
-				text("question", 78),
-				majors(),
-				threeCards()
-		));
+		assertInvalid(duplicateCards, text("full", 78), text("question", 78), majors(), threeCards());
 
 		var badCards = cards();
 		badCards.set(0, new CardData(-1, "bad"));
-		Assertions.assertThrows(IllegalStateException.class, () -> catalog(
-				badCards,
-				text("full", 78),
-				text("question", 78),
-				majors(),
-				threeCards()
-		));
+		assertInvalid(badCards, text("full", 78), text("question", 78), majors(), threeCards());
 
 		var duplicatePredictions = text("full", 78);
 		duplicatePredictions.set(1, new TextPrediction(0, "duplicate"));
-		Assertions.assertThrows(IllegalStateException.class, () -> catalog(
-				cards(78),
-				duplicatePredictions,
-				text("question", 78),
-				majors(),
-				threeCards()
-		));
+		assertInvalid(cards(78), duplicatePredictions, text("question", 78), majors(), threeCards());
 	}
 
 	@Test
 	void rejectsBlankTexts() {
 		var badCards = cards();
 		badCards.set(0, new CardData(0, " "));
-		Assertions.assertThrows(IllegalStateException.class, () -> catalog(
-				badCards,
-				text("full", 78),
-				text("question", 78),
-				majors(),
-				threeCards()
-		));
+		assertInvalid(badCards, text("full", 78), text("question", 78), majors(), threeCards());
 
 		var badPredictions = text("full", 78);
 		badPredictions.set(0, new TextPrediction(0, ""));
-		Assertions.assertThrows(IllegalStateException.class, () -> catalog(
-				cards(78),
-				badPredictions,
-				text("question", 78),
-				majors(),
-				threeCards()
-		));
+		assertInvalid(cards(78), badPredictions, text("question", 78), majors(), threeCards());
 
 		var badMajors = majors();
 		badMajors.set(0, new MajorPrediction(0, "energy", " "));
-		Assertions.assertThrows(IllegalStateException.class, () -> catalog(
-				cards(78),
-				text("full", 78),
-				text("question", 78),
-				badMajors,
-				threeCards()
-		));
+		assertInvalid(cards(78), text("full", 78), text("question", 78), badMajors, threeCards());
 
 		var badThreeCards = threeCards();
 		badThreeCards.set(0, new ThreeCardPrediction(0, "past", "present", ""));
-		Assertions.assertThrows(IllegalStateException.class, () -> catalog(
-				cards(78),
-				text("full", 78),
-				text("question", 78),
-				majors(),
-				badThreeCards
-		));
+		assertInvalid(cards(78), text("full", 78), text("question", 78), majors(), badThreeCards);
 
-		Assertions.assertThrows(IllegalStateException.class, () -> catalog(
+		assertInvalid(
 				cards(78),
 				text("full", 78),
 				text("question", 78),
 				majors(),
 				threeCards(),
 				new OracleText("welcome", " ")
-		));
+		);
 	}
 
 	@Test
@@ -184,21 +112,17 @@ class TarotCatalogTest {
 		Assertions.assertThrows(IllegalArgumentException.class, () -> catalog.predictionX3(0, 3));
 	}
 
-	private static TarotCatalog validCatalog() {
-		return catalog(cards(78), text("full", 78), text("question", 78), majors(), threeCards());
-	}
-
-	private static TarotCatalog catalog(
+	private static void assertInvalid(
 			List<CardData> cards,
 			List<TextPrediction> full,
 			List<TextPrediction> question,
 			List<MajorPrediction> majors,
 			List<ThreeCardPrediction> threeCards
 	) {
-		return catalog(cards, full, question, majors, threeCards, new OracleText("welcome", "intro"));
+		assertInvalid(cards, full, question, majors, threeCards, new OracleText("welcome", "intro"));
 	}
 
-	private static TarotCatalog catalog(
+	private static void assertInvalid(
 			List<CardData> cards,
 			List<TextPrediction> full,
 			List<TextPrediction> question,
@@ -206,7 +130,25 @@ class TarotCatalogTest {
 			List<ThreeCardPrediction> threeCards,
 			OracleText oracleText
 	) {
-		return TarotCatalog.of(cards, full, question, majors, threeCards, oracleText);
+		Assertions.assertThrows(IllegalStateException.class, () -> TarotCatalog.of(
+				cards,
+				full,
+				question,
+				majors,
+				threeCards,
+				oracleText
+		));
+	}
+
+	private static TarotCatalog validCatalog() {
+		return TarotCatalog.of(
+				cards(78),
+				text("full", 78),
+				text("question", 78),
+				majors(),
+				threeCards(),
+				new OracleText("welcome", "intro")
+		);
 	}
 
 	private static List<CardData> cards() {

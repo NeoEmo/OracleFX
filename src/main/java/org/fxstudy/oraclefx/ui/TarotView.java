@@ -268,7 +268,7 @@ public class TarotView extends Region {
 		}
 
 		List<Slot> order = new ArrayList<>(slots);
-		order.sort(Comparator.comparingInt(s -> s.z()));
+		order.sort(Comparator.comparingInt(Slot::z));
 
 		for (Slot s : order) {
 			double p = settled ? 1.0 : clamp((t - s.delay()) / DEAL_DUR);

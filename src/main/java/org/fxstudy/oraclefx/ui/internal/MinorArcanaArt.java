@@ -13,11 +13,11 @@ final class MinorArcanaArt {
 	private MinorArcanaArt() {
 	}
 
-	static void drawSuitBackdrop(GraphicsContext gc, Suit suit, Color accent) {
+	static void drawSuitBackdrop(GraphicsContext gc, Suit suit) {
 		switch (suit) {
 			case CUPS -> {
 				for (int i = 0; i < 5; i++) {
-					double y = 392 + i * 14;
+					double y = 392.0 + i * 14.0;
 					TarotCardRenderer.wavyLine(
 							gc,
 							24,
@@ -31,13 +31,13 @@ final class MinorArcanaArt {
 					);
 				}
 				for (int i = 0; i < 9; i++) {
-					double x = 42 + (i * 67 % 210);
-					double y = 100 + (i * 41 % 240);
+					double x = 42.0 + (i * 67.0 % 210.0);
+					double y = 100.0 + (i * 41.0 % 240.0);
 					TarotCardRenderer.ring(
 							gc,
 							x,
 							y,
-							4 + (i % 3) * 2,
+							4.0 + (i % 3.0) * 2.0,
 							TarotCardRenderer.alpha(TarotCardRenderer.TEAL, 0.16),
 							1.0
 					);
@@ -45,8 +45,8 @@ final class MinorArcanaArt {
 			}
 			case WANDS -> {
 				for (int i = 0; i < 14; i++) {
-					double x = 32 + (i * 71 % 235);
-					double y = 100 + (i * 53 % 330);
+					double x = 32.0 + (i * 71.0 % 235.0);
+					double y = 100.0 + (i * 53.0 % 330.0);
 					TarotCardRenderer.dot(
 							gc,
 							x,
@@ -71,7 +71,7 @@ final class MinorArcanaArt {
 			}
 			case PENTACLES -> {
 				for (int i = 0; i < 5; i++) {
-					double y = 400 + i * 12;
+					double y = 400.0 + i * 12.0;
 					TarotCardRenderer.wavyLine(
 							gc,
 							22,
@@ -85,8 +85,8 @@ final class MinorArcanaArt {
 					);
 				}
 				for (int i = 0; i < 7; i++) {
-					double x = 40 + (i * 59 % 220);
-					double y = 102 + (i * 67 % 110);
+					double x = 40.0 + (i * 59.0 % 220.0);
+					double y = 102.0 + (i * 67.0 % 110.0);
 					TarotCardRenderer.star(gc, x, y, 4, 4.5, 1.1, 0, TarotCardRenderer.gold(0.22));
 				}
 			}
@@ -94,8 +94,9 @@ final class MinorArcanaArt {
 	}
 
 	static void drawAce(GraphicsContext gc, Suit suit, Color accent) {
-		drawSuitBackdrop(gc, suit, accent);
-		double cx = 150, cy = 262;
+		drawSuitBackdrop(gc, suit);
+		double cx = 150;
+		double cy = 262;
 		TarotCardRenderer.glow(gc, cx, cy, 118, TarotCardRenderer.accentHex(accent), 0.34);
 		switch (suit) {
 			case CUPS -> {
@@ -106,7 +107,7 @@ final class MinorArcanaArt {
 				TarotCardRenderer.ring(gc, 150, 150, 8, TarotCardRenderer.gold(0.9), 1.4);
 				// Потоки воды
 				for (int i = 0; i < 5; i++) {
-					double sx = 114 + i * 18;
+					double sx = 114.0 + i * 18.0;
 					TarotCardRenderer.wavyLine(
 							gc,
 							sx,
@@ -156,8 +157,8 @@ final class MinorArcanaArt {
 				gc.strokeLine(136, 144, 160, 146);
 				TarotCardRenderer.wandIcon(gc, 150, 262, 180, -8, 2.7);
 				for (int i = 0; i < 8; i++) {
-					double x = 78 + (i * 53 % 150);
-					double y = 100 + (i * 61 % 90);
+					double x = 78.0 + (i * 53.0 % 150.0);
+					double y = 100.0 + (i * 61.0 % 90.0);
 					TarotCardRenderer.leaf(
 							gc,
 							x,
@@ -168,8 +169,8 @@ final class MinorArcanaArt {
 					);
 				}
 				for (int i = 0; i < 7; i++) {
-					double x = 88 + (i * 47 % 130);
-					double y = 340 + (i * 29 % 90);
+					double x = 88.0 + (i * 47.0 % 130.0);
+					double y = 340.0 + (i * 29.0 % 90.0);
 					TarotCardRenderer.star(gc, x, y, 4, 5, 1.2, 0, TarotCardRenderer.gold(0.55));
 				}
 			}
@@ -202,14 +203,14 @@ final class MinorArcanaArt {
 				}
 				TarotCardRenderer.pentacleIcon(gc, 150, 268, 62, 2.5);
 				for (int i = 0; i < 6; i++) {
-					double x = 62 + (i * 71 % 176);
-					double y = 398 + (i % 2) * 16;
+					double x = 62.0 + (i * 71.0 % 176.0);
+					double y = 398.0 + (i % 2.0) * 16.0;
 					TarotCardRenderer.leaf(
 							gc,
 							x,
 							y,
 							16,
-							i * 34,
+							i * 34.0,
 							TarotCardRenderer.alpha(TarotCardRenderer.EMERALD, 0.65)
 					);
 				}
@@ -229,7 +230,7 @@ final class MinorArcanaArt {
 	}
 
 	static void drawPips(GraphicsContext gc, Suit suit, int number, Color accent) {
-		drawSuitBackdrop(gc, suit, accent);
+		drawSuitBackdrop(gc, suit);
 		TarotCardRenderer.glow(gc, 150, 262, 150, TarotCardRenderer.accentHex(accent), 0.20);
 
 		int[][] rows = switch (number) {
@@ -259,7 +260,16 @@ final class MinorArcanaArt {
 		};
 		// чаши и так миниатюрнее остальных знаков
 		double cupScale = pipScale * 1.15;
-		double colStep = maxCols >= 4 ? 51 : (maxCols == 3 ? 70 : (maxCols == 2 ? 88 : 0));
+		double colStep;
+		if (maxCols >= 4) {
+			colStep = 51;
+		} else if (maxCols == 3) {
+			colStep = 70;
+		} else if (maxCols == 2) {
+			colStep = 88;
+		} else {
+			colStep = 0;
+		}
 		double topY = 138;
 		double bottomY = 392;
 		double yStep = rowCount == 1 ? 0 : (bottomY - topY) / (rowCount - 1);
@@ -308,8 +318,8 @@ final class MinorArcanaArt {
 			for (int i = 0; i < 5; i++) {
 				TarotCardRenderer.star(
 						gc,
-						70 + i * 40,
-						434 + (i % 2) * 5,
+						70.0 + i * 40.0,
+						434.0 + (i % 2.0) * 5.0,
 						4,
 						4.5,
 						1.1,
@@ -341,7 +351,7 @@ final class MinorArcanaArt {
 	}
 
 	static void drawCourt(GraphicsContext gc, Card card, Color accent) {
-		drawSuitBackdrop(gc, TarotCardRenderer.suit(card), accent);
+		drawSuitBackdrop(gc, TarotCardRenderer.suit(card));
 		// 0 Page, 1 Knight, 2 Queen, 3 King
 		int rank = TarotCardRenderer.courtRank(card);
 		double cx = 150;
@@ -380,7 +390,7 @@ final class MinorArcanaArt {
 			}
 			case WANDS -> {
 				for (int i = 0; i < 5; i++) {
-					double a = Math.toRadians(i * 72 - 90);
+					double a = Math.toRadians(i * 72.0 - 90.0);
 					TarotCardRenderer.line(
 							gc,
 							cx + Math.cos(a) * 76,
@@ -399,16 +409,16 @@ final class MinorArcanaArt {
 				for (int i = 0; i < 4; i++) {
 					TarotCardRenderer.leaf(
 							gc,
-							88 + i * 6,
-							390 - i * 16,
+							88.0 + i * 6.0,
+							390.0 - i * 16.0,
 							15,
 							i % 2 == 0 ? -30 : 30,
 							TarotCardRenderer.alpha(TarotCardRenderer.EMERALD, 0.4)
 					);
 					TarotCardRenderer.leaf(
 							gc,
-							212 - i * 6,
-							390 - i * 16,
+							212.0 - i * 6.0,
+							390.0 - i * 16.0,
 							15,
 							i % 2 == 0 ? 30 : -30,
 							TarotCardRenderer.alpha(TarotCardRenderer.EMERALD, 0.4)
@@ -722,7 +732,7 @@ final class MinorArcanaArt {
 					  false,
 					  true,
 					  1,
-					  Color.web("#ffd166"),
+					  Color.web(TarotCardRenderer.HEX_FFD166),
 					  Color.web("#6fd39a")
 			  ),
 			  king(
@@ -749,7 +759,7 @@ final class MinorArcanaArt {
 								  0.99,
 								  1.00,
 								  1,
-								  Color.web("#e0a537"),
+								  Color.web(TarotCardRenderer.HEX_E0A537),
 								  3,
 								  3,
 								  null,
@@ -763,7 +773,7 @@ final class MinorArcanaArt {
 									1.00,
 									1.03,
 									1,
-									Color.web("#e0a537"),
+									Color.web(TarotCardRenderer.HEX_E0A537),
 									2,
 									3,
 									0,
@@ -777,7 +787,7 @@ final class MinorArcanaArt {
 									   0.98,
 									   1.02,
 									   1,
-									   Color.web("#e0a537"),
+									   Color.web(TarotCardRenderer.HEX_E0A537),
 									   4,
 									   3,
 									   Color.web("#c4503f"),
@@ -787,14 +797,14 @@ final class MinorArcanaArt {
 									   true,
 									   2,
 									   Color.web("#ffb36b"),
-									   Color.web("#ff9a4d")
+									   Color.web(TarotCardRenderer.HEX_EMBER)
 							   ),
 							   king(
 									   Color.web("#b97c52"),
 									   1.04,
 									   1.03,
 									   3,
-									   Color.web("#e0a537"),
+									   Color.web(TarotCardRenderer.HEX_E0A537),
 									   2,
 									   3,
 									   Color.web("#a8492a"),
@@ -803,7 +813,7 @@ final class MinorArcanaArt {
 									   true,
 									   false,
 									   false,
-									   Color.web("#ff9a4d")
+									   Color.web(TarotCardRenderer.HEX_EMBER)
 							   ),
 								   },
 								   		{
@@ -813,7 +823,7 @@ final class MinorArcanaArt {
 												   0.98,
 												   0.97,
 												   1,
-												   Color.web("#3fb3ad"),
+												   Color.web(TarotCardRenderer.HEX_3FB3AD),
 												   4,
 												   1,
 												   Color.web("#d17f8c"),
@@ -827,7 +837,7 @@ final class MinorArcanaArt {
 													 0.99,
 													 1.00,
 													 0,
-													 Color.web("#3fb3ad"),
+													 Color.web(TarotCardRenderer.HEX_3FB3AD),
 													 0,
 													 0,
 													 4,
@@ -841,7 +851,7 @@ final class MinorArcanaArt {
 														0.99,
 														1.00,
 														2,
-														Color.web("#3fb3ad"),
+														Color.web(TarotCardRenderer.HEX_3FB3AD),
 														4,
 														0,
 														Color.web("#cc7187"),
@@ -851,14 +861,14 @@ final class MinorArcanaArt {
 														true,
 														4,
 														Color.web("#a9f0e8"),
-														Color.web("#59e0d2")
+														Color.web(TarotCardRenderer.HEX_TEAL)
 												),
 												   king(
 														   Color.web("#8f5c3f"),
 														   1.02,
 														   1.02,
 														   0,
-														   Color.web("#3fb3ad"),
+														   Color.web(TarotCardRenderer.HEX_3FB3AD),
 														   1,
 														   0,
 														   Color.web("#23263f"),
@@ -867,7 +877,7 @@ final class MinorArcanaArt {
 														   true,
 														   false,
 														   false,
-														   Color.web("#59e0d2")
+														   Color.web(TarotCardRenderer.HEX_TEAL)
 												   ),
 													   },
 													   		{
@@ -877,7 +887,7 @@ final class MinorArcanaArt {
 																	   0.97,
 																	   1.01,
 																	   4,
-																	   Color.web("#7f9bd6"),
+																	   Color.web(TarotCardRenderer.HEX_7F9BD6),
 																	   1,
 																	   2,
 																	   null,
@@ -891,7 +901,7 @@ final class MinorArcanaArt {
 																		 0.98,
 																		 1.04,
 																		 3,
-																		 Color.web("#7f9bd6"),
+																		 Color.web(TarotCardRenderer.HEX_7F9BD6),
 																		 2,
 																		 4,
 																		 0,
@@ -905,7 +915,7 @@ final class MinorArcanaArt {
 																			0.97,
 																			1.02,
 																			3,
-																			Color.web("#7f9bd6"),
+																			Color.web(TarotCardRenderer.HEX_7F9BD6),
 																			2,
 																			2,
 																			Color.web("#b56a7a"),
@@ -914,15 +924,15 @@ final class MinorArcanaArt {
 																			true,
 																			false,
 																			3,
-																			Color.web("#a9c8ff"),
-																			Color.web("#a9c8ff")
+																			Color.web(TarotCardRenderer.HEX_A9C8FF),
+																			Color.web(TarotCardRenderer.HEX_A9C8FF)
 																	),
 																	   king(
 																			   Color.web("#e6d2c8"),
 																			   1.00,
 																			   1.04,
 																			   3,
-																			   Color.web("#7f9bd6"),
+																			   Color.web(TarotCardRenderer.HEX_7F9BD6),
 																			   2,
 																			   4,
 																			   Color.web("#3d4362"),
@@ -931,7 +941,7 @@ final class MinorArcanaArt {
 																			   true,
 																			   false,
 																			   false,
-																			   Color.web("#a9c8ff")
+																			   Color.web(TarotCardRenderer.HEX_A9C8FF)
 																	   ),
 																		   },
 																		   };
@@ -1007,6 +1017,7 @@ final class MinorArcanaArt {
 																					   drawOpenEye(gc, cx + ex, ey, 4.8, 2.9, p.colors().iris(), 1.7, lineCol);
 																				   }
 																				   default -> {
+																					   // nothing to draw
 																				   }
 																			   }
 																			   // Брови
@@ -1035,6 +1046,7 @@ final class MinorArcanaArt {
 																					   drawBrow(gc, cx + ex, by + 0.3, 1, 4, browCol, 1.2);
 																				   }
 																				   default -> {
+																					   // nothing to draw
 																				   }
 																			   }
 																			   // Губы
@@ -1084,6 +1096,7 @@ final class MinorArcanaArt {
 																					   gc.stroke();
 																				   }
 																				   default -> {
+																					   // nothing to draw
 																				   }
 																			   }
 																			   // Родинка
@@ -1252,8 +1265,19 @@ final class MinorArcanaArt {
 																		   ) {
 																			   Color hair = p.colors().hair();
 																			   boolean wavy = p.hair().style() == 1 || p.hair().style() == 2;
-																			   double out = p.hair().style() == 2 ? 50 : (p.hair().style() == 1 ? 48 : 44);
-																			   double mid = p.hair().style() == 2 ? 42 : (p.hair().style() == 1 ? 40 : 44);
+																			   int hairStyle = p.hair().style();
+																			   double out;
+																			   double mid;
+																			   if (hairStyle == 2) {
+																				   out = 50;
+																				   mid = 42;
+																			   } else if (hairStyle == 1) {
+																				   out = 48;
+																				   mid = 40;
+																			   } else {
+																				   out = 44;
+																				   mid = 44;
+																			   }
 																			   double end = p.hair().style() == 2 ? 36 : 34;
 																			   gc.setFill(hair);
 																			   // Левая прядь
@@ -1370,6 +1394,7 @@ final class MinorArcanaArt {
 																					   gc.fillOval(cx + 20.5, headY - 10, 6.5, 12);
 																				   }
 																				   default -> {
+																					   // nothing to draw
 																				   }
 																			   }
 																		   }
@@ -1519,6 +1544,7 @@ final class MinorArcanaArt {
 																						   );
 																					   }
 																					   default -> {
+																						   // nothing to draw
 																					   }
 																				   }
 																			   }
