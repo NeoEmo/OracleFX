@@ -1,11 +1,5 @@
 package org.fxstudy.oraclefx.controller;
 
-import java.io.BufferedReader;
-import java.io.IOException;
-import java.io.InputStream;
-import java.io.InputStreamReader;
-import java.util.List;
-import java.util.Objects;
 import java.util.function.Supplier;
 import javafx.animation.KeyFrame;
 import javafx.animation.Timeline;
@@ -14,7 +8,10 @@ import javafx.fxml.FXML;
 import javafx.scene.control.TextArea;
 import javafx.scene.control.TextField;
 import javafx.util.Duration;
+import org.fxstudy.oraclefx.logic.Messages;
+import org.fxstudy.oraclefx.logic.OracleText;
 import org.fxstudy.oraclefx.logic.Reading;
+import org.fxstudy.oraclefx.logic.TarotCatalog;
 import org.fxstudy.oraclefx.logic.TarotService;
 import org.fxstudy.oraclefx.logic.deck.DeckKind;
 import org.fxstudy.oraclefx.logic.model.SpreadSize;
@@ -31,18 +28,20 @@ public class TarotController {
 	@FXML
 	public TarotView tarot;
 	private final TarotService tarotService = new TarotService();
-	private List<String> welcomeLines;
+	private OracleText oracleText;
 	private Timeline currentTimeLine;
 
 	public void initialize() {
-		try (InputStream is = getClass().getResourceAsStream("/org/fxstudy/oraclefx/fixtures/TextOracle")) {
-			welcomeLines = new BufferedReader(new InputStreamReader(Objects.requireNonNull(is)))
-				.lines()
-			 .toList();
-		} catch (NullPointerException | IOException e) {
-			welcomeLines = List.of("Ошибка загрузки текста.");
-		}
+		oracleText = loadOracleText();
 		welcome();
+	}
+
+	private static OracleText loadOracleText() {
+		try {
+			return TarotCatalog.standard().oracleText();
+		} catch (IllegalStateException e) {
+			return new OracleText(Messages.oracleError(), Messages.oracleErrorHint());
+		}
 	}
 
 	private void animateText(TextArea target, String text, Runnable onFinished) {
@@ -76,16 +75,13 @@ public class TarotController {
 	}
 
 	private void animateIntro(Runnable onFinished) {
-		String introText = welcomeLines.get(1);
-		animateText(chat, introText, onFinished);
+		animateText(chat, oracleText.intro(), onFinished);
 	}
 
 	@FXML
 	protected void welcome() {
-		String welcomeTxt = welcomeLines.getFirst();
-
 		chat.setEditable(false);
-		animateText(chat, welcomeTxt, null);
+		animateText(chat, oracleText.welcome(), null);
 	}
 
 	private void present(Supplier<Reading> action) {
@@ -129,7 +125,7 @@ public class TarotController {
 	public void handleQuestion(ActionEvent event) {
 		String userQuestion = questionField.getText();
 		questionField.clear();
-		questionField.setPromptText("Вопрос принят");
+		questionField.setPromptText(Messages.questionPrompt());
 		present(() -> tarotService.ask(userQuestion));
 	}
 }

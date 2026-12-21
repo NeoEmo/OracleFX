@@ -60,10 +60,7 @@ public final class TarotService {
 	public Reading ask(String question) {
 		Card card = fullDeck.draw();
 		String text = question == null ? "" : question;
-		String prediction = "На вопрос \""
-				+ text
-				+ "\" карты отвечают: "
-				+ catalog.userPrediction(card.id());
+		String prediction = Messages.questionAnswer(text, catalog.userPrediction(card.id()));
 		return new Reading(List.of(card), catalog.cardName(card.id()), prediction);
 	}
 
