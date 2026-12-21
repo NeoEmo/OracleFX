@@ -1,5 +1,9 @@
-package org.fxstudy.oraclefx.ui;
+package org.fxstudy.oraclefx.ui.internal;
 
+import java.io.IOException;
+import java.io.InputStream;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Locale;
 import javafx.geometry.VPos;
 import javafx.scene.SnapshotParameters;
@@ -20,12 +24,12 @@ import javafx.scene.text.Font;
 import javafx.scene.text.FontWeight;
 import javafx.scene.text.Text;
 import javafx.scene.text.TextAlignment;
+import org.fxstudy.oraclefx.logic.TarotCatalog;
 import org.fxstudy.oraclefx.logic.model.Card;
 import org.fxstudy.oraclefx.logic.model.MajorArcana;
 import org.fxstudy.oraclefx.logic.model.MinorArcana;
 import org.fxstudy.oraclefx.logic.model.Rank;
 import org.fxstudy.oraclefx.logic.model.Suit;
-import org.fxstudy.oraclefx.ui.internal.CourtProfile;
 
 /**
  * Векторная отрисовка карт Таро в стилистике проекта: тёмный индиго-фон, золотая
@@ -33,35 +37,19 @@ import org.fxstudy.oraclefx.ui.internal.CourtProfile;
  * 56 младших — числовые раскладки мастей и придворные карты.
  * Карта рисуется один раз в логическом размере 300x520 и сохраняется в Image.
  */
-final class TarotCardRenderer {
-	static final double CARD_W = 300.0;
-	static final double CARD_H = 520.0;
-	static final double CARD_ASPECT = CARD_W / CARD_H;
-	private static final String FONT = "PT Serif";
-	private static final String[] MAJOR_NAMES = {
-			"ШУТ",
-			"МАГ",
-			"ЖРИЦА",
-			"ИМПЕРАТРИЦА",
-			"ИМПЕРАТОР",
-			"ИЕРОФАНТ",
-			"ВЛЮБЛЕННЫЕ",
-			"КОЛЕСНИЦА",
-			"СИЛА",
-			"ОТШЕЛЬНИК",
-			"КОЛЕСО ФОРТУНЫ",
-			"ПРАВОСУДИЕ",
-			"ПОВЕШЕННЫЙ",
-			"СМЕРТЬ",
-			"УМЕРЕННОСТЬ",
-			"ДЬЯВОЛ",
-			"БАШНЯ",
-			"ЗВЕЗДА",
-			"ЛУНА",
-			"СОЛНЦЕ",
-			"СУД",
-			"МИР",
-	};
+public final class TarotCardRenderer {
+	public static final double CARD_W = 300.0;
+	public static final double CARD_H = 520.0;
+	public static final double CARD_ASPECT = CARD_W / CARD_H;
+	private static final String FONT_DIR = "/org/fxstudy/oraclefx/fonts/";
+	private static final List<String> FONT_FILES = List.of(
+			"PT_Serif-Web-Regular.ttf",
+			"PT_Serif-Web-Bold.ttf",
+			"PT_Serif-Web-Italic.ttf",
+			"PT_Serif-Web-BoldItalic.ttf"
+	);
+	private static final List<Font> LOADED_FONTS = new ArrayList<>();
+	private static final String FONT = loadFonts();
 	private static final String[] ROMAN = {
 			"0",
 			"I",
@@ -127,10 +115,23 @@ final class TarotCardRenderer {
 	private TarotCardRenderer() {
 	}
 
+	private static String loadFonts() {
+		for (String fileName : FONT_FILES) {
+			try (InputStream stream = TarotCardRenderer.class.getResourceAsStream(FONT_DIR + fileName)) {
+				if (stream != null) {
+					LOADED_FONTS.add(Font.loadFont(stream, 12.0));
+				}
+			} catch (IOException e) {
+				throw new IllegalStateException("Не удалось загрузить шрифт " + fileName, e);
+			}
+		}
+		return "PT Serif";
+	}
+
 	// =====================================================================
 	//  Публичный рендер
 	// =====================================================================
-	static Image render(Card card, double pixelW, double pixelH) {
+	public static Image render(Card card, double pixelW, double pixelH) {
 		int pw = Math.max(8, (int) Math.round(pixelW));
 		int ph = Math.max(8, (int) Math.round(pixelH));
 		Canvas canvas = new Canvas(pw, ph);
@@ -143,7 +144,7 @@ final class TarotCardRenderer {
 		return snapshot(canvas);
 	}
 
-	static Image renderBack(double pixelW, double pixelH) {
+	public static Image renderBack(double pixelW, double pixelH) {
 		int pw = Math.max(8, (int) Math.round(pixelW));
 		int ph = Math.max(8, (int) Math.round(pixelH));
 		Canvas canvas = new Canvas(pw, ph);
@@ -186,7 +187,7 @@ final class TarotCardRenderer {
 		drawFrameOverlay(gc, card);
 	}
 
-	static Color accentColor(Card card) {
+	public static Color accentColor(Card card) {
 		return accentFor(card);
 	}
 
@@ -203,7 +204,7 @@ final class TarotCardRenderer {
 	}
 
 	// =====================================================================
-	//  База, рамка и рубашка
+	//  База, рамка и обложка
 	// =====================================================================
 	private static void drawBase(GraphicsContext gc, Card card, Color accent) {
 		Paint base = new LinearGradient(
@@ -342,7 +343,8 @@ final class TarotCardRenderer {
 
 	private static String caption(Card card) {
 		if (card instanceof MajorArcana major) {
-			return MAJOR_NAMES[major.number()];
+			String name = TarotCatalog.standard().cardName(major.id());
+			return name.replaceFirst("^[0-9IVXLC]+\\.\\s*", "").toUpperCase(Locale.ROOT);
 		}
 		MinorArcana minor = (MinorArcana) card;
 		return (minor.rank().displayName() + " " + minor.suit().displayName()).toUpperCase(Locale.ROOT);

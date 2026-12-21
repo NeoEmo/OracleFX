@@ -18,10 +18,11 @@ import javafx.scene.paint.RadialGradient;
 import javafx.scene.paint.Stop;
 import org.fxstudy.oraclefx.logic.model.Card;
 import org.fxstudy.oraclefx.ui.internal.Slot;
+import org.fxstudy.oraclefx.ui.internal.TarotCardRenderer;
 
 /**
  * Сцена с картами Таро в центре окна: рисует одну или три карты (веером)
- * в области справа от гадалки. Карты выезжают из колоды с переворотом и
+ * в области справа от Оракула. Карты выезжают из колоды с переворотом и
  * мягким свечением; в покое остаётся только лёгкое «дыхание» ауры (12 к/с).
  */
 public class TarotView extends Region {
@@ -182,7 +183,7 @@ public class TarotView extends Region {
 		if (w <= 1.0 || h <= 1.0 || slots.isEmpty()) {
 			return;
 		}
-		// Слева оставляем место гадалке, карты живут в оставшейся части окна
+		// Слева оставляем место Оракулу, карты живут в оставшейся части окна
 		double leftInset = Math.min(470.0, w * 0.44);
 		double zoneW = Math.max(80.0, w - leftInset - 10.0);
 		double zoneX = leftInset;
@@ -325,7 +326,7 @@ public class TarotView extends Region {
 			double pcy = startCy + (s.cy - startCy) * e;
 			double prot = startRot + (s.rot - startRot) * e;
 			double psc = startSc + (1.0 - startSc) * e;
-			// Переворот: 0..pi. До середины видна рубашка, после — лицо.
+			// Переворот: 0..pi. До середины видна обложка, после — лицо.
 			double theta = Math.PI * clamp((p - 0.30) / 0.46);
 			boolean faceUp = theta > Math.PI * 0.5;
 			double flip = Math.max(0.045, Math.abs(Math.cos(theta)));
@@ -397,7 +398,7 @@ public class TarotView extends Region {
 			double glowA
 	) {
 		if (backImage == null) {
-			// Картинка рубашки ещё не готова — подготовим по текущему размеру
+			// Картинка обложки ещё не готова — подготовим по текущему размеру
 			int pw = Math.max(8, (int) Math.round(defaultDeckWidth() * SUPERSAMPLE));
 			int ph = Math.max(8, (int) Math.round(defaultDeckWidth() / ASPECT * SUPERSAMPLE));
 			backKey = ((long) pw << 21) | ph;
