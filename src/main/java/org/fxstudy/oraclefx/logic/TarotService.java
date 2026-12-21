@@ -50,7 +50,7 @@ public final class TarotService {
 		 .map(card -> catalog.cardName(card.id()))
 		 .collect(Collectors.joining("\n\n"));
 		String prediction =
-				size == SpreadSize.ONE ? singlePrediction(kind, cards.getFirst()) : threeCardPrediction(cards);
+				size == SpreadSize.ONE ? kind.prediction(catalog, cards.getFirst()) : threeCardPrediction(cards);
 		return new Reading(cards, cardsText, prediction);
 	}
 
@@ -74,10 +74,6 @@ public final class TarotService {
 
 	private TarotDeck deck(DeckKind kind) {
 		return kind == DeckKind.FULL ? fullDeck : majorDeck;
-	}
-
-	private String singlePrediction(DeckKind kind, Card card) {
-		return kind == DeckKind.FULL ? catalog.prediction(card.id()) : catalog.majorPrediction(card.id());
 	}
 
 	private String threeCardPrediction(List<Card> cards) {

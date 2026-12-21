@@ -7,10 +7,6 @@ import java.util.List;
 import java.util.Objects;
 import java.util.random.RandomGenerator;
 import org.fxstudy.oraclefx.logic.model.Card;
-import org.fxstudy.oraclefx.logic.model.MajorArcana;
-import org.fxstudy.oraclefx.logic.model.MinorArcana;
-import org.fxstudy.oraclefx.logic.model.Rank;
-import org.fxstudy.oraclefx.logic.model.Suit;
 
 /**
  * Колода таро: перемешивание Fisher–Yates, вытягивание без возврата,
@@ -26,23 +22,8 @@ public final class TarotDeck {
 	public TarotDeck(DeckKind kind, RandomGenerator random) {
 		this.kind = Objects.requireNonNull(kind, "kind");
 		this.random = Objects.requireNonNull(random, "random");
-		this.allCards = buildCards(kind);
+		this.allCards = kind.buildCards();
 		reset();
-	}
-
-	private static List<Card> buildCards(DeckKind kind) {
-		List<Card> cards = new ArrayList<>(kind.size());
-		for (int number = 0; number < 22; number++) {
-			cards.add(new MajorArcana(number));
-		}
-		if (kind == DeckKind.FULL) {
-			for (Suit suit : Suit.values()) {
-				for (Rank rank : Rank.values()) {
-					cards.add(new MinorArcana(suit, rank));
-				}
-			}
-		}
-		return List.copyOf(cards);
 	}
 
 	/**

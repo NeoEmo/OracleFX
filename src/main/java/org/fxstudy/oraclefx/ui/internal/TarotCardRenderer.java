@@ -28,7 +28,6 @@ import org.fxstudy.oraclefx.logic.TarotCatalog;
 import org.fxstudy.oraclefx.logic.model.Card;
 import org.fxstudy.oraclefx.logic.model.MajorArcana;
 import org.fxstudy.oraclefx.logic.model.MinorArcana;
-import org.fxstudy.oraclefx.logic.model.Rank;
 import org.fxstudy.oraclefx.logic.model.Suit;
 
 /**
@@ -333,11 +332,11 @@ public final class TarotCardRenderer {
 	}
 
 	private static boolean court(Card card) {
-		return card instanceof MinorArcana minor && minor.rank().ordinal() >= Rank.PAGE.ordinal();
+		return card instanceof MinorArcana minor && minor.rank().isCourt();
 	}
 
 	private static int courtRank(Card card) {
-		return ((MinorArcana) card).rank().ordinal() - Rank.PAGE.ordinal();
+		return ((MinorArcana) card).rank().courtIndex();
 	}
 
 	private static String caption(Card card) {

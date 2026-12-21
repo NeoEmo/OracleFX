@@ -6,6 +6,11 @@ import java.util.Objects;
  * Младший аркан: карта одной из четырёх мастей с достоинством от туза до короля.
  */
 public record MinorArcana(Suit suit, Rank rank) implements Card {
+	private static final int FIRST_MINOR_ID = 22;
+	private static final int FIRST_COURT_ID = 62;
+	private static final int CARDS_PER_SUIT = 10;
+	private static final int SUITS_COUNT = 4;
+
 	public MinorArcana {
 		Objects.requireNonNull(suit, "suit");
 		Objects.requireNonNull(rank, "rank");
@@ -13,10 +18,9 @@ public record MinorArcana(Suit suit, Rank rank) implements Card {
 
 	@Override
 	public int id() {
-		int suitIndex = suit.ordinal();
-		if (rank.ordinal() <= Rank.TEN.ordinal()) {
-			return 22 + suitIndex * 10 + rank.ordinal();
+		if (rank.isCourt()) {
+			return FIRST_COURT_ID + rank.courtIndex() * SUITS_COUNT + suit.index();
 		}
-		return 62 + (rank.ordinal() - Rank.PAGE.ordinal()) * 4 + suitIndex;
+		return FIRST_MINOR_ID + suit.index() * CARDS_PER_SUIT + rank.numericIndex();
 	}
 }
