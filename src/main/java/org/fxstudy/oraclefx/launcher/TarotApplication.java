@@ -22,7 +22,7 @@ public class TarotApplication extends Application {
 		System.setProperty("prism.allowhidpi", "false");
 		// Иконка рисуется кодом в палитре колоды (AppIcon), без внешнего файла
 		stage.getIcons().addAll(AppIcon.create());
-		stage.setTitle("OracleFX 0.4");
+		stage.setTitle("OracleFX");
 		stage.setMinWidth(1180);
 		stage.setMinHeight(720);
 		stage.setScene(scene);

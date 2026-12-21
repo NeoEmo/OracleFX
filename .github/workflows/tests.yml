@@ -24,3 +24,5 @@ jobs:
           restore-keys: ${{ runner.os }}-m2
       - name: Verify
         run: ./mvnw -B verify
+      - name: Verify distribution
+        run: bash scripts/verify-distribution.sh

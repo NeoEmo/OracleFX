@@ -1,0 +1,78 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+cd "$(dirname "$0")/.."
+
+jar_file="$(ls -t target/OracleFX-*.jar | grep -v '/original-' | head -n 1)"
+if [ -z "$jar_file" ]; then
+  echo "JAR не найден в target; сначала выполните make check" >&2
+  exit 1
+fi
+
+module_description="$(jar --describe-module --file "$jar_file")"
+echo "$module_description" | grep -q "org.fxstudy.oraclefx"
+echo "$module_description" | grep -q "com.google.gson"
+
+entries="$(jar tf "$jar_file")"
+required=(
+  "module-info.class"
+  "org/fxstudy/oraclefx/fixtures/cards.json"
+  "org/fxstudy/oraclefx/fixtures/predictions/question.json"
+  "org/fxstudy/oraclefx/fixtures/predictions/full-one.json"
+  "org/fxstudy/oraclefx/fixtures/predictions/major-one.json"
+  "org/fxstudy/oraclefx/fixtures/predictions/three-card.json"
+  "org/fxstudy/oraclefx/fixtures/text/oracle.json"
+  "org/fxstudy/oraclefx/messages.properties"
+  "org/fxstudy/oraclefx/fonts/PT_Serif-Web-Regular.ttf"
+  "org/fxstudy/oraclefx/hello-view.fxml"
+  "org/fxstudy/oraclefx/styles/Styles.css"
+  "org/fxstudy/oraclefx/styles/Theme.css"
+)
+for entry in "${required[@]}"; do
+  if ! echo "$entries" | grep -qxF "$entry"; then
+    echo "В JAR отсутствует $entry" >&2
+    exit 1
+  fi
+done
+
+jlink_java="target/OracleFX/bin/java"
+if [ ! -x "$jlink_java" ]; then
+  echo "Не найден jlink-образ: $jlink_java" >&2
+  exit 1
+fi
+if ! "$jlink_java" --list-modules | grep -q "com.google.gson"; then
+  echo "В jlink-образе нет модуля com.google.gson" >&2
+  exit 1
+fi
+
+gson="$(find "$HOME/.m2/repository/com/google/code/gson/gson" -name 'gson-*.jar' ! -name '*-sources.jar' ! -name '*-javadoc.jar' | sort | tail -n 1)"
+if [ -z "$gson" ]; then
+  echo "Не найден Gson в локальном Maven-репозитории" >&2
+  exit 1
+fi
+java -cp "$jar_file:$gson" org.fxstudy.oraclefx.tools.DistributionSmoke
+
+app="target/installer/OracleFX/bin/OracleFX"
+if [ -x "$app" ]; then
+  mkdir -p target/dist-check
+  if command -v xvfb-run >/dev/null; then
+    set +e
+    timeout 12s xvfb-run -a "$app" >target/dist-check/app-out.log 2>target/dist-check/app-err.log
+    code=$?
+    set -e
+    if [ "$code" -ne 124 ]; then
+      echo "Упакованное приложение не прошло smoke-запуск (exit $code)" >&2
+      cat target/dist-check/app-err.log >&2 || true
+      exit 1
+    fi
+    if grep -qE "Exception|Error" target/dist-check/app-err.log; then
+      echo "В stderr упакованного приложения есть ошибки:" >&2
+      cat target/dist-check/app-err.log >&2
+      exit 1
+    fi
+  else
+    echo "xvfb-run не найден — GUI smoke-запуск пропущен"
+  fi
+fi
+
+echo "Distribution smoke OK: $jar_file, jlink и упакованное приложение"

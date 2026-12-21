@@ -12,13 +12,13 @@
   `forbidModuleImports`, `shortenFullyQualifiedTypes`, `replaceStaticImports`,
   `cleanthat`, `tableTestFormatter`, `formatAnnotations`.
 - **JaCoCo** — минимум 80% по LINE и BRANCH; из проверки исключены пакеты
-  `ui`, `launcher`, `controller`.
+  `ui`, `launcher`, `controller` и `tools` (генерируемые инструменты проверки).
 - **SonarCloud** — `projectKey=NeoEmo_OracleFX`, `organization=neoemo`,
   анализ только из CI, токен в секрете `SONAR_TOKEN`; Automatic Analysis
   выключен; `sonar.coverage.exclusions` повторяет исключения JaCoCo
-  (`ui`, `launcher`, `controller`), `sonar.cpd.exclusions` исключает `ui`.
+  (`ui`, `launcher`, `controller`, `tools`), `sonar.cpd.exclusions` исключает `ui`.
 - **mise + Makefile** — фасад команд: `format`, `check`, `test`, `package`,
-  `clean`.
+  `clean`, `preview`, `ui-smoke`, `distribution-check`.
 - **Версии и релизы** — SemVer в `pom.xml` (базовая `0.4.0`), релизные PR и
   `CHANGELOG.md` создаёт release-please; версия установщика берётся из версии
   проекта.
@@ -27,12 +27,16 @@
 
 ## Раскладка ресурсов
 
-- `src/main/resources/org/fxstudy/oraclefx/fixtures/` — данные гаданий
-  (карты, предсказания, тексты оракула).
+- `src/main/resources/org/fxstudy/oraclefx/fixtures/` — JSON-контент:
+  `cards.json` и разбитые по режимам файлы в `predictions/`, текст Оракула
+  в `text/`; старые постраничные фикстуры удалены.
+- `src/main/resources/org/fxstudy/oraclefx/messages.properties` — пользовательские строки.
 - `src/main/resources/org/fxstudy/oraclefx/styles/` — CSS.
 - `src/main/resources/org/fxstudy/oraclefx/fonts/` — шрифты, подключаемые
   через CSS.
 - `hello-view.fxml` — рядом с пакетом.
+- `tarot-preview/` обновляется командой `make preview`; UI-сценарии
+  проверяются `make ui-smoke`, дистрибутив — `make distribution-check`.
 
 ## Правила кода
 
