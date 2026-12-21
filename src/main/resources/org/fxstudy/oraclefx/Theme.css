@@ -1,0 +1,179 @@
+/*
+ * OracleFX — мистическая тема.
+ * Подключается после Styles.css и перекрывает его цвета, шрифты и оформление.
+ */
+
+.root {
+    -fx-background-color: linear-gradient(to bottom right, #120b2b 0%, #0a0618 55%, #100928 100%);
+    -fx-font-family: "Palatino Linotype", "Georgia", "Book Antiqua", serif;
+    -fx-font-size: 14px;
+}
+
+.label {
+    -fx-text-fill: #ece1ff;
+    -fx-background-color: transparent;
+}
+
+.label .content,
+.label .scroll-pane .viewport {
+    -fx-background-color: transparent;
+}
+
+/* ---- Скрытые ASCII-метки (оставлены только для старой логики) ---- */
+
+#ascii1, #ascii2, #ascii3 {
+    -fx-opacity: 0;
+    -fx-font-family: "Consolas";
+}
+
+/* ---- Панели текста ---- */
+
+.text-area {
+    -fx-text-fill: #efe6ff;
+    -fx-background-color: transparent;
+    -fx-font-family: "Palatino Linotype", "Georgia", "Book Antiqua", serif;
+    -fx-font-size: 14.5px;
+    -fx-highlight-fill: rgba(89, 224, 210, 0.35);
+    -fx-highlight-text-fill: #ffffff;
+}
+
+.text-area .content {
+    -fx-background-color: transparent;
+    -fx-padding: 10 16 10 16;
+}
+
+.text-area .scroll-pane,
+.text-area .scroll-pane .viewport {
+    -fx-background-color: transparent;
+}
+
+#chat, #card, #prediction {
+    -fx-background-color: linear-gradient(to bottom, rgba(28, 17, 62, 0.80), rgba(13, 8, 32, 0.90));
+    -fx-background-radius: 16;
+    -fx-border-color: rgba(230, 195, 106, 0.42);
+    -fx-border-radius: 16;
+    -fx-border-width: 1;
+    -fx-padding: 4;
+    -fx-effect: dropshadow(gaussian, rgba(4, 2, 14, 0.65), 18, 0.15, 0, 4),
+                dropshadow(gaussian, rgba(89, 224, 210, 0.14), 16, 0.2, 0, 0);
+}
+
+#chat {
+    -fx-font-style: italic;
+    -fx-text-fill: #dcd0ff;
+    -fx-font-size: 13.5px;
+}
+
+#card {
+    -fx-font-weight: bold;
+    -fx-text-fill: #f5de9d;
+    -fx-font-size: 15px;
+}
+
+#prediction {
+    -fx-text-fill: #f2ebff;
+    -fx-font-size: 15px;
+}
+
+/* ---- Скроллбары ---- */
+
+.scroll-bar:vertical,
+.scroll-bar:horizontal {
+    -fx-background-color: transparent;
+}
+
+.scroll-bar:vertical {
+    -fx-pref-width: 9;
+}
+
+.scroll-bar:horizontal {
+    -fx-pref-height: 9;
+}
+
+.scroll-bar .track,
+.scroll-bar .track-background {
+    -fx-background-color: transparent;
+    -fx-border-color: transparent;
+}
+
+.scroll-bar .thumb {
+    -fx-background-color: rgba(230, 195, 106, 0.42);
+    -fx-background-radius: 6;
+    -fx-background-insets: 1;
+}
+
+.scroll-bar .thumb:hover {
+    -fx-background-color: rgba(230, 195, 106, 0.72);
+}
+
+.scroll-bar .increment-button,
+.scroll-bar .decrement-button {
+    -fx-padding: 0;
+    -fx-background-color: transparent;
+    -fx-pref-width: 0;
+    -fx-pref-height: 0;
+}
+
+.scroll-bar .increment-arrow,
+.scroll-bar .decrement-arrow {
+    -fx-padding: 0;
+    -fx-opacity: 0;
+}
+
+/* ---- Кнопки ---- */
+
+.button {
+    -fx-background-color: linear-gradient(to bottom, #3a1e6e, #241147);
+    -fx-background-radius: 20;
+    -fx-border-color: rgba(230, 195, 106, 0.75);
+    -fx-border-radius: 20;
+    -fx-border-width: 1.2;
+    -fx-text-fill: #f6dfa0;
+    -fx-font-family: "Palatino Linotype", "Georgia", "Book Antiqua", serif;
+    -fx-font-size: 14px;
+    -fx-font-weight: bold;
+    -fx-padding: 7 20 7 20;
+    -fx-cursor: hand;
+    -fx-effect: dropshadow(gaussian, rgba(4, 2, 14, 0.6), 10, 0.1, 0, 3);
+}
+
+.button:hover {
+    -fx-background-color: linear-gradient(to bottom, #50308f, #321865);
+    -fx-border-color: #59e0d2;
+    -fx-text-fill: #fff3c4;
+    -fx-effect: dropshadow(gaussian, rgba(89, 224, 210, 0.55), 16, 0.25, 0, 0),
+                dropshadow(gaussian, rgba(230, 195, 106, 0.25), 12, 0.2, 0, 0);
+}
+
+.button:pressed {
+    -fx-background-color: linear-gradient(to bottom, #1f0e3d, #170a2f);
+    -fx-effect: innershadow(gaussian, rgba(0, 0, 0, 0.65), 8, 0.2, 0, 2);
+    -fx-translate-y: 1;
+}
+
+.button:focused {
+    -fx-border-color: #59e0d2;
+}
+
+/* ---- Поле вопроса ---- */
+
+.text-field {
+    -fx-background-color: rgba(12, 8, 30, 0.88);
+    -fx-background-radius: 22;
+    -fx-border-color: rgba(230, 195, 106, 0.45);
+    -fx-border-radius: 22;
+    -fx-border-width: 1.2;
+    -fx-text-fill: #f4ecff;
+    -fx-prompt-text-fill: #8f80bd;
+    -fx-font-family: "Palatino Linotype", "Georgia", "Book Antiqua", serif;
+    -fx-font-size: 14px;
+    -fx-padding: 8 20 8 20;
+    -fx-highlight-fill: rgba(89, 224, 210, 0.35);
+    -fx-highlight-text-fill: #ffffff;
+    -fx-effect: dropshadow(gaussian, rgba(4, 2, 14, 0.55), 10, 0.1, 0, 2);
+}
+
+.text-field:focused {
+    -fx-border-color: rgba(89, 224, 210, 0.85);
+    -fx-effect: dropshadow(gaussian, rgba(89, 224, 210, 0.35), 14, 0.2, 0, 0);
+}
