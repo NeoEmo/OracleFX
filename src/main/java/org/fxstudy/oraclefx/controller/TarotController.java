@@ -4,40 +4,35 @@ import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import java.util.function.Supplier;
 import javafx.animation.KeyFrame;
 import javafx.animation.Timeline;
-import javafx.application.Platform;
 import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
-import javafx.scene.control.Label;
 import javafx.scene.control.TextArea;
 import javafx.scene.control.TextField;
 import javafx.util.Duration;
-import org.fxstudy.oraclefx.logic.All;
-import org.fxstudy.oraclefx.logic.Major;
+import org.fxstudy.oraclefx.logic.Reading;
+import org.fxstudy.oraclefx.logic.TarotService;
+import org.fxstudy.oraclefx.logic.deck.DeckKind;
+import org.fxstudy.oraclefx.logic.model.SpreadSize;
 import org.fxstudy.oraclefx.ui.OracleView;
-import org.fxstudy.oraclefx.ui.TarotDeck;
 import org.fxstudy.oraclefx.ui.TarotView;
 
 public class TarotController {
 	public TextArea chat;
 	public TextArea prediction;
 	public TextArea card;
-	public Label ascii1;
 	public TextField questionField;
-	public Label ascii2;
-	public Label ascii3;
 	@FXML
 	public OracleView oracle;
 	@FXML
 	public TarotView tarot;
-	private String userQuestion;
-	private boolean tarotUpdateScheduled = false;
+	private final TarotService tarotService = new TarotService();
 	private List<String> welcomeLines;
-	Timeline currentTimeLine;
+	private Timeline currentTimeLine;
 
 	public void initialize() {
 		try (InputStream is = getClass().getResourceAsStream("/org/fxstudy/oraclefx/TextOracle")) {
@@ -48,72 +43,6 @@ public class TarotController {
 			welcomeLines = List.of("Ошибка загрузки текста.");
 		}
 		welcome();
-		wireOracle();
-	}
-
-	private void wireOracle() {
-		if (oracle == null) {
-			return;
-		}
-		chat
-			.textProperty()
-		 .addListener((obs, oldValue, newValue) -> {
-			 if (newValue != null && !newValue.isEmpty()) {
-				 oracle.speak();
-			 }
-		 });
-		card
-			.textProperty()
-		 .addListener((obs, oldValue, newValue) -> {
-			 if (newValue != null && !newValue.isEmpty()) {
-				 oracle.speak();
-			 }
-		 });
-		prediction
-			.textProperty()
-		 .addListener((obs, oldValue, newValue) -> {
-			 if (newValue != null && !newValue.isEmpty()) {
-				 oracle.speak();
-			 }
-		 });
-		for (Label ascii : List.of(ascii1, ascii2, ascii3)) {
-			ascii
-				.textProperty()
-			 .addListener((obs, oldValue, newValue) -> {
-				 if (newValue != null && !newValue.isEmpty() && !newValue.equals(oldValue)) {
-					 oracle.vision();
-				 }
-				 scheduleTarotUpdate();
-			 });
-		}
-	}
-
-	/**
-	 * Старая логика меняет ascii1..3 по очереди; склеиваем изменения в один вызов на пульсе JavaFX.
-	 */
-	private void scheduleTarotUpdate() {
-		if (tarot == null || tarotUpdateScheduled) {
-			return;
-		}
-		tarotUpdateScheduled = true;
-		Platform.runLater(() -> {
-			tarotUpdateScheduled = false;
-			updateTarot();
-		});
-	}
-
-	private void updateTarot() {
-		if (tarot == null) {
-			return;
-		}
-		List<Integer> ids = new ArrayList<>();
-		for (Label ascii : List.of(ascii1, ascii2, ascii3)) {
-			int id = TarotDeck.idForArt(ascii.getText());
-			if (id >= 0) {
-				ids.add(id);
-			}
-		}
-		tarot.show(ids);
 	}
 
 	private void animateText(TextArea target, String text, Runnable onFinished) {
@@ -156,82 +85,48 @@ public class TarotController {
 		animateText(chat, welcomeTxt, null);
 	}
 
+	private void present(Supplier<Reading> action) {
+		animateIntro(() -> {
+			Reading reading = action.get();
+			if (tarot != null) {
+				tarot.show(reading.cards());
+			}
+			if (oracle != null) {
+				oracle.vision();
+			}
+			animateText(card, reading.cardsText(), () -> animateText(prediction, reading.prediction(), null));
+		});
+	}
+
 	@FXML
 	protected void pressAll() {
-		animateIntro(() -> {
-			All all = new All();
-			String cardText = all.getAllCard();
-			String predictionText = all.getAllPrediction();
-			ascii1.setText("");
-			ascii2.setText(all.getAsciiArt());
-			ascii3.setText("");
-			animateText(card, cardText, () -> {
-				animateText(prediction, predictionText, null);
-			});
-		});
+		present(() -> tarotService.spread(DeckKind.FULL, SpreadSize.ONE));
 	}
 
 	@FXML
 	protected void pressMajor() {
-		animateIntro(() -> {
-			Major major = new Major();
-			String cardText = major.getMajorCard();
-			String predictionText = major.getMajorPrediction();
-			ascii1.setText("");
-			ascii2.setText(major.getAsciiArt());
-			ascii3.setText("");
-			animateText(card, cardText, () -> {
-				animateText(prediction, predictionText, null);
-			});
-		});
-	}
-
-	public void handleQuestion(ActionEvent event) {
-		userQuestion = questionField.getText();
-		questionField.clear();
-		questionField.setPromptText("Вопрос принят");
-		animateIntro(() -> {
-			All all = new All();
-			String cardText = all.getAllCard();
-			String userPredictionText =
-					"На вопрос \"" + userQuestion + "\" карты отвечают: " + all.getAllUserPrediction();
-
-			ascii1.setText("");
-			ascii2.setText(all.getAsciiArt());
-			ascii3.setText("");
-			animateText(card, cardText, () -> {
-				animateText(prediction, userPredictionText, null);
-			});
-		});
+		present(() -> tarotService.spread(DeckKind.MAJOR_ARCANA, SpreadSize.ONE));
 	}
 
 	@FXML
 	protected void pressAllX3() {
-		animateIntro(() -> {
-			All all = new All();
-			String cardsText = all.getAllCardsX3();
-			String predictionText = all.getAllPredictionsX3();
-			ascii1.setText(all.getAllAsciiX3(1));
-			ascii2.setText(all.getAllAsciiX3(2));
-			ascii3.setText(all.getAllAsciiX3(3));
-			animateText(card, cardsText, () -> {
-				animateText(prediction, predictionText, null);
-			});
-		});
+		present(() -> tarotService.spread(DeckKind.FULL, SpreadSize.THREE));
 	}
 
 	@FXML
 	protected void pressMajorX3() {
-		animateIntro(() -> {
-			Major major = new Major();
-			String cardsText = major.getMajorCardsX3();
-			String predictionsText = major.getMajorPredictionsX3();
-			ascii1.setText(major.getMajorAsciiX3(1));
-			ascii2.setText(major.getMajorAsciiX3(2));
-			ascii3.setText(major.getMajorAsciiX3(3));
-			animateText(card, cardsText, () -> {
-				animateText(prediction, predictionsText, null);
-			});
-		});
+		present(() -> tarotService.spread(DeckKind.MAJOR_ARCANA, SpreadSize.THREE));
+	}
+
+	@FXML
+	protected void pressResetDeck() {
+		tarotService.resetDecks();
+	}
+
+	public void handleQuestion(ActionEvent event) {
+		String userQuestion = questionField.getText();
+		questionField.clear();
+		questionField.setPromptText("Вопрос принят");
+		present(() -> tarotService.ask(userQuestion));
 	}
 }

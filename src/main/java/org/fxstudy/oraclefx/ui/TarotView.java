@@ -16,6 +16,7 @@ import javafx.scene.paint.Color;
 import javafx.scene.paint.CycleMethod;
 import javafx.scene.paint.RadialGradient;
 import javafx.scene.paint.Stop;
+import org.fxstudy.oraclefx.logic.model.Card;
 
 /**
  * Сцена с картами Таро в центре окна: рисует одну или три карты (веером)
@@ -96,19 +97,17 @@ public class TarotView extends Region {
 	//  Публичный API
 	// =====================================================================
 	/**
-	 * Показывает 1–3 карты по их идентификаторам (0..77). Пустой список — очистить сцену.
+	 * Показывает 1–3 карты; пустой список — очистить сцену.
 	 */
-	public void show(List<Integer> ids) {
-		List<Integer> valid = new ArrayList<>();
-		if (ids != null) {
-			Set<Integer> seen = new HashSet<>();
-			for (Integer id : ids) {
-				if (id == null || id < 0 || id >= TarotDeck.COUNT) {
+	public void show(List<Card> cards) {
+		List<Card> valid = new ArrayList<>();
+		if (cards != null) {
+			Set<Card> seen = new HashSet<>();
+			for (Card card : cards) {
+				if (card == null || !seen.add(card)) {
 					continue;
 				}
-				if (seen.add(id)) {
-					valid.add(id);
-				}
+				valid.add(card);
 				if (valid.size() == MAX_CARDS) {
 					break;
 				}
@@ -120,14 +119,7 @@ public class TarotView extends Region {
 		}
 		slots.clear();
 		for (int i = 0; i < valid.size(); i++) {
-			TarotDeck.Card card = TarotDeck.card(valid.get(i));
-			if (card != null) {
-				slots.add(new Slot(card, i));
-			}
-		}
-		if (slots.isEmpty()) {
-			clear();
-			return;
+			slots.add(new Slot(valid.get(i), i));
 		}
 		layoutSlots();
 		ensureImages();
@@ -527,14 +519,14 @@ public class TarotView extends Region {
 	}
 
 	private static final class Slot {
-		final TarotDeck.Card card;
+		final Card card;
 		final Color accent;
 		final int order;
 		Image face;
 		double cx, cy, w, h, rot, delay;
 		int z;
 
-		Slot(TarotDeck.Card card, int order) {
+		Slot(Card card, int order) {
 			this.card = card;
 			this.order = order;
 			this.accent = TarotCardRenderer.accentColor(card);

@@ -20,6 +20,11 @@ import javafx.scene.text.Font;
 import javafx.scene.text.FontWeight;
 import javafx.scene.text.Text;
 import javafx.scene.text.TextAlignment;
+import org.fxstudy.oraclefx.logic.model.Card;
+import org.fxstudy.oraclefx.logic.model.MajorArcana;
+import org.fxstudy.oraclefx.logic.model.MinorArcana;
+import org.fxstudy.oraclefx.logic.model.Rank;
+import org.fxstudy.oraclefx.logic.model.Suit;
 
 /**
  * Векторная отрисовка карт Таро в стилистике проекта: тёмный индиго-фон, золотая
@@ -32,6 +37,30 @@ final class TarotCardRenderer {
 	static final double CARD_H = 520.0;
 	static final double CARD_ASPECT = CARD_W / CARD_H;
 	private static final String FONT = "Palatino Linotype";
+	private static final String[] MAJOR_NAMES = {
+			"ШУТ",
+			"МАГ",
+			"ЖРИЦА",
+			"ИМПЕРАТРИЦА",
+			"ИМПЕРАТОР",
+			"ИЕРОФАНТ",
+			"ВЛЮБЛЕННЫЕ",
+			"КОЛЕСНИЦА",
+			"СИЛА",
+			"ОТШЕЛЬНИК",
+			"КОЛЕСО ФОРТУНЫ",
+			"ПРАВОСУДИЕ",
+			"ПОВЕШЕННЫЙ",
+			"СМЕРТЬ",
+			"УМЕРЕННОСТЬ",
+			"ДЬЯВОЛ",
+			"БАШНЯ",
+			"ЗВЕЗДА",
+			"ЛУНА",
+			"СОЛНЦЕ",
+			"СУД",
+			"МИР",
+	};
 	private static final String[] ROMAN = {
 			"0",
 			"I",
@@ -100,7 +129,7 @@ final class TarotCardRenderer {
 	// =====================================================================
 	//  Публичный рендер
 	// =====================================================================
-	static Image render(TarotDeck.Card card, double pixelW, double pixelH) {
+	static Image render(Card card, double pixelW, double pixelH) {
 		int pw = Math.max(8, (int) Math.round(pixelW));
 		int ph = Math.max(8, (int) Math.round(pixelH));
 		Canvas canvas = new Canvas(pw, ph);
@@ -132,7 +161,7 @@ final class TarotCardRenderer {
 		return canvas.snapshot(params, null);
 	}
 
-	private static void drawCard(GraphicsContext gc, TarotDeck.Card card) {
+	private static void drawCard(GraphicsContext gc, Card card) {
 		Color accent = accentFor(card);
 		drawBase(gc, card, accent);
 		gc.save();
@@ -141,13 +170,13 @@ final class TarotCardRenderer {
 		gc.rect(22, 76, 256, 388);
 		gc.closePath();
 		gc.clip();
-		if (card.major()) {
-			drawMajor(gc, card.number(), accent);
-		} else if (card.number() <= 10) {
-			if (card.number() == 1) {
-				drawAce(gc, card.suit(), accent);
+		if (isMajor(card)) {
+			drawMajor(gc, number(card), accent);
+		} else if (number(card) <= 10) {
+			if (number(card) == 1) {
+				drawAce(gc, suit(card), accent);
 			} else {
-				drawPips(gc, card.suit(), card.number(), accent);
+				drawPips(gc, suit(card), number(card), accent);
 			}
 		} else {
 			drawCourt(gc, card, accent);
@@ -156,15 +185,15 @@ final class TarotCardRenderer {
 		drawFrameOverlay(gc, card);
 	}
 
-	static Color accentColor(TarotDeck.Card card) {
+	static Color accentColor(Card card) {
 		return accentFor(card);
 	}
 
-	private static Color accentFor(TarotDeck.Card card) {
-		if (card.major()) {
-			return MAJOR_ACCENT[Math.max(0, Math.min(21, card.number()))];
+	private static Color accentFor(Card card) {
+		if (isMajor(card)) {
+			return MAJOR_ACCENT[Math.max(0, Math.min(21, number(card)))];
 		}
-		return switch (card.suit()) {
+		return switch (suit(card)) {
 			case PENTACLES -> Color.web("#f0c96a");
 			case WANDS -> Color.web("#ff9a4d");
 			case CUPS -> Color.web("#59e0d2");
@@ -175,7 +204,7 @@ final class TarotCardRenderer {
 	// =====================================================================
 	//  База, рамка и рубашка
 	// =====================================================================
-	private static void drawBase(GraphicsContext gc, TarotDeck.Card card, Color accent) {
+	private static void drawBase(GraphicsContext gc, Card card, Color accent) {
 		Paint base = new LinearGradient(
 				0,
 				0,
@@ -219,7 +248,7 @@ final class TarotCardRenderer {
 		gc.restore();
 	}
 
-	private static void drawFrameOverlay(GraphicsContext gc, TarotDeck.Card card) {
+	private static void drawFrameOverlay(GraphicsContext gc, Card card) {
 		// Тонкая вуаль под верхней и нижней подписью
 		gc.setFill(
 				new LinearGradient(
@@ -271,15 +300,15 @@ final class TarotCardRenderer {
 		star(gc, 150, 470, 4, 5.0, 1.2, 0, gold(0.85));
 		// Верхний ранг
 		String top = topLabel(card);
-		double topSize = card.court() ? 13.0 : 21.0;
+		double topSize = court(card) ? 13.0 : 21.0;
 		text(gc, top, 150, 47, topSize, FontWeight.BOLD, gold(0.97), 0.10);
-		if (!card.major()) {
+		if (!isMajor(card)) {
 			// Маленькие значки масти по бокам от ранга
-			drawMiniSuit(gc, card.suit(), 84, 47, 0.55);
-			drawMiniSuit(gc, card.suit(), 216, 47, 0.55);
+			drawMiniSuit(gc, suit(card), 84, 47, 0.55);
+			drawMiniSuit(gc, suit(card), 216, 47, 0.55);
 		}
 		// Название карты
-		String caption = card.name().replaceFirst("^[0-9IVXLC]+\\.\\s*", "").toUpperCase(Locale.ROOT);
+		String caption = caption(card);
 		double size = 15.0;
 		while (size > 9.0 && caption.length() * size * 0.70 > 228) {
 			size -= 0.5;
@@ -287,17 +316,48 @@ final class TarotCardRenderer {
 		text(gc, caption, 150, 491, size, FontWeight.BOLD, gold(0.97), 0.06);
 	}
 
-	private static String topLabel(TarotDeck.Card card) {
-		if (card.major()) {
-			return ROMAN[card.number()];
-		}
-		if (card.number() <= 10) {
-			return card.number() == 1 ? "ТУЗ" : ROMAN[card.number()];
-		}
-		return COURT_RU[card.courtRank()];
+	private static boolean isMajor(Card card) {
+		return card instanceof MajorArcana;
 	}
 
-	private static void drawMiniSuit(GraphicsContext gc, TarotDeck.Suit suit, double x, double y, double s) {
+	private static int number(Card card) {
+		return switch (card) {
+			case MajorArcana major -> major.number();
+			case MinorArcana minor -> minor.rank().ordinal() + 1;
+		};
+	}
+
+	private static Suit suit(Card card) {
+		return ((MinorArcana) card).suit();
+	}
+
+	private static boolean court(Card card) {
+		return card instanceof MinorArcana minor && minor.rank().ordinal() >= Rank.PAGE.ordinal();
+	}
+
+	private static int courtRank(Card card) {
+		return ((MinorArcana) card).rank().ordinal() - Rank.PAGE.ordinal();
+	}
+
+	private static String caption(Card card) {
+		if (card instanceof MajorArcana major) {
+			return MAJOR_NAMES[major.number()];
+		}
+		MinorArcana minor = (MinorArcana) card;
+		return (minor.rank().displayName() + " " + minor.suit().displayName()).toUpperCase(Locale.ROOT);
+	}
+
+	private static String topLabel(Card card) {
+		if (isMajor(card)) {
+			return ROMAN[number(card)];
+		}
+		if (number(card) <= 10) {
+			return number(card) == 1 ? "ТУЗ" : ROMAN[number(card)];
+		}
+		return COURT_RU[courtRank(card)];
+	}
+
+	private static void drawMiniSuit(GraphicsContext gc, Suit suit, double x, double y, double s) {
 		switch (suit) {
 			case PENTACLES -> pentacleIcon(gc, x, y, 11 * s, s);
 			case WANDS -> wandIcon(gc, x, y, 28 * s, -28, s);
@@ -3027,7 +3087,7 @@ final class TarotCardRenderer {
 	// =====================================================================
 	//  Примитивы
 	// =====================================================================
-	private static void drawSuitBackdrop(GraphicsContext gc, TarotDeck.Suit suit, Color accent) {
+	private static void drawSuitBackdrop(GraphicsContext gc, Suit suit, Color accent) {
 		switch (suit) {
 			case CUPS -> {
 				for (int i = 0; i < 5; i++) {
@@ -3074,7 +3134,7 @@ final class TarotCardRenderer {
 		}
 	}
 
-	private static void drawAce(GraphicsContext gc, TarotDeck.Suit suit, Color accent) {
+	private static void drawAce(GraphicsContext gc, Suit suit, Color accent) {
 		drawSuitBackdrop(gc, suit, accent);
 		double cx = 150, cy = 262;
 		glow(gc, cx, cy, 118, accentHex(accent), 0.34);
@@ -3149,7 +3209,7 @@ final class TarotCardRenderer {
 		}
 	}
 
-	private static void drawPips(GraphicsContext gc, TarotDeck.Suit suit, int number, Color accent) {
+	private static void drawPips(GraphicsContext gc, Suit suit, int number, Color accent) {
 		drawSuitBackdrop(gc, suit, accent);
 		glow(gc, 150, 262, 150, accentHex(accent), 0.20);
 
@@ -3201,11 +3261,11 @@ final class TarotCardRenderer {
 			}
 		}
 		// Декоративная линия «земли» под раскладкой
-		if (suit == TarotDeck.Suit.PENTACLES) {
+		if (suit == Suit.PENTACLES) {
 			wavyLine(gc, 40, 438, 260, 438, 9, 6, alpha(EMERALD, 0.35), 2.0);
-		} else if (suit == TarotDeck.Suit.CUPS) {
+		} else if (suit == Suit.CUPS) {
 			wavyLine(gc, 40, 440, 260, 440, 9, 7, alpha(TEAL, 0.38), 2.2);
-		} else if (suit == TarotDeck.Suit.WANDS) {
+		} else if (suit == Suit.WANDS) {
 			for (int i = 0; i < 5; i++) {
 				star(gc, 70 + i * 40, 434 + (i % 2) * 5, 4, 4.5, 1.1, 0, alpha(EMBER, 0.5));
 			}
@@ -3224,10 +3284,10 @@ final class TarotCardRenderer {
 		};
 	}
 
-	private static void drawCourt(GraphicsContext gc, TarotDeck.Card card, Color accent) {
-		drawSuitBackdrop(gc, card.suit(), accent);
+	private static void drawCourt(GraphicsContext gc, Card card, Color accent) {
+		drawSuitBackdrop(gc, suit(card), accent);
 		// 0 Page, 1 Knight, 2 Queen, 3 King
-		int rank = card.courtRank();
+		int rank = courtRank(card);
 		double cx = 150;
 		glow(gc, cx, 250, 130, accentHex(accent), 0.26);
 		// Тронная арка
@@ -3250,7 +3310,7 @@ final class TarotCardRenderer {
 		star(gc, 78, 168, 4, 6, 1.4, 0, gold(0.55));
 		star(gc, 222, 168, 4, 6, 1.4, 0, gold(0.55));
 		// Символы масти на фоне
-		switch (card.suit()) {
+		switch (suit(card)) {
 			case CUPS -> {
 				crescent(gc, 100, 190, 16, -20, alpha(TEAL, 0.45));
 				ring(gc, 204, 388, 18, alpha(TEAL, 0.28), 1.5);
@@ -3322,7 +3382,7 @@ final class TarotCardRenderer {
 			gc.strokeOval(cx + 30, shoulderY + 4, 42, 34);
 		}
 		// Индивидуальный профиль лица: у каждой из 16 придворных карт своя внешность
-		CourtProfile prof = COURT_PROFILES[card.suit().ordinal()][rank];
+		CourtProfile prof = COURT_PROFILES[suit(card).ordinal()][rank];
 		double headR = rank == 0 ? 24 : 26;
 		double headY = rank == 0 ? 228 : 224;
 		double rw = headR * prof.faceW;
@@ -3394,7 +3454,7 @@ final class TarotCardRenderer {
 		drawCourtEarrings(gc, cx, headY, rw, prof);
 		// Украшение на груди: символ масти
 		glow(gc, cx, 352, 46, accentHex(accent), 0.35);
-		switch (card.suit()) {
+		switch (suit(card)) {
 			case PENTACLES -> pentacleIcon(gc, cx, 352, 27, 1.2);
 			case CUPS -> cupIcon(gc, cx, 354, 13.0);
 			case WANDS -> wandIcon(gc, cx, 354, 56, -8, 1.15);
