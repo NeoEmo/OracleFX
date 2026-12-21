@@ -99,134 +99,142 @@ final class MinorArcanaArt {
 		double cy = 262;
 		TarotCardRenderer.glow(gc, cx, cy, 118, TarotCardRenderer.accentHex(accent), 0.34);
 		switch (suit) {
-			case CUPS -> {
-				TarotCardRenderer.cloudPuff(gc, 150, 128, 54, TarotCardRenderer.rgba(220, 210, 245, 0.22));
-				// Голубь с облаткой
-				TarotCardRenderer.dove(gc, 150, 128, 0.9, TarotCardRenderer.IVORY);
-				TarotCardRenderer.dot(gc, 150, 150, 8, TarotCardRenderer.gold(0.95));
-				TarotCardRenderer.ring(gc, 150, 150, 8, TarotCardRenderer.gold(0.9), 1.4);
-				// Потоки воды
-				for (int i = 0; i < 5; i++) {
-					double sx = 114.0 + i * 18.0;
-					TarotCardRenderer.wavyLine(
-							gc,
-							sx,
-							248,
-							sx - 14 + i * 7,
-							378,
-							6,
-							9,
-							TarotCardRenderer.alpha(TarotCardRenderer.TEAL, 0.72 - i * 0.07),
-							2.4
-					);
-				}
-				TarotCardRenderer.cupIcon(gc, 150, 210, 29.0);
-				// Лотос у подножия
-				TarotCardRenderer.lotus(gc, 150, 392, 1.25, Color.web("#ffc0d4"), TarotCardRenderer.TEAL);
-				TarotCardRenderer.wavyLine(
-						gc,
-						42,
-						426,
-						258,
-						426,
-						8,
-						8,
-						TarotCardRenderer.alpha(TarotCardRenderer.TEAL, 0.5),
-						2.4
-				);
-				TarotCardRenderer.wavyLine(
-						gc,
-						62,
-						442,
-						238,
-						442,
-						8,
-						8,
-						TarotCardRenderer.alpha(TarotCardRenderer.TEAL, 0.32),
-						2.0
-				);
-			}
-			case WANDS -> {
-				TarotCardRenderer.cloudPuff(gc, 108, 140, 46, TarotCardRenderer.rgba(220, 210, 245, 0.20));
-				// Рука из облака держит жезл
-				gc.setFill(TarotCardRenderer.SKIN);
-				gc.fillRoundRect(104, 120, 38, 26, 12, 12);
-				gc.setStroke(TarotCardRenderer.SKIN);
-				gc.setLineWidth(8);
-				gc.strokeLine(138, 124, 158, 136);
-				gc.strokeLine(136, 144, 160, 146);
-				TarotCardRenderer.wandIcon(gc, 150, 262, 180, -8, 2.7);
-				for (int i = 0; i < 8; i++) {
-					double x = 78.0 + (i * 53.0 % 150.0);
-					double y = 100.0 + (i * 61.0 % 90.0);
-					TarotCardRenderer.leaf(
-							gc,
-							x,
-							y,
-							16,
-							(i % 2 == 0 ? -35 : 25),
-							TarotCardRenderer.alpha(TarotCardRenderer.EMBER, 0.8)
-					);
-				}
-				for (int i = 0; i < 7; i++) {
-					double x = 88.0 + (i * 47.0 % 130.0);
-					double y = 340.0 + (i * 29.0 % 90.0);
-					TarotCardRenderer.star(gc, x, y, 4, 5, 1.2, 0, TarotCardRenderer.gold(0.55));
-				}
-			}
-			case SWORDS -> {
-				TarotCardRenderer.cloudPuff(gc, 96, 136, 44, TarotCardRenderer.rgba(220, 210, 245, 0.22));
-				TarotCardRenderer.cloudPuff(gc, 214, 150, 40, TarotCardRenderer.rgba(220, 210, 245, 0.18));
-				// Корона и ветви
-				TarotCardRenderer.crown(gc, 150, 148, 1.0, TarotCardRenderer.gold(0.95), null, false);
-				TarotCardRenderer.swordIcon(gc, 150, 272, 214, 0, 2.9);
-				TarotCardRenderer.branch(gc, 54, 386, 84, 200, TarotCardRenderer.TEAL, 12);
-				TarotCardRenderer.branch(gc, 246, 386, 216, 200, TarotCardRenderer.TEAL, 12);
-				TarotCardRenderer.star(gc, 150, 112, 4, 9, 2.2, 0, TarotCardRenderer.gold(0.85));
-			}
-			case PENTACLES -> {
-				// Садовая арка
-				gc.setStroke(TarotCardRenderer.alpha(TarotCardRenderer.EMERALD, 0.55));
-				gc.setLineWidth(3.2);
-				gc.strokeArc(46, 96, 208, 300, 0, 180, ArcType.OPEN);
-				for (int i = 0; i < 14; i++) {
-					double a = Math.toRadians(180 + i * 180 / 13.0);
-					double x = 150 + Math.cos(a) * 104;
-					double y = 246 + Math.sin(a) * 150;
-					TarotCardRenderer.dot(
-							gc,
-							x,
-							y,
-							4,
-							i % 2 == 0 ? TarotCardRenderer.alpha(TarotCardRenderer.EMERALD, 0.7) : TarotCardRenderer.gold(0.6)
-					);
-				}
-				TarotCardRenderer.pentacleIcon(gc, 150, 268, 62, 2.5);
-				for (int i = 0; i < 6; i++) {
-					double x = 62.0 + (i * 71.0 % 176.0);
-					double y = 398.0 + (i % 2.0) * 16.0;
-					TarotCardRenderer.leaf(
-							gc,
-							x,
-							y,
-							16,
-							i * 34.0,
-							TarotCardRenderer.alpha(TarotCardRenderer.EMERALD, 0.65)
-					);
-				}
-				TarotCardRenderer.wavyLine(
-						gc,
-						36,
-						436,
-						264,
-						436,
-						10,
-						7,
-						TarotCardRenderer.alpha(TarotCardRenderer.EMERALD, 0.5),
-						2.2
-				);
-			}
+			case CUPS -> drawAceCups(gc);
+			case WANDS -> drawAceWands(gc);
+			case SWORDS -> drawAceSwords(gc);
+			case PENTACLES -> drawAcePentacles(gc);
 		}
+	}
+
+	private static void drawAceCups(GraphicsContext gc) {
+		TarotCardRenderer.cloudPuff(gc, 150, 128, 54, TarotCardRenderer.rgba(220, 210, 245, 0.22));
+		// Голубь с облаткой
+		TarotCardRenderer.dove(gc, 150, 128, 0.9, TarotCardRenderer.IVORY);
+		TarotCardRenderer.dot(gc, 150, 150, 8, TarotCardRenderer.gold(0.95));
+		TarotCardRenderer.ring(gc, 150, 150, 8, TarotCardRenderer.gold(0.9), 1.4);
+		// Потоки воды
+		for (int i = 0; i < 5; i++) {
+			double sx = 114.0 + i * 18.0;
+			TarotCardRenderer.wavyLine(
+					gc,
+					sx,
+					248,
+					sx - 14 + i * 7,
+					378,
+					6,
+					9,
+					TarotCardRenderer.alpha(TarotCardRenderer.TEAL, 0.72 - i * 0.07),
+					2.4
+			);
+		}
+		TarotCardRenderer.cupIcon(gc, 150, 210, 29.0);
+		// Лотос у подножия
+		TarotCardRenderer.lotus(gc, 150, 392, 1.25, Color.web("#ffc0d4"), TarotCardRenderer.TEAL);
+		TarotCardRenderer.wavyLine(
+				gc,
+				42,
+				426,
+				258,
+				426,
+				8,
+				8,
+				TarotCardRenderer.alpha(TarotCardRenderer.TEAL, 0.5),
+				2.4
+		);
+		TarotCardRenderer.wavyLine(
+				gc,
+				62,
+				442,
+				238,
+				442,
+				8,
+				8,
+				TarotCardRenderer.alpha(TarotCardRenderer.TEAL, 0.32),
+				2.0
+		);
+	}
+
+	private static void drawAceWands(GraphicsContext gc) {
+		TarotCardRenderer.cloudPuff(gc, 108, 140, 46, TarotCardRenderer.rgba(220, 210, 245, 0.20));
+		// Рука из облака держит жезл
+		gc.setFill(TarotCardRenderer.SKIN);
+		gc.fillRoundRect(104, 120, 38, 26, 12, 12);
+		gc.setStroke(TarotCardRenderer.SKIN);
+		gc.setLineWidth(8);
+		gc.strokeLine(138, 124, 158, 136);
+		gc.strokeLine(136, 144, 160, 146);
+		TarotCardRenderer.wandIcon(gc, 150, 262, 180, -8, 2.7);
+		for (int i = 0; i < 8; i++) {
+			double x = 78.0 + (i * 53.0 % 150.0);
+			double y = 100.0 + (i * 61.0 % 90.0);
+			TarotCardRenderer.leaf(
+					gc,
+					x,
+					y,
+					16,
+					(i % 2 == 0 ? -35 : 25),
+					TarotCardRenderer.alpha(TarotCardRenderer.EMBER, 0.8)
+			);
+		}
+		for (int i = 0; i < 7; i++) {
+			double x = 88.0 + (i * 47.0 % 130.0);
+			double y = 340.0 + (i * 29.0 % 90.0);
+			TarotCardRenderer.star(gc, x, y, 4, 5, 1.2, 0, TarotCardRenderer.gold(0.55));
+		}
+	}
+
+	private static void drawAceSwords(GraphicsContext gc) {
+		TarotCardRenderer.cloudPuff(gc, 96, 136, 44, TarotCardRenderer.rgba(220, 210, 245, 0.22));
+		TarotCardRenderer.cloudPuff(gc, 214, 150, 40, TarotCardRenderer.rgba(220, 210, 245, 0.18));
+		// Корона и ветви
+		TarotCardRenderer.crown(gc, 150, 148, 1.0, TarotCardRenderer.gold(0.95), null, false);
+		TarotCardRenderer.swordIcon(gc, 150, 272, 214, 0, 2.9);
+		TarotCardRenderer.branch(gc, 54, 386, 84, 200, TarotCardRenderer.TEAL, 12);
+		TarotCardRenderer.branch(gc, 246, 386, 216, 200, TarotCardRenderer.TEAL, 12);
+		TarotCardRenderer.star(gc, 150, 112, 4, 9, 2.2, 0, TarotCardRenderer.gold(0.85));
+	}
+
+	private static void drawAcePentacles(GraphicsContext gc) {
+		// Садовая арка
+		gc.setStroke(TarotCardRenderer.alpha(TarotCardRenderer.EMERALD, 0.55));
+		gc.setLineWidth(3.2);
+		gc.strokeArc(46, 96, 208, 300, 0, 180, ArcType.OPEN);
+		for (int i = 0; i < 14; i++) {
+			double a = Math.toRadians(180 + i * 180 / 13.0);
+			double x = 150 + Math.cos(a) * 104;
+			double y = 246 + Math.sin(a) * 150;
+			TarotCardRenderer.dot(
+					gc,
+					x,
+					y,
+					4,
+					i % 2 == 0 ? TarotCardRenderer.alpha(TarotCardRenderer.EMERALD, 0.7) : TarotCardRenderer.gold(0.6)
+			);
+		}
+		TarotCardRenderer.pentacleIcon(gc, 150, 268, 62, 2.5);
+		for (int i = 0; i < 6; i++) {
+			double x = 62.0 + (i * 71.0 % 176.0);
+			double y = 398.0 + (i % 2.0) * 16.0;
+			TarotCardRenderer.leaf(
+					gc,
+					x,
+					y,
+					16,
+					i * 34.0,
+					TarotCardRenderer.alpha(TarotCardRenderer.EMERALD, 0.65)
+			);
+		}
+		TarotCardRenderer.wavyLine(
+				gc,
+				36,
+				436,
+				264,
+				436,
+				10,
+				7,
+				TarotCardRenderer.alpha(TarotCardRenderer.EMERALD, 0.5),
+				2.2
+		);
 	}
 
 	static void drawPips(GraphicsContext gc, Suit suit, int number, Color accent) {
@@ -357,6 +365,65 @@ final class MinorArcanaArt {
 		int rank = TarotCardRenderer.courtRank(card);
 		double cx = 150;
 		TarotCardRenderer.glow(gc, cx, 250, 130, TarotCardRenderer.accentHex(accent), 0.26);
+		drawCourtThrone(gc, card, cx, accent);
+		// Мантия и плечи
+		double shoulderY = rank == 0 ? 310 : 300;
+		gc.setFill(
+				new LinearGradient(
+						0,
+						shoulderY,
+						0,
+						450,
+						false,
+						CycleMethod.NO_CYCLE,
+						new Stop(0, TarotCardRenderer.mix(accent, Color.web("#2a1655"), 0.35)),
+						new Stop(1, Color.web("#170c36"))
+				)
+		);
+		gc.beginPath();
+		gc.moveTo(cx - 16, 262);
+		gc.bezierCurveTo(cx - 56, shoulderY - 6, cx - 68, shoulderY + 62, cx - 78, 444);
+		gc.lineTo(cx + 78, 444);
+		gc.bezierCurveTo(cx + 68, shoulderY + 62, cx + 56, shoulderY - 6, cx + 16, 262);
+		gc.closePath();
+		gc.fill();
+		// Золотая отделка мантии
+		gc.setStroke(TarotCardRenderer.gold(0.75));
+		gc.setLineWidth(2.2);
+		gc.beginPath();
+		gc.moveTo(cx - 16, 262);
+		gc.bezierCurveTo(cx - 40, shoulderY - 2, cx - 56, shoulderY + 30, cx - 62, 444);
+		gc.stroke();
+		gc.beginPath();
+		gc.moveTo(cx + 16, 262);
+		gc.bezierCurveTo(cx + 40, shoulderY - 2, cx + 56, shoulderY + 30, cx + 62, 444);
+		gc.stroke();
+		// Королевский/рыцарский декор плеч
+		if (rank == 1) {
+			gc.setFill(TarotCardRenderer.alpha(TarotCardRenderer.STEEL, 0.75));
+			gc.fillOval(cx - 72, shoulderY + 4, 42, 34);
+			gc.fillOval(cx + 30, shoulderY + 4, 42, 34);
+			gc.setStroke(TarotCardRenderer.gold(0.7));
+			gc.setLineWidth(1.6);
+			gc.strokeOval(cx - 72, shoulderY + 4, 42, 34);
+			gc.strokeOval(cx + 30, shoulderY + 4, 42, 34);
+		}
+		drawCourtHead(gc, card, rank, cx, accent);
+		// Украшение на груди: символ масти
+		TarotCardRenderer.glow(gc, cx, 352, 46, TarotCardRenderer.accentHex(accent), 0.35);
+		switch (TarotCardRenderer.suit(card)) {
+			case PENTACLES -> TarotCardRenderer.pentacleIcon(gc, cx, 352, 27, 1.2);
+			case CUPS -> TarotCardRenderer.cupIcon(gc, cx, 354, 13.0);
+			case WANDS -> TarotCardRenderer.wandIcon(gc, cx, 354, 56, -8, 1.15);
+			case SWORDS -> TarotCardRenderer.swordIcon(gc, cx, 354, 66, 0, 1.2);
+		}
+		drawCourtScepter(gc, cx, rank, accent);
+		gc.setFill(TarotCardRenderer.rgba(10, 6, 26, 0.55));
+		gc.fillRoundRect(56, 432, 188, 18, 9, 9);
+		TarotCardRenderer.line(gc, 68, 432, 232, 432, 1.0, TarotCardRenderer.gold(0.35));
+	}
+
+	private static void drawCourtThrone(GraphicsContext gc, Card card, double cx, Color accent) {
 		// Тронная арка
 		gc.setFill(
 				new LinearGradient(
@@ -427,48 +494,9 @@ final class MinorArcanaArt {
 				}
 			}
 		}
-		// Мантия и плечи
-		double shoulderY = rank == 0 ? 310 : 300;
-		gc.setFill(
-				new LinearGradient(
-						0,
-						shoulderY,
-						0,
-						450,
-						false,
-						CycleMethod.NO_CYCLE,
-						new Stop(0, TarotCardRenderer.mix(accent, Color.web("#2a1655"), 0.35)),
-						new Stop(1, Color.web("#170c36"))
-				)
-		);
-		gc.beginPath();
-		gc.moveTo(cx - 16, 262);
-		gc.bezierCurveTo(cx - 56, shoulderY - 6, cx - 68, shoulderY + 62, cx - 78, 444);
-		gc.lineTo(cx + 78, 444);
-		gc.bezierCurveTo(cx + 68, shoulderY + 62, cx + 56, shoulderY - 6, cx + 16, 262);
-		gc.closePath();
-		gc.fill();
-		// Золотая отделка мантии
-		gc.setStroke(TarotCardRenderer.gold(0.75));
-		gc.setLineWidth(2.2);
-		gc.beginPath();
-		gc.moveTo(cx - 16, 262);
-		gc.bezierCurveTo(cx - 40, shoulderY - 2, cx - 56, shoulderY + 30, cx - 62, 444);
-		gc.stroke();
-		gc.beginPath();
-		gc.moveTo(cx + 16, 262);
-		gc.bezierCurveTo(cx + 40, shoulderY - 2, cx + 56, shoulderY + 30, cx + 62, 444);
-		gc.stroke();
-		// Королевский/рыцарский декор плеч
-		if (rank == 1) {
-			gc.setFill(TarotCardRenderer.alpha(TarotCardRenderer.STEEL, 0.75));
-			gc.fillOval(cx - 72, shoulderY + 4, 42, 34);
-			gc.fillOval(cx + 30, shoulderY + 4, 42, 34);
-			gc.setStroke(TarotCardRenderer.gold(0.7));
-			gc.setLineWidth(1.6);
-			gc.strokeOval(cx - 72, shoulderY + 4, 42, 34);
-			gc.strokeOval(cx + 30, shoulderY + 4, 42, 34);
-		}
+	}
+
+	private static void drawCourtHead(GraphicsContext gc, Card card, int rank, double cx, Color accent) {
 		// Индивидуальный профиль лица: у каждой из 16 придворных карт своя внешность
 		CourtProfile prof = COURT_PROFILES[TarotCardRenderer.suit(card).ordinal()][rank];
 		double headR = rank == 0 ? 24 : 26;
@@ -566,14 +594,9 @@ final class MinorArcanaArt {
 			}
 		}
 		drawCourtEarrings(gc, cx, headY, rw, prof);
-		// Украшение на груди: символ масти
-		TarotCardRenderer.glow(gc, cx, 352, 46, TarotCardRenderer.accentHex(accent), 0.35);
-		switch (TarotCardRenderer.suit(card)) {
-			case PENTACLES -> TarotCardRenderer.pentacleIcon(gc, cx, 352, 27, 1.2);
-			case CUPS -> TarotCardRenderer.cupIcon(gc, cx, 354, 13.0);
-			case WANDS -> TarotCardRenderer.wandIcon(gc, cx, 354, 56, -8, 1.15);
-			case SWORDS -> TarotCardRenderer.swordIcon(gc, cx, 354, 66, 0, 1.2);
-		}
+	}
+
+	private static void drawCourtScepter(GraphicsContext gc, double cx, int rank, Color accent) {
 		// Скипетр/атрибут в руке (для Короля и Королевы)
 		if (rank >= 2) {
 			double side = rank == 2 ? -1 : 1;
@@ -589,9 +612,6 @@ final class MinorArcanaArt {
 			TarotCardRenderer.dot(gc, x, 400, 5.5, TarotCardRenderer.gold(0.95));
 		}
 		// Лента-подпись под фигурой
-		gc.setFill(TarotCardRenderer.rgba(10, 6, 26, 0.55));
-		gc.fillRoundRect(56, 432, 188, 18, 9, 9);
-		TarotCardRenderer.line(gc, 68, 432, 232, 432, 1.0, TarotCardRenderer.gold(0.35));
 	}
 
 	// =====================================================================
