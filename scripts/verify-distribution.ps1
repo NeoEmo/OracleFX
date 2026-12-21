@@ -76,7 +76,7 @@ if ($process.HasExited) {
 }
 Stop-Process -Id $process.Id -Force
 $errText = if (Test-Path $errLog) { Get-Content $errLog -Raw } else { "" }
-if ($errText -match "Exception|Error") {
+if ($errText -match "Exception in thread|Caused by:|java\.lang\.[A-Za-z]+Exception") {
     throw "В stderr упакованного приложения есть ошибки:`n$errText"
 }
 

@@ -2,6 +2,7 @@ package org.fxstudy.oraclefx.tools;
 
 import java.awt.Color;
 import java.awt.Font;
+import java.awt.FontFormatException;
 import java.awt.FontMetrics;
 import java.awt.Graphics2D;
 import java.awt.RenderingHints;
@@ -37,6 +38,7 @@ public final class PreviewGenerator {
 	private static final Color CAPTION = new Color(0xE6, 0xC3, 0x6A);
 	private static final int BACK_W = 660;
 	private static final int BACK_H = 1100;
+	private static final System.Logger LOGGER = System.getLogger(PreviewGenerator.class.getName());
 
 	private PreviewGenerator() {
 	}
@@ -62,7 +64,7 @@ public final class PreviewGenerator {
 		System.exit(0);
 	}
 
-	private static void render(Path outDir) throws Exception {
+	private static void render(Path outDir) throws IOException {
 		Files.createDirectories(outDir);
 		List<Card> cards = DeckKind.FULL.buildCards();
 		TarotCatalog catalog = TarotCatalog.standard();
@@ -74,7 +76,7 @@ public final class PreviewGenerator {
 		renderBack(outDir);
 	}
 
-	private static Font loadCaptionFont() throws Exception {
+	private static Font loadCaptionFont() throws IOException {
 		try (InputStream stream =
 				PreviewGenerator.class.getResourceAsStream("/org/fxstudy/oraclefx/fonts/PT_Serif-Web-Regular.ttf")) {
 			if (stream == null) {
@@ -82,6 +84,8 @@ public final class PreviewGenerator {
 			}
 			Font base = Font.createFont(Font.TRUETYPE_FONT, stream);
 			return base.deriveFont(18f);
+		} catch (FontFormatException e) {
+			throw new IllegalStateException("Некорректный шрифт PT Serif", e);
 		}
 	}
 
@@ -124,14 +128,14 @@ public final class PreviewGenerator {
 		g.dispose();
 		Path target = outDir.resolve("contact-" + sheetIndex + ".png");
 		ImageIO.write(sheet, "png", target.toFile());
-		System.out.println("Wrote " + target);
+		LOGGER.log(System.Logger.Level.INFO, "Wrote {0}", target);
 	}
 
 	private static void renderBack(Path outDir) throws IOException {
 		Image fxImage = TarotCardRenderer.renderBack(BACK_W, BACK_H);
 		Path target = outDir.resolve("back.png");
 		ImageIO.write(toBufferedImage(fxImage), "png", target.toFile());
-		System.out.println("Wrote " + target);
+		LOGGER.log(System.Logger.Level.INFO, "Wrote {0}", target);
 	}
 
 	private static BufferedImage toBufferedImage(Image image) {

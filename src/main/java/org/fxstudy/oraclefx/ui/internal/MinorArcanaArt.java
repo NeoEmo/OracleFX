@@ -1270,18 +1270,13 @@ final class MinorArcanaArt {
 																			   Color hair = p.colors().hair();
 																			   boolean wavy = p.hair().style() == 1 || p.hair().style() == 2;
 																			   int hairStyle = p.hair().style();
-																			   double out;
-																			   double mid;
-																			   if (hairStyle == 2) {
-																				   out = 50;
-																				   mid = 42;
-																			   } else if (hairStyle == 1) {
-																				   out = 48;
-																				   mid = 40;
-																			   } else {
-																				   out = 44;
-																				   mid = 44;
-																			   }
+																			   double[] hairSizes = switch (hairStyle) {
+																				   case 2 -> new double[] {50, 42};
+																				   case 1 -> new double[] {48, 40};
+																				   default -> new double[] {44, 44};
+																			   };
+																			   double out = hairSizes[0];
+																			   double mid = hairSizes[1];
 																			   double end = p.hair().style() == 2 ? 36 : 34;
 																			   gc.setFill(hair);
 																			   // Левая прядь

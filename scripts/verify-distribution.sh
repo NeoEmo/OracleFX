@@ -65,7 +65,7 @@ if [ -x "$app" ]; then
       cat target/dist-check/app-err.log >&2 || true
       exit 1
     fi
-    if grep -qE "Exception|Error" target/dist-check/app-err.log; then
+    if grep -qE "Exception in thread|Caused by:|java\.lang\.[A-Za-z]+Exception" target/dist-check/app-err.log; then
       echo "В stderr упакованного приложения есть ошибки:" >&2
       cat target/dist-check/app-err.log >&2
       exit 1

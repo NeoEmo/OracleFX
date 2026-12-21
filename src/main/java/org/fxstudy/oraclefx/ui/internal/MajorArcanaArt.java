@@ -1296,10 +1296,10 @@ final class MajorArcanaArt {
 		TarotCardRenderer.cloudPuff(gc, 238, 420, 26, TarotCardRenderer.rgba(180, 170, 240, 0.16));
 		double cx = 150;
 		double cy = 268;
-		double R = 82;
+		double radius = 82;
 		// Ободья
-		TarotCardRenderer.ring(gc, cx, cy, R, TarotCardRenderer.gold(0.95), 4.5);
-		TarotCardRenderer.ring(gc, cx, cy, R - 12, TarotCardRenderer.gold(0.55), 2.0);
+		TarotCardRenderer.ring(gc, cx, cy, radius, TarotCardRenderer.gold(0.95), 4.5);
+		TarotCardRenderer.ring(gc, cx, cy, radius - 12, TarotCardRenderer.gold(0.55), 2.0);
 		TarotCardRenderer.ring(gc, cx, cy, 28, TarotCardRenderer.gold(0.85), 2.6);
 		TarotCardRenderer.ring(gc, cx, cy, 20, TarotCardRenderer.gold(0.4), 1.2);
 		// Спицы
@@ -1309,8 +1309,8 @@ final class MajorArcanaArt {
 					gc,
 					cx + Math.cos(a) * 28,
 					cy + Math.sin(a) * 28,
-					cx + Math.cos(a) * (R - 12),
-					cy + Math.sin(a) * (R - 12),
+					cx + Math.cos(a) * (radius - 12),
+					cy + Math.sin(a) * (radius - 12),
 					2.4,
 					TarotCardRenderer.gold(0.75)
 			);
@@ -1319,14 +1319,50 @@ final class MajorArcanaArt {
 		TarotCardRenderer.ring(gc, cx, cy, 11, TarotCardRenderer.gold(0.95), 2.4);
 		TarotCardRenderer.dot(gc, cx, cy, 4.5, TarotCardRenderer.TEAL);
 		// Символы на ободе
-		TarotCardRenderer.text(gc, "T", cx, cy - R + 19, 17, FontWeight.BOLD, TarotCardRenderer.gold(0.95), 0);
-		TarotCardRenderer.text(gc, "A", cx + R - 19, cy, 17, FontWeight.BOLD, TarotCardRenderer.gold(0.95), 0);
-		TarotCardRenderer.text(gc, "R", cx, cy + R - 19, 17, FontWeight.BOLD, TarotCardRenderer.gold(0.95), 0);
-		TarotCardRenderer.text(gc, "O", cx - R + 19, cy, 17, FontWeight.BOLD, TarotCardRenderer.gold(0.95), 0);
+		TarotCardRenderer.text(
+				gc,
+				"T",
+				cx,
+				cy - radius + 19,
+				17,
+				FontWeight.BOLD,
+				TarotCardRenderer.gold(0.95),
+				0
+		);
+		TarotCardRenderer.text(
+				gc,
+				"A",
+				cx + radius - 19,
+				cy,
+				17,
+				FontWeight.BOLD,
+				TarotCardRenderer.gold(0.95),
+				0
+		);
+		TarotCardRenderer.text(
+				gc,
+				"R",
+				cx,
+				cy + radius - 19,
+				17,
+				FontWeight.BOLD,
+				TarotCardRenderer.gold(0.95),
+				0
+		);
+		TarotCardRenderer.text(
+				gc,
+				"O",
+				cx - radius + 19,
+				cy,
+				17,
+				FontWeight.BOLD,
+				TarotCardRenderer.gold(0.95),
+				0
+		);
 		for (int i = 0; i < 4; i++) {
 			double a = Math.PI / 4 + i * Math.PI / 2;
-			double x = cx + Math.cos(a) * (R - 19);
-			double y = cy + Math.sin(a) * (R - 19);
+			double x = cx + Math.cos(a) * (radius - 19);
+			double y = cy + Math.sin(a) * (radius - 19);
 			if (i % 2 == 0) {
 				TarotCardRenderer.crescent(gc, x, y, 7, 30, TarotCardRenderer.TEAL);
 			} else {

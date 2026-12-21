@@ -30,6 +30,7 @@ public final class UiSmoke {
 	private static final int SCENE_W = 1400;
 	private static final int SCENE_H = 800;
 	private static final String QUESTION = "Будет ли успех?";
+	private static final System.Logger LOGGER = System.getLogger(UiSmoke.class.getName());
 
 	private UiSmoke() {
 	}
@@ -167,7 +168,7 @@ public final class UiSmoke {
 		BufferedImage reset = snapshot(scene);
 		save(reset, outDir.resolve("06-after-reset.png"));
 		assertHasContent(reset, "сцена после сброса колоды");
-		System.out.println("UI smoke OK; кадры сохранены в " + outDir.toAbsolutePath());
+		LOGGER.log(System.Logger.Level.INFO, "UI smoke OK; кадры сохранены в {0}", outDir.toAbsolutePath());
 	}
 
 	private static Button button(Scene scene, String text) {

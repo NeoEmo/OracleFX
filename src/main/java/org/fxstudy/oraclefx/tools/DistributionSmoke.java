@@ -12,6 +12,7 @@ import org.fxstudy.oraclefx.logic.TarotCatalog;
  * контент из JAR.
  */
 public final class DistributionSmoke {
+	private static final System.Logger LOGGER = System.getLogger(DistributionSmoke.class.getName());
 	private static final List<String> REQUIRED_ENTRIES = List.of(
 			"module-info.class",
 			"org/fxstudy/oraclefx/fixtures/cards.json",
@@ -30,6 +31,7 @@ public final class DistributionSmoke {
 	private DistributionSmoke() {
 	}
 
+	@SuppressWarnings("java:S1172")
 	public static void main(String[] args) throws Exception {
 		for (String entry : REQUIRED_ENTRIES) {
 			if (DistributionSmoke.class.getResource("/" + entry) == null) {
@@ -70,6 +72,6 @@ public final class DistributionSmoke {
 		if (oracle.welcome().isBlank() || oracle.intro().isBlank()) {
 			throw new IllegalStateException("Пустой текст Оракула");
 		}
-		System.out.println("Distribution smoke OK: " + location);
+		LOGGER.log(System.Logger.Level.INFO, "Distribution smoke OK: {0}", location);
 	}
 }
