@@ -58,6 +58,9 @@ public class TarotController {
 			if (index[0] < text.length()) {
 				current.append(text.charAt(index[0]++));
 				target.setText(current.toString());
+				if (oracle != null) {
+					oracle.speak();
+				}
 				target.setScrollTop(Double.MAX_VALUE);
 			} else {
 				timeline.stop();
@@ -99,22 +102,22 @@ public class TarotController {
 	}
 
 	@FXML
-	protected void pressAll() {
+	protected void pressFullOne() {
 		present(() -> tarotService.spread(DeckKind.FULL, SpreadSize.ONE));
 	}
 
 	@FXML
-	protected void pressMajor() {
+	protected void pressMajorArcanaOne() {
 		present(() -> tarotService.spread(DeckKind.MAJOR_ARCANA, SpreadSize.ONE));
 	}
 
 	@FXML
-	protected void pressAllX3() {
+	protected void pressFullThree() {
 		present(() -> tarotService.spread(DeckKind.FULL, SpreadSize.THREE));
 	}
 
 	@FXML
-	protected void pressMajorX3() {
+	protected void pressMajorArcanaThree() {
 		present(() -> tarotService.spread(DeckKind.MAJOR_ARCANA, SpreadSize.THREE));
 	}
 

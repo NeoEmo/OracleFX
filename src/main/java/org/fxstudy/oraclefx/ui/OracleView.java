@@ -20,7 +20,7 @@ import org.fxstudy.oraclefx.ui.internal.Mote;
 import org.fxstudy.oraclefx.ui.internal.Star;
 
 /**
- * Анимированная сцена предсказательницы: шатёр, свечи, хрустальный шар и сама гадалка.
+ * Анимированная сцена Оракула: шатёр, свечи, хрустальный шар и сам Оракул.
  * Рисуется на Canvas в логическом пространстве 760x900 и масштабируется под размер панели.
  */
 public class OracleView extends Region {
@@ -313,7 +313,7 @@ public class OracleView extends Region {
 					starDirty = true;
 				}
 				render();
-				// Звёзды мерцают медленнее гадалки — так меньше нагрузка на CPU
+				// Звёзды мерцают медленнее Оракула — так меньше нагрузка на CPU
 				if (starDirty || lastStarNanos == 0L || now - lastStarNanos >= STAR_INTERVAL_NANOS) {
 					starDirty = false;
 					lastStarNanos = now;
@@ -334,7 +334,7 @@ public class OracleView extends Region {
 	}
 
 	/**
-	 * Гадалка начинает «говорить» (шевелить губами). Вызывается при печати текста в чате/предсказании.
+	 * Оракул начинает «говорить» (шевелить губами). Вызывается при печати текста в чате/предсказании.
 	 */
 	public void speak() {
 		talkUntil = Math.max(talkUntil, time + 0.55);
@@ -449,7 +449,7 @@ public class OracleView extends Region {
 
 		double scale = oracleScale(h);
 		double tx = oracleTx(w, h);
-		// Ореол за гадалкой
+		// Ореол за Оракулом
 		gc.save();
 		gc.translate(tx, 0);
 		gc.scale(scale, scale);
@@ -485,7 +485,7 @@ public class OracleView extends Region {
 	}
 
 	/**
-	 * Слой мерцающих звёзд по всей площади окна (обновляется реже гадалки).
+	 * Слой мерцающих звёзд по всей площади окна (обновляется реже Оракула).
 	 */
 	private void renderStars() {
 		double w = starsCanvas.getWidth();
@@ -535,7 +535,7 @@ public class OracleView extends Region {
 		gc.setLineJoin(StrokeLineJoin.ROUND);
 		gc.setGlobalAlpha(1.0);
 		gc.clearRect(0, 0, w, h);
-		// Гадалка со столом и шаром живёт в левом краю окна
+		// Оракул со столом и шаром живёт в левом краю окна
 		double scale = oracleScale(h);
 		double tx = oracleTx(Math.max(1.0, getWidth()), h);
 		double ty = 0.0;
@@ -744,7 +744,7 @@ public class OracleView extends Region {
 	}
 
 	// =====================================================================
-	//  Гадалка: одежда, руки, голова
+	//  Оракул: одежда, руки, голова
 	// =====================================================================
 	private void drawRobe(GraphicsContext gc, double v) {
 		gc.save();

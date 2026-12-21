@@ -1,7 +1,7 @@
 package org.fxstudy.oraclefx.ui.internal;
 
 /**
- * Светящаяся частица (искра) на фоне сцены предсказательницы.
+ * Светящаяся частица (искра) на фоне сцены Оракула.
  */
 public final class Mote {
 	public final double x;

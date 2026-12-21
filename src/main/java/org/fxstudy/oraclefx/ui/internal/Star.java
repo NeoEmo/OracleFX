@@ -1,7 +1,7 @@
 package org.fxstudy.oraclefx.ui.internal;
 
 /**
- * Звезда на фоне сцены предсказательницы: нормализованная позиция и параметры мерцания.
+ * Звезда на фоне сцены Оракула: нормализованная позиция и параметры мерцания.
  */
 public final class Star {
 	public final double nx;
