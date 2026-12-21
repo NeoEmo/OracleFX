@@ -37,7 +37,7 @@ public final class UiSmoke {
 	public static void main(String[] args) throws Exception {
 		Path outDir = Path.of(args.length > 0 ? args[0] : "target/ui-smoke");
 		Files.createDirectories(outDir);
-		AtomicReference<Throwable> failure = new AtomicReference<>();
+		AtomicReference<Exception> failure = new AtomicReference<>();
 		AtomicReference<Scene> sceneRef = new AtomicReference<>();
 		AtomicReference<TarotController> controllerRef = new AtomicReference<>();
 		CountDownLatch started = new CountDownLatch(1);
@@ -60,7 +60,7 @@ public final class UiSmoke {
 				stage.show();
 				sceneRef.set(scene);
 				controllerRef.set(controller);
-			} catch (Throwable e) {
+			} catch (Exception e) {
 				failure.set(e);
 			} finally {
 				started.countDown();
@@ -70,10 +70,10 @@ public final class UiSmoke {
 		if (failure.get() != null) {
 			throw new IllegalStateException("Не удалось открыть сцену", failure.get());
 		}
-		Throwable scenarioFailure = null;
+		Exception scenarioFailure = null;
 		try {
 			runScenario(outDir, sceneRef.get(), controllerRef.get());
-		} catch (Throwable e) {
+		} catch (Exception e) {
 			scenarioFailure = e;
 		}
 		if (failure.get() != null && scenarioFailure == null) {
@@ -81,8 +81,7 @@ public final class UiSmoke {
 		}
 		Platform.exit();
 		if (scenarioFailure != null) {
-			scenarioFailure.printStackTrace();
-			System.exit(1);
+			throw new IllegalStateException("UI smoke failed", scenarioFailure);
 		}
 		System.exit(0);
 	}
