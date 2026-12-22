@@ -17,7 +17,7 @@ public enum SpreadPosition {
         return index;
     }
 
-    public static SpreadPosition at(int positionIndex) {
+    public static SpreadPosition byIndex(int positionIndex) {
         for (SpreadPosition position : values()) {
             if (position.index == positionIndex) {
                 return position;

@@ -373,26 +373,21 @@ public class TarotController {
         if (session.isComplete()) {
             chatTypewriter.clear();
         } else {
-            SpreadPosition nextPosition = SpreadPosition.at(session.nextPositionIndex());
+            SpreadPosition nextPosition = SpreadPosition.byIndex(session.nextPositionIndex());
             chatTypewriter.type(oracleText.promptForPosition(nextPosition), null);
         }
 
-        boolean[] isFlipFinished = {false};
-        boolean[] isNameFinished = {false};
-        boolean[] isRevealHandled = {false};
-        Runnable completeReveal =
-                () -> {
+        RevealCoordinator revealCoordinator = new RevealCoordinator(() -> {
             if (sessionGeneration != interactionGeneration || currentSession != session) {
                 return;
             }
-            if (!isFlipFinished[0] || !isNameFinished[0] || isRevealHandled[0]) {
-                return;
-            }
-            isRevealHandled[0] = true;
             if (tarot != null) {
                 tarot.finishReveal();
                 if (session.totalPositions() == SpreadSize.THREE.count()) {
-                    tarot.showPositionLabel(slotIndex, oracleText.labelForPosition(SpreadPosition.at(positionIndex)));
+                    tarot.showPositionLabel(
+                            slotIndex,
+                            oracleText.labelForPosition(SpreadPosition.byIndex(positionIndex))
+                    );
                 }
             }
             if (session.isComplete()) {
@@ -403,18 +398,17 @@ public class TarotController {
                 chatTypewriter.type(oracleText.intro(), null);
                 predictionTypewriter.type(reading.prediction(), null);
             }
-        };
+        });
 
         if (tarot != null) {
             tarot.revealCard(slotIndex, card, () -> {
                 if (sessionGeneration != interactionGeneration || currentSession != session) {
                     return;
                 }
-                isFlipFinished[0] = true;
-                completeReveal.run();
+                revealCoordinator.markFlipFinished();
             });
         } else {
-            isFlipFinished[0] = true;
+            revealCoordinator.markFlipFinished();
         }
         String cardName = tarotService.cardName(card);
         String namePrefix = positionIndex == SpreadPosition.PAST.index() ? "" : CARDS_TEXT_SEPARATOR;
@@ -422,8 +416,7 @@ public class TarotController {
             if (sessionGeneration != interactionGeneration || currentSession != session) {
                 return;
             }
-            isNameFinished[0] = true;
-            completeReveal.run();
+            revealCoordinator.markNameFinished();
         });
     }
 }
