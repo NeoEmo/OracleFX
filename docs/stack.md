@@ -45,7 +45,7 @@
 - `src/main/resources/org/fxstudy/oraclefx/styles/` — CSS.
 - `src/main/resources/org/fxstudy/oraclefx/fonts/` — шрифты, подключаемые
   через CSS.
-- `hello-view.fxml` — рядом с пакетом.
+- `src/main/resources/org/fxstudy/oraclefx/hello-view.fxml` — FXML-разметка окна.
 - `tarot-preview/` обновляется командой `make preview`; UI-сценарии
   проверяются `make ui-smoke`, дистрибутив — `make distribution-check`.
 
@@ -62,10 +62,12 @@
   `CardPalette`, шрифты `CardFonts`, геометрия `CardGeometry`, визуальные
   метаданные `CardVisuals` и примитивы `CardDrawingPrimitives`; `art.major`
   и `art.minor` — отдельные иллюстрации старших и младших арканов.
-- `org.fxstudy.oraclefx.ui.internal.oracle` — палитра, метрики и помощники
-  отрисовки сцены Оракула.
-- `org.fxstudy.oraclefx.utils` — генерация превью и smoke-проверки; не
-  входит в production-модуль и не требует `java.desktop`.
+- `org.fxstudy.oraclefx.ui.internal.oracle` — палитра, метрики, примитивы,
+  рендереры сцены Оракула и модель анимации (`OracleAnimationState`, `OraclePose`).
+- `org.fxstudy.oraclefx.utils` — генерация превью, UI-smoke и
+  distribution-smoke; входит в модуль `org.fxstudy.oraclefx`, но не
+  экспортируется другим модулям, исключён из JaCoCo/Sonar coverage и не требует
+  `java.desktop`.
 
 ## Правила кода
 
