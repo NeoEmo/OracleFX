@@ -18,6 +18,9 @@ if ($LASTEXITCODE -ne 0) {
 if ($moduleDescription -notmatch "org\.fxstudy\.oraclefx" -or $moduleDescription -notmatch "com\.google\.gson") {
     throw "Дескриптор модуля не содержит ожидаемых зависимостей:`n$moduleDescription"
 }
+if ($moduleDescription -match "requires java\.desktop") {
+    throw "Дескриптор модуля не должен требовать java.desktop:`n$moduleDescription"
+}
 
 $entries = & jar tf $jar.FullName
 $required = @(

@@ -12,6 +12,11 @@ fi
 module_description="$(jar --describe-module --file "$jar_file")"
 echo "$module_description" | grep -q "org.fxstudy.oraclefx"
 echo "$module_description" | grep -q "com.google.gson"
+if echo "$module_description" | grep -q "requires java\\.desktop"; then
+  echo "Дескриптор модуля не должен требовать java.desktop:" >&2
+  echo "$module_description" >&2
+  exit 1
+fi
 
 entries="$(jar tf "$jar_file")"
 required=(
