@@ -12,6 +12,10 @@ import javafx.scene.shape.StrokeLineCap;
  * Отрисовка фона сцены Оракула: шатёр, шторы, звёзды и виньетка.
  */
 public final class OracleBackdropRenderer {
+    private static final double MIN_FOOTER_HEIGHT = 88.0;
+    private static final double MAX_FOOTER_HEIGHT = 130.0;
+    private static final double FOOTER_EXTRA_HEIGHT = 28.0;
+
     private OracleBackdropRenderer() {
     }
 
@@ -39,7 +43,11 @@ public final class OracleBackdropRenderer {
         graphics.setFill(OraclePalette.VIGNETTE);
         graphics.fillRect(0, 0, width, height);
         // Затемнённая «сцена» под нижней панелью кнопок
-        double footerHeight = Math.min(130.0, Math.max(88.0, OracleMetrics.FOOTER_HEIGHT + 28.0));
+        double footerHeight =
+                Math.min(
+                        MAX_FOOTER_HEIGHT,
+                        Math.max(MIN_FOOTER_HEIGHT, OracleMetrics.FOOTER_HEIGHT + FOOTER_EXTRA_HEIGHT)
+        );
         graphics.setFill(
                 new LinearGradient(
                         0,
@@ -56,14 +64,20 @@ public final class OracleBackdropRenderer {
         graphics.fillRect(0, height - footerHeight, width, footerHeight);
     }
 
-    public static void renderStars(GraphicsContext graphics, double width, double height, List<Star> stars, double time) {
+    public static void renderStars(
+            GraphicsContext graphics,
+            double width,
+            double height,
+            List<Star> stars,
+            double elapsedSeconds
+    ) {
         graphics.clearRect(0, 0, width, height);
         graphics.setLineCap(StrokeLineCap.ROUND);
         graphics.setGlobalAlpha(1.0);
 
         double radiusScale = Math.max(0.75, Math.min(1.7, height / 900.0));
         for (Star star : stars) {
-            double twinkle = 0.45 + 0.55 * (0.5 + 0.5 * Math.sin(time * star.speed + star.phase));
+            double twinkle = 0.45 + 0.55 * (0.5 + 0.5 * Math.sin(elapsedSeconds * star.speed + star.phase));
             Color color = switch (star.tintIndex) {
                 case 0 -> Color.web("#fff1c9");
                 case 1 -> Color.web("#b8f4ff");
@@ -75,7 +89,7 @@ public final class OracleBackdropRenderer {
             graphics.setGlobalAlpha(twinkle * 0.8);
             graphics.setFill(color);
             graphics.fillOval(centerX - radius, centerY - radius, radius * 2, radius * 2);
-            if (star.sparkle) {
+            if (star.hasSparkle) {
                 graphics.setGlobalAlpha(twinkle * 0.5);
                 graphics.setStroke(color);
                 graphics.setLineWidth(0.9 * radiusScale);
@@ -87,62 +101,69 @@ public final class OracleBackdropRenderer {
     }
 
     public static void drawCurtains(GraphicsContext graphics, double logicalWidth) {
-        double xRight = logicalWidth + 240;
-        double xLeft = -240;
-        double bottom = 112;
-        int scallops = Math.max(4, (int) Math.round((xRight - xLeft) / 170.0));
-        double step = (xRight - xLeft) / scallops;
+        double rightEdge = logicalWidth + 240;
+        double leftEdge = -240;
+        double canopyBottom = 112;
+        int scallopCount = Math.max(4, (int) Math.round((rightEdge - leftEdge) / 170.0));
+        double scallopWidth = (rightEdge - leftEdge) / scallopCount;
 
         graphics.save();
         // Балдахин
         graphics.setFill(OraclePalette.CANOPY);
         graphics.beginPath();
-        graphics.moveTo(xLeft, -20);
-        graphics.lineTo(xRight, -20);
-        graphics.lineTo(xRight, bottom);
-        for (int i = 0; i < scallops; i++) {
-            double segmentStartX = xRight - i * step;
-            double segmentEndX = segmentStartX - step;
+        graphics.moveTo(leftEdge, -20);
+        graphics.lineTo(rightEdge, -20);
+        graphics.lineTo(rightEdge, canopyBottom);
+        for (int scallopIndex = 0; scallopIndex < scallopCount; scallopIndex++) {
+            double segmentStartX = rightEdge - scallopIndex * scallopWidth;
+            double segmentEndX = segmentStartX - scallopWidth;
             graphics.bezierCurveTo(
-                    segmentStartX - step * 0.25,
-                    bottom + 62,
-                    segmentEndX + step * 0.25,
-                    bottom + 62,
+                    segmentStartX - scallopWidth * 0.25,
+                    canopyBottom + 62,
+                    segmentEndX + scallopWidth * 0.25,
+                    canopyBottom + 62,
                     segmentEndX,
-                    bottom
+                    canopyBottom
             );
         }
         graphics.closePath();
         graphics.fill();
         // Золотая кайма по фестонам
-        graphics.setStroke(OraclePrimitives.gold(0.72));
+        graphics.setStroke(OraclePrimitives.goldColor(0.72));
         graphics.setLineWidth(2.6);
         graphics.beginPath();
-        graphics.moveTo(xLeft, bottom);
-        for (int i = 0; i < scallops; i++) {
-            double segmentStartX = xLeft + i * step;
-            double segmentEndX = segmentStartX + step;
+        graphics.moveTo(leftEdge, canopyBottom);
+        for (int scallopIndex = 0; scallopIndex < scallopCount; scallopIndex++) {
+            double segmentStartX = leftEdge + scallopIndex * scallopWidth;
+            double segmentEndX = segmentStartX + scallopWidth;
             graphics.bezierCurveTo(
-                    segmentStartX + step * 0.25,
-                    bottom + 62,
-                    segmentEndX - step * 0.25,
-                    bottom + 62,
+                    segmentStartX + scallopWidth * 0.25,
+                    canopyBottom + 62,
+                    segmentEndX - scallopWidth * 0.25,
+                    canopyBottom + 62,
                     segmentEndX,
-                    bottom
+                    canopyBottom
             );
         }
         graphics.stroke();
         // Тонкая декоративная линия повыше
-        graphics.setStroke(OraclePrimitives.gold(0.16));
+        graphics.setStroke(OraclePrimitives.goldColor(0.16));
         graphics.setLineWidth(1.2);
         graphics.beginPath();
-        graphics.moveTo(xLeft, bottom - 10);
-        graphics.bezierCurveTo(logicalWidth * 0.25, bottom + 18, logicalWidth * 0.75, bottom + 18, xRight, bottom - 10);
+        graphics.moveTo(leftEdge, canopyBottom - 10);
+        graphics.bezierCurveTo(
+                logicalWidth * 0.25,
+                canopyBottom + 18,
+                logicalWidth * 0.75,
+                canopyBottom + 18,
+                rightEdge,
+                canopyBottom - 10
+        );
         graphics.stroke();
         // Кисти на стыках фестонов
-        for (int i = 1; i < scallops; i++) {
-            double centerX = xLeft + i * step;
-            drawTassel(graphics, centerX, bottom + 1, 22, 1.0);
+        for (int scallopIndex = 1; scallopIndex < scallopCount; scallopIndex++) {
+            double centerX = leftEdge + scallopIndex * scallopWidth;
+            drawTassel(graphics, centerX, canopyBottom + 1, 22, 1.0);
         }
         graphics.restore();
         // Боковые шторы (левая и зеркальная правая)
@@ -195,7 +216,7 @@ public final class OracleBackdropRenderer {
         graphics.bezierCurveTo(104, 548, 76, 668, 32, 784);
         graphics.stroke();
         // Золотая окантовка внутреннего края
-        graphics.setStroke(OraclePrimitives.gold(0.6));
+        graphics.setStroke(OraclePrimitives.goldColor(0.6));
         graphics.setLineWidth(2.2);
         graphics.beginPath();
         graphics.moveTo(158, 96);
@@ -209,7 +230,7 @@ public final class OracleBackdropRenderer {
         graphics.moveTo(-26, 432);
         graphics.quadraticCurveTo(40, 452, 102, 430);
         graphics.stroke();
-        graphics.setStroke(OraclePrimitives.gold(0.9));
+        graphics.setStroke(OraclePrimitives.goldColor(0.9));
         graphics.setLineWidth(5);
         graphics.beginPath();
         graphics.moveTo(-26, 430);
@@ -227,15 +248,15 @@ public final class OracleBackdropRenderer {
             double tasselScale
     ) {
         graphics.save();
-        graphics.setStroke(OraclePrimitives.gold(0.8));
+        graphics.setStroke(OraclePrimitives.goldColor(0.8));
         graphics.setLineWidth(2.2 * tasselScale);
         graphics.beginPath();
         graphics.moveTo(centerX, centerY);
         graphics.lineTo(centerX, centerY + length * 0.55);
         graphics.stroke();
-        graphics.setFill(OraclePrimitives.gold(0.92));
+        graphics.setFill(OraclePrimitives.goldColor(0.92));
         graphics.fillOval(centerX - 4.5 * tasselScale, centerY + length * 0.45, 9 * tasselScale, 9 * tasselScale);
-        graphics.setFill(OraclePrimitives.gold(0.55));
+        graphics.setFill(OraclePrimitives.goldColor(0.55));
         graphics.fillOval(centerX - 3.2 * tasselScale, centerY + length * 0.78, 6.4 * tasselScale, 10 * tasselScale);
         graphics.restore();
     }

@@ -9,7 +9,7 @@ public final class Star {
     public final double baseRadius;
     public final double phase;
     public final double speed;
-    public final boolean sparkle;
+    public final boolean hasSparkle;
     public final int tintIndex;
 
     public Star(
@@ -18,7 +18,7 @@ public final class Star {
             double baseRadius,
             double phase,
             double speed,
-            boolean sparkle,
+            boolean hasSparkle,
             int tintIndex
     ) {
         this.normalizedX = normalizedX;
@@ -26,7 +26,7 @@ public final class Star {
         this.baseRadius = baseRadius;
         this.phase = phase;
         this.speed = speed;
-        this.sparkle = sparkle;
+        this.hasSparkle = hasSparkle;
         this.tintIndex = tintIndex;
     }
 }

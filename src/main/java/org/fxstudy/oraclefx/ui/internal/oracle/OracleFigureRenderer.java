@@ -23,7 +23,7 @@ public final class OracleFigureRenderer {
         graphics.closePath();
         graphics.fill();
         // Золотая отделка по вороту/плечам
-        graphics.setStroke(OraclePrimitives.gold(0.42));
+        graphics.setStroke(OraclePrimitives.goldColor(0.42));
         graphics.setLineWidth(2.4);
         graphics.beginPath();
         graphics.moveTo(258, 506);
@@ -49,12 +49,12 @@ public final class OracleFigureRenderer {
         graphics.bezierCurveTo(346, 600, 346, 670, 352, 760);
         graphics.stroke();
         // Звёзды на одежде
-        OraclePrimitives.drawFourPointStar(graphics, 292, 566, 7, OraclePrimitives.gold(0.5));
-        OraclePrimitives.drawFourPointStar(graphics, 468, 566, 7, OraclePrimitives.gold(0.5));
-        OraclePrimitives.drawFourPointStar(graphics, 268, 630, 5, OraclePrimitives.gold(0.35));
-        OraclePrimitives.drawFourPointStar(graphics, 492, 630, 5, OraclePrimitives.gold(0.35));
-        OraclePrimitives.drawFourPointStar(graphics, 314, 640, 4, OraclePrimitives.gold(0.3));
-        OraclePrimitives.drawFourPointStar(graphics, 446, 640, 4, OraclePrimitives.gold(0.3));
+        OraclePrimitives.drawFourPointStar(graphics, 292, 566, 7, OraclePrimitives.goldColor(0.5));
+        OraclePrimitives.drawFourPointStar(graphics, 468, 566, 7, OraclePrimitives.goldColor(0.5));
+        OraclePrimitives.drawFourPointStar(graphics, 268, 630, 5, OraclePrimitives.goldColor(0.35));
+        OraclePrimitives.drawFourPointStar(graphics, 492, 630, 5, OraclePrimitives.goldColor(0.35));
+        OraclePrimitives.drawFourPointStar(graphics, 314, 640, 4, OraclePrimitives.goldColor(0.3));
+        OraclePrimitives.drawFourPointStar(graphics, 446, 640, 4, OraclePrimitives.goldColor(0.3));
 
         if (visionGlow > 0.02) {
             graphics.setGlobalAlpha(Math.min(0.25, visionGlow * 0.25));
@@ -81,8 +81,8 @@ public final class OracleFigureRenderer {
             double blink,
             double mouthOpen,
             double visionGlow,
-            double time,
-            boolean talking
+            double elapsedSeconds,
+            boolean isTalking
     ) {
         graphics.save();
         graphics.translate(380 + headOffsetX, 342 + headOffsetY);
@@ -100,17 +100,17 @@ public final class OracleFigureRenderer {
         graphics.closePath();
         graphics.fill();
         // Узор на платке: звёзды и полумесяц
-        OraclePrimitives.drawFourPointStar(graphics, 302, 300, 6.5, OraclePrimitives.gold(0.55));
-        OraclePrimitives.drawFourPointStar(graphics, 458, 300, 6.5, OraclePrimitives.gold(0.55));
-        OraclePrimitives.drawFourPointStar(graphics, 294, 356, 4.5, OraclePrimitives.gold(0.4));
-        OraclePrimitives.drawFourPointStar(graphics, 466, 356, 4.5, OraclePrimitives.gold(0.4));
-        OraclePrimitives.drawFourPointStar(graphics, 318, 262, 4.0, OraclePrimitives.gold(0.4));
-        OraclePrimitives.drawFourPointStar(graphics, 442, 262, 4.0, OraclePrimitives.gold(0.4));
-        OraclePrimitives.drawFourPointStar(graphics, 316, 402, 3.5, OraclePrimitives.gold(0.35));
-        OraclePrimitives.drawFourPointStar(graphics, 444, 402, 3.5, OraclePrimitives.gold(0.35));
-        OraclePrimitives.drawCrescent(graphics, 380, 238, 8.5, OraclePrimitives.gold(0.62));
+        OraclePrimitives.drawFourPointStar(graphics, 302, 300, 6.5, OraclePrimitives.goldColor(0.55));
+        OraclePrimitives.drawFourPointStar(graphics, 458, 300, 6.5, OraclePrimitives.goldColor(0.55));
+        OraclePrimitives.drawFourPointStar(graphics, 294, 356, 4.5, OraclePrimitives.goldColor(0.4));
+        OraclePrimitives.drawFourPointStar(graphics, 466, 356, 4.5, OraclePrimitives.goldColor(0.4));
+        OraclePrimitives.drawFourPointStar(graphics, 318, 262, 4.0, OraclePrimitives.goldColor(0.4));
+        OraclePrimitives.drawFourPointStar(graphics, 442, 262, 4.0, OraclePrimitives.goldColor(0.4));
+        OraclePrimitives.drawFourPointStar(graphics, 316, 402, 3.5, OraclePrimitives.goldColor(0.35));
+        OraclePrimitives.drawFourPointStar(graphics, 444, 402, 3.5, OraclePrimitives.goldColor(0.35));
+        OraclePrimitives.drawCrescent(graphics, 380, 238, 8.5, OraclePrimitives.goldColor(0.62));
         // Золотой ободок вокруг лица
-        graphics.setStroke(OraclePrimitives.gold(0.75));
+        graphics.setStroke(OraclePrimitives.goldColor(0.75));
         graphics.setLineWidth(3.0);
         graphics.strokeOval(318, 262, 124, 144);
         // Лицо
@@ -135,7 +135,7 @@ public final class OracleFigureRenderer {
         graphics.closePath();
         graphics.fill();
         // Брови
-        double browLift = 1.8 * visionGlow + (talking ? 0.9 : 0.0) + (blink > 0.3 ? -0.6 : 0.0);
+        double browLift = 1.8 * visionGlow + (isTalking ? 0.9 : 0.0) + (blink > 0.3 ? -0.6 : 0.0);
         graphics.setStroke(Color.web("#3a1b2d"));
         graphics.setLineWidth(2.8);
         graphics.beginPath();
@@ -148,8 +148,8 @@ public final class OracleFigureRenderer {
         graphics.stroke();
         // Глаза
         double eyeOpen = Math.max(0.0, 1.0 - blink) * (1.0 - 0.10 * visionGlow);
-        double lookX = Math.sin(time * 0.65) * 1.5;
-        double lookY = Math.cos(time * 0.83) * 0.5 - visionGlow * 0.8;
+        double lookX = Math.sin(elapsedSeconds * 0.65) * 1.5;
+        double lookY = Math.cos(elapsedSeconds * 0.83) * 0.5 - visionGlow * 0.8;
         drawEye(graphics, 356, 331, eyeOpen, false, lookX, lookY, visionGlow);
         drawEye(graphics, 404, 331, eyeOpen, true, lookX, lookY, visionGlow);
         // Нос
@@ -172,21 +172,20 @@ public final class OracleFigureRenderer {
         graphics.closePath();
         graphics.fill();
 
-        graphics.setStroke(OraclePrimitives.gold(0.6));
+        graphics.setStroke(OraclePrimitives.goldColor(0.6));
         graphics.setLineWidth(2.4);
         graphics.beginPath();
         graphics.moveTo(286, 470);
         graphics.bezierCurveTo(320, 512, 440, 512, 474, 470);
         graphics.stroke();
-        OraclePrimitives.drawFourPointStar(graphics, 326, 446, 5, OraclePrimitives.gold(0.45));
-        OraclePrimitives.drawFourPointStar(graphics, 434, 446, 5, OraclePrimitives.gold(0.45));
+        OraclePrimitives.drawFourPointStar(graphics, 326, 446, 5, OraclePrimitives.goldColor(0.45));
+        OraclePrimitives.drawFourPointStar(graphics, 434, 446, 5, OraclePrimitives.goldColor(0.45));
 
         graphics.restore();
         // Серьги-полумесяцы (качаются относительно головы)
-        double sway =
-                Math.sin(time * 1.55) * 9.0
-                + Math.sin(time * 2.3 + 1.0) * 4.0
-                + visionGlow * Math.sin(time * 5.0) * 10.0;
+        double sway = Math.sin(elapsedSeconds * 1.55) * 9.0
+                + Math.sin(elapsedSeconds * 2.3 + 1.0) * 4.0
+                + visionGlow * Math.sin(elapsedSeconds * 5.0) * 10.0;
         drawEarring(graphics, 314 + headOffsetX, 372 + headOffsetY, sway);
         drawEarring(graphics, 446 + headOffsetX, 372 + headOffsetY, -sway);
     }
@@ -238,23 +237,23 @@ public final class OracleFigureRenderer {
         graphics.closePath();
         graphics.clip();
 
-        double ix = eyeX + lookX;
-        double iy = eyeY + lookY;
+        double irisCenterX = eyeX + lookX;
+        double irisCenterY = eyeY + lookY;
 
         if (visionGlow > 0.02) {
             graphics.setGlobalAlpha(Math.min(0.55, visionGlow * 0.7));
             graphics.setFill(Color.web("#7ff6ea"));
-            graphics.fillOval(ix - 10, iy - 10, 20, 20);
+            graphics.fillOval(irisCenterX - 10, irisCenterY - 10, 20, 20);
             graphics.setGlobalAlpha(1.0);
         }
         graphics.setFill(Color.web("#1f8088"));
-        graphics.fillOval(ix - 6.3, iy - 6.3, 12.6, 12.6);
+        graphics.fillOval(irisCenterX - 6.3, irisCenterY - 6.3, 12.6, 12.6);
         graphics.setFill(Color.web("#45d6c9"));
-        graphics.fillOval(ix - 5.2, iy - 5.2, 10.4, 10.4);
+        graphics.fillOval(irisCenterX - 5.2, irisCenterY - 5.2, 10.4, 10.4);
         graphics.setFill(Color.web("#190d2b"));
-        graphics.fillOval(ix - 2.7, iy - 2.7, 5.4, 5.4);
+        graphics.fillOval(irisCenterX - 2.7, irisCenterY - 2.7, 5.4, 5.4);
         graphics.setFill(Color.rgb(255, 255, 255, 0.92));
-        graphics.fillOval(ix - 3.6, iy - 3.6, 2.8, 2.8);
+        graphics.fillOval(irisCenterX - 3.6, irisCenterY - 3.6, 2.8, 2.8);
         graphics.restore();
         // Верхнее веко с подводкой
         graphics.setStroke(Color.web("#2b1224"));
@@ -327,44 +326,48 @@ public final class OracleFigureRenderer {
         graphics.save();
         graphics.translate(anchorX, anchorY);
         graphics.rotate(swayDegrees);
-        graphics.setStroke(OraclePrimitives.gold(0.85));
+        graphics.setStroke(OraclePrimitives.goldColor(0.85));
         graphics.setLineWidth(1.6);
         graphics.beginPath();
         graphics.moveTo(0, 0);
         graphics.lineTo(0, 13);
         graphics.stroke();
-        graphics.setFill(OraclePrimitives.gold(0.95));
+        graphics.setFill(OraclePrimitives.goldColor(0.95));
         graphics.fillOval(-2.6, 10, 5.2, 5.2);
-        OraclePrimitives.drawCrescent(graphics, 0, 23, 8.0, OraclePrimitives.gold(0.95));
+        OraclePrimitives.drawCrescent(graphics, 0, 23, 8.0, OraclePrimitives.goldColor(0.95));
         graphics.restore();
     }
 
     public static void drawNecklace(GraphicsContext graphics) {
         graphics.save();
         double startX = 336, startY = 458, controlX = 380, controlY = 532, endX = 424, endY = 458;
-        graphics.setStroke(OraclePrimitives.gold(0.75));
+        graphics.setStroke(OraclePrimitives.goldColor(0.75));
         graphics.setLineWidth(1.8);
         graphics.beginPath();
         graphics.moveTo(startX, startY);
         graphics.quadraticCurveTo(controlX, controlY, endX, endY);
         graphics.stroke();
 
-        for (int i = 1; i <= 8; i++) {
-            double u = i / 9.0;
-            double inverse = 1 - u;
-            double x = inverse * inverse * startX + 2 * inverse * u * controlX + u * u * endX;
-            double y = inverse * inverse * startY + 2 * inverse * u * controlY + u * u * endY;
-            graphics.setFill(OraclePrimitives.gold(0.95));
-            graphics.fillOval(x - 4.2, y - 4.2, 8.4, 8.4);
+        for (int beadIndex = 1; beadIndex <= 8; beadIndex++) {
+            double progress = beadIndex / 9.0;
+            double inverse = 1 - progress;
+            double beadX = inverse * inverse * startX
+                    + 2 * inverse * progress * controlX
+                    + progress * progress * endX;
+            double beadY = inverse * inverse * startY
+                    + 2 * inverse * progress * controlY
+                    + progress * progress * endY;
+            graphics.setFill(OraclePrimitives.goldColor(0.95));
+            graphics.fillOval(beadX - 4.2, beadY - 4.2, 8.4, 8.4);
             graphics.setStroke(Color.rgb(130, 90, 30, 0.75));
             graphics.setLineWidth(1.0);
-            graphics.strokeOval(x - 4.2, y - 4.2, 8.4, 8.4);
+            graphics.strokeOval(beadX - 4.2, beadY - 4.2, 8.4, 8.4);
             graphics.setFill(Color.rgb(255, 240, 190, 0.75));
-            graphics.fillOval(x - 1.8, y - 2.2, 2.2, 2.2);
+            graphics.fillOval(beadX - 1.8, beadY - 2.2, 2.2, 2.2);
         }
         // Центральный самоцвет
         double gemX = 380, gemY = 498;
-        graphics.setFill(OraclePrimitives.gold(0.95));
+        graphics.setFill(OraclePrimitives.goldColor(0.95));
         graphics.fillOval(gemX - 8.5, gemY - 8.5, 17, 17);
         graphics.setFill(Color.web("#59e0d2"));
         graphics.fillOval(gemX - 4.8, gemY - 4.8, 9.6, 9.6);
@@ -373,18 +376,18 @@ public final class OracleFigureRenderer {
         graphics.restore();
     }
 
-    public static void drawArms(GraphicsContext graphics, double time, double visionGlow) {
-        double hover = Math.sin(time * 1.7) * 4.0 + Math.sin(time * 0.9 + 1.0) * 2.0;
+    public static void drawArms(GraphicsContext graphics, double elapsedSeconds, double visionGlow) {
+        double hover = Math.sin(elapsedSeconds * 1.7) * 4.0 + Math.sin(elapsedSeconds * 0.9 + 1.0) * 2.0;
         double lift = visionGlow * 17.0;
         double inward = visionGlow * 7.0;
         double palmX = 290 - inward;
         double palmY = 594 - hover - lift;
 
-        drawLeftArm(graphics, palmX, palmY, time, visionGlow);
+        drawLeftArm(graphics, palmX, palmY, elapsedSeconds, visionGlow);
         graphics.save();
         graphics.translate(OracleMetrics.LOGICAL_WIDTH, 0);
         graphics.scale(-1, 1);
-        drawLeftArm(graphics, palmX, palmY, time, visionGlow);
+        drawLeftArm(graphics, palmX, palmY, elapsedSeconds, visionGlow);
         graphics.restore();
     }
 
@@ -392,7 +395,7 @@ public final class OracleFigureRenderer {
             GraphicsContext graphics,
             double wristX,
             double wristY,
-            double time,
+            double elapsedSeconds,
             double visionGlow
     ) {
         graphics.save();
@@ -406,7 +409,7 @@ public final class OracleFigureRenderer {
         graphics.closePath();
         graphics.fill();
         // Золотая манжета
-        graphics.setStroke(OraclePrimitives.gold(0.6));
+        graphics.setStroke(OraclePrimitives.goldColor(0.6));
         graphics.setLineWidth(3.4);
         graphics.beginPath();
         graphics.moveTo(wristX - 20, wristY + 8);
@@ -415,7 +418,7 @@ public final class OracleFigureRenderer {
         // Ладонь
         graphics.save();
         graphics.translate(wristX, wristY);
-        graphics.rotate(-8 + Math.sin(time * 1.3) * 3);
+        graphics.rotate(-8 + Math.sin(elapsedSeconds * 1.3) * 3);
         Color skin = Color.web("#efc29b");
         Color skinShade = Color.rgb(196, 139, 102, 0.7);
 
@@ -446,13 +449,13 @@ public final class OracleFigureRenderer {
         graphics.quadraticCurveTo(13, -4, 16, -10);
         graphics.stroke();
         // Браслеты
-        graphics.setStroke(OraclePrimitives.gold(0.9));
+        graphics.setStroke(OraclePrimitives.goldColor(0.9));
         graphics.setLineWidth(3.4);
         graphics.beginPath();
         graphics.moveTo(-14, 14);
         graphics.quadraticCurveTo(0, 21, 14, 14);
         graphics.stroke();
-        graphics.setStroke(OraclePrimitives.gold(0.55));
+        graphics.setStroke(OraclePrimitives.goldColor(0.55));
         graphics.setLineWidth(2.4);
         graphics.beginPath();
         graphics.moveTo(-15, 19);

@@ -11,7 +11,7 @@ public final class OraclePrimitives {
     private OraclePrimitives() {
     }
 
-    public static Color gold(double alpha) {
+    public static Color goldColor(double alpha) {
         return Color.rgb(230, 195, 106, Math.max(0.0, Math.min(1.0, alpha)));
     }
 
