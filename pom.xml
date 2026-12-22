@@ -18,7 +18,7 @@
         <sonar.organization>neoemo</sonar.organization>
         <sonar.projectKey>NeoEmo_OracleFX</sonar.projectKey>
         <sonar.coverage.jacoco.xmlReportPaths>${project.build.directory}/site/jacoco/jacoco.xml</sonar.coverage.jacoco.xmlReportPaths>
-        <sonar.coverage.exclusions>**/org/fxstudy/oraclefx/ui/**,**/org/fxstudy/oraclefx/launcher/**,**/org/fxstudy/oraclefx/controller/**,**/org/fxstudy/oraclefx/tools/**,**/module-info.java</sonar.coverage.exclusions>
+        <sonar.coverage.exclusions>**/org/fxstudy/oraclefx/ui/**,**/org/fxstudy/oraclefx/launcher/**,**/org/fxstudy/oraclefx/controller/**,**/org/fxstudy/oraclefx/utils/**,**/module-info.java</sonar.coverage.exclusions>
         <sonar.cpd.exclusions>**/org/fxstudy/oraclefx/ui/**</sonar.cpd.exclusions>
         <sonar-maven-plugin.version>5.9.0.7382</sonar-maven-plugin.version>
         <gson.version>2.15.0</gson.version>
@@ -113,7 +113,7 @@
                         <exclude>org/fxstudy/oraclefx/ui/**</exclude>
                         <exclude>org/fxstudy/oraclefx/launcher/**</exclude>
                         <exclude>org/fxstudy/oraclefx/controller/**</exclude>
-                        <exclude>org/fxstudy/oraclefx/tools/**</exclude>
+                        <exclude>org/fxstudy/oraclefx/utils/**</exclude>
                         <exclude>module-info</exclude>
                     </excludes>
                 </configuration>

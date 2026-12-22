@@ -12,11 +12,11 @@
   `forbidModuleImports`, `shortenFullyQualifiedTypes`, `replaceStaticImports`,
   `cleanthat`, `tableTestFormatter`, `formatAnnotations`.
 - **JaCoCo** — минимум 80% по LINE и BRANCH; из проверки исключены пакеты
-  `ui`, `launcher`, `controller` и `tools` (генерируемые инструменты проверки).
+  `ui`, `launcher`, `controller` и `utils` (генерируемые инструменты проверки).
 - **SonarCloud** — `projectKey=NeoEmo_OracleFX`, `organization=neoemo`,
   анализ только из CI, токен в секрете `SONAR_TOKEN`; Automatic Analysis
   выключен; `sonar.coverage.exclusions` повторяет исключения JaCoCo
-  (`ui`, `launcher`, `controller`, `tools`), `sonar.cpd.exclusions` исключает `ui`.
+  (`ui`, `launcher`, `controller`, `utils`), `sonar.cpd.exclusions` исключает `ui`.
 - **mise + Makefile** — фасад команд: `format`, `check`, `test`, `package`,
   `clean`, `preview`, `ui-smoke`, `distribution-check`.
 - **Версии и релизы** — SemVer в `pom.xml` (базовая `0.4.0`), релизные PR и

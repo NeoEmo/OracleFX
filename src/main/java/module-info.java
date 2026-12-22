@@ -1,6 +1,5 @@
 module org.fxstudy.oraclefx {
     requires com.google.gson;
-    requires java.desktop;
     requires javafx.controls;
     requires javafx.fxml;
     exports org.fxstudy.oraclefx.controller;

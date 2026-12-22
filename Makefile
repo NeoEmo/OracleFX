@@ -28,10 +28,10 @@ clean:
 	$(MVNW) -B clean
 
 preview:
-	$(MVNW) -B javafx:run -Djavafx.mainClass=org.fxstudy.oraclefx.tools.PreviewGenerator
+	$(MVNW) -B javafx:run -Djavafx.mainClass=org.fxstudy.oraclefx.utils.PreviewGenerator
 
 ui-smoke:
-	$(MVNW) -B javafx:run -Djavafx.mainClass=org.fxstudy.oraclefx.tools.UiSmoke
+	$(MVNW) -B javafx:run -Djavafx.mainClass=org.fxstudy.oraclefx.utils.UiSmoke
 
 distribution-check:
 	$(DIST_CHECK)

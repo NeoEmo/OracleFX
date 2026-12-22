@@ -1,8 +1,8 @@
-package org.fxstudy.oraclefx.tools;
+package org.fxstudy.oraclefx.utils;
 
 import java.io.IOException;
-import java.net.URISyntaxException;
 import java.net.URL;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.jar.JarFile;
@@ -26,6 +26,10 @@ public final class DistributionSmoke {
             "org/fxstudy/oraclefx/fixtures/text/oracle.json",
             "org/fxstudy/oraclefx/messages.properties",
             "org/fxstudy/oraclefx/fonts/PT_Serif-Web-Regular.ttf",
+            "org/fxstudy/oraclefx/fonts/PT_Serif-Web-Bold.ttf",
+            "org/fxstudy/oraclefx/fonts/PT_Serif-Web-Italic.ttf",
+            "org/fxstudy/oraclefx/fonts/PT_Serif-Web-BoldItalic.ttf",
+            "org/fxstudy/oraclefx/fonts/OFL.txt",
             "org/fxstudy/oraclefx/hello-view.fxml",
             "org/fxstudy/oraclefx/styles/Styles.css",
             "org/fxstudy/oraclefx/styles/Theme.css"
@@ -39,8 +43,9 @@ public final class DistributionSmoke {
         checkResourcesPresent();
         Class.forName("com.google.gson.Gson");
         URL location = DistributionSmoke.class.getProtectionDomain().getCodeSource().getLocation();
-        if ("jar".equals(location.getProtocol())) {
-            checkJarEntries(location);
+        Path locationPath = Path.of(location.toURI());
+        if (Files.isRegularFile(locationPath) && locationPath.getFileName().toString().endsWith(".jar")) {
+            checkJarEntries(locationPath);
         }
         checkCatalogContent();
         LOGGER.log(System.Logger.Level.INFO, "Distribution smoke OK: {0}", location);
@@ -54,8 +59,7 @@ public final class DistributionSmoke {
         }
     }
 
-    private static void checkJarEntries(URL location) throws IOException, URISyntaxException {
-        Path jarPath = Path.of(location.toURI());
+    private static void checkJarEntries(Path jarPath) throws IOException {
         try (JarFile jar = new JarFile(jarPath.toFile())) {
             for (String entry : REQUIRED_ENTRIES) {
                 if (jar.getEntry(entry) == null) {

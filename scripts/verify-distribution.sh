@@ -24,6 +24,10 @@ required=(
   "org/fxstudy/oraclefx/fixtures/text/oracle.json"
   "org/fxstudy/oraclefx/messages.properties"
   "org/fxstudy/oraclefx/fonts/PT_Serif-Web-Regular.ttf"
+  "org/fxstudy/oraclefx/fonts/PT_Serif-Web-Bold.ttf"
+  "org/fxstudy/oraclefx/fonts/PT_Serif-Web-Italic.ttf"
+  "org/fxstudy/oraclefx/fonts/PT_Serif-Web-BoldItalic.ttf"
+  "org/fxstudy/oraclefx/fonts/OFL.txt"
   "org/fxstudy/oraclefx/hello-view.fxml"
   "org/fxstudy/oraclefx/styles/Styles.css"
   "org/fxstudy/oraclefx/styles/Theme.css"
@@ -45,12 +49,12 @@ if ! "$jlink_java" --list-modules | grep -q "com.google.gson"; then
   exit 1
 fi
 
-gson="$(find "$HOME/.m2/repository/com/google/code/gson/gson" -name 'gson-*.jar' ! -name '*-sources.jar' ! -name '*-javadoc.jar' | sort | tail -n 1)"
+gson="$(find "$HOME/.m2/repository/com/google/code/gson/gson" -name 'gson-*.jar' ! -name '*-sources.jar' ! -name '*-javadoc.jar' | sort -V | tail -n 1)"
 if [ -z "$gson" ]; then
   echo "Не найден Gson в локальном Maven-репозитории" >&2
   exit 1
 fi
-java -cp "$jar_file:$gson" org.fxstudy.oraclefx.tools.DistributionSmoke
+java -cp "$jar_file:$gson" org.fxstudy.oraclefx.utils.DistributionSmoke
 
 app="target/installer/OracleFX/bin/OracleFX"
 if [ -x "$app" ]; then

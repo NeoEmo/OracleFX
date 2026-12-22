@@ -30,6 +30,10 @@ $required = @(
     "org/fxstudy/oraclefx/fixtures/text/oracle.json",
     "org/fxstudy/oraclefx/messages.properties",
     "org/fxstudy/oraclefx/fonts/PT_Serif-Web-Regular.ttf",
+    "org/fxstudy/oraclefx/fonts/PT_Serif-Web-Bold.ttf",
+    "org/fxstudy/oraclefx/fonts/PT_Serif-Web-Italic.ttf",
+    "org/fxstudy/oraclefx/fonts/PT_Serif-Web-BoldItalic.ttf",
+    "org/fxstudy/oraclefx/fonts/OFL.txt",
     "org/fxstudy/oraclefx/hello-view.fxml",
     "org/fxstudy/oraclefx/styles/Styles.css",
     "org/fxstudy/oraclefx/styles/Theme.css"
@@ -51,12 +55,12 @@ if ($LASTEXITCODE -ne 0 -or -not ($modules -match "com\.google\.gson")) {
 
 $gson = Get-ChildItem "$env:USERPROFILE\.m2\repository\com\google\code\gson\gson" -Recurse -Filter "gson-*.jar" |
     Where-Object { $_.Name -notlike "*-sources.jar" -and $_.Name -notlike "*-javadoc.jar" } |
-    Sort-Object FullName |
+    Sort-Object { [version]($_.BaseName -replace "^gson-", "") } |
     Select-Object -Last 1
 if (-not $gson) {
     throw "Не найден Gson в локальном Maven-репозитории"
 }
-& java -cp "$($jar.FullName);$($gson.FullName)" org.fxstudy.oraclefx.tools.DistributionSmoke
+& java -cp "$($jar.FullName);$($gson.FullName)" org.fxstudy.oraclefx.utils.DistributionSmoke
 if ($LASTEXITCODE -ne 0) {
     throw "DistributionSmoke завершился с ошибкой"
 }
