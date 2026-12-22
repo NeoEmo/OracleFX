@@ -1,4 +1,4 @@
-package org.fxstudy.oraclefx.logic;
+package org.fxstudy.oraclefx.logic.service;
 
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;

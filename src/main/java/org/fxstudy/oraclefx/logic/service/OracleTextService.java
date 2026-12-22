@@ -1,6 +1,7 @@
-package org.fxstudy.oraclefx.logic;
+package org.fxstudy.oraclefx.logic.service;
 
 import java.util.function.Supplier;
+import org.fxstudy.oraclefx.logic.model.prediction.OracleText;
 
 /**
  * Загружает текст Оракула и возвращает безопасный fallback при ошибке.

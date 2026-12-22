@@ -1,13 +1,12 @@
-package org.fxstudy.oraclefx.logic.deck;
+package org.fxstudy.oraclefx.logic.model.deck;
 
 import java.util.ArrayList;
 import java.util.List;
-import org.fxstudy.oraclefx.logic.TarotCatalog;
-import org.fxstudy.oraclefx.logic.model.Card;
-import org.fxstudy.oraclefx.logic.model.MajorArcana;
-import org.fxstudy.oraclefx.logic.model.MinorArcana;
-import org.fxstudy.oraclefx.logic.model.Rank;
-import org.fxstudy.oraclefx.logic.model.Suit;
+import org.fxstudy.oraclefx.logic.model.card.Card;
+import org.fxstudy.oraclefx.logic.model.card.MajorArcana;
+import org.fxstudy.oraclefx.logic.model.card.MinorArcana;
+import org.fxstudy.oraclefx.logic.model.card.Rank;
+import org.fxstudy.oraclefx.logic.model.card.Suit;
 
 /**
  * Вид колоды: полная колода или колода старших арканов.
@@ -39,9 +38,5 @@ public enum DeckKind {
             }
         }
         return List.copyOf(cards);
-    }
-
-    public String prediction(TarotCatalog catalog, Card card) {
-        return this == FULL ? catalog.prediction(card.id()) : catalog.majorPrediction(card.id());
     }
 }

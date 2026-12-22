@@ -1,4 +1,4 @@
-package org.fxstudy.oraclefx.logic;
+package org.fxstudy.oraclefx.logic.model.prediction;
 
 /**
  * Тексты Оракула: приветствие и вступление перед гаданием.

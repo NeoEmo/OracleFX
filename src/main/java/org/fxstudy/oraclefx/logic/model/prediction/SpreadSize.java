@@ -1,4 +1,4 @@
-package org.fxstudy.oraclefx.logic.model;
+package org.fxstudy.oraclefx.logic.model.prediction;
 
 /**
  * Количество карт в раскладе.

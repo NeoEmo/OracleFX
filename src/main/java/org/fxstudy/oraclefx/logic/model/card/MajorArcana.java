@@ -1,4 +1,4 @@
-package org.fxstudy.oraclefx.logic.model;
+package org.fxstudy.oraclefx.logic.model.card;
 
 /**
  * Старший аркан (0–XXI).

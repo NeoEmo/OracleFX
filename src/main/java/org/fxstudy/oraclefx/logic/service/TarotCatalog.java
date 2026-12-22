@@ -1,8 +1,12 @@
-package org.fxstudy.oraclefx.logic;
+package org.fxstudy.oraclefx.logic.service;
 
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import org.fxstudy.oraclefx.logic.model.card.CardData;
+import org.fxstudy.oraclefx.logic.model.prediction.MajorPrediction;
+import org.fxstudy.oraclefx.logic.model.prediction.TextPrediction;
+import org.fxstudy.oraclefx.logic.model.prediction.ThreeCardPrediction;
 
 /**
  * Тексты гаданий из JSON-ресурсов: названия карт, предсказания, пользовательские

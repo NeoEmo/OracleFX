@@ -1,11 +1,11 @@
-package org.fxstudy.oraclefx.logic.deck;
+package org.fxstudy.oraclefx.logic.model.deck;
 
 import java.util.HashSet;
 import java.util.List;
 import java.util.Random;
 import java.util.Set;
-import org.fxstudy.oraclefx.logic.model.Card;
-import org.fxstudy.oraclefx.logic.model.MajorArcana;
+import org.fxstudy.oraclefx.logic.model.card.Card;
+import org.fxstudy.oraclefx.logic.model.card.MajorArcana;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 

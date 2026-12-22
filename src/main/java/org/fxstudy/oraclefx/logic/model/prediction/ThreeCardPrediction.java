@@ -1,4 +1,4 @@
-package org.fxstudy.oraclefx.logic;
+package org.fxstudy.oraclefx.logic.model.prediction;
 
 /**
  * Толкование карты для расклада на три карты: Прошлое, Настоящее, Будущее.

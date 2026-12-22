@@ -6,8 +6,8 @@ import javafx.scene.paint.CycleMethod;
 import javafx.scene.paint.LinearGradient;
 import javafx.scene.paint.Stop;
 import javafx.scene.shape.ArcType;
-import org.fxstudy.oraclefx.logic.model.Card;
-import org.fxstudy.oraclefx.logic.model.Suit;
+import org.fxstudy.oraclefx.logic.model.card.Card;
+import org.fxstudy.oraclefx.logic.model.card.Suit;
 
 final class MinorArcanaArt {
     private MinorArcanaArt() {

@@ -1,9 +1,9 @@
-package org.fxstudy.oraclefx.logic;
+package org.fxstudy.oraclefx.logic.model.prediction;
 
 import java.util.ArrayList;
 import java.util.List;
-import org.fxstudy.oraclefx.logic.model.Card;
-import org.fxstudy.oraclefx.logic.model.MajorArcana;
+import org.fxstudy.oraclefx.logic.model.card.Card;
+import org.fxstudy.oraclefx.logic.model.card.MajorArcana;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 

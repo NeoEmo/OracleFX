@@ -3,7 +3,7 @@ package org.fxstudy.oraclefx.ui.internal;
 import java.util.Objects;
 import javafx.scene.image.Image;
 import javafx.scene.paint.Color;
-import org.fxstudy.oraclefx.logic.model.Card;
+import org.fxstudy.oraclefx.logic.model.card.Card;
 
 /**
  * Слот одной карты на сцене расклада: положение, размер, поворот и изображение лицевой стороны.

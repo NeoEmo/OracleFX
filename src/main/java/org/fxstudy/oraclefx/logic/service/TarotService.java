@@ -1,22 +1,26 @@
-package org.fxstudy.oraclefx.logic;
+package org.fxstudy.oraclefx.logic.service;
 
 import java.util.ArrayList;
+import java.util.EnumMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
+import java.util.function.BiFunction;
 import java.util.random.RandomGenerator;
 import java.util.stream.Collectors;
-import org.fxstudy.oraclefx.logic.deck.DeckKind;
-import org.fxstudy.oraclefx.logic.deck.TarotDeck;
-import org.fxstudy.oraclefx.logic.model.Card;
-import org.fxstudy.oraclefx.logic.model.SpreadSize;
+import org.fxstudy.oraclefx.logic.model.card.Card;
+import org.fxstudy.oraclefx.logic.model.deck.DeckKind;
+import org.fxstudy.oraclefx.logic.model.deck.TarotDeck;
+import org.fxstudy.oraclefx.logic.model.prediction.Reading;
+import org.fxstudy.oraclefx.logic.model.prediction.SpreadSize;
 
 /**
  * Гадание на двух колодах: полной и старших арканов.
  */
 public final class TarotService {
     private final TarotCatalog catalog;
-    private final TarotDeck fullDeck;
-    private final TarotDeck majorDeck;
+    private final Map<DeckKind, TarotDeck> decks;
+    private final Map<DeckKind, BiFunction<TarotCatalog, Card, String>> predictionStrategies;
 
     public TarotService() {
         this(TarotCatalog.standard(), RandomGenerator.getDefault());
@@ -25,8 +29,15 @@ public final class TarotService {
     public TarotService(TarotCatalog catalog, RandomGenerator random) {
         this.catalog = Objects.requireNonNull(catalog, "catalog");
         Objects.requireNonNull(random, "random");
-        this.fullDeck = new TarotDeck(DeckKind.FULL, random);
-        this.majorDeck = new TarotDeck(DeckKind.MAJOR_ARCANA, random);
+        Map<DeckKind, TarotDeck> deckMap = new EnumMap<>(DeckKind.class);
+        deckMap.put(DeckKind.FULL, new TarotDeck(DeckKind.FULL, random));
+        deckMap.put(DeckKind.MAJOR_ARCANA, new TarotDeck(DeckKind.MAJOR_ARCANA, random));
+        this.decks = Map.copyOf(deckMap);
+        this.predictionStrategies = Map.of(DeckKind.FULL, (tarotCatalog, card) -> tarotCatalog.prediction(card.id()), DeckKind.MAJOR_ARCANA, (
+                                                                                                                                                     tarotCatalog,
+                                                                                                                                                     card
+                                                                                                                                             ) -> tarotCatalog.majorPrediction(card.id()
+        ));
     }
 
     /**
@@ -48,8 +59,9 @@ public final class TarotService {
             .stream()
             .map(card -> catalog.cardName(card.id()))
             .collect(Collectors.joining("\n\n"));
-        String prediction =
-                size == SpreadSize.ONE ? kind.prediction(catalog, cards.getFirst()) : threeCardPrediction(cards);
+        String prediction = size == SpreadSize.ONE
+                ? predictionStrategies.get(kind).apply(catalog, cards.getFirst())
+                : threeCardPrediction(cards);
         return new Reading(cards, cardsText, prediction);
     }
 
@@ -57,7 +69,7 @@ public final class TarotService {
      * Отвечает на вопрос одной картой полной колоды.
      */
     public Reading ask(String question) {
-        Card card = fullDeck.draw();
+        Card card = decks.get(DeckKind.FULL).draw();
         String text = question == null ? "" : question;
         String prediction = Messages.questionAnswer(text, catalog.userPrediction(card.id()));
         return new Reading(List.of(card), catalog.cardName(card.id()), prediction);
@@ -67,12 +79,11 @@ public final class TarotService {
      * Сбрасывает обе колоды: возвращает все карты, перемешивает и очищает сброс.
      */
     public void resetDecks() {
-        fullDeck.reset();
-        majorDeck.reset();
+        decks.values().forEach(TarotDeck::reset);
     }
 
     private TarotDeck deck(DeckKind kind) {
-        return kind == DeckKind.FULL ? fullDeck : majorDeck;
+        return decks.get(kind);
     }
 
     private String threeCardPrediction(List<Card> cards) {

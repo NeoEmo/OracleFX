@@ -24,11 +24,11 @@ import javafx.scene.text.Font;
 import javafx.scene.text.FontWeight;
 import javafx.scene.text.Text;
 import javafx.scene.text.TextAlignment;
-import org.fxstudy.oraclefx.logic.TarotCatalog;
-import org.fxstudy.oraclefx.logic.model.Card;
-import org.fxstudy.oraclefx.logic.model.MajorArcana;
-import org.fxstudy.oraclefx.logic.model.MinorArcana;
-import org.fxstudy.oraclefx.logic.model.Suit;
+import org.fxstudy.oraclefx.logic.model.card.Card;
+import org.fxstudy.oraclefx.logic.model.card.MajorArcana;
+import org.fxstudy.oraclefx.logic.model.card.MinorArcana;
+import org.fxstudy.oraclefx.logic.model.card.Suit;
+import org.fxstudy.oraclefx.logic.service.TarotCatalog;
 
 /**
  * Векторная отрисовка карт Таро в стилистике проекта: тёмный индиго-фон, золотая

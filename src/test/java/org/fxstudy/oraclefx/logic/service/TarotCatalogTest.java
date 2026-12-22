@@ -1,4 +1,4 @@
-package org.fxstudy.oraclefx.logic;
+package org.fxstudy.oraclefx.logic.service;
 
 import com.google.gson.Gson;
 import com.google.gson.reflect.TypeToken;
@@ -10,6 +10,10 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import org.fxstudy.oraclefx.logic.model.card.CardData;
+import org.fxstudy.oraclefx.logic.model.prediction.MajorPrediction;
+import org.fxstudy.oraclefx.logic.model.prediction.TextPrediction;
+import org.fxstudy.oraclefx.logic.model.prediction.ThreeCardPrediction;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 

@@ -1,15 +1,16 @@
-package org.fxstudy.oraclefx.logic;
+package org.fxstudy.oraclefx.logic.service;
 
 import java.util.HashSet;
 import java.util.List;
 import java.util.Random;
 import java.util.Set;
 import java.util.stream.Collectors;
-import org.fxstudy.oraclefx.logic.deck.DeckKind;
-import org.fxstudy.oraclefx.logic.model.Card;
-import org.fxstudy.oraclefx.logic.model.MajorArcana;
-import org.fxstudy.oraclefx.logic.model.MinorArcana;
-import org.fxstudy.oraclefx.logic.model.SpreadSize;
+import org.fxstudy.oraclefx.logic.model.card.Card;
+import org.fxstudy.oraclefx.logic.model.card.MajorArcana;
+import org.fxstudy.oraclefx.logic.model.card.MinorArcana;
+import org.fxstudy.oraclefx.logic.model.deck.DeckKind;
+import org.fxstudy.oraclefx.logic.model.prediction.Reading;
+import org.fxstudy.oraclefx.logic.model.prediction.SpreadSize;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 

@@ -6,9 +6,9 @@ import java.net.URL;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.jar.JarFile;
-import org.fxstudy.oraclefx.logic.OracleText;
-import org.fxstudy.oraclefx.logic.TarotCatalog;
-import org.fxstudy.oraclefx.logic.TarotContentLoader;
+import org.fxstudy.oraclefx.logic.model.prediction.OracleText;
+import org.fxstudy.oraclefx.logic.service.TarotCatalog;
+import org.fxstudy.oraclefx.logic.service.TarotContentLoader;
 
 /**
  * Проверяет, что собранный JAR содержит ресурсы и модуль, а каталог читает

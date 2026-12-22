@@ -20,8 +20,8 @@ import javafx.scene.image.WritableImage;
 import javafx.stage.Stage;
 import javax.imageio.ImageIO;
 import org.fxstudy.oraclefx.controller.TarotController;
-import org.fxstudy.oraclefx.logic.OracleText;
-import org.fxstudy.oraclefx.logic.OracleTextService;
+import org.fxstudy.oraclefx.logic.model.prediction.OracleText;
+import org.fxstudy.oraclefx.logic.service.OracleTextService;
 
 /**
  * Прогоняет основные сценарии интерфейса и сохраняет контрольные кадры.

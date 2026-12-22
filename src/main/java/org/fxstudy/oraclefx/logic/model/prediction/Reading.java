@@ -1,9 +1,9 @@
-package org.fxstudy.oraclefx.logic;
+package org.fxstudy.oraclefx.logic.model.prediction;
 
 import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
-import org.fxstudy.oraclefx.logic.model.Card;
+import org.fxstudy.oraclefx.logic.model.card.Card;
 
 /**
  * Результат гадания: вытянутые карты, их подписи и текст предсказания.

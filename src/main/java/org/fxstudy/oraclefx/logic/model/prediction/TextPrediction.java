@@ -1,4 +1,4 @@
-package org.fxstudy.oraclefx.logic;
+package org.fxstudy.oraclefx.logic.model.prediction;
 
 /**
  * Текстовое предсказание, привязанное к карте.

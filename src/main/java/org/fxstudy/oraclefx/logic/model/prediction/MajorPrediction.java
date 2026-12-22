@@ -1,4 +1,4 @@
-package org.fxstudy.oraclefx.logic;
+package org.fxstudy.oraclefx.logic.model.prediction;
 
 /**
  * Предсказание для одной карты колоды старших арканов: энергия дня и совет.

@@ -1,4 +1,4 @@
-package org.fxstudy.oraclefx.logic;
+package org.fxstudy.oraclefx.logic.service;
 
 import com.google.gson.Gson;
 import com.google.gson.JsonParseException;
@@ -9,6 +9,11 @@ import java.io.InputStreamReader;
 import java.lang.reflect.Type;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
+import org.fxstudy.oraclefx.logic.model.card.CardData;
+import org.fxstudy.oraclefx.logic.model.prediction.MajorPrediction;
+import org.fxstudy.oraclefx.logic.model.prediction.OracleText;
+import org.fxstudy.oraclefx.logic.model.prediction.TextPrediction;
+import org.fxstudy.oraclefx.logic.model.prediction.ThreeCardPrediction;
 
 /**
  * Загружает JSON-ресурсы контента приложения.

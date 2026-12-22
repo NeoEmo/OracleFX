@@ -1,4 +1,4 @@
-package org.fxstudy.oraclefx.logic.deck;
+package org.fxstudy.oraclefx.logic.model.deck;
 
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -6,7 +6,7 @@ import java.util.Deque;
 import java.util.List;
 import java.util.Objects;
 import java.util.random.RandomGenerator;
-import org.fxstudy.oraclefx.logic.model.Card;
+import org.fxstudy.oraclefx.logic.model.card.Card;
 
 /**
  * Колода таро: перемешивание Fisher–Yates, вытягивание без возврата,

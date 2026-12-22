@@ -18,9 +18,9 @@ import javafx.application.Platform;
 import javafx.scene.image.Image;
 import javafx.scene.image.PixelFormat;
 import javax.imageio.ImageIO;
-import org.fxstudy.oraclefx.logic.TarotCatalog;
-import org.fxstudy.oraclefx.logic.deck.DeckKind;
-import org.fxstudy.oraclefx.logic.model.Card;
+import org.fxstudy.oraclefx.logic.model.card.Card;
+import org.fxstudy.oraclefx.logic.model.deck.DeckKind;
+import org.fxstudy.oraclefx.logic.service.TarotCatalog;
 import org.fxstudy.oraclefx.ui.internal.TarotCardRenderer;
 
 /**

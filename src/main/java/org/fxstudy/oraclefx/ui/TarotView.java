@@ -16,7 +16,7 @@ import javafx.scene.paint.Color;
 import javafx.scene.paint.CycleMethod;
 import javafx.scene.paint.RadialGradient;
 import javafx.scene.paint.Stop;
-import org.fxstudy.oraclefx.logic.model.Card;
+import org.fxstudy.oraclefx.logic.model.card.Card;
 import org.fxstudy.oraclefx.ui.internal.Slot;
 import org.fxstudy.oraclefx.ui.internal.TarotCardRenderer;
 

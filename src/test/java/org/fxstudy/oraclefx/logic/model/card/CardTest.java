@@ -1,4 +1,4 @@
-package org.fxstudy.oraclefx.logic.model;
+package org.fxstudy.oraclefx.logic.model.card;
 
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
