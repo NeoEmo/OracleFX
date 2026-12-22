@@ -19,6 +19,7 @@ import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
+import javafx.scene.control.Label;
 import javafx.scene.control.MenuItem;
 import javafx.scene.control.RadioMenuItem;
 import javafx.scene.control.ScrollBar;
@@ -30,7 +31,9 @@ import javafx.scene.image.WritableImage;
 import javafx.scene.layout.Region;
 import javafx.stage.Stage;
 import org.fxstudy.oraclefx.controller.TarotController;
+import org.fxstudy.oraclefx.logic.model.deck.DeckKind;
 import org.fxstudy.oraclefx.logic.model.prediction.OracleText;
+import org.fxstudy.oraclefx.logic.model.prediction.QuestionText;
 import org.fxstudy.oraclefx.logic.service.InterfaceLanguage;
 import org.fxstudy.oraclefx.logic.service.InterfaceLanguagePreferences;
 import org.fxstudy.oraclefx.logic.service.Messages;
@@ -43,6 +46,8 @@ public final class UiSmoke {
     private static final int SCENE_WIDTH = 1400;
     private static final int SCENE_HEIGHT = 800;
     private static final String QUESTION = "Будет ли успех?";
+    private static final String EMPTY_QUESTION_INPUT = "      ";
+    private static final int EMPTY_QUESTION_SETTLE_DELAY_MS = 180;
     private static final System.Logger LOGGER = System.getLogger(UiSmoke.class.getName());
     private static final AtomicReference<Throwable> UNCAUGHT_ERROR = new AtomicReference<>();
     private static final int PIXEL_SAMPLE_STEP = 4;
@@ -141,6 +146,7 @@ public final class UiSmoke {
         Exception finalFailure = scenarioFailure;
         Platform.exit();
         if (finalFailure != null) {
+            finalFailure.printStackTrace();
             throw new IllegalStateException("UI smoke failed", finalFailure);
         }
         System.exit(0);
@@ -163,7 +169,14 @@ public final class UiSmoke {
                 () -> onFxThread(() -> controller.chat.getText()).equals(oracleText.welcome()),
                 STARTUP_TIMEOUT_MS
         );
-        assertLanguageUi(scene, controller, russian, russian.questionPlaceholder(), "стартовый русский интерфейс");
+        assertLanguageUi(
+                scene,
+                controller,
+                russian,
+                russian.questionPlaceholder(),
+                russian.deckCounter(DeckKind.FULL, 78, 78),
+                "стартовый русский интерфейс"
+        );
         assertSelectedLanguage(controller, InterfaceLanguage.RU);
         assertEquals(
                 InterfaceLanguage.RU,
@@ -209,12 +222,24 @@ public final class UiSmoke {
         WritableImage oneCardFrame = snapshot(scene);
         save(oneCardFrame, outputDirectory.resolve("03-one-card.png"));
         assertHasContent(oneCardFrame, "расклад на одну карту");
+        assertDeckCounter(
+                scene,
+                russian.deckCounter(DeckKind.FULL, 77, 78),
+                "счётчик после расклада на одну карту полной колоды"
+        );
 
         String cardTextBeforeSwitch = onFxThread(() -> controller.card.getText());
         String chatTextBeforeSwitch = onFxThread(() -> controller.chat.getText());
         String predictionTextBeforeSwitch = onFxThread(() -> controller.prediction.getText());
         selectLanguage(controller, InterfaceLanguage.EN);
-        assertLanguageUi(scene, controller, english, english.questionPlaceholder(), "английский интерфейс");
+        assertLanguageUi(
+                scene,
+                controller,
+                english,
+                english.questionPlaceholder(),
+                english.deckCounter(DeckKind.FULL, 77, 78),
+                "английский интерфейс"
+        );
         assertSelectedLanguage(controller, InterfaceLanguage.EN);
         assertEquals(InterfaceLanguage.EN, isolatedLanguagePreferences.load(), "сохранённый английский язык");
         assertEquals(
@@ -239,7 +264,14 @@ public final class UiSmoke {
         save(englishFrame, outputDirectory.resolve("03b-one-card-english.png"));
         assertHasContent(englishFrame, "английский интерфейс расклада на одну карту");
         selectLanguage(controller, InterfaceLanguage.RU);
-        assertLanguageUi(scene, controller, russian, russian.questionPlaceholder(), "возврат к русскому интерфейсу");
+        assertLanguageUi(
+                scene,
+                controller,
+                russian,
+                russian.questionPlaceholder(),
+                russian.deckCounter(DeckKind.FULL, 77, 78),
+                "возврат к русскому интерфейсу"
+        );
         assertSelectedLanguage(controller, InterfaceLanguage.RU);
         assertEquals(InterfaceLanguage.RU, isolatedLanguagePreferences.load(), "сохранённый русский язык");
         assertEquals(
@@ -285,6 +317,11 @@ public final class UiSmoke {
         WritableImage threeCardsFrame = snapshot(scene);
         save(threeCardsFrame, outputDirectory.resolve("04-three-cards.png"));
         assertHasContent(threeCardsFrame, "расклад на три карты");
+        assertDeckCounter(
+                scene,
+                russian.deckCounter(DeckKind.FULL, 74, 78),
+                "счётчик после расклада на три карты полной колоды"
+        );
 
         onFxThread(() -> {
             controller.card.clear();
@@ -331,12 +368,88 @@ public final class UiSmoke {
         forceLayout(scene);
         assertCardTextFitsWithoutVerticalScrollBar(controller, "расклад на три карты после восстановления ширины");
 
+        String majorCardTextBefore = onFxThread(() -> controller.card.getText());
+        String majorPredictionTextBefore = onFxThread(() -> controller.prediction.getText());
+        onFxThread(() -> {
+            findButton(scene, "Старшие арканы").fire();
+            return null;
+        });
+        waitUntil(
+                "вступление перед старшими арканами",
+                () -> onFxThread(() -> controller.chat.getText()).equals(oracleText.intro()),
+                STARTUP_TIMEOUT_MS
+        );
+        waitUntilAllTextAreasNonBlank(controller, majorCardTextBefore, majorPredictionTextBefore, SCENARIO_TIMEOUT_MS);
+        waitUntilTextStable(
+                controller,
+                tarotController -> tarotController.prediction.getText(),
+                majorPredictionTextBefore,
+                SCENARIO_TIMEOUT_MS
+        );
+        assertDeckCounter(
+                scene,
+                russian.deckCounter(DeckKind.MAJOR_ARCANA, 21, 22),
+                "счётчик после выбора старших арканов"
+        );
+
         previousCardText = onFxThread(() -> controller.card.getText());
         previousPredictionText = onFxThread(() -> controller.prediction.getText());
         selectLanguage(controller, InterfaceLanguage.EN);
-        assertLanguageUi(scene, controller, english, english.questionPlaceholder(), "английский перед вопросом");
+        assertLanguageUi(
+                scene,
+                controller,
+                english,
+                english.questionPlaceholder(),
+                english.deckCounter(DeckKind.MAJOR_ARCANA, 21, 22),
+                "английский перед вопросом"
+        );
+        String questionCardTextBefore = onFxThread(() -> controller.card.getText());
+        String questionChatTextBefore = onFxThread(() -> controller.chat.getText());
+        String questionPredictionTextBefore = onFxThread(() -> controller.prediction.getText());
         onFxThread(() -> {
-            controller.questionField.setText(QUESTION);
+            controller.questionField.setText(EMPTY_QUESTION_INPUT);
+            controller.questionField.requestFocus();
+            controller.handleQuestion(new ActionEvent());
+            return null;
+        });
+        Thread.sleep(EMPTY_QUESTION_SETTLE_DELAY_MS);
+        assertQuestionFieldKeepsFocus(scene, controller);
+        assertEquals(
+                EMPTY_QUESTION_INPUT,
+                onFxThread(() -> controller.questionField.getText()),
+                "поле вопроса не очищено после пустого ввода"
+        );
+        assertEquals(
+                questionChatTextBefore,
+                onFxThread(() -> controller.chat.getText()),
+                "чат не изменён пустым вопросом"
+        );
+        assertEquals(
+                questionCardTextBefore,
+                onFxThread(() -> controller.card.getText()),
+                "область карт не изменена пустым вопросом"
+        );
+        assertEquals(
+                questionPredictionTextBefore,
+                onFxThread(() -> controller.prediction.getText()),
+                "предсказание не изменено пустым вопросом"
+        );
+        assertDeckCounter(
+                scene,
+                english.deckCounter(DeckKind.MAJOR_ARCANA, 21, 22),
+                "пустой вопрос не меняет активную колоду"
+        );
+        onFxThread(() -> {
+            controller.questionField.setText("в".repeat(QuestionText.MAX_LENGTH + 50));
+            return null;
+        });
+        assertEquals(
+                QuestionText.MAX_LENGTH,
+                onFxThread(() -> controller.questionField.getText().length()),
+                "длина поля вопроса ограничена 200 символами"
+        );
+        onFxThread(() -> {
+            controller.questionField.setText("  " + QUESTION + "  ");
             controller.handleQuestion(new ActionEvent());
             return null;
         });
@@ -360,13 +473,28 @@ public final class UiSmoke {
         if (!questionPrediction.startsWith(expectedEnglishQuestionLead)) {
             throw new IllegalStateException("Ответ на вопрос не на активном английском языке: " + questionPrediction);
         }
-        assertLanguageUi(scene, controller, english, english.questionPrompt(), "английский после вопроса");
+        assertLanguageUi(
+                scene,
+                controller,
+                english,
+                english.questionPrompt(),
+                english.deckCounter(DeckKind.FULL, 73, 78),
+                "английский после вопроса"
+        );
+        assertEquals("", onFxThread(() -> controller.questionField.getText()), "поле вопроса очищено после запуска");
         assertNonBlank(onFxThread(() -> controller.card.getText()), "карта для предсказания на вопрос");
 
         String questionChatText = onFxThread(() -> controller.chat.getText());
         String questionCardText = onFxThread(() -> controller.card.getText());
         selectLanguage(controller, InterfaceLanguage.RU);
-        assertLanguageUi(scene, controller, russian, russian.questionPrompt(), "русский после вопроса");
+        assertLanguageUi(
+                scene,
+                controller,
+                russian,
+                russian.questionPrompt(),
+                russian.deckCounter(DeckKind.FULL, 73, 78),
+                "русский после вопроса"
+        );
         assertEquals(
                 questionChatText,
                 onFxThread(() -> controller.chat.getText()),
@@ -391,10 +519,81 @@ public final class UiSmoke {
             return null;
         });
         Thread.sleep(RESET_DELAY_MS);
+        assertDeckCounter(scene, russian.deckCounter(DeckKind.FULL, 78, 78), "счётчик после сброса колоды");
         WritableImage resetFrame = snapshot(scene);
         save(resetFrame, outputDirectory.resolve("06-after-reset.png"));
         assertHasContent(resetFrame, "сцена после сброса колоды");
+
+        onFxThread(() -> {
+            findButton(scene, "Старшие арканы").fire();
+            return null;
+        });
+        waitUntil(
+                "счётчик старших арканов после сброса обеих колод",
+                () -> deckCounterText(scene).equals(russian.deckCounter(DeckKind.MAJOR_ARCANA, 21, 22)),
+                SCENARIO_TIMEOUT_MS
+        );
+        onFxThread(() -> {
+            findButton(scene, "Сброс колоды").fire();
+            return null;
+        });
+        Thread.sleep(RESET_DELAY_MS);
+        assertDeckCounter(
+                scene,
+                russian.deckCounter(DeckKind.MAJOR_ARCANA, 22, 22),
+                "сброс сохранил активную колоду старших арканов"
+        );
+        selectLanguage(controller, InterfaceLanguage.EN);
+        assertLanguageUi(
+                scene,
+                controller,
+                english,
+                english.questionPrompt(),
+                english.deckCounter(DeckKind.MAJOR_ARCANA, 22, 22),
+                "смена языка сохранила старшие арканы"
+        );
+        selectLanguage(controller, InterfaceLanguage.RU);
+        assertLanguageUi(
+                scene,
+                controller,
+                russian,
+                russian.questionPrompt(),
+                russian.deckCounter(DeckKind.MAJOR_ARCANA, 22, 22),
+                "возврат языка сохранил старшие арканы"
+        );
+        WritableImage finalFrame = snapshot(scene);
+        save(finalFrame, outputDirectory.resolve("07-major-after-reset.png"));
+        assertHasContent(finalFrame, "сцена со старшими арканами после сброса");
         LOGGER.log(System.Logger.Level.INFO, "UI smoke OK; кадры сохранены в {0}", outputDirectory.toAbsolutePath());
+    }
+
+    private static void assertQuestionFieldKeepsFocus(Scene scene, TarotController controller) throws Exception {
+        boolean hasFocus =
+                onFxThread(() -> scene.getFocusOwner() == controller.questionField
+                || controller.questionField.isFocused());
+        if (!hasFocus) {
+            throw new IllegalStateException("Пустой вопрос не вернул фокус в поле вопроса");
+        }
+    }
+
+    private static String deckCounterText(Scene scene) throws Exception {
+        Node counterNode = onFxThread(() -> scene.lookup("#deckCounter"));
+        if (!(counterNode instanceof Label counterLabel)) {
+            throw new IllegalStateException("Не найден счётчик активной колоды #deckCounter");
+        }
+        return onFxThread(counterLabel::getText);
+    }
+
+    private static void assertDeckCounter(Scene scene, String expectedText, String description) throws Exception {
+        Node counterNode = onFxThread(() -> scene.lookup("#deckCounter"));
+        if (!(counterNode instanceof Label counterLabel)) {
+            throw new IllegalStateException("Не найден счётчик активной колоды #deckCounter: " + description);
+        }
+        boolean isCounterVisible = onFxThread(() -> counterLabel.isVisible() && !counterLabel.getText().isBlank());
+        if (!isCounterVisible) {
+            throw new IllegalStateException("Счётчик активной колоды не виден: " + description);
+        }
+        assertEquals(expectedText, onFxThread(counterLabel::getText), description);
     }
 
     private static void assertPredictionRemainsScrollable(TarotController controller) throws Exception {
@@ -470,8 +669,10 @@ public final class UiSmoke {
             TarotController controller,
             Messages expectedMessages,
             String expectedQuestionPrompt,
+            String expectedDeckCounter,
             String description
     ) throws Exception {
+        assertDeckCounter(scene, expectedDeckCounter, description);
         assertEquals(
                 expectedMessages.fullDeckOneLabel(),
                 buttonText(scene, controller, "#fullDeckOneButton"),
