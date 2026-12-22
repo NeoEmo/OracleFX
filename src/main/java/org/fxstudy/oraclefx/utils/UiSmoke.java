@@ -3,10 +3,14 @@ package org.fxstudy.oraclefx.utils;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Objects;
+import java.util.UUID;
 import java.util.concurrent.Callable;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Function;
+import java.util.prefs.BackingStoreException;
+import java.util.prefs.Preferences;
 import javafx.application.Platform;
 import javafx.event.ActionEvent;
 import javafx.fxml.FXMLLoader;
@@ -14,11 +18,16 @@ import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
+import javafx.scene.control.MenuItem;
+import javafx.scene.control.RadioMenuItem;
 import javafx.scene.image.PixelReader;
 import javafx.scene.image.WritableImage;
 import javafx.stage.Stage;
 import org.fxstudy.oraclefx.controller.TarotController;
 import org.fxstudy.oraclefx.logic.model.prediction.OracleText;
+import org.fxstudy.oraclefx.logic.service.InterfaceLanguage;
+import org.fxstudy.oraclefx.logic.service.InterfaceLanguagePreferences;
+import org.fxstudy.oraclefx.logic.service.Messages;
 import org.fxstudy.oraclefx.logic.service.OracleTextService;
 
 /**
@@ -56,6 +65,8 @@ public final class UiSmoke {
         AtomicReference<Scene> sceneReference = new AtomicReference<>();
         AtomicReference<TarotController> controllerReference = new AtomicReference<>();
         CountDownLatch startupCompleted = new CountDownLatch(1);
+        Preferences isolatedPreferencesNode = Preferences.userRoot().node("oraclefx-ui-smoke-" + UUID.randomUUID());
+        InterfaceLanguagePreferences languagePreferences = new InterfaceLanguagePreferences(isolatedPreferencesNode);
         Platform.startup(() -> {
             Thread
                 .currentThread()
@@ -65,6 +76,12 @@ public final class UiSmoke {
                 ));
             try {
                 FXMLLoader loader = new FXMLLoader(UiSmoke.class.getResource("/org/fxstudy/oraclefx/hello-view.fxml"));
+                loader.setControllerFactory(controllerType -> {
+                    if (controllerType == TarotController.class) {
+                        return new TarotController(languagePreferences);
+                    }
+                    throw new IllegalStateException("Неожиданный контроллер FXML: " + controllerType.getName());
+                });
                 Parent root = loader.load();
                 TarotController controller = loader.getController();
                 Scene scene = new Scene(root, SCENE_WIDTH, SCENE_HEIGHT);
@@ -89,34 +106,62 @@ public final class UiSmoke {
             }
         });
         startupCompleted.await();
-        if (failure.get() != null) {
-            throw new IllegalStateException("Не удалось открыть сцену", failure.get());
-        }
         Exception scenarioFailure = null;
         try {
-            runScenario(outputDirectory, sceneReference.get(), controllerReference.get());
-        } catch (Exception exception) {
-            scenarioFailure = exception;
+            if (failure.get() != null) {
+                throw new IllegalStateException("Не удалось открыть сцену", failure.get());
+            }
+            try {
+                runScenario(outputDirectory, sceneReference.get(), controllerReference.get(), languagePreferences);
+            } catch (Exception exception) {
+                scenarioFailure = exception;
+            }
+            if (failure.get() != null && scenarioFailure == null) {
+                scenarioFailure = failure.get();
+            }
+            if (UNCAUGHT_ERROR.get() != null && scenarioFailure == null) {
+                scenarioFailure = new IllegalStateException("Необработанное исключение FX", UNCAUGHT_ERROR.get());
+            }
+        } finally {
+            try {
+                isolatedPreferencesNode.removeNode();
+            } catch (BackingStoreException exception) {
+                if (scenarioFailure == null) {
+                    scenarioFailure = exception;
+                }
+            }
         }
-        if (failure.get() != null && scenarioFailure == null) {
-            scenarioFailure = failure.get();
-        }
-        if (UNCAUGHT_ERROR.get() != null && scenarioFailure == null) {
-            scenarioFailure = new IllegalStateException("Необработанное исключение FX", UNCAUGHT_ERROR.get());
-        }
+        Exception finalFailure = scenarioFailure;
         Platform.exit();
-        if (scenarioFailure != null) {
-            throw new IllegalStateException("UI smoke failed", scenarioFailure);
+        if (finalFailure != null) {
+            throw new IllegalStateException("UI smoke failed", finalFailure);
         }
         System.exit(0);
     }
 
-    private static void runScenario(Path outputDirectory, Scene scene, TarotController controller) throws Exception {
-        OracleText oracleText = OracleTextService.load();
+    private static void runScenario(
+            Path outputDirectory,
+            Scene scene,
+            TarotController controller,
+            InterfaceLanguagePreferences isolatedLanguagePreferences
+    ) throws Exception {
+        Messages russian = new Messages(InterfaceLanguage.RU);
+        Messages english = new Messages(InterfaceLanguage.EN);
+        OracleText oracleText = OracleTextService.load(russian);
+        String realPreferenceBefore = Preferences
+            .userNodeForPackage(InterfaceLanguagePreferences.class)
+            .get(InterfaceLanguagePreferences.LANGUAGE_KEY, null);
         waitUntil(
                 "приветствие в chat",
                 () -> onFxThread(() -> controller.chat.getText()).equals(oracleText.welcome()),
                 STARTUP_TIMEOUT_MS
+        );
+        assertLanguageUi(scene, controller, russian, russian.questionPlaceholder(), "стартовый русский интерфейс");
+        assertSelectedLanguage(controller, InterfaceLanguage.RU);
+        assertEquals(
+                InterfaceLanguage.RU,
+                isolatedLanguagePreferences.load(),
+                "язык по умолчанию в изолированном хранилище"
         );
         WritableImage initialFrame = snapshot(scene);
         save(initialFrame, outputDirectory.resolve("01-start-a.png"));
@@ -157,6 +202,49 @@ public final class UiSmoke {
         save(oneCardFrame, outputDirectory.resolve("03-one-card.png"));
         assertHasContent(oneCardFrame, "расклад на одну карту");
 
+        String cardTextBeforeSwitch = onFxThread(() -> controller.card.getText());
+        String chatTextBeforeSwitch = onFxThread(() -> controller.chat.getText());
+        String predictionTextBeforeSwitch = onFxThread(() -> controller.prediction.getText());
+        selectLanguage(controller, InterfaceLanguage.EN);
+        assertLanguageUi(scene, controller, english, english.questionPlaceholder(), "английский интерфейс");
+        assertSelectedLanguage(controller, InterfaceLanguage.EN);
+        assertEquals(InterfaceLanguage.EN, isolatedLanguagePreferences.load(), "сохранённый английский язык");
+        assertEquals(
+                realPreferenceBefore,
+                Preferences
+                    .userNodeForPackage(InterfaceLanguagePreferences.class)
+                    .get(InterfaceLanguagePreferences.LANGUAGE_KEY, null),
+                "реальные пользовательские настройки не изменены"
+        );
+        assertEquals(
+                cardTextBeforeSwitch,
+                onFxThread(() -> controller.card.getText()),
+                "карта не очищена при смене языка"
+        );
+        assertEquals(chatTextBeforeSwitch, onFxThread(() -> controller.chat.getText()), "чат не очищен при смене языка");
+        assertEquals(
+                predictionTextBeforeSwitch,
+                onFxThread(() -> controller.prediction.getText()),
+                "предсказание не очищено при смене языка"
+        );
+        WritableImage englishFrame = snapshot(scene);
+        save(englishFrame, outputDirectory.resolve("03b-one-card-english.png"));
+        assertHasContent(englishFrame, "английский интерфейс расклада на одну карту");
+        selectLanguage(controller, InterfaceLanguage.RU);
+        assertLanguageUi(scene, controller, russian, russian.questionPlaceholder(), "возврат к русскому интерфейсу");
+        assertSelectedLanguage(controller, InterfaceLanguage.RU);
+        assertEquals(InterfaceLanguage.RU, isolatedLanguagePreferences.load(), "сохранённый русский язык");
+        assertEquals(
+                cardTextBeforeSwitch,
+                onFxThread(() -> controller.card.getText()),
+                "карта сохранена после возврата языка"
+        );
+        assertEquals(
+                predictionTextBeforeSwitch,
+                onFxThread(() -> controller.prediction.getText()),
+                "предсказание сохранено после возврата языка"
+        );
+
         previousCardText = onFxThread(() -> controller.card.getText());
         previousPredictionText = onFxThread(() -> controller.prediction.getText());
         onFxThread(() -> {
@@ -184,6 +272,8 @@ public final class UiSmoke {
 
         previousCardText = onFxThread(() -> controller.card.getText());
         previousPredictionText = onFxThread(() -> controller.prediction.getText());
+        selectLanguage(controller, InterfaceLanguage.EN);
+        assertLanguageUi(scene, controller, english, english.questionPlaceholder(), "английский перед вопросом");
         onFxThread(() -> {
             controller.questionField.setText(QUESTION);
             controller.handleQuestion(new ActionEvent());
@@ -205,7 +295,32 @@ public final class UiSmoke {
         if (!questionPrediction.contains(QUESTION)) {
             throw new IllegalStateException("Текст предсказания не содержит заданный вопрос: " + questionPrediction);
         }
+        String expectedEnglishQuestionLead = "For the question \"" + QUESTION + "\" the cards answer: ";
+        if (!questionPrediction.startsWith(expectedEnglishQuestionLead)) {
+            throw new IllegalStateException("Ответ на вопрос не на активном английском языке: " + questionPrediction);
+        }
+        assertLanguageUi(scene, controller, english, english.questionPrompt(), "английский после вопроса");
         assertNonBlank(onFxThread(() -> controller.card.getText()), "карта для предсказания на вопрос");
+
+        String questionChatText = onFxThread(() -> controller.chat.getText());
+        String questionCardText = onFxThread(() -> controller.card.getText());
+        selectLanguage(controller, InterfaceLanguage.RU);
+        assertLanguageUi(scene, controller, russian, russian.questionPrompt(), "русский после вопроса");
+        assertEquals(
+                questionChatText,
+                onFxThread(() -> controller.chat.getText()),
+                "чат сохранён при смене языка после вопроса"
+        );
+        assertEquals(
+                questionCardText,
+                onFxThread(() -> controller.card.getText()),
+                "карта сохранена при смене языка после вопроса"
+        );
+        assertEquals(
+                questionPrediction,
+                onFxThread(() -> controller.prediction.getText()),
+                "предсказание сохранено при смене языка после вопроса"
+        );
         WritableImage questionFrame = snapshot(scene);
         save(questionFrame, outputDirectory.resolve("05-question.png"));
         assertHasContent(questionFrame, "предсказание на вопрос");
@@ -228,6 +343,83 @@ public final class UiSmoke {
             }
         }
         throw new IllegalStateException("Не найдена кнопка: " + buttonText);
+    }
+
+    private static void assertLanguageUi(
+            Scene scene,
+            TarotController controller,
+            Messages expectedMessages,
+            String expectedQuestionPrompt,
+            String description
+    ) throws Exception {
+        assertEquals(
+                expectedMessages.fullDeckOneLabel(),
+                buttonText(scene, controller, "#fullDeckOneButton"),
+                description
+        );
+        assertEquals(
+                expectedMessages.majorArcanaOneLabel(),
+                buttonText(scene, controller, "#majorArcanaOneButton"),
+                description
+        );
+        assertEquals(
+                expectedMessages.fullDeckThreeLabel(),
+                buttonText(scene, controller, "#fullDeckThreeButton"),
+                description
+        );
+        assertEquals(
+                expectedMessages.majorArcanaThreeLabel(),
+                buttonText(scene, controller, "#majorArcanaThreeButton"),
+                description
+        );
+        assertEquals(expectedMessages.resetDeckLabel(), buttonText(scene, controller, "#resetDeckButton"), description);
+        assertEquals(
+                expectedMessages.languageMenuLabel(),
+                onFxThread(() -> controller.languageMenu.getText()),
+                description
+        );
+        assertEquals(expectedQuestionPrompt, onFxThread(() -> controller.questionField.getPromptText()), description);
+        int languageItemCount = onFxThread(() -> controller.languageMenu.getItems().size());
+        assertEquals(2, languageItemCount, description);
+        assertEquals(
+                InterfaceLanguage.RU.nativeName(),
+                onFxThread(() -> controller.languageMenu.getItems().get(0).getText()),
+                description
+        );
+        assertEquals(
+                InterfaceLanguage.EN.nativeName(),
+                onFxThread(() -> controller.languageMenu.getItems().get(1).getText()),
+                description
+        );
+    }
+
+    private static String buttonText(Scene scene, TarotController controller, String selector) throws Exception {
+        Node node = onFxThread(() -> scene.lookup(selector));
+        if (!(node instanceof Button button)) {
+            throw new IllegalStateException("Не найдена кнопка: " + selector);
+        }
+        return onFxThread(button::getText);
+    }
+
+    private static void assertSelectedLanguage(TarotController controller, InterfaceLanguage expectedLanguage)
+            throws Exception {
+        for (MenuItem item : onFxThread(() -> controller.languageMenu.getItems())) {
+            RadioMenuItem radioItem = (RadioMenuItem) item;
+            boolean shouldBeSelected = expectedLanguage.nativeName().equals(radioItem.getText());
+            assertEquals(shouldBeSelected, radioItem.isSelected(), "отметка активного языка " + expectedLanguage);
+        }
+    }
+
+    private static void selectLanguage(TarotController controller, InterfaceLanguage language) throws Exception {
+        onFxThread(() -> {
+            for (MenuItem item : controller.languageMenu.getItems()) {
+                if (language.nativeName().equals(item.getText())) {
+                    ((RadioMenuItem) item).fire();
+                    return null;
+                }
+            }
+            throw new IllegalStateException("Не найден пункт меню языка: " + language.nativeName());
+        });
     }
 
     private static void waitUntilAllTextAreasNonBlank(
@@ -366,9 +558,9 @@ public final class UiSmoke {
         }
     }
 
-    private static void assertEquals(int expected, int actual, String description) {
-        if (expected != actual) {
-            throw new IllegalStateException(description + ": ????????? " + expected + ", ???????? " + actual);
+    private static void assertEquals(Object expected, Object actual, String description) {
+        if (!Objects.equals(expected, actual)) {
+            throw new IllegalStateException(description + ": ожидалось " + expected + ", получено " + actual);
         }
     }
 }

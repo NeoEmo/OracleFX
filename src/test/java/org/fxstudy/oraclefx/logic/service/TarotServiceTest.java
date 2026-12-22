@@ -16,6 +16,7 @@ import org.junit.jupiter.api.Test;
 
 class TarotServiceTest {
     private static final TarotCatalog CATALOG = TarotCatalog.standard();
+    private static final Messages RUSSIAN = new Messages(InterfaceLanguage.RU);
 
     @Test
     void seededServicesProduceSameDrawOrder() {
@@ -150,7 +151,7 @@ class TarotServiceTest {
         TarotService service = service(13L);
         Set<Card> asked = new HashSet<>();
         for (int drawIndex = 0; drawIndex < 78; drawIndex++) {
-            Reading reading = service.ask("Будет ли успех?");
+            Reading reading = service.ask("Будет ли успех?", RUSSIAN);
             Card card = reading.cards().getFirst();
             asked.add(card);
             Assertions.assertEquals(1, reading.cards().size());
@@ -165,10 +166,30 @@ class TarotServiceTest {
     }
 
     @Test
+    void questionAnswerUsesLanguageProvidedAtLaunch() {
+        TarotService service = service(13L);
+        Messages english = new Messages(InterfaceLanguage.EN);
+
+        Reading englishReading = service.ask("Will it succeed?", english);
+        Card englishCard = englishReading.cards().getFirst();
+        Assertions.assertEquals(
+                "For the question \"Will it succeed?\" the cards answer: " + CATALOG.userPrediction(englishCard.id()),
+                englishReading.prediction()
+        );
+
+        Reading russianReading = service.ask("Будет ли успех?", RUSSIAN);
+        Card russianCard = russianReading.cards().getFirst();
+        Assertions.assertEquals(
+                "На вопрос \"Будет ли успех?\" карты отвечают: " + CATALOG.userPrediction(russianCard.id()),
+                russianReading.prediction()
+        );
+    }
+
+    @Test
     void nullQuestionIsTreatedAsEmpty() {
         TarotService service = service(13L);
 
-        Reading reading = service.ask(null);
+        Reading reading = service.ask(null, RUSSIAN);
         Card card = reading.cards().getFirst();
 
         Assertions.assertEquals(
@@ -184,6 +205,7 @@ class TarotServiceTest {
         TarotService service = service(1L);
         Assertions.assertThrows(NullPointerException.class, () -> service.spread(null, SpreadSize.ONE));
         Assertions.assertThrows(NullPointerException.class, () -> service.spread(DeckKind.FULL, null));
+        Assertions.assertThrows(NullPointerException.class, () -> service.ask("question", null));
     }
 
     private static TarotService service(long seed) {

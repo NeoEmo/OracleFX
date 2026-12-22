@@ -5,9 +5,11 @@ import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 
 class OracleTextServiceTest {
+    private static final Messages RUSSIAN = new Messages(InterfaceLanguage.RU);
+
     @Test
     void loadReturnsActualOracleText() {
-        OracleText text = OracleTextService.load();
+        OracleText text = OracleTextService.load(RUSSIAN);
 
         Assertions.assertTrue(text.welcome().startsWith("И вновь ты пришёл"));
         Assertions.assertTrue(text.intro().startsWith("Карты услышали тебя"));
@@ -17,10 +19,23 @@ class OracleTextServiceTest {
     void loadFromReturnsFallbackWhenSourceFails() {
         OracleText text = OracleTextService.loadFrom(() -> {
             throw new IllegalStateException("broken oracle.json");
-        });
+        }, RUSSIAN);
 
-        Assertions.assertEquals(Messages.oracleError(), text.welcome());
-        Assertions.assertEquals(Messages.oracleErrorHint(), text.intro());
+        Assertions.assertEquals(RUSSIAN.oracleError(), text.welcome());
+        Assertions.assertEquals(RUSSIAN.oracleErrorHint(), text.intro());
+        Assertions.assertFalse(text.welcome().isBlank());
+        Assertions.assertFalse(text.intro().isBlank());
+    }
+
+    @Test
+    void fallbackUsesRequestedLanguage() {
+        Messages english = new Messages(InterfaceLanguage.EN);
+        OracleText text = OracleTextService.loadFrom(() -> {
+            throw new IllegalStateException("broken oracle.json");
+        }, english);
+
+        Assertions.assertEquals(english.oracleError(), text.welcome());
+        Assertions.assertEquals(english.oracleErrorHint(), text.intro());
         Assertions.assertFalse(text.welcome().isBlank());
         Assertions.assertFalse(text.intro().isBlank());
     }
