@@ -13,7 +13,7 @@
 <?import org.fxstudy.oraclefx.ui.OracleView?>
 <?import org.fxstudy.oraclefx.ui.TarotView?>
 
-<StackPane xmlns="http://javafx.com/javafx/25" xmlns:fx="http://javafx.com/fxml/1" fx:controller="org.fxstudy.oraclefx.controller.TarotController">
+<StackPane xmlns="http://javafx.com/javafx/25" xmlns:fx="http://javafx.com/fxml/1" fx:controller="org.fxstudy.oraclefx.controller.TarotController" onMouseClicked="#handleSceneClick">
     <!-- Фон на всё окно: шатёр, звёзды и Оракул в левом краю -->
     <OracleView fx:id="oracle" />
 

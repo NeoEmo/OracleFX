@@ -5,13 +5,17 @@ import java.util.Map;
 import java.util.Objects;
 import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
+import javafx.scene.Node;
 import javafx.scene.control.Button;
+import javafx.scene.control.Control;
 import javafx.scene.control.Label;
 import javafx.scene.control.MenuButton;
 import javafx.scene.control.RadioMenuItem;
 import javafx.scene.control.TextArea;
 import javafx.scene.control.TextField;
 import javafx.scene.control.ToggleGroup;
+import javafx.scene.input.MouseButton;
+import javafx.scene.input.MouseEvent;
 import org.fxstudy.oraclefx.logic.model.card.Card;
 import org.fxstudy.oraclefx.logic.model.deck.DeckKind;
 import org.fxstudy.oraclefx.logic.model.prediction.OracleText;
@@ -228,6 +232,50 @@ public class TarotController {
     protected void pressResetDeck() {
         tarotService.resetDecks();
         refreshDeckCounter();
+    }
+
+    @FXML
+    protected void handleSceneClick(MouseEvent event) {
+        if (event.getButton() != MouseButton.PRIMARY || event.isConsumed()) {
+            return;
+        }
+        if (languageMenu != null && languageMenu.isShowing()) {
+            return;
+        }
+        if (!isFreeSpaceClickTarget(event.getTarget())) {
+            return;
+        }
+        skipActiveTypewriters();
+    }
+
+    private boolean isFreeSpaceClickTarget(Object eventTarget) {
+        if (!(eventTarget instanceof Node targetNode)) {
+            return false;
+        }
+        for (Node currentNode = targetNode; currentNode != null; currentNode = currentNode.getParent()) {
+            if (currentNode instanceof Control) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private void skipActiveTypewriters() {
+        boolean hasSkippedRun;
+        do {
+            boolean hasSkippedChat = skipIfTyping(chatTypewriter);
+            boolean hasSkippedCard = skipIfTyping(cardTypewriter);
+            boolean hasSkippedPrediction = skipIfTyping(predictionTypewriter);
+            hasSkippedRun = hasSkippedChat || hasSkippedCard || hasSkippedPrediction;
+        } while (hasSkippedRun);
+    }
+
+    private boolean skipIfTyping(Typewriter typewriter) {
+        if (typewriter == null || !typewriter.isTyping()) {
+            return false;
+        }
+        typewriter.skip();
+        return true;
     }
 
     public void handleQuestion(ActionEvent event) {
