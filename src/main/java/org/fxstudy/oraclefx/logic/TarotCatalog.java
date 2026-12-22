@@ -19,22 +19,19 @@ public final class TarotCatalog {
     private final Map<Integer, String> userPredictions;
     private final Map<Integer, MajorPrediction> majorPredictions;
     private final Map<Integer, ThreeCardPrediction> threeCardPredictions;
-    private final OracleText oracleText;
 
     private TarotCatalog(
             List<CardData> cards,
             List<TextPrediction> predictions,
             List<TextPrediction> userPredictions,
             List<MajorPrediction> majorPredictions,
-            List<ThreeCardPrediction> threeCardPredictions,
-            OracleText oracleText
+            List<ThreeCardPrediction> threeCardPredictions
     ) {
         this.cardNames = cardNames(cards);
         this.predictions = textPredictions(predictions, CARD_COUNT, "predictions/full-one.json");
         this.userPredictions = textPredictions(userPredictions, CARD_COUNT, "predictions/question.json");
         this.majorPredictions = majorPredictions(majorPredictions);
         this.threeCardPredictions = threeCardPredictions(threeCardPredictions);
-        this.oracleText = requireOracleText(oracleText);
     }
 
     /**
@@ -55,10 +52,9 @@ public final class TarotCatalog {
             List<TextPrediction> predictions,
             List<TextPrediction> userPredictions,
             List<MajorPrediction> majorPredictions,
-            List<ThreeCardPrediction> threeCardPredictions,
-            OracleText oracleText
+            List<ThreeCardPrediction> threeCardPredictions
     ) {
-        return new TarotCatalog(cards, predictions, userPredictions, majorPredictions, threeCardPredictions, oracleText);
+        return new TarotCatalog(cards, predictions, userPredictions, majorPredictions, threeCardPredictions);
     }
 
     public String cardName(int cardId) {
@@ -80,10 +76,6 @@ public final class TarotCatalog {
 
     public String predictionX3(int cardId, int position) {
         return required(threeCardPredictions, cardId, CARD_DESCRIPTION).text(position);
-    }
-
-    public OracleText oracleText() {
-        return oracleText;
     }
 
     private static Map<Integer, String> cardNames(List<CardData> cards) {
@@ -153,15 +145,6 @@ public final class TarotCatalog {
         }
         requireComplete(result, CARD_COUNT, resource);
         return Map.copyOf(result);
-    }
-
-    private static OracleText requireOracleText(OracleText text) {
-        if (text == null) {
-            throw new IllegalStateException("Отсутствует text/oracle.json");
-        }
-        requireText(text.welcome(), "text/oracle.json welcome");
-        requireText(text.intro(), "text/oracle.json intro");
-        return text;
     }
 
     private static void requireList(List<?> entries, String resource) {

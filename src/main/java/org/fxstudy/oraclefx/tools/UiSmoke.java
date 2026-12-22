@@ -21,7 +21,7 @@ import javafx.stage.Stage;
 import javax.imageio.ImageIO;
 import org.fxstudy.oraclefx.controller.TarotController;
 import org.fxstudy.oraclefx.logic.OracleText;
-import org.fxstudy.oraclefx.logic.TarotCatalog;
+import org.fxstudy.oraclefx.logic.OracleTextService;
 
 /**
  * Прогоняет основные сценарии интерфейса и сохраняет контрольные кадры.
@@ -89,7 +89,7 @@ public final class UiSmoke {
     }
 
     private static void runScenario(Path outDir, Scene scene, TarotController controller) throws Exception {
-        OracleText oracleText = TarotCatalog.standard().oracleText();
+        OracleText oracleText = OracleTextService.load();
         waitFor("приветствие", () -> fx(() -> controller.chat.getText()).equals(oracleText.welcome()), 15_000);
         BufferedImage startA = snapshot(scene);
         save(startA, outDir.resolve("01-start-a.png"));

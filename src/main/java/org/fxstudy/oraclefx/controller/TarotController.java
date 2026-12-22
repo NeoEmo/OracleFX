@@ -10,8 +10,8 @@ import javafx.scene.control.TextField;
 import javafx.util.Duration;
 import org.fxstudy.oraclefx.logic.Messages;
 import org.fxstudy.oraclefx.logic.OracleText;
+import org.fxstudy.oraclefx.logic.OracleTextService;
 import org.fxstudy.oraclefx.logic.Reading;
-import org.fxstudy.oraclefx.logic.TarotCatalog;
 import org.fxstudy.oraclefx.logic.TarotService;
 import org.fxstudy.oraclefx.logic.deck.DeckKind;
 import org.fxstudy.oraclefx.logic.model.SpreadSize;
@@ -32,16 +32,8 @@ public class TarotController {
     private Timeline currentTimeLine;
 
     public void initialize() {
-        oracleText = loadOracleText();
+        oracleText = OracleTextService.load();
         welcome();
-    }
-
-    private static OracleText loadOracleText() {
-        try {
-            return TarotCatalog.standard().oracleText();
-        } catch (IllegalStateException e) {
-            return new OracleText(Messages.oracleError(), Messages.oracleErrorHint());
-        }
     }
 
     private void animateText(TextArea target, String text, Runnable onFinished) {

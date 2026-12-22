@@ -13,7 +13,7 @@ import java.util.List;
 /**
  * Загружает JSON-ресурсы контента приложения.
  */
-final class TarotContentLoader {
+public final class TarotContentLoader {
     private static final String RESOURCE_ROOT = "/org/fxstudy/oraclefx/fixtures/";
     private static final Gson GSON = new Gson();
 
@@ -23,12 +23,22 @@ final class TarotContentLoader {
     static TarotCatalog loadStandard() {
         return TarotCatalog.of(
                 readList("cards.json", CardData.class),
-                readList("predictions/question.json", TextPrediction.class),
                 readList("predictions/full-one.json", TextPrediction.class),
+                readList("predictions/question.json", TextPrediction.class),
                 readList("predictions/major-one.json", MajorPrediction.class),
-                readList("predictions/three-card.json", ThreeCardPrediction.class),
-                readObject("text/oracle.json", OracleText.class)
+                readList("predictions/three-card.json", ThreeCardPrediction.class)
         );
+    }
+
+    /**
+     * Загружает текст Оракула из JSON-ресурса.
+     */
+    public static OracleText loadOracleText() {
+        OracleText text = readObject("text/oracle.json", OracleText.class);
+        if (text.welcome() == null || text.welcome().isBlank() || text.intro() == null || text.intro().isBlank()) {
+            throw new IllegalStateException("Пустой текст Оракула в text/oracle.json");
+        }
+        return text;
     }
 
     private static <T> List<T> readList(String relativePath, Class<T> elementType) {

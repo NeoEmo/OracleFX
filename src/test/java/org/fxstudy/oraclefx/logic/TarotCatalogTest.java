@@ -1,11 +1,22 @@
 package org.fxstudy.oraclefx.logic;
 
+import com.google.gson.Gson;
+import com.google.gson.reflect.TypeToken;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.lang.reflect.Type;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 
 class TarotCatalogTest {
+    private static final Gson GSON = new Gson();
+    private static final String FIXTURES = "/org/fxstudy/oraclefx/fixtures/";
+
     @Test
     void standardCatalogLoadsAndReusesSingleton() {
         TarotCatalog catalog = TarotCatalog.standard();
@@ -13,99 +24,206 @@ class TarotCatalogTest {
         Assertions.assertSame(catalog, TarotCatalog.standard());
         Assertions.assertEquals("0. ШУТ", catalog.cardName(0));
         Assertions.assertEquals("XXI. МИР", catalog.cardName(21));
-        Assertions.assertFalse(catalog.cardName(77).isEmpty());
+        Assertions.assertEquals("Король Мечей", catalog.cardName(77));
     }
 
     @Test
-    void standardCatalogProvidesAllPredictionKinds() {
+    void standardCatalogMapsModesToActualFixtureFiles() throws IOException {
         TarotCatalog catalog = TarotCatalog.standard();
+        List<CardData> cards = loadList("cards.json", new TypeToken<List<CardData>>() {
+        }.getType());
+        List<TextPrediction> fullOne =
+                loadList("predictions/full-one.json", new TypeToken<List<TextPrediction>>() {
+        }.getType());
+        List<TextPrediction> question =
+                loadList("predictions/question.json", new TypeToken<List<TextPrediction>>() {
+        }.getType());
+        List<MajorPrediction> major =
+                loadList("predictions/major-one.json", new TypeToken<List<MajorPrediction>>() {
+        }.getType());
+        List<ThreeCardPrediction> threeCard =
+                loadList("predictions/three-card.json", new TypeToken<List<ThreeCardPrediction>>() {
+        }.getType());
 
-        for (int id = 0; id < 78; id++) {
-            Assertions.assertFalse(catalog.cardName(id).isBlank());
-            Assertions.assertFalse(catalog.prediction(id).isBlank());
-            Assertions.assertFalse(catalog.userPrediction(id).isBlank());
-            for (int position = 0; position < 3; position++) {
-                Assertions.assertFalse(catalog.predictionX3(id, position).isBlank());
-            }
+        Assertions.assertEquals(78, cards.size());
+        for (CardData card : cards) {
+            Assertions.assertEquals(card.name(), catalog.cardName(card.id()));
         }
-        for (int id = 0; id < 22; id++) {
-            Assertions.assertEquals(2, catalog.majorPrediction(id).split("\n", -1).length);
-            Assertions.assertFalse(catalog.majorPrediction(id).isBlank());
+        for (TextPrediction entry : fullOne) {
+            Assertions.assertEquals(entry.text(), catalog.prediction(entry.id()));
         }
-        Assertions.assertFalse(catalog.oracleText().welcome().isBlank());
-        Assertions.assertFalse(catalog.oracleText().intro().isBlank());
+        for (TextPrediction entry : question) {
+            Assertions.assertEquals(entry.text(), catalog.userPrediction(entry.id()));
+        }
+        for (MajorPrediction entry : major) {
+            Assertions.assertEquals(entry.energy() + "\n" + entry.action(), catalog.majorPrediction(entry.id()));
+        }
+        for (ThreeCardPrediction entry : threeCard) {
+            Assertions.assertEquals(entry.past(), catalog.predictionX3(entry.id(), 0));
+            Assertions.assertEquals(entry.present(), catalog.predictionX3(entry.id(), 1));
+            Assertions.assertEquals(entry.future(), catalog.predictionX3(entry.id(), 2));
+        }
+        Assertions.assertEquals(
+                "· Начни что-то новое без лишних раздумий. Удача на стороне смелых!",
+                catalog.prediction(0)
+        );
+        Assertions.assertTrue(catalog.userPrediction(0).startsWith("Всякое начинание несёт в себе кажущийся риск"));
+        Assertions.assertEquals(
+                "· Энергия дня: Начало, спонтанность, доверие пути.\n"
+                + "· Что делать: Позволь себе небольшую авантюру. Действуй не по плану. "
+                + "Будь открыт неожиданностям — они принесут удачу.",
+                catalog.majorPrediction(0)
+        );
+        Assertions.assertTrue(catalog.predictionX3(0, 0).startsWith("Прошлое: Начало"));
     }
 
     @Test
-    void catalogOfExposesProvidedTexts() {
-        TarotCatalog catalog = validCatalog();
+    void catalogOfExposesProvidedFixtureEntries() throws IOException {
+        List<CardData> cards = actualCards();
+        List<TextPrediction> full = actualText("predictions/full-one.json");
+        List<TextPrediction> question = actualText("predictions/question.json");
+        List<MajorPrediction> majors = actualMajors();
+        List<ThreeCardPrediction> threeCards = actualThreeCards();
 
-        Assertions.assertEquals("name-5", catalog.cardName(5));
-        Assertions.assertEquals("full-5", catalog.prediction(5));
-        Assertions.assertEquals("question-5", catalog.userPrediction(5));
-        Assertions.assertEquals("energy-5\naction-5", catalog.majorPrediction(5));
-        Assertions.assertEquals("past-5", catalog.predictionX3(5, 0));
-        Assertions.assertEquals("present-5", catalog.predictionX3(5, 1));
-        Assertions.assertEquals("future-5", catalog.predictionX3(5, 2));
+        TarotCatalog catalog = TarotCatalog.of(cards, full, question, majors, threeCards);
+
+        CardData card = cards.get(5);
+        Assertions.assertEquals(card.name(), catalog.cardName(5));
+        Assertions.assertEquals(full.get(5).text(), catalog.prediction(5));
+        Assertions.assertEquals(question.get(5).text(), catalog.userPrediction(5));
+        Assertions.assertEquals(majors.get(5).energy() + "\n" + majors.get(5).action(), catalog.majorPrediction(5));
+        Assertions.assertEquals(threeCards.get(5).past(), catalog.predictionX3(5, 0));
+        Assertions.assertEquals(threeCards.get(5).present(), catalog.predictionX3(5, 1));
+        Assertions.assertEquals(threeCards.get(5).future(), catalog.predictionX3(5, 2));
     }
 
     @Test
-    void rejectsWrongCardCounts() {
-        var cards = cards();
+    void rejectsWrongCardCounts() throws IOException {
+        List<CardData> cards = actualCards();
         cards.removeLast();
-        assertInvalid(cards, text("full", 78), text("question", 78), majors(), threeCards());
-        assertInvalid(cards(78), text("full", 77), text("question", 78), majors(), threeCards());
-        assertInvalid(cards(78), text("full", 78), text("question", 77), majors(), threeCards());
-        assertInvalid(cards(78), text("full", 78), text("question", 78), majors(21), threeCards());
-        assertInvalid(cards(78), text("full", 78), text("question", 78), majors(), threeCards(77));
-    }
-
-    @Test
-    void rejectsDuplicateAndOutOfRangeIds() {
-        var duplicateCards = cards();
-        duplicateCards.set(1, new CardData(0, "duplicate"));
-        assertInvalid(duplicateCards, text("full", 78), text("question", 78), majors(), threeCards());
-
-        var badCards = cards();
-        badCards.set(0, new CardData(-1, "bad"));
-        assertInvalid(badCards, text("full", 78), text("question", 78), majors(), threeCards());
-
-        var duplicatePredictions = text("full", 78);
-        duplicatePredictions.set(1, new TextPrediction(0, "duplicate"));
-        assertInvalid(cards(78), duplicatePredictions, text("question", 78), majors(), threeCards());
-    }
-
-    @Test
-    void rejectsBlankTexts() {
-        var badCards = cards();
-        badCards.set(0, new CardData(0, " "));
-        assertInvalid(badCards, text("full", 78), text("question", 78), majors(), threeCards());
-
-        var badPredictions = text("full", 78);
-        badPredictions.set(0, new TextPrediction(0, ""));
-        assertInvalid(cards(78), badPredictions, text("question", 78), majors(), threeCards());
-
-        var badMajors = majors();
-        badMajors.set(0, new MajorPrediction(0, "energy", " "));
-        assertInvalid(cards(78), text("full", 78), text("question", 78), badMajors, threeCards());
-
-        var badThreeCards = threeCards();
-        badThreeCards.set(0, new ThreeCardPrediction(0, "past", "present", ""));
-        assertInvalid(cards(78), text("full", 78), text("question", 78), majors(), badThreeCards);
-
         assertInvalid(
-                cards(78),
-                text("full", 78),
-                text("question", 78),
-                majors(),
-                threeCards(),
-                new OracleText("welcome", " ")
+                cards,
+                actualText("predictions/full-one.json"),
+                actualText("predictions/question.json"),
+                actualMajors(),
+                actualThreeCards()
+        );
+
+        cards = actualCards();
+        List<TextPrediction> full = actualText("predictions/full-one.json");
+        full.removeLast();
+        assertInvalid(cards, full, actualText("predictions/question.json"), actualMajors(), actualThreeCards());
+
+        cards = actualCards();
+        full = actualText("predictions/full-one.json");
+        List<TextPrediction> question = actualText("predictions/question.json");
+        question.removeLast();
+        assertInvalid(cards, full, question, actualMajors(), actualThreeCards());
+
+        cards = actualCards();
+        full = actualText("predictions/full-one.json");
+        question = actualText("predictions/question.json");
+        List<MajorPrediction> majors = actualMajors();
+        majors.removeLast();
+        assertInvalid(cards, full, question, majors, actualThreeCards());
+
+        cards = actualCards();
+        full = actualText("predictions/full-one.json");
+        question = actualText("predictions/question.json");
+        majors = actualMajors();
+        List<ThreeCardPrediction> threeCards = actualThreeCards();
+        threeCards.removeLast();
+        assertInvalid(cards, full, question, majors, threeCards);
+    }
+
+    @Test
+    void rejectsDuplicateAndOutOfRangeIds() throws IOException {
+        List<CardData> duplicateCards = actualCards();
+        duplicateCards.set(1, new CardData(0, duplicateCards.get(1).name()));
+        assertInvalid(
+                duplicateCards,
+                actualText("predictions/full-one.json"),
+                actualText("predictions/question.json"),
+                actualMajors(),
+                actualThreeCards()
+        );
+
+        List<CardData> badCards = actualCards();
+        badCards.set(0, new CardData(-1, badCards.get(0).name()));
+        assertInvalid(
+                badCards,
+                actualText("predictions/full-one.json"),
+                actualText("predictions/question.json"),
+                actualMajors(),
+                actualThreeCards()
+        );
+
+        List<TextPrediction> duplicatePredictions = actualText("predictions/full-one.json");
+        duplicatePredictions.set(1, new TextPrediction(0, duplicatePredictions.get(1).text()));
+        assertInvalid(
+                actualCards(),
+                duplicatePredictions,
+                actualText("predictions/question.json"),
+                actualMajors(),
+                actualThreeCards()
         );
     }
 
     @Test
-    void rejectsUnknownCardIdsAndPositions() {
-        TarotCatalog catalog = validCatalog();
+    void rejectsBlankTexts() throws IOException {
+        List<CardData> badCards = actualCards();
+        badCards.set(0, new CardData(0, " "));
+        assertInvalid(
+                badCards,
+                actualText("predictions/full-one.json"),
+                actualText("predictions/question.json"),
+                actualMajors(),
+                actualThreeCards()
+        );
+
+        List<TextPrediction> badPredictions = actualText("predictions/full-one.json");
+        badPredictions.set(0, new TextPrediction(0, ""));
+        assertInvalid(
+                actualCards(),
+                badPredictions,
+                actualText("predictions/question.json"),
+                actualMajors(),
+                actualThreeCards()
+        );
+
+        List<MajorPrediction> badMajors = actualMajors();
+        badMajors.set(0, new MajorPrediction(0, badMajors.get(0).energy(), " "));
+        assertInvalid(
+                actualCards(),
+                actualText("predictions/full-one.json"),
+                actualText("predictions/question.json"),
+                badMajors,
+                actualThreeCards()
+        );
+
+        List<ThreeCardPrediction> badThreeCards = actualThreeCards();
+        badThreeCards.set(
+                0,
+                new ThreeCardPrediction(0, badThreeCards.get(0).past(), badThreeCards.get(0).present(), " ")
+        );
+        assertInvalid(
+                actualCards(),
+                actualText("predictions/full-one.json"),
+                actualText("predictions/question.json"),
+                actualMajors(),
+                badThreeCards
+        );
+    }
+
+    @Test
+    void rejectsUnknownCardIdsAndPositions() throws IOException {
+        TarotCatalog catalog = TarotCatalog.of(
+                actualCards(),
+                actualText("predictions/full-one.json"),
+                actualText("predictions/question.json"),
+                actualMajors(),
+                actualThreeCards()
+        );
 
         Assertions.assertThrows(IllegalArgumentException.class, () -> catalog.cardName(78));
         Assertions.assertThrows(IllegalArgumentException.class, () -> catalog.majorPrediction(22));
@@ -119,79 +237,45 @@ class TarotCatalogTest {
             List<MajorPrediction> majors,
             List<ThreeCardPrediction> threeCards
     ) {
-        assertInvalid(cards, full, question, majors, threeCards, new OracleText("welcome", "intro"));
-    }
-
-    private static void assertInvalid(
-            List<CardData> cards,
-            List<TextPrediction> full,
-            List<TextPrediction> question,
-            List<MajorPrediction> majors,
-            List<ThreeCardPrediction> threeCards,
-            OracleText oracleText
-    ) {
         Assertions.assertThrows(IllegalStateException.class, () -> TarotCatalog.of(
                 cards,
                 full,
                 question,
                 majors,
-                threeCards,
-                oracleText
+                threeCards
         ));
     }
 
-    private static TarotCatalog validCatalog() {
-        return TarotCatalog.of(
-                cards(78),
-                text("full", 78),
-                text("question", 78),
-                majors(),
-                threeCards(),
-                new OracleText("welcome", "intro")
+    private static List<CardData> actualCards() throws IOException {
+        return new ArrayList<>(loadList("cards.json", new TypeToken<List<CardData>>() {
+        }.getType()));
+    }
+
+    private static List<TextPrediction> actualText(String path) throws IOException {
+        return new ArrayList<>(loadList(path, new TypeToken<List<TextPrediction>>() {
+        }.getType()));
+    }
+
+    private static List<MajorPrediction> actualMajors() throws IOException {
+        return new ArrayList<>(
+                loadList("predictions/major-one.json", new TypeToken<List<MajorPrediction>>() {
+                }.getType())
         );
     }
 
-    private static List<CardData> cards() {
-        return cards(78);
+    private static List<ThreeCardPrediction> actualThreeCards() throws IOException {
+        return new ArrayList<>(
+                loadList("predictions/three-card.json", new TypeToken<List<ThreeCardPrediction>>() {
+                }.getType())
+        );
     }
 
-    private static List<CardData> cards(int size) {
-        List<CardData> values = new ArrayList<>(size);
-        for (int i = 0; i < size; i++) {
-            values.add(new CardData(i, "name-" + i));
+    private static <T> List<T> loadList(String relativePath, Type listType) throws IOException {
+        String path = FIXTURES + relativePath;
+        try (InputStream stream = Objects.requireNonNull(TarotCatalogTest.class.getResourceAsStream(path), path);
+                InputStreamReader reader = new InputStreamReader(stream, StandardCharsets.UTF_8)
+        ) {
+            return GSON.fromJson(reader, listType);
         }
-        return values;
-    }
-
-    private static List<TextPrediction> text(String prefix, int size) {
-        List<TextPrediction> values = new ArrayList<>(size);
-        for (int i = 0; i < size; i++) {
-            values.add(new TextPrediction(i, prefix + "-" + i));
-        }
-        return values;
-    }
-
-    private static List<MajorPrediction> majors() {
-        return majors(22);
-    }
-
-    private static List<MajorPrediction> majors(int size) {
-        List<MajorPrediction> values = new ArrayList<>(size);
-        for (int i = 0; i < size; i++) {
-            values.add(new MajorPrediction(i, "energy-" + i, "action-" + i));
-        }
-        return values;
-    }
-
-    private static List<ThreeCardPrediction> threeCards() {
-        return threeCards(78);
-    }
-
-    private static List<ThreeCardPrediction> threeCards(int size) {
-        List<ThreeCardPrediction> values = new ArrayList<>(size);
-        for (int i = 0; i < size; i++) {
-            values.add(new ThreeCardPrediction(i, "past-" + i, "present-" + i, "future-" + i));
-        }
-        return values;
     }
 }

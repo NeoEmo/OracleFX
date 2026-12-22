@@ -8,6 +8,7 @@ import java.util.List;
 import java.util.jar.JarFile;
 import org.fxstudy.oraclefx.logic.OracleText;
 import org.fxstudy.oraclefx.logic.TarotCatalog;
+import org.fxstudy.oraclefx.logic.TarotContentLoader;
 
 /**
  * Проверяет, что собранный JAR содержит ресурсы и модуль, а каталог читает
@@ -79,7 +80,7 @@ public final class DistributionSmoke {
                 throw new IllegalStateException("Пустое предсказание старшего аркана " + id);
             }
         }
-        OracleText oracle = catalog.oracleText();
+        OracleText oracle = TarotContentLoader.loadOracleText();
         if (oracle.welcome().isBlank() || oracle.intro().isBlank()) {
             throw new IllegalStateException("Пустой текст Оракула");
         }
