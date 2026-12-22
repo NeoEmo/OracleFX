@@ -311,3 +311,17 @@
 .language-menu .radio-menu-item:checked > .left-container > .radio {
     -fx-background-color: #f6dfa0;
 }
+
+/* ---- Парящие подписи позиций над картами ---- */
+
+.position-label {
+    -fx-font-family: "PT Serif", serif;
+    -fx-font-style: italic;
+    -fx-font-weight: bold;
+    -fx-font-size: 15px;
+    -fx-text-fill: #f2d98a;
+    -fx-background-color: transparent;
+    -fx-padding: 0 4 0 4;
+    -fx-effect: dropshadow(gaussian, rgba(155, 123, 255, 0.85), 14, 0.35, 0, 0),
+                dropshadow(gaussian, rgba(230, 195, 106, 0.35), 8, 0.2, 0, 1);
+}
