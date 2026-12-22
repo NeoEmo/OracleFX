@@ -8,34 +8,32 @@ import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 
 class ReadingTest {
-	@Test
-	void storesCopiedCardsAndTexts() {
-		List<Card> cards = new ArrayList<>(List.of(new MajorArcana(0)));
+    @Test
+    void storesCopiedCardsAndTexts() {
+        List<Card> cards = new ArrayList<>(List.of(new MajorArcana(0)));
 
-		Reading reading = new Reading(cards, "cards", "prediction");
-		cards.add(new MajorArcana(1));
+        Reading reading = new Reading(cards, "cards", "prediction");
+        cards.add(new MajorArcana(1));
 
-		Assertions.assertEquals(List.of(new MajorArcana(0)), reading.cards());
-		Assertions.assertThrows(UnsupportedOperationException.class, () -> reading
-			.cards()
-		 .add(new MajorArcana(2)));
-		Assertions.assertEquals("cards", reading.cardsText());
-		Assertions.assertEquals("prediction", reading.prediction());
-	}
+        Assertions.assertEquals(List.of(new MajorArcana(0)), reading.cards());
+        Assertions.assertThrows(UnsupportedOperationException.class, () -> reading.cards().add(new MajorArcana(2)));
+        Assertions.assertEquals("cards", reading.cardsText());
+        Assertions.assertEquals("prediction", reading.prediction());
+    }
 
-	@Test
-	void rejectsDuplicateCards() {
-		List<Card> cards = List.of(new MajorArcana(0), new MajorArcana(0));
+    @Test
+    void rejectsDuplicateCards() {
+        List<Card> cards = List.of(new MajorArcana(0), new MajorArcana(0));
 
-		Assertions.assertThrows(IllegalArgumentException.class, () -> new Reading(cards, "cards", "prediction"));
-	}
+        Assertions.assertThrows(IllegalArgumentException.class, () -> new Reading(cards, "cards", "prediction"));
+    }
 
-	@Test
-	void rejectsNullArguments() {
-		List<Card> cards = List.of(new MajorArcana(0));
+    @Test
+    void rejectsNullArguments() {
+        List<Card> cards = List.of(new MajorArcana(0));
 
-		Assertions.assertThrows(NullPointerException.class, () -> new Reading(null, "cards", "prediction"));
-		Assertions.assertThrows(NullPointerException.class, () -> new Reading(cards, null, "prediction"));
-		Assertions.assertThrows(NullPointerException.class, () -> new Reading(cards, "cards", null));
-	}
+        Assertions.assertThrows(NullPointerException.class, () -> new Reading(null, "cards", "prediction"));
+        Assertions.assertThrows(NullPointerException.class, () -> new Reading(cards, null, "prediction"));
+        Assertions.assertThrows(NullPointerException.class, () -> new Reading(cards, "cards", null));
+    }
 }

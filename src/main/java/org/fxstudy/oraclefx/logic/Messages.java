@@ -6,24 +6,24 @@ import java.util.ResourceBundle;
  * Пользовательские строки приложения из properties-ресурса.
  */
 public final class Messages {
-	private static final ResourceBundle BUNDLE = ResourceBundle.getBundle("org.fxstudy.oraclefx.messages");
+    private static final ResourceBundle BUNDLE = ResourceBundle.getBundle("org.fxstudy.oraclefx.messages");
 
-	private Messages() {
-	}
+    private Messages() {
+    }
 
-	public static String questionPrompt() {
-		return BUNDLE.getString("question.prompt");
-	}
+    public static String questionPrompt() {
+        return BUNDLE.getString("question.prompt");
+    }
 
-	public static String questionAnswer(String question, String prediction) {
-		return String.format(BUNDLE.getString("question.answer"), question, prediction);
-	}
+    public static String questionAnswer(String question, String prediction) {
+        return String.format(BUNDLE.getString("question.answer"), question, prediction);
+    }
 
-	public static String oracleError() {
-		return BUNDLE.getString("oracle.error");
-	}
+    public static String oracleError() {
+        return BUNDLE.getString("oracle.error");
+    }
 
-	public static String oracleErrorHint() {
-		return BUNDLE.getString("oracle.error.hint");
-	}
+    public static String oracleErrorHint() {
+        return BUNDLE.getString("oracle.error.hint");
+    }
 }

@@ -13,63 +13,63 @@ import org.fxstudy.oraclefx.logic.model.Card;
  * список сброса и автоматическая пересборка при исчерпании с сохранением вида.
  */
 public final class TarotDeck {
-	private final DeckKind kind;
-	private final RandomGenerator random;
-	private final List<Card> allCards;
-	private final Deque<Card> drawPile = new ArrayDeque<>();
-	private final List<Card> discardPile = new ArrayList<>();
+    private final DeckKind kind;
+    private final RandomGenerator random;
+    private final List<Card> allCards;
+    private final Deque<Card> drawPile = new ArrayDeque<>();
+    private final List<Card> discardPile = new ArrayList<>();
 
-	public TarotDeck(DeckKind kind, RandomGenerator random) {
-		this.kind = Objects.requireNonNull(kind, "kind");
-		this.random = Objects.requireNonNull(random, "random");
-		this.allCards = kind.buildCards();
-		reset();
-	}
+    public TarotDeck(DeckKind kind, RandomGenerator random) {
+        this.kind = Objects.requireNonNull(kind, "kind");
+        this.random = Objects.requireNonNull(random, "random");
+        this.allCards = kind.buildCards();
+        reset();
+    }
 
-	/**
-	 * Вытягивает верхнюю карту. Если колода пуста, собирает и перемешивает её заново.
-	 */
-	public Card draw() {
-		if (drawPile.isEmpty()) {
-			reset();
-		}
-		Card card = drawPile.pollFirst();
-		discardPile.add(card);
-		return card;
-	}
+    /**
+     * Вытягивает верхнюю карту. Если колода пуста, собирает и перемешивает её заново.
+     */
+    public Card draw() {
+        if (drawPile.isEmpty()) {
+            reset();
+        }
+        Card card = drawPile.pollFirst();
+        discardPile.add(card);
+        return card;
+    }
 
-	/**
-	 * Собирает колоду заново из карт её вида, перемешивает и очищает сброс.
-	 */
-	public void reset() {
-		List<Card> shuffled = new ArrayList<>(allCards);
-		for (int i = shuffled.size() - 1; i > 0; i--) {
-			int j = random.nextInt(i + 1);
-			Card swap = shuffled.get(i);
-			shuffled.set(i, shuffled.get(j));
-			shuffled.set(j, swap);
-		}
-		drawPile.clear();
-		drawPile.addAll(shuffled);
-		discardPile.clear();
-	}
+    /**
+     * Собирает колоду заново из карт её вида, перемешивает и очищает сброс.
+     */
+    public void reset() {
+        List<Card> shuffled = new ArrayList<>(allCards);
+        for (int i = shuffled.size() - 1; i > 0; i--) {
+            int j = random.nextInt(i + 1);
+            Card swap = shuffled.get(i);
+            shuffled.set(i, shuffled.get(j));
+            shuffled.set(j, swap);
+        }
+        drawPile.clear();
+        drawPile.addAll(shuffled);
+        discardPile.clear();
+    }
 
-	public int remaining() {
-		return drawPile.size();
-	}
+    public int remaining() {
+        return drawPile.size();
+    }
 
-	public DeckKind kind() {
-		return kind;
-	}
+    public DeckKind kind() {
+        return kind;
+    }
 
-	public boolean isExhausted() {
-		return drawPile.isEmpty();
-	}
+    public boolean isExhausted() {
+        return drawPile.isEmpty();
+    }
 
-	/**
-	 * Карты, уже вытянутые из колоды и ожидающие нового перемешивания.
-	 */
-	public List<Card> discard() {
-		return List.copyOf(discardPile);
-	}
+    /**
+     * Карты, уже вытянутые из колоды и ожидающие нового перемешивания.
+     */
+    public List<Card> discard() {
+        return List.copyOf(discardPile);
+    }
 }
