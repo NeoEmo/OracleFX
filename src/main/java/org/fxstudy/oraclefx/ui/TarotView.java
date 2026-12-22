@@ -747,6 +747,7 @@ public class TarotView extends Region {
         if (labelHeight <= 0.0) {
             labelHeight = node.getHeight();
         }
+        node.resize(labelWidth, labelHeight);
         node.setLayoutX(topCenterX - labelWidth * 0.5);
         node.setLayoutY(topCenterY - POSITION_LABEL_GAP_PIXELS - labelHeight);
     }
