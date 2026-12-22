@@ -21,6 +21,8 @@ public final class Slot {
     private double height;
     private double rotationDegrees;
     private double delaySeconds;
+    private double hoverProgress;
+    private double pressProgress;
     private int zOrder;
 
     public Slot(int slotIndex, Color accent) {
@@ -116,6 +118,22 @@ public final class Slot {
 
     public int zOrder() {
         return zOrder;
+    }
+
+    public double hoverProgress() {
+        return hoverProgress;
+    }
+
+    public void setHoverProgress(double hoverProgress) {
+        this.hoverProgress = hoverProgress;
+    }
+
+    public double pressProgress() {
+        return pressProgress;
+    }
+
+    public void setPressProgress(double pressProgress) {
+        this.pressProgress = pressProgress;
     }
 
     public void place(

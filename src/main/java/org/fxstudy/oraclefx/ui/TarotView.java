@@ -9,6 +9,7 @@ import java.util.Objects;
 import java.util.function.IntConsumer;
 import javafx.animation.AnimationTimer;
 import javafx.geometry.Point2D;
+import javafx.scene.Cursor;
 import javafx.scene.canvas.Canvas;
 import javafx.scene.canvas.GraphicsContext;
 import javafx.scene.control.Label;
@@ -22,6 +23,7 @@ import javafx.scene.paint.RadialGradient;
 import javafx.scene.paint.Stop;
 import org.fxstudy.oraclefx.logic.model.card.Card;
 import org.fxstudy.oraclefx.ui.internal.CardHitTester;
+import org.fxstudy.oraclefx.ui.internal.MagicCursor;
 import org.fxstudy.oraclefx.ui.internal.PositionLabel;
 import org.fxstudy.oraclefx.ui.internal.Slot;
 import org.fxstudy.oraclefx.ui.internal.SlotRevealState;
@@ -40,7 +42,17 @@ public class TarotView extends Region {
     private static final double DEAL_STAGGER_SECONDS = 0.11;
     private static final double DEAL_FINISH_PADDING_SECONDS = 0.12;
     private static final double REVEAL_DURATION_SECONDS = 0.55;
-    private static final double AURA_STEP_SECONDS = 0.085;
+    private static final double HOVER_RISE_SECONDS = 0.16;
+    private static final double HOVER_FALL_SECONDS = 0.24;
+    private static final double PRESS_RISE_SECONDS = 0.055;
+    private static final double PRESS_FALL_SECONDS = 0.18;
+    private static final double FEEDBACK_MAX_FRAME_SECONDS = 0.1;
+    private static final double HOVER_LIFT_PIXELS = 6.0;
+    private static final double HOVER_SCALE_AMOUNT = 0.035;
+    private static final double HOVER_GLOW_BOOST = 0.85;
+    private static final double PRESS_SINK_PIXELS = 2.6;
+    private static final double PRESS_SCALE_AMOUNT = 0.028;
+    private static final double PRESS_GLOW_BOOST = 0.35;
     private static final double SHUFFLE_DURATION_SECONDS = 1.05;
     private static final double SHUFFLE_SPLIT_END_PROGRESS = 0.18;
     private static final double SHUFFLE_INTERLEAVE_END_PROGRESS = 0.78;
@@ -91,7 +103,15 @@ public class TarotView extends Region {
     private double shuffleElapsedSeconds;
     private double auraSeconds;
     private double dealEndSeconds;
+    private long lastFeedbackNanos;
     private int revealingSlotIndex = -1;
+    private int hoveredSlotIndex = -1;
+    private int pressedSlotIndex = -1;
+    private double pointerX;
+    private double pointerY;
+    private boolean isPointerInside;
+    private Cursor magicCursor;
+    private boolean isMagicCursorResolved;
     private Runnable flipCompletion;
     private Runnable shuffleCompletion;
     private boolean isFlipCallbackNotified = true;
@@ -106,12 +126,23 @@ public class TarotView extends Region {
         setPickOnBounds(false);
         canvas.setMouseTransparent(false);
         canvas.setId(CANVAS_ID);
+        canvas.setCursor(Cursor.DEFAULT);
+        canvas.setOnMouseMoved(this::handleMouseMoved);
+        canvas.setOnMouseDragged(this::handleMouseDragged);
+        canvas.setOnMouseExited(this::handleMouseExited);
+        canvas.setOnMousePressed(this::handleMousePressed);
+        canvas.setOnMouseReleased(this::handleMouseReleased);
         canvas.setOnMouseClicked(this::handleMouseClicked);
         getChildren().add(canvas);
 
         timer = new AnimationTimer() {
             @Override
             public void handle(long now) {
+                if (phase == TarotPhase.EMPTY) {
+                    updateTimer();
+                    return;
+                }
+                boolean isFeedbackChanged = updateFeedbackFrame(now);
                 if (phase == TarotPhase.SHUFFLING) {
                     handleShufflingFrame(now);
                     return;
@@ -125,23 +156,21 @@ public class TarotView extends Region {
                     lastPaintNanos = now;
                     if (dealElapsedSeconds >= dealEndSeconds) {
                         phase = TarotPhase.AWAITING_CHOICE;
-                        auraSeconds = 0.0;
                         dealElapsedSeconds = 0.0;
+                        updatePointerTarget();
                         paintFrame();
                     }
                     return;
                 }
                 if (phase == TarotPhase.REVEALING) {
-                    handleRevealingFrame(now);
+                    handleRevealingFrame(now, isFeedbackChanged);
                     return;
                 }
-                if (phase == TarotPhase.EMPTY) {
-                    updateTimer();
-                    return;
-                }
-                if (lastPaintNanos == 0L || now - lastPaintNanos >= AURA_INTERVAL_NANOS) {
+                if (isFeedbackChanged || lastPaintNanos == 0L || now - lastPaintNanos >= AURA_INTERVAL_NANOS) {
+                    if (lastPaintNanos != 0L) {
+                        auraSeconds += (now - lastPaintNanos) / 1_000_000_000.0;
+                    }
                     lastPaintNanos = now;
-                    auraSeconds += AURA_STEP_SECONDS;
                     paintFrame();
                 }
             }
@@ -178,14 +207,15 @@ public class TarotView extends Region {
     }
 
     public int hitTest(double pointX, double pointY) {
-        List<Slot> orderedSlots = new ArrayList<>(slots);
-        orderedSlots.sort(Comparator.comparingInt(Slot::zOrder).thenComparingInt(Slot::slotIndex).reversed());
-        for (Slot slot : orderedSlots) {
-            if (CardHitTester.contains(slot, pointX, pointY)) {
-                return slot.slotIndex();
-            }
-        }
-        return -1;
+        return CardHitTester.topmostSlotIndex(slots, pointX, pointY);
+    }
+
+    public int hoveredSlotIndex() {
+        return hoveredSlotIndex;
+    }
+
+    public int pressedSlotIndex() {
+        return pressedSlotIndex;
     }
 
     /**
@@ -204,8 +234,10 @@ public class TarotView extends Region {
         shuffleElapsedSeconds = 0.0;
         revealStartNanos = 0L;
         lastPaintNanos = 0L;
+        lastFeedbackNanos = 0L;
         auraSeconds = 0.0;
         revealingSlotIndex = -1;
+        resetPointerInteraction();
         flipCompletion = null;
         isFlipCallbackNotified = true;
         shuffleCompletion = onShuffleFinished;
@@ -243,6 +275,7 @@ public class TarotView extends Region {
         revealStartNanos = 0L;
         shuffleStartNanos = 0L;
         lastPaintNanos = 0L;
+        lastFeedbackNanos = 0L;
         dealElapsedSeconds = 0.0;
         revealElapsedSeconds = 0.0;
         shuffleElapsedSeconds = 0.0;
@@ -251,6 +284,7 @@ public class TarotView extends Region {
                 + DEAL_DURATION_SECONDS
                 + DEAL_FINISH_PADDING_SECONDS;
         revealingSlotIndex = -1;
+        resetPointerInteraction();
         flipCompletion = null;
         shuffleCompletion = null;
         isFlipCallbackNotified = true;
@@ -293,6 +327,7 @@ public class TarotView extends Region {
         boolean isAllRevealed = slots.stream().allMatch(Slot::isRevealed);
         phase = isAllRevealed ? TarotPhase.COMPLETE : TarotPhase.AWAITING_CHOICE;
         auraSeconds = 0.0;
+        updatePointerTarget();
         paintFrame();
         updateTimer();
     }
@@ -330,10 +365,12 @@ public class TarotView extends Region {
         revealStartNanos = 0L;
         shuffleStartNanos = 0L;
         lastPaintNanos = 0L;
+        lastFeedbackNanos = 0L;
         dealElapsedSeconds = 0.0;
         revealElapsedSeconds = 0.0;
         shuffleElapsedSeconds = 0.0;
         auraSeconds = 0.0;
+        resetPointerInteraction();
         paintFrame();
         updateTimer();
     }
@@ -341,6 +378,45 @@ public class TarotView extends Region {
     // =====================================================================
     //  Взаимодействие с мышью
     // =====================================================================
+    private void handleMouseMoved(MouseEvent event) {
+        updatePointer(event);
+    }
+
+    private void handleMouseDragged(MouseEvent event) {
+        updatePointer(event);
+        if (pressedSlotIndex >= 0 && hoveredSlotIndex != pressedSlotIndex) {
+            pressedSlotIndex = -1;
+        }
+    }
+
+    private void handleMouseExited(MouseEvent event) {
+        isPointerInside = false;
+        resetPointerInteraction();
+    }
+
+    private void handleMousePressed(MouseEvent event) {
+        if (event.getButton() != MouseButton.PRIMARY) {
+            return;
+        }
+        pointerX = event.getX();
+        pointerY = event.getY();
+        isPointerInside = true;
+        int interactiveIndex = interactiveSlotAt(pointerX, pointerY);
+        setHoveredSlot(interactiveIndex);
+        pressedSlotIndex = interactiveIndex;
+    }
+
+    private void handleMouseReleased(MouseEvent event) {
+        if (event.getButton() != MouseButton.PRIMARY) {
+            return;
+        }
+        pointerX = event.getX();
+        pointerY = event.getY();
+        isPointerInside = true;
+        pressedSlotIndex = -1;
+        updatePointerTarget();
+    }
+
     private void handleMouseClicked(MouseEvent event) {
         if (event.getButton() != MouseButton.PRIMARY) {
             return;
@@ -357,16 +433,121 @@ public class TarotView extends Region {
         if (!slot.isCovered()) {
             return;
         }
+        pointerX = event.getX();
+        pointerY = event.getY();
+        isPointerInside = true;
         phase = TarotPhase.REVEALING;
         revealingSlotIndex = hitIndex;
         revealStartNanos = 0L;
         revealElapsedSeconds = 0.0;
         flipCompletion = null;
         isFlipCallbackNotified = true;
+        hoveredSlotIndex = -1;
+        pressedSlotIndex = -1;
+        updateCursorForHover(-1);
         updateTimer();
         if (onCardClicked != null) {
             onCardClicked.accept(hitIndex);
         }
+    }
+
+    private void updatePointer(MouseEvent event) {
+        pointerX = event.getX();
+        pointerY = event.getY();
+        isPointerInside = true;
+        updatePointerTarget();
+    }
+
+    private void updatePointerTarget() {
+        int interactiveIndex = isPointerInside ? interactiveSlotAt(pointerX, pointerY) : -1;
+        setHoveredSlot(interactiveIndex);
+    }
+
+    private int interactiveSlotAt(double pointX, double pointY) {
+        if (phase != TarotPhase.AWAITING_CHOICE) {
+            return -1;
+        }
+        int hitIndex = hitTest(pointX, pointY);
+        if (hitIndex < 0) {
+            return -1;
+        }
+        Slot slot = slots.get(hitIndex);
+        if (!slot.isCovered()) {
+            return -1;
+        }
+        return hitIndex;
+    }
+
+    private void setHoveredSlot(int slotIndex) {
+        if (slotIndex != hoveredSlotIndex) {
+            hoveredSlotIndex = slotIndex;
+        }
+        updateCursorForHover(slotIndex);
+    }
+
+    private void resetPointerInteraction() {
+        hoveredSlotIndex = -1;
+        pressedSlotIndex = -1;
+        updateCursorForHover(-1);
+    }
+
+    private void updateCursorForHover(int slotIndex) {
+        Cursor targetCursor = slotIndex >= 0 ? resolveMagicCursor() : Cursor.DEFAULT;
+        if (!Objects.equals(canvas.getCursor(), targetCursor)) {
+            canvas.setCursor(targetCursor);
+        }
+    }
+
+    private Cursor resolveMagicCursor() {
+        if (!isMagicCursorResolved) {
+            magicCursor = MagicCursor.createCursor();
+            if (magicCursor == null) {
+                magicCursor = Cursor.HAND;
+            }
+            isMagicCursorResolved = true;
+        }
+        return magicCursor;
+    }
+
+    private boolean updateFeedbackFrame(long now) {
+        double elapsedSeconds = lastFeedbackNanos == 0L
+                ? 0.0
+                : Math.min(FEEDBACK_MAX_FRAME_SECONDS, Math.max(0.0, (now - lastFeedbackNanos) / 1_000_000_000.0));
+        lastFeedbackNanos = now;
+        boolean isChanged = false;
+        for (Slot slot : slots) {
+            boolean isSlotInteractive = phase == TarotPhase.AWAITING_CHOICE && slot.isCovered();
+            double targetHover = isSlotInteractive && slot.slotIndex() == hoveredSlotIndex ? 1.0 : 0.0;
+            double targetPress = isSlotInteractive && slot.slotIndex() == pressedSlotIndex ? 1.0 : 0.0;
+            double previousHover = slot.hoverProgress();
+            double nextHover =
+                    moveProgress(previousHover, targetHover, elapsedSeconds, HOVER_RISE_SECONDS, HOVER_FALL_SECONDS);
+            double previousPress = slot.pressProgress();
+            double nextPress =
+                    moveProgress(previousPress, targetPress, elapsedSeconds, PRESS_RISE_SECONDS, PRESS_FALL_SECONDS);
+            slot.setHoverProgress(nextHover);
+            slot.setPressProgress(nextPress);
+            if (nextHover != previousHover || nextPress != previousPress) {
+                isChanged = true;
+            }
+        }
+        return isChanged;
+    }
+
+    private static double moveProgress(
+            double current,
+            double target,
+            double elapsedSeconds,
+            double riseSeconds,
+            double fallSeconds
+    ) {
+        if (current < target) {
+            return Math.min(target, current + elapsedSeconds / riseSeconds);
+        }
+        if (current > target) {
+            return Math.max(target, current - elapsedSeconds / fallSeconds);
+        }
+        return current;
     }
 
     private void handleShufflingFrame(long now) {
@@ -381,6 +562,7 @@ public class TarotView extends Region {
             shuffleStartNanos = 0L;
             shuffleElapsedSeconds = 0.0;
             phase = TarotPhase.EMPTY;
+            resetPointerInteraction();
             paintFrame();
             if (completion != null) {
                 completion.run();
@@ -391,7 +573,7 @@ public class TarotView extends Region {
         paintFrame();
     }
 
-    private void handleRevealingFrame(long now) {
+    private void handleRevealingFrame(long now, boolean isFeedbackChanged) {
         if (revealingSlotIndex < 0) {
             return;
         }
@@ -399,12 +581,15 @@ public class TarotView extends Region {
             revealStartNanos = now;
         }
         revealElapsedSeconds = (now - revealStartNanos) / 1_000_000_000.0;
-        if (revealElapsedSeconds < REVEAL_DURATION_SECONDS || !isFlipCallbackNotified) {
-            paintFrame();
+        boolean isRevealAnimating = revealElapsedSeconds < REVEAL_DURATION_SECONDS || !isFlipCallbackNotified;
+        if (isRevealAnimating
+                || isFeedbackChanged
+                || lastPaintNanos == 0L
+                || now - lastPaintNanos >= AURA_INTERVAL_NANOS) {
+            if (lastPaintNanos != 0L) {
+                auraSeconds += (now - lastPaintNanos) / 1_000_000_000.0;
+            }
             lastPaintNanos = now;
-        } else if (lastPaintNanos == 0L || now - lastPaintNanos >= AURA_INTERVAL_NANOS) {
-            lastPaintNanos = now;
-            auraSeconds += AURA_STEP_SECONDS;
             paintFrame();
         }
         if (revealElapsedSeconds >= REVEAL_DURATION_SECONDS && !isFlipCallbackNotified) {
@@ -833,10 +1018,21 @@ public class TarotView extends Region {
     private void drawSettledSlot(GraphicsContext graphics, Slot slot) {
         boolean isRevealed = slot.isRevealed();
         Image cardImage = isRevealed ? slot.faceImage() : backImage;
+        double hoverAmount = slot.isCovered() ? smoothStep(0.0, 1.0, slot.hoverProgress()) : 0.0;
+        double pressAmount = slot.isCovered() ? smoothStep(0.0, 1.0, slot.pressProgress()) : 0.0;
+        double liftPixels = HOVER_LIFT_PIXELS * hoverAmount - PRESS_SINK_PIXELS * pressAmount;
+        double cardScale = 1.0 + HOVER_SCALE_AMOUNT * hoverAmount - PRESS_SCALE_AMOUNT * pressAmount;
         double twinkle = 0.55 + 0.35 * Math.sin(auraSeconds * 0.8 + slot.dealOrder() * 1.7);
-        drawCardShadow(graphics, slot.centerX(), slot.centerY(), slot.width(), slot.height(), 1.0);
-        drawCardGlow(graphics, slot.centerX(), slot.centerY(), slot.width(), slot.height(), slot.accent(), twinkle);
-        drawCardImage(graphics, slot.centerX(), slot.centerY(), slot.rotationDegrees(), 1.0, 1.0, slot, cardImage);
+        double glowStrength =
+                twinkle + HOVER_GLOW_BOOST * hoverAmount - 0.12 * hoverAmount * twinkle
+                + PRESS_GLOW_BOOST * pressAmount;
+        double cardCenterX = slot.centerX();
+        double cardCenterY = slot.centerY() - liftPixels;
+        double cardWidth = slot.width() * cardScale;
+        double cardHeight = slot.height() * cardScale;
+        drawCardShadow(graphics, slot.centerX(), slot.centerY(), cardWidth, cardHeight, 1.0 - 0.08 * hoverAmount);
+        drawCardGlow(graphics, cardCenterX, cardCenterY, cardWidth, cardHeight, slot.accent(), glowStrength);
+        drawCardImage(graphics, cardCenterX, cardCenterY, slot.rotationDegrees(), cardScale, cardScale, slot, cardImage);
     }
 
     private void drawCardImage(
