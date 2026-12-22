@@ -22,7 +22,7 @@ class TarotServiceTest {
         TarotService first = service(42L);
         TarotService second = service(42L);
 
-        for (int i = 0; i < 10; i++) {
+        for (int spreadIndex = 0; spreadIndex < 10; spreadIndex++) {
             Assertions.assertEquals(
                     first.spread(DeckKind.FULL, SpreadSize.THREE).cards(),
                     second.spread(DeckKind.FULL, SpreadSize.THREE).cards()
@@ -35,7 +35,7 @@ class TarotServiceTest {
         TarotService service = service(1L);
         Set<Card> drawn = new HashSet<>();
 
-        for (int i = 0; i < 26; i++) {
+        for (int spreadIndex = 0; spreadIndex < 26; spreadIndex++) {
             Reading reading = service.spread(DeckKind.FULL, SpreadSize.THREE);
             Assertions.assertEquals(3, reading.cards().size());
             drawn.addAll(reading.cards());
@@ -48,17 +48,17 @@ class TarotServiceTest {
     void threeCardSpreadsHaveNoRepeatsAcrossExhaustion() {
         for (long seed = 0; seed < 40; seed++) {
             TarotService majorService = service(seed);
-            for (int i = 0; i < 7; i++) {
+            for (int spreadIndex = 0; spreadIndex < 7; spreadIndex++) {
                 majorService.spread(DeckKind.MAJOR_ARCANA, SpreadSize.THREE);
             }
-            for (int i = 0; i < 8; i++) {
+            for (int spreadIndex = 0; spreadIndex < 8; spreadIndex++) {
                 Reading reading = majorService.spread(DeckKind.MAJOR_ARCANA, SpreadSize.THREE);
                 Assertions.assertEquals(3, new HashSet<>(reading.cards()).size());
             }
 
             TarotService fullService = service(seed);
             fullService.spread(DeckKind.FULL, SpreadSize.ONE);
-            for (int i = 0; i < 25; i++) {
+            for (int spreadIndex = 0; spreadIndex < 25; spreadIndex++) {
                 fullService.spread(DeckKind.FULL, SpreadSize.THREE);
             }
             Reading crossing = fullService.spread(DeckKind.FULL, SpreadSize.THREE);
@@ -70,7 +70,7 @@ class TarotServiceTest {
     void exhaustedMajorDeckRebuildsPreservingKind() {
         TarotService service = service(7L);
         Set<Card> firstPass = new HashSet<>();
-        for (int i = 0; i < 22; i++) {
+        for (int cardIndex = 0; cardIndex < 22; cardIndex++) {
             Card card = service.spread(DeckKind.MAJOR_ARCANA, SpreadSize.ONE).cards().getFirst();
             Assertions.assertInstanceOf(MajorArcana.class, card);
             firstPass.add(card);
@@ -94,13 +94,13 @@ class TarotServiceTest {
         service.resetDecks();
 
         Set<Card> full = new HashSet<>();
-        for (int i = 0; i < 26; i++) {
+        for (int spreadIndex = 0; spreadIndex < 26; spreadIndex++) {
             full.addAll(service.spread(DeckKind.FULL, SpreadSize.THREE).cards());
         }
         Assertions.assertEquals(78, full.size());
 
         Set<Card> major = new HashSet<>();
-        for (int i = 0; i < 22; i++) {
+        for (int cardIndex = 0; cardIndex < 22; cardIndex++) {
             major.addAll(service.spread(DeckKind.MAJOR_ARCANA, SpreadSize.ONE).cards());
         }
         Assertions.assertEquals(22, major.size());
@@ -149,7 +149,7 @@ class TarotServiceTest {
     void questionIsAnsweredBySingleCardFromFullDeck() {
         TarotService service = service(13L);
         Set<Card> asked = new HashSet<>();
-        for (int i = 0; i < 78; i++) {
+        for (int drawIndex = 0; drawIndex < 78; drawIndex++) {
             Reading reading = service.ask("Будет ли успех?");
             Card card = reading.cards().getFirst();
             asked.add(card);

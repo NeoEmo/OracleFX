@@ -17,7 +17,7 @@ public final class OracleTextService {
     static OracleText loadFrom(Supplier<OracleText> source) {
         try {
             return source.get();
-        } catch (IllegalStateException e) {
+        } catch (IllegalStateException exception) {
             return fallback();
         }
     }

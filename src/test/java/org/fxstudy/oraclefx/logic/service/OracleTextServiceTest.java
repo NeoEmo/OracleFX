@@ -30,8 +30,8 @@ class OracleTextServiceTest {
         try (var stream =
                 TarotContentLoader.class.getResourceAsStream("/org/fxstudy/oraclefx/fixtures/text/oracle.json")) {
             Assertions.assertNotNull(stream);
-        } catch (Exception e) {
-            throw new AssertionError(e);
+        } catch (Exception exception) {
+            throw new AssertionError(exception);
         }
     }
 }

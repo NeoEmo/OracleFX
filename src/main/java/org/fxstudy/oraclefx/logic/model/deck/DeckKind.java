@@ -15,20 +15,20 @@ public enum DeckKind {
     FULL(78),
     MAJOR_ARCANA(22),;
     private static final int MAJOR_COUNT = 22;
-    private final int size;
+    private final int cardCount;
 
-    DeckKind(int size) {
-        this.size = size;
+    DeckKind(int cardCount) {
+        this.cardCount = cardCount;
     }
 
     public int size() {
-        return size;
+        return cardCount;
     }
 
     public List<Card> buildCards() {
-        List<Card> cards = new ArrayList<>(size);
-        for (int number = 0; number < MAJOR_COUNT; number++) {
-            cards.add(new MajorArcana(number));
+        List<Card> cards = new ArrayList<>(cardCount);
+        for (int arcanaNumber = 0; arcanaNumber < MAJOR_COUNT; arcanaNumber++) {
+            cards.add(new MajorArcana(arcanaNumber));
         }
         if (this == FULL) {
             for (Suit suit : Suit.values()) {

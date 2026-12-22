@@ -16,8 +16,12 @@ public final class TarotCatalog {
     private static final int CARD_COUNT = 78;
     private static final int MAJOR_COUNT = 22;
     private static final String CARDS_RESOURCE = "cards.json";
+    private static final String FULL_ONE_RESOURCE = "predictions/full-one.json";
+    private static final String QUESTION_RESOURCE = "predictions/question.json";
+    private static final String MAJOR_ONE_RESOURCE = "predictions/major-one.json";
+    private static final String THREE_CARD_RESOURCE = "predictions/three-card.json";
     private static final String CARD_DESCRIPTION = "карта";
-    private static TarotCatalog instance;
+    private static TarotCatalog standardInstance;
     private final Map<Integer, String> cardNames;
     private final Map<Integer, String> predictions;
     private final Map<Integer, String> userPredictions;
@@ -31,21 +35,21 @@ public final class TarotCatalog {
             List<MajorPrediction> majorPredictions,
             List<ThreeCardPrediction> threeCardPredictions
     ) {
-        this.cardNames = cardNames(cards);
-        this.predictions = textPredictions(predictions, CARD_COUNT, "predictions/full-one.json");
-        this.userPredictions = textPredictions(userPredictions, CARD_COUNT, "predictions/question.json");
-        this.majorPredictions = majorPredictions(majorPredictions);
-        this.threeCardPredictions = threeCardPredictions(threeCardPredictions);
+        this.cardNames = indexCardNames(cards);
+        this.predictions = indexTextPredictions(predictions, CARD_COUNT, FULL_ONE_RESOURCE);
+        this.userPredictions = indexTextPredictions(userPredictions, CARD_COUNT, QUESTION_RESOURCE);
+        this.majorPredictions = indexMajorPredictions(majorPredictions);
+        this.threeCardPredictions = indexThreeCardPredictions(threeCardPredictions);
     }
 
     /**
      * Стандартный набор текстов из ресурсов приложения; загружается один раз.
      */
     public static synchronized TarotCatalog standard() {
-        if (instance == null) {
-            instance = TarotContentLoader.loadStandard();
+        if (standardInstance == null) {
+            standardInstance = TarotContentLoader.loadStandard();
         }
-        return instance;
+        return standardInstance;
     }
 
     /**
@@ -82,7 +86,7 @@ public final class TarotCatalog {
         return required(threeCardPredictions, cardId, CARD_DESCRIPTION).text(position);
     }
 
-    private static Map<Integer, String> cardNames(List<CardData> cards) {
+    private static Map<Integer, String> indexCardNames(List<CardData> cards) {
         requireList(cards, CARDS_RESOURCE);
         Map<Integer, String> result = new HashMap<>();
         for (CardData card : cards) {
@@ -97,7 +101,7 @@ public final class TarotCatalog {
         return Map.copyOf(result);
     }
 
-    private static Map<Integer, String> textPredictions(
+    private static Map<Integer, String> indexTextPredictions(
             List<TextPrediction> entries,
             int expectedCount,
             String resource
@@ -116,8 +120,8 @@ public final class TarotCatalog {
         return Map.copyOf(result);
     }
 
-    private static Map<Integer, MajorPrediction> majorPredictions(List<MajorPrediction> entries) {
-        String resource = "predictions/major-one.json";
+    private static Map<Integer, MajorPrediction> indexMajorPredictions(List<MajorPrediction> entries) {
+        String resource = MAJOR_ONE_RESOURCE;
         requireList(entries, resource);
         Map<Integer, MajorPrediction> result = new HashMap<>();
         for (MajorPrediction entry : entries) {
@@ -133,8 +137,8 @@ public final class TarotCatalog {
         return Map.copyOf(result);
     }
 
-    private static Map<Integer, ThreeCardPrediction> threeCardPredictions(List<ThreeCardPrediction> entries) {
-        String resource = "predictions/three-card.json";
+    private static Map<Integer, ThreeCardPrediction> indexThreeCardPredictions(List<ThreeCardPrediction> entries) {
+        String resource = THREE_CARD_RESOURCE;
         requireList(entries, resource);
         Map<Integer, ThreeCardPrediction> result = new HashMap<>();
         for (ThreeCardPrediction entry : entries) {
@@ -163,9 +167,9 @@ public final class TarotCatalog {
         }
     }
 
-    private static void requireId(int id, int count, String resource) {
-        if (id < 0 || id >= count) {
-            throw new IllegalStateException("Недопустимый id " + id + " в " + resource);
+    private static void requireId(int cardId, int expectedCount, String resource) {
+        if (cardId < 0 || cardId >= expectedCount) {
+            throw new IllegalStateException("Недопустимый id " + cardId + " в " + resource);
         }
     }
 

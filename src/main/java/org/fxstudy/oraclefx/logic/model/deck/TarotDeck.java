@@ -43,11 +43,11 @@ public final class TarotDeck {
      */
     public void reset() {
         List<Card> shuffled = new ArrayList<>(allCards);
-        for (int i = shuffled.size() - 1; i > 0; i--) {
-            int j = random.nextInt(i + 1);
-            Card swap = shuffled.get(i);
-            shuffled.set(i, shuffled.get(j));
-            shuffled.set(j, swap);
+        for (int cardIndex = shuffled.size() - 1; cardIndex > 0; cardIndex--) {
+            int swapIndex = random.nextInt(cardIndex + 1);
+            Card swap = shuffled.get(cardIndex);
+            shuffled.set(cardIndex, shuffled.get(swapIndex));
+            shuffled.set(swapIndex, swap);
         }
         drawPile.clear();
         drawPile.addAll(shuffled);

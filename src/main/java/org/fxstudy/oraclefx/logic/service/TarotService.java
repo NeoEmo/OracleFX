@@ -33,11 +33,7 @@ public final class TarotService {
         deckMap.put(DeckKind.FULL, new TarotDeck(DeckKind.FULL, random));
         deckMap.put(DeckKind.MAJOR_ARCANA, new TarotDeck(DeckKind.MAJOR_ARCANA, random));
         this.decks = Map.copyOf(deckMap);
-        this.predictionStrategies = Map.of(DeckKind.FULL, (tarotCatalog, card) -> tarotCatalog.prediction(card.id()), DeckKind.MAJOR_ARCANA, (
-                                                                                                                                                     tarotCatalog,
-                                                                                                                                                     card
-                                                                                                                                             ) -> tarotCatalog.majorPrediction(card.id()
-        ));
+        this.predictionStrategies = createPredictionStrategies();
     }
 
     /**
@@ -46,13 +42,13 @@ public final class TarotService {
     public Reading spread(DeckKind kind, SpreadSize size) {
         Objects.requireNonNull(kind, "kind");
         Objects.requireNonNull(size, "size");
-        TarotDeck deck = deck(kind);
-        int count = size.count();
-        if (deck.remaining() < count) {
+        TarotDeck deck = deckFor(kind);
+        int cardCount = size.count();
+        if (deck.remaining() < cardCount) {
             deck.reset();
         }
-        List<Card> cards = new ArrayList<>(count);
-        for (int i = 0; i < count; i++) {
+        List<Card> cards = new ArrayList<>(cardCount);
+        for (int cardIndex = 0; cardIndex < cardCount; cardIndex++) {
             cards.add(deck.draw());
         }
         String cardsText = cards
@@ -68,10 +64,10 @@ public final class TarotService {
     /**
      * Отвечает на вопрос одной картой полной колоды.
      */
-    public Reading ask(String question) {
+    public Reading ask(String questionText) {
         Card card = decks.get(DeckKind.FULL).draw();
-        String text = question == null ? "" : question;
-        String prediction = Messages.questionAnswer(text, catalog.userPrediction(card.id()));
+        String normalizedQuestion = questionText == null ? "" : questionText;
+        String prediction = Messages.questionAnswer(normalizedQuestion, catalog.userPrediction(card.id()));
         return new Reading(List.of(card), catalog.cardName(card.id()), prediction);
     }
 
@@ -82,8 +78,25 @@ public final class TarotService {
         decks.values().forEach(TarotDeck::reset);
     }
 
-    private TarotDeck deck(DeckKind kind) {
+    private TarotDeck deckFor(DeckKind kind) {
         return decks.get(kind);
+    }
+
+    private static Map<DeckKind, BiFunction<TarotCatalog, Card, String>> createPredictionStrategies() {
+        return Map.of(
+                DeckKind.FULL,
+                TarotService::fullDeckPrediction,
+                DeckKind.MAJOR_ARCANA,
+                TarotService::majorArcanaPrediction
+        );
+    }
+
+    private static String fullDeckPrediction(TarotCatalog catalog, Card card) {
+        return catalog.prediction(card.id());
+    }
+
+    private static String majorArcanaPrediction(TarotCatalog catalog, Card card) {
+        return catalog.majorPrediction(card.id());
     }
 
     private String threeCardPrediction(List<Card> cards) {

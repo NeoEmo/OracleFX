@@ -6,13 +6,13 @@ package org.fxstudy.oraclefx.logic.model.prediction;
 public enum SpreadSize {
     ONE(1),
     THREE(3),;
-    private final int count;
+    private final int cardCount;
 
-    SpreadSize(int count) {
-        this.count = count;
+    SpreadSize(int cardCount) {
+        this.cardCount = cardCount;
     }
 
     public int count() {
-        return count;
+        return cardCount;
     }
 }

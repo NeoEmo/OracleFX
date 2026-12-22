@@ -14,7 +14,7 @@ class TarotDeckTest {
     void sameSeedProducesSameDrawOrder() {
         TarotDeck first = new TarotDeck(DeckKind.FULL, new Random(42L));
         TarotDeck second = new TarotDeck(DeckKind.FULL, new Random(42L));
-        for (int i = 0; i < 78; i++) {
+        for (int drawIndex = 0; drawIndex < 78; drawIndex++) {
             Assertions.assertEquals(first.draw(), second.draw());
         }
     }
@@ -24,7 +24,7 @@ class TarotDeckTest {
         TarotDeck deck = new TarotDeck(DeckKind.FULL, new Random(1L));
         Assertions.assertEquals(78, deck.remaining());
         Set<Card> drawn = new HashSet<>();
-        for (int i = 0; i < 78; i++) {
+        for (int drawIndex = 0; drawIndex < 78; drawIndex++) {
             drawn.add(deck.draw());
         }
         Assertions.assertEquals(78, drawn.size());
@@ -37,7 +37,7 @@ class TarotDeckTest {
     void majorArcanaDeckContainsOnlyMajorArcana() {
         TarotDeck deck = new TarotDeck(DeckKind.MAJOR_ARCANA, new Random(7L));
         Assertions.assertEquals(22, deck.remaining());
-        for (int i = 0; i < 22; i++) {
+        for (int drawIndex = 0; drawIndex < 22; drawIndex++) {
             Assertions.assertInstanceOf(MajorArcana.class, deck.draw());
         }
         Assertions.assertTrue(deck.isExhausted());
@@ -46,7 +46,7 @@ class TarotDeckTest {
     @Test
     void exhaustedDeckRebuildsItselfKeepingKind() {
         TarotDeck deck = new TarotDeck(DeckKind.MAJOR_ARCANA, new Random(3L));
-        for (int i = 0; i < 22; i++) {
+        for (int drawIndex = 0; drawIndex < 22; drawIndex++) {
             deck.draw();
         }
         Assertions.assertTrue(deck.isExhausted());

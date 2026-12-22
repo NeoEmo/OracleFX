@@ -39,52 +39,46 @@ public final class TarotContentLoader {
      * Загружает текст Оракула из JSON-ресурса.
      */
     public static OracleText loadOracleText() {
-        OracleText text = readObject("text/oracle.json", OracleText.class);
-        if (text.welcome() == null || text.welcome().isBlank() || text.intro() == null || text.intro().isBlank()) {
+        OracleText oracleText = readObject("text/oracle.json", OracleText.class);
+        if (oracleText.welcome() == null
+                || oracleText.welcome().isBlank()
+                || oracleText.intro() == null
+                || oracleText.intro().isBlank()) {
             throw new IllegalStateException("Пустой текст Оракула в text/oracle.json");
         }
-        return text;
+        return oracleText;
     }
 
     private static <T> List<T> readList(String relativePath, Class<T> elementType) {
-        String path = RESOURCE_ROOT + relativePath;
         Type listType = TypeToken.getParameterized(List.class, elementType).getType();
-        try (InputStream stream = open(path);
-                InputStreamReader reader = new InputStreamReader(stream, StandardCharsets.UTF_8)
-        ) {
-            List<T> values = GSON.fromJson(reader, listType);
-            if (values == null) {
-                throw new IllegalStateException("Ресурс пуст: " + path);
-            }
-            return values;
-        } catch (JsonParseException e) {
-            throw new IllegalStateException("Некорректный JSON в ресурсе " + path, e);
-        } catch (IOException e) {
-            throw new IllegalStateException("Не удалось прочитать ресурс " + path, e);
-        }
+        return readJson(relativePath, listType);
     }
 
-    private static <T> T readObject(String relativePath, Class<T> type) {
-        String path = RESOURCE_ROOT + relativePath;
-        try (InputStream stream = open(path);
+    private static <T> T readObject(String relativePath, Class<T> valueType) {
+        return readJson(relativePath, valueType);
+    }
+
+    private static <T> T readJson(String relativePath, Type valueType) {
+        String resourcePath = RESOURCE_ROOT + relativePath;
+        try (InputStream stream = open(resourcePath);
                 InputStreamReader reader = new InputStreamReader(stream, StandardCharsets.UTF_8)
         ) {
-            T value = GSON.fromJson(reader, type);
+            T value = GSON.fromJson(reader, valueType);
             if (value == null) {
-                throw new IllegalStateException("Ресурс пуст: " + path);
+                throw new IllegalStateException("Ресурс пуст: " + resourcePath);
             }
             return value;
-        } catch (JsonParseException e) {
-            throw new IllegalStateException("Некорректный JSON в ресурсе " + path, e);
-        } catch (IOException e) {
-            throw new IllegalStateException("Не удалось прочитать ресурс " + path, e);
+        } catch (JsonParseException exception) {
+            throw new IllegalStateException("Некорректный JSON в ресурсе " + resourcePath, exception);
+        } catch (IOException exception) {
+            throw new IllegalStateException("Не удалось прочитать ресурс " + resourcePath, exception);
         }
     }
 
-    private static InputStream open(String path) {
-        InputStream stream = TarotContentLoader.class.getResourceAsStream(path);
+    private static InputStream open(String resourcePath) {
+        InputStream stream = TarotContentLoader.class.getResourceAsStream(resourcePath);
         if (stream == null) {
-            throw new IllegalStateException("Не найден ресурс " + path);
+            throw new IllegalStateException("Не найден ресурс " + resourcePath);
         }
         return stream;
     }

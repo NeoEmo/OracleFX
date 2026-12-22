@@ -34,16 +34,16 @@ class CardTest {
     @Test
     void allIdsAreUniqueAndCoverFullDeck() {
         boolean[] seen = new boolean[78];
-        for (int i = 0; i < 22; i++) {
-            seen[new MajorArcana(i).id()] = true;
+        for (int arcanaNumber = 0; arcanaNumber < 22; arcanaNumber++) {
+            seen[new MajorArcana(arcanaNumber).id()] = true;
         }
         for (Suit suit : Suit.values()) {
             for (Rank rank : Rank.values()) {
                 seen[new MinorArcana(suit, rank).id()] = true;
             }
         }
-        for (int i = 0; i < seen.length; i++) {
-            Assertions.assertTrue(seen[i], "Не встретился id " + i);
+        for (int cardId = 0; cardId < seen.length; cardId++) {
+            Assertions.assertTrue(seen[cardId], "Не встретился id " + cardId);
         }
     }
 }
