@@ -32,12 +32,14 @@ import org.fxstudy.oraclefx.logic.service.TarotService;
 import org.fxstudy.oraclefx.ui.OracleView;
 import org.fxstudy.oraclefx.ui.TarotView;
 import org.fxstudy.oraclefx.ui.internal.AutoHeightTextArea;
+import org.fxstudy.oraclefx.ui.internal.TarotPhase;
 import org.fxstudy.oraclefx.ui.internal.Typewriter;
 
 public class TarotController {
     private static final long TYPING_FRAME_MILLIS = 50L;
     private static final String LANGUAGE_ITEM_ID_PREFIX = "language-";
     private static final String CARDS_TEXT_SEPARATOR = "\n\n";
+    private static final String RESHUFFLE_PROMPT_SEPARATOR = " ";
     public TextArea chat;
     public TextArea prediction;
     public TextArea card;
@@ -218,18 +220,19 @@ public class TarotController {
         SpreadSession session = tarotService.startSpread(deckKind, spreadSize);
         currentSession = session;
         refreshDeckCounter();
-        if (tarot != null) {
-            tarot.dealFaceDown(spreadSize.count());
-        }
         String firstPrompt =
                 spreadSize == SpreadSize.THREE
                 ? oracleText.promptForPosition(SpreadPosition.PAST)
                 : oracleText.drawPrompt();
-        chatTypewriter.type(firstPrompt, null);
+        presentSession(session, spreadSize.count(), firstPrompt);
     }
 
     @FXML
     protected void pressResetDeck() {
+        if (tarot != null && tarot.phase() == TarotPhase.SHUFFLING) {
+            beginNewInteraction();
+            tarot.cancelShuffle();
+        }
         tarotService.resetDecks();
         refreshDeckCounter();
     }
@@ -293,10 +296,31 @@ public class TarotController {
         SpreadSession session = tarotService.startQuestion(question.text(), launchMessages);
         currentSession = session;
         refreshDeckCounter();
-        if (tarot != null) {
-            tarot.dealFaceDown(SpreadSize.ONE.count());
+        presentSession(session, SpreadSize.ONE.count(), oracleText.drawPrompt());
+    }
+
+    private void presentSession(SpreadSession session, int cardCount, String firstPrompt) {
+        long sessionGeneration = interactionGeneration;
+        if (session.hasAutoShuffled() && tarot != null) {
+            tarot.shuffle(() -> {
+                if (sessionGeneration != interactionGeneration || currentSession != session) {
+                    return;
+                }
+                dealAndPrompt(session, cardCount, firstPrompt);
+            });
+            return;
         }
-        chatTypewriter.type(oracleText.drawPrompt(), null);
+        dealAndPrompt(session, cardCount, firstPrompt);
+    }
+
+    private void dealAndPrompt(SpreadSession session, int cardCount, String firstPrompt) {
+        if (tarot != null) {
+            tarot.dealFaceDown(cardCount);
+        }
+        String prompt = session.hasAutoShuffled()
+                ? oracleText.reshufflePhrase() + RESHUFFLE_PROMPT_SEPARATOR + firstPrompt
+                : firstPrompt;
+        chatTypewriter.type(prompt, null);
     }
 
     private void beginNewInteraction() {

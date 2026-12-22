@@ -41,6 +41,20 @@ public class TarotView extends Region {
     private static final double DEAL_FINISH_PADDING_SECONDS = 0.12;
     private static final double REVEAL_DURATION_SECONDS = 0.55;
     private static final double AURA_STEP_SECONDS = 0.085;
+    private static final double SHUFFLE_DURATION_SECONDS = 1.05;
+    private static final double SHUFFLE_SPLIT_END_PROGRESS = 0.18;
+    private static final double SHUFFLE_INTERLEAVE_END_PROGRESS = 0.78;
+    private static final double SHUFFLE_SWAP_CYCLES = 2.0;
+    private static final double SHUFFLE_PACKET_SCALE = 0.86;
+    private static final double SHUFFLE_PACKET_SEPARATION_RATIO = 0.78;
+    private static final double SHUFFLE_ARC_HEIGHT_RATIO = 0.22;
+    private static final double SHUFFLE_PACKET_ROTATION_DEGREES = 7.0;
+    private static final double SHUFFLE_STACK_CARD_OFFSET_X = 2.4;
+    private static final double SHUFFLE_STACK_CARD_OFFSET_Y = 1.8;
+    private static final double SHUFFLE_FAN_OFFSET_RATIO = 0.16;
+    private static final double SHUFFLE_FAN_ROTATION_DEGREES = 4.5;
+    private static final int SHUFFLE_PACKET_CARD_COUNT = 4;
+    private static final double SHUFFLE_AURA_ALPHA = 0.26;
     // ~12 к/с
     private static final long AURA_INTERVAL_NANOS = 80_000_000L;
     private static final int MAX_CARD_COUNT = 3;
@@ -70,13 +84,16 @@ public class TarotView extends Region {
     private long generation;
     private long dealStartNanos;
     private long revealStartNanos;
+    private long shuffleStartNanos;
     private long lastPaintNanos;
     private double dealElapsedSeconds;
     private double revealElapsedSeconds;
+    private double shuffleElapsedSeconds;
     private double auraSeconds;
     private double dealEndSeconds;
     private int revealingSlotIndex = -1;
     private Runnable flipCompletion;
+    private Runnable shuffleCompletion;
     private boolean isFlipCallbackNotified = true;
     private boolean isRunning;
 
@@ -95,6 +112,10 @@ public class TarotView extends Region {
         timer = new AnimationTimer() {
             @Override
             public void handle(long now) {
+                if (phase == TarotPhase.SHUFFLING) {
+                    handleShufflingFrame(now);
+                    return;
+                }
                 if (phase == TarotPhase.DEALING) {
                     if (dealStartNanos == 0L) {
                         dealStartNanos = now;
@@ -168,6 +189,40 @@ public class TarotView extends Region {
     }
 
     /**
+     * Проигрывает анимацию перемешивания существующих обложек: делит колоду на
+     * пачки, перекладывает их с чередованием и собирает обратно с мягким
+     * свечением. Клики и раздача на это время недоступны.
+     */
+    public void shuffle(Runnable onShuffleFinished) {
+        Objects.requireNonNull(onShuffleFinished, "onShuffleFinished");
+        generation++;
+        clearPositionLabels();
+        slots.clear();
+        ensureImages();
+        phase = TarotPhase.SHUFFLING;
+        shuffleStartNanos = 0L;
+        shuffleElapsedSeconds = 0.0;
+        revealStartNanos = 0L;
+        lastPaintNanos = 0L;
+        auraSeconds = 0.0;
+        revealingSlotIndex = -1;
+        flipCompletion = null;
+        isFlipCallbackNotified = true;
+        shuffleCompletion = onShuffleFinished;
+        paintFrame();
+        updateTimer();
+    }
+
+    /**
+     * Отменяет незавершённое перемешивание без вызова завершения.
+     */
+    public void cancelShuffle() {
+        if (phase == TarotPhase.SHUFFLING) {
+            clear();
+        }
+    }
+
+    /**
      * Раскладывает 1–3 карты обложкой вверх; клики доступны после окончания раздачи.
      */
     public void dealFaceDown(int cardCount) {
@@ -186,15 +241,18 @@ public class TarotView extends Region {
         phase = TarotPhase.DEALING;
         dealStartNanos = 0L;
         revealStartNanos = 0L;
+        shuffleStartNanos = 0L;
         lastPaintNanos = 0L;
         dealElapsedSeconds = 0.0;
         revealElapsedSeconds = 0.0;
+        shuffleElapsedSeconds = 0.0;
         auraSeconds = 0.0;
         dealEndSeconds = DEAL_STAGGER_SECONDS * (slots.size() - 1)
                 + DEAL_DURATION_SECONDS
                 + DEAL_FINISH_PADDING_SECONDS;
         revealingSlotIndex = -1;
         flipCompletion = null;
+        shuffleCompletion = null;
         isFlipCallbackNotified = true;
 
         paintFrame();
@@ -266,12 +324,15 @@ public class TarotView extends Region {
         phase = TarotPhase.EMPTY;
         revealingSlotIndex = -1;
         flipCompletion = null;
+        shuffleCompletion = null;
         isFlipCallbackNotified = true;
         dealStartNanos = 0L;
         revealStartNanos = 0L;
+        shuffleStartNanos = 0L;
         lastPaintNanos = 0L;
         dealElapsedSeconds = 0.0;
         revealElapsedSeconds = 0.0;
+        shuffleElapsedSeconds = 0.0;
         auraSeconds = 0.0;
         paintFrame();
         updateTimer();
@@ -306,6 +367,28 @@ public class TarotView extends Region {
         if (onCardClicked != null) {
             onCardClicked.accept(hitIndex);
         }
+    }
+
+    private void handleShufflingFrame(long now) {
+        if (shuffleStartNanos == 0L) {
+            shuffleStartNanos = now;
+        }
+        shuffleElapsedSeconds = (now - shuffleStartNanos) / 1_000_000_000.0;
+        lastPaintNanos = now;
+        if (shuffleElapsedSeconds >= SHUFFLE_DURATION_SECONDS) {
+            Runnable completion = shuffleCompletion;
+            shuffleCompletion = null;
+            shuffleStartNanos = 0L;
+            shuffleElapsedSeconds = 0.0;
+            phase = TarotPhase.EMPTY;
+            paintFrame();
+            if (completion != null) {
+                completion.run();
+            }
+            updateTimer();
+            return;
+        }
+        paintFrame();
     }
 
     private void handleRevealingFrame(long now) {
@@ -351,7 +434,7 @@ public class TarotView extends Region {
             ensureImages();
             layoutPositionLabels();
         }
-        if (phase == TarotPhase.DEALING || phase == TarotPhase.REVEALING) {
+        if (phase == TarotPhase.DEALING || phase == TarotPhase.REVEALING || phase == TarotPhase.SHUFFLING) {
             if (!isRunning) {
                 updateTimer();
             }
@@ -520,7 +603,11 @@ public class TarotView extends Region {
         double centerY = height * 0.47;
         double pulse;
         double auraAlpha;
-        if (phase == TarotPhase.DEALING) {
+        if (phase == TarotPhase.SHUFFLING) {
+            double shuffleProgress = clamp(shuffleElapsedSeconds / SHUFFLE_DURATION_SECONDS);
+            pulse = 0.65 + 0.35 * Math.sin(Math.PI * shuffleProgress);
+            auraAlpha = SHUFFLE_AURA_ALPHA;
+        } else if (phase == TarotPhase.DEALING) {
             pulse = Math.min(1.0, 0.35 + dealElapsedSeconds * 1.2);
             auraAlpha = 0.20;
         } else if (phase == TarotPhase.REVEALING) {
@@ -532,6 +619,10 @@ public class TarotView extends Region {
         }
         drawAura(graphics, centerX, centerY, Math.max(zoneWidth * 0.62, height * 0.42), Math.min(1.0, pulse), auraAlpha);
 
+        if (phase == TarotPhase.SHUFFLING) {
+            drawShuffleScene(graphics, centerX, centerY);
+            return;
+        }
         if (slots.isEmpty()) {
             drawDeck(graphics, centerX, centerY, defaultDeckWidth(), -3.0, 0.62, 0.5);
             return;
@@ -559,6 +650,95 @@ public class TarotView extends Region {
                 drawSettledSlot(graphics, slot);
             }
         }
+    }
+
+    private void drawShuffleScene(GraphicsContext graphics, double centerX, double centerY) {
+        if (backImage == null) {
+            ensureImages();
+        }
+        if (backImage == null) {
+            return;
+        }
+        double progress = clamp(shuffleElapsedSeconds / SHUFFLE_DURATION_SECONDS);
+        double cardWidth = defaultDeckWidth() * SHUFFLE_PACKET_SCALE;
+        double cardHeight = cardWidth / CARD_ASPECT_RATIO;
+        double separation = cardWidth * SHUFFLE_PACKET_SEPARATION_RATIO;
+        double arcHeight = cardHeight * SHUFFLE_ARC_HEIGHT_RATIO;
+        double splitProgress = smoothStep(0.0, SHUFFLE_SPLIT_END_PROGRESS, progress);
+        double gatherProgress = smoothStep(SHUFFLE_INTERLEAVE_END_PROGRESS, 1.0, progress);
+        double interleaveProgress = clamp(
+                (progress - SHUFFLE_SPLIT_END_PROGRESS) / (SHUFFLE_INTERLEAVE_END_PROGRESS - SHUFFLE_SPLIT_END_PROGRESS)
+        );
+        double interleaveStrength = Math.sin(Math.PI * interleaveProgress);
+        double glowStrength = SHUFFLE_AURA_ALPHA + 0.62 * Math.sin(Math.PI * progress);
+
+        for (int packetIndex = 0; packetIndex < 2; packetIndex++) {
+            double stackDirection = packetIndex == 0 ? -1.0 : 1.0;
+            double swapWave = Math.cos(interleaveProgress * Math.PI * 2.0 * SHUFFLE_SWAP_CYCLES);
+            double crossingArc = Math.abs(Math.sin(interleaveProgress * Math.PI * 2.0 * SHUFFLE_SWAP_CYCLES));
+            double packetOffsetX = stackDirection * separation * splitProgress * (1.0 - gatherProgress) * swapWave;
+            double packetArcY = (packetIndex == 0 ? -arcHeight * crossingArc : arcHeight * 0.38 * crossingArc) * splitProgress * (1.0 - gatherProgress);
+            double packetCenterX = centerX + packetOffsetX;
+            double packetCenterY = centerY + packetArcY;
+            double packetTilt = stackDirection * SHUFFLE_PACKET_ROTATION_DEGREES * splitProgress * (1.0 - gatherProgress) * (0.35
+                    + 0.65 * Math.abs(swapWave));
+            double packetGlow = glowStrength * (0.75 + 0.25 * (packetIndex == 0 ? 1.0 : -0.35));
+
+            for (int layerIndex = 0; layerIndex < SHUFFLE_PACKET_CARD_COUNT; layerIndex++) {
+                double stackOffsetX = layerIndex * SHUFFLE_STACK_CARD_OFFSET_X * stackDirection;
+                double stackOffsetY = layerIndex * SHUFFLE_STACK_CARD_OFFSET_Y;
+                double fanDirection = layerIndex % 2 == 0 ? -1.0 : 1.0;
+                double fanOffsetX = fanDirection * cardWidth * SHUFFLE_FAN_OFFSET_RATIO * interleaveStrength * stackDirection * (1.0 - gatherProgress);
+                double fanOffsetY = fanDirection * cardHeight * 0.045 * interleaveStrength * (1.0 - gatherProgress);
+                double cardRotation = packetTilt
+                        + stackDirection * SHUFFLE_FAN_ROTATION_DEGREES * interleaveStrength * fanDirection * (1.0 - gatherProgress)
+                        + layerIndex * 0.9 * (1.0 - gatherProgress);
+                double cardCenterX = packetCenterX + stackOffsetX + fanOffsetX;
+                double cardCenterY = packetCenterY + stackOffsetY + fanOffsetY;
+                double cardScale = SHUFFLE_PACKET_SCALE
+                        + (1.0 - SHUFFLE_PACKET_SCALE) * (0.35 + 0.65 * splitProgress) * (1.0 - 0.35 * gatherProgress);
+                drawCardShadow(
+                        graphics,
+                        cardCenterX,
+                        cardCenterY,
+                        cardWidth,
+                        cardHeight,
+                        0.55 + 0.35 * interleaveStrength
+                );
+                if (layerIndex == SHUFFLE_PACKET_CARD_COUNT - 1) {
+                    drawCardGlow(graphics, cardCenterX, cardCenterY, cardWidth, cardHeight, COVER_ACCENT, packetGlow);
+                }
+                drawBackAt(graphics, cardCenterX, cardCenterY, cardWidth, cardHeight, cardRotation, cardScale);
+            }
+        }
+    }
+
+    private void drawBackAt(
+            GraphicsContext graphics,
+            double centerX,
+            double centerY,
+            double width,
+            double height,
+            double rotationDegrees,
+            double scale
+    ) {
+        if (backImage == null) {
+            return;
+        }
+        graphics.save();
+        graphics.translate(centerX, centerY);
+        graphics.rotate(rotationDegrees);
+        graphics.scale(scale, scale);
+        graphics.drawImage(backImage, -width * 0.5, -height * 0.5, width, height);
+        graphics.restore();
+    }
+
+    private static double smoothStep(double edgeStart, double edgeEnd, double value) {
+        if (edgeEnd <= edgeStart) {
+            return value >= edgeEnd ? 1.0 : 0.0;
+        }
+        double normalized = clamp((value - edgeStart) / (edgeEnd - edgeStart));
+        return normalized * normalized * (3.0 - 2.0 * normalized);
     }
 
     private void drawDealingSlot(GraphicsContext graphics, Slot slot, double deckCenterX, double deckCenterY) {
@@ -819,7 +999,7 @@ public class TarotView extends Region {
     }
 
     private void updateTimer() {
-        boolean shouldRun = getScene() != null && !slots.isEmpty();
+        boolean shouldRun = getScene() != null && (!slots.isEmpty() || phase == TarotPhase.SHUFFLING);
         if (shouldRun && !isRunning) {
             isRunning = true;
             lastPaintNanos = 0L;

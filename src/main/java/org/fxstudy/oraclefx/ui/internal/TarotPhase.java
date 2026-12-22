@@ -9,4 +9,5 @@ public enum TarotPhase {
     AWAITING_CHOICE,
     REVEALING,
     COMPLETE,
+    SHUFFLING,
 }
