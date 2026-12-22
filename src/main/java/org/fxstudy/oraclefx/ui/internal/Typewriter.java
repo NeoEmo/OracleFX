@@ -111,10 +111,6 @@ public final class Typewriter {
         return isTyping;
     }
 
-    public String fullText() {
-        return fullTarget;
-    }
-
     private void beginTyping() {
         isTyping = true;
         long runGeneration = ++generation;
