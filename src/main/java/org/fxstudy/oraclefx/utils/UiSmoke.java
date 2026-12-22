@@ -17,9 +17,12 @@ import java.util.prefs.Preferences;
 import javafx.application.Platform;
 import javafx.event.ActionEvent;
 import javafx.event.Event;
+import javafx.event.EventType;
 import javafx.fxml.FXMLLoader;
 import javafx.geometry.Orientation;
 import javafx.geometry.Point2D;
+import javafx.scene.Cursor;
+import javafx.scene.ImageCursor;
 import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
@@ -32,6 +35,7 @@ import javafx.scene.control.ScrollBar;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.control.ScrollPane.ScrollBarPolicy;
 import javafx.scene.control.TextArea;
+import javafx.scene.image.Image;
 import javafx.scene.image.PixelReader;
 import javafx.scene.image.WritableImage;
 import javafx.scene.input.MouseButton;
@@ -54,6 +58,7 @@ import org.fxstudy.oraclefx.logic.service.OracleTextService;
 import org.fxstudy.oraclefx.logic.service.TarotCatalog;
 import org.fxstudy.oraclefx.logic.service.TarotService;
 import org.fxstudy.oraclefx.ui.TarotView;
+import org.fxstudy.oraclefx.ui.internal.MagicCursor;
 import org.fxstudy.oraclefx.ui.internal.SlotRevealState;
 import org.fxstudy.oraclefx.ui.internal.TarotPhase;
 
@@ -96,6 +101,8 @@ public final class UiSmoke {
     private static final long SLOW_SKIP_STABILITY_DELAY_MS = 350L;
     private static final long SHUFFLE_MID_DELAY_MS = 220L;
     private static final long SHUFFLE_CANCEL_SETTLE_DELAY_MS = 1400L;
+    private static final long HOVER_SETTLE_DELAY_MS = 240L;
+    private static final long PRESS_SETTLE_DELAY_MS = 90L;
     private static final String RESHUFFLE_PROMPT_SEPARATOR = " ";
 
     private UiSmoke() {
@@ -278,6 +285,13 @@ public final class UiSmoke {
                 russian.deckCounter(DeckKind.FULL, FULL_DECK_SIZE, FULL_DECK_SIZE),
                 "счётчик до вытягивания карты"
         );
+        Node oneCardCanvasNode = canvasNode(scene);
+        Point2D dealingSlotCenter = onFxThread(() -> controller.tarot.slotCenter(0));
+        movePointerTo(scene, dealingSlotCenter.getX(), dealingSlotCenter.getY());
+        assertCursor(oneCardCanvasNode, Cursor.DEFAULT, "курсор во время раздачи");
+        assertEquals(-1, onFxThread(controller.tarot::hoveredSlotIndex), "hover во время раздачи отсутствует");
+        assertEquals(-1, onFxThread(controller.tarot::pressedSlotIndex), "нажатие во время раздачи отсутствует");
+        movePointerTo(scene, FREE_SPACE_POINT_INSET_PIXELS, FREE_SPACE_POINT_INSET_PIXELS);
         fireSlotClick(scene, controller, 0);
         assertDeckCounter(
                 scene,
@@ -303,8 +317,94 @@ public final class UiSmoke {
         WritableImage oneCardFaceDown = snapshot(scene);
         save(oneCardFaceDown, outputDirectory.resolve("03-one-card-face-down.png"));
         assertHasContent(oneCardFaceDown, "одна карта обложкой вверх");
+        Point2D coveredSlotCenter = onFxThread(() -> controller.tarot.slotCenter(0));
+        movePointerTo(scene, coveredSlotCenter.getX(), coveredSlotCenter.getY());
+        assertEquals(0, onFxThread(controller.tarot::hoveredSlotIndex), "hover по интерактивной обложке");
+        assertInteractiveCursor(oneCardCanvasNode, "над интерактивной обложкой");
+        Thread.sleep(HOVER_SETTLE_DELAY_MS);
+        WritableImage hoverFrame = snapshot(scene);
+        save(hoverFrame, outputDirectory.resolve("03a-one-card-hover.png"));
+        assertHasContent(hoverFrame, "наведение на обложку");
+        fireCanvasMouseEvent(
+                scene,
+                MouseEvent.MOUSE_PRESSED,
+                coveredSlotCenter.getX(),
+                coveredSlotCenter.getY(),
+                MouseButton.SECONDARY,
+                false
+        );
+        assertEquals(-1, onFxThread(controller.tarot::pressedSlotIndex), "вторичная кнопка не нажимает карту");
+        assertEquals(TarotPhase.AWAITING_CHOICE, onFxThread(controller.tarot::phase), "вторичная кнопка не меняет фазу");
+        fireCanvasMouseEvent(
+                scene,
+                MouseEvent.MOUSE_RELEASED,
+                coveredSlotCenter.getX(),
+                coveredSlotCenter.getY(),
+                MouseButton.SECONDARY,
+                false
+        );
+        fireCanvasMouseEvent(
+                scene,
+                MouseEvent.MOUSE_PRESSED,
+                coveredSlotCenter.getX(),
+                coveredSlotCenter.getY(),
+                MouseButton.PRIMARY,
+                true
+        );
+        assertEquals(0, onFxThread(controller.tarot::pressedSlotIndex), "основная кнопка нажала обложку");
+        assertEquals(TarotPhase.AWAITING_CHOICE, onFxThread(controller.tarot::phase), "нажатие не запускает переворот");
+        assertDeckCounter(
+                scene,
+                russian.deckCounter(DeckKind.FULL, FULL_DECK_SIZE, FULL_DECK_SIZE),
+                "нажатие не вытягивает карту"
+        );
+        Thread.sleep(PRESS_SETTLE_DELAY_MS);
+        WritableImage pressFrame = snapshot(scene);
+        save(pressFrame, outputDirectory.resolve("03b-one-card-press.png"));
+        assertHasContent(pressFrame, "нажатие на обложку");
+        assertFramesDiffer(hoverFrame, pressFrame, "визуальный отклик нажатия на обложку");
+        fireCanvasMouseEvent(
+                scene,
+                MouseEvent.MOUSE_RELEASED,
+                coveredSlotCenter.getX(),
+                coveredSlotCenter.getY(),
+                MouseButton.PRIMARY,
+                false
+        );
+        assertEquals(-1, onFxThread(controller.tarot::pressedSlotIndex), "отпускание сняло отклик нажатия");
+        assertEquals(
+                TarotPhase.AWAITING_CHOICE,
+                onFxThread(controller.tarot::phase),
+                "отпускание без клика не переворачивает карту"
+        );
+        movePointerTo(scene, FREE_SPACE_POINT_INSET_PIXELS, FREE_SPACE_POINT_INSET_PIXELS);
+        assertCursor(oneCardCanvasNode, Cursor.DEFAULT, "курсор над пустым местом");
+        assertEquals(-1, onFxThread(controller.tarot::hoveredSlotIndex), "hover снят при уходе с карты");
+        Thread.sleep(HOVER_SETTLE_DELAY_MS);
+        WritableImage hoverExitFrame = snapshot(scene);
+        save(hoverExitFrame, outputDirectory.resolve("03c-one-card-hover-exit.png"));
+        assertHasContent(hoverExitFrame, "снятие наведения с обложки");
+        movePointerTo(scene, coveredSlotCenter.getX(), coveredSlotCenter.getY());
+        assertInteractiveCursor(oneCardCanvasNode, "возврат курсора на обложку");
+        fireCanvasMouseEvent(
+                scene,
+                MouseEvent.MOUSE_EXITED,
+                FREE_SPACE_POINT_INSET_PIXELS,
+                FREE_SPACE_POINT_INSET_PIXELS,
+                MouseButton.NONE,
+                false
+        );
+        assertCursor(oneCardCanvasNode, Cursor.DEFAULT, "курсор после выхода мыши из сцены карт");
+        assertEquals(-1, onFxThread(controller.tarot::hoveredSlotIndex), "hover снят при выходе мыши");
+        assertEquals(
+                TarotPhase.AWAITING_CHOICE,
+                onFxThread(controller.tarot::phase),
+                "проверки наведения не изменили фазу"
+        );
 
         fireSlotClick(scene, controller, 0);
+        assertEquals(Cursor.DEFAULT, onFxThread(oneCardCanvasNode::getCursor), "курсор обычный во время переворота");
+        assertEquals(-1, onFxThread(controller.tarot::hoveredSlotIndex), "hover снят во время переворота");
         assertDeckCounter(
                 scene,
                 russian.deckCounter(DeckKind.FULL, FULL_DECK_SIZE - 1, FULL_DECK_SIZE),
@@ -323,6 +423,14 @@ public final class UiSmoke {
         WritableImage oneCardFrame = snapshot(scene);
         save(oneCardFrame, outputDirectory.resolve("03-one-card.png"));
         assertHasContent(oneCardFrame, "расклад на одну карту");
+        movePointerTo(scene, coveredSlotCenter.getX(), coveredSlotCenter.getY());
+        assertCursor(oneCardCanvasNode, Cursor.DEFAULT, "курсор над раскрытой картой");
+        assertEquals(-1, onFxThread(controller.tarot::hoveredSlotIndex), "hover над раскрытой картой отсутствует");
+        assertEquals(
+                false,
+                onFxThread(oneCardCanvasNode::getCursor) instanceof ImageCursor,
+                "над раскрытой картой не используется магический курсор"
+        );
         assertDeckCounter(
                 scene,
                 russian.deckCounter(DeckKind.FULL, FULL_DECK_SIZE - 1, FULL_DECK_SIZE),
@@ -428,6 +536,11 @@ public final class UiSmoke {
                 russian.deckCounter(DeckKind.FULL, FULL_DECK_SIZE - 2, FULL_DECK_SIZE),
                 "первый клик вытянул одну карту, второй во время переворота заблокирован"
         );
+        Node threeCardCanvasNode = canvasNode(scene);
+        Point2D otherCoveredCenter = onFxThread(() -> controller.tarot.slotCenter(1));
+        movePointerTo(scene, otherCoveredCenter.getX(), otherCoveredCenter.getY());
+        assertCursor(threeCardCanvasNode, Cursor.DEFAULT, "курсор над обложкой во время переворота");
+        assertEquals(-1, onFxThread(controller.tarot::hoveredSlotIndex), "hover во время переворота отсутствует");
         waitForRevealedAndAwaiting(controller, 2);
         waitUntil(
                 "призыв выбрать карту настоящего",
@@ -1313,6 +1426,10 @@ public final class UiSmoke {
         );
         assertEquals(0, onFxThread(() -> controller.tarot.slotCount()), "во время перемешивания карты не разданы");
         assertEquals("", onFxThread(() -> controller.chat.getText()), "призыв не начат до конца перемешивания");
+        Node shuffleCanvasNode = canvasNode(scene);
+        movePointerTo(scene, FREE_SPACE_POINT_INSET_PIXELS, FREE_SPACE_POINT_INSET_PIXELS);
+        assertCursor(shuffleCanvasNode, Cursor.DEFAULT, "курсор во время перемешивания");
+        assertEquals(-1, onFxThread(controller.tarot::hoveredSlotIndex), "hover во время перемешивания отсутствует");
         WritableImage shuffleStartFrame = snapshot(scene);
         save(shuffleStartFrame, outputDirectory.resolve("12-auto-shuffle-start.png"));
         assertHasContent(shuffleStartFrame, "начало анимации перемешивания");
@@ -1679,20 +1796,99 @@ public final class UiSmoke {
         Event.fireEvent(canvas, createMouseClick(canvas, center.getX(), center.getY()));
     }
 
-    private static MouseEvent createMouseClick(Node target, double localX, double localY) {
+    private static Node canvasNode(Scene scene) throws Exception {
+        return onFxThread(() -> {
+            Node canvasNode = scene.lookup("#" + TarotView.CANVAS_ID);
+            if (canvasNode == null) {
+                throw new IllegalStateException("Не найдено полотно сцены карт #" + TarotView.CANVAS_ID);
+            }
+            return canvasNode;
+        });
+    }
+
+    private static void movePointerTo(Scene scene, double localX, double localY) throws Exception {
+        fireCanvasMouseEvent(scene, MouseEvent.MOUSE_MOVED, localX, localY, MouseButton.NONE, false);
+    }
+
+    private static void fireCanvasMouseEvent(
+            Scene scene,
+            EventType<MouseEvent> eventType,
+            double localX,
+            double localY,
+            MouseButton button,
+            boolean primaryButtonDown
+    ) throws Exception {
+        onFxThread(() -> {
+            Node canvasNode = scene.lookup("#" + TarotView.CANVAS_ID);
+            if (canvasNode == null) {
+                throw new IllegalStateException("Не найдено полотно сцены карт #" + TarotView.CANVAS_ID);
+            }
+            Event.fireEvent(
+                    canvasNode,
+                    createMouseEvent(canvasNode, eventType, localX, localY, button, primaryButtonDown)
+            );
+            return null;
+        });
+    }
+
+    private static void assertCursor(Node canvasNode, Cursor expectedCursor, String description) throws Exception {
+        Cursor actualCursor = onFxThread(canvasNode::getCursor);
+        if (!Objects.equals(expectedCursor, actualCursor)) {
+            throw new IllegalStateException(
+                    "Неожиданный курсор: " + description + ": ожидался " + expectedCursor + ", получен " + actualCursor
+            );
+        }
+    }
+
+    private static void assertInteractiveCursor(Node canvasNode, String description) throws Exception {
+        Cursor cursor = onFxThread(canvasNode::getCursor);
+        if (cursor instanceof ImageCursor imageCursor) {
+            Image cursorImage = imageCursor.getImage();
+            if (cursorImage == null || cursorImage.isError()) {
+                throw new IllegalStateException("Изображение магического курсора недоступно: " + description);
+            }
+            if (imageCursor.getHotspotX() != MagicCursor.HOTSPOT_X_PIXELS
+                    || imageCursor.getHotspotY() != MagicCursor.HOTSPOT_Y_PIXELS) {
+                throw new IllegalStateException(
+                        "Неверный hotspot магического курсора: " + imageCursor.getHotspotX() + ", " + imageCursor.getHotspotY()
+                );
+            }
+            if (Math.abs(cursorImage.getWidth() - MagicCursor.IMAGE_SIZE_PIXELS) > 0.5
+                    || Math.abs(cursorImage.getHeight() - MagicCursor.IMAGE_SIZE_PIXELS) > 0.5) {
+                throw new IllegalStateException(
+                        "Неверный размер изображения магического курсора: " + cursorImage.getWidth() + "x" + cursorImage.getHeight()
+                );
+            }
+            return;
+        }
+        if (!Cursor.HAND.equals(cursor)) {
+            throw new IllegalStateException(
+                    "Над интерактивной обложкой ожидался магический курсор или fallback-рука: " + description + ", получен " + cursor
+            );
+        }
+    }
+
+    private static MouseEvent createMouseEvent(
+            Node target,
+            EventType<MouseEvent> eventType,
+            double localX,
+            double localY,
+            MouseButton button,
+            boolean primaryButtonDown
+    ) {
         return new MouseEvent(
-                MouseEvent.MOUSE_CLICKED,
+                eventType,
                 localX,
                 localY,
                 localX,
                 localY,
-                MouseButton.PRIMARY,
+                button,
                 1,
                 false,
                 false,
                 false,
                 false,
-                false,
+                primaryButtonDown,
                 false,
                 false,
                 false,
@@ -1702,6 +1898,10 @@ public final class UiSmoke {
                 false,
                 new PickResult(target, localX, localY)
         );
+    }
+
+    private static MouseEvent createMouseClick(Node target, double localX, double localY) {
+        return createMouseEvent(target, MouseEvent.MOUSE_CLICKED, localX, localY, MouseButton.PRIMARY, false);
     }
 
     private static void assertQuestionFieldKeepsFocus(Scene scene, TarotController controller) throws Exception {
