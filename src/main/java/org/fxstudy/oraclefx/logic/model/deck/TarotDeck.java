@@ -58,6 +58,13 @@ public final class TarotDeck {
         return drawPile.size();
     }
 
+    /**
+     * Общее число карт в колоде данного вида независимо от вытянутых карт.
+     */
+    public int totalCardCount() {
+        return allCards.size();
+    }
+
     public DeckKind kind() {
         return kind;
     }

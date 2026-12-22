@@ -3,6 +3,7 @@ package org.fxstudy.oraclefx.logic.service;
 import java.util.Locale;
 import java.util.Objects;
 import java.util.ResourceBundle;
+import org.fxstudy.oraclefx.logic.model.deck.DeckKind;
 
 /**
  * Пользовательские строки приложения для выбранного языка интерфейса.
@@ -63,6 +64,15 @@ public final class Messages {
 
     public String languageMenuLabel() {
         return text("language.menu");
+    }
+
+    public String deckName(DeckKind kind) {
+        Objects.requireNonNull(kind, "kind");
+        return kind == DeckKind.FULL ? text("deck.full") : text("deck.majorArcana");
+    }
+
+    public String deckCounter(DeckKind kind, int remaining, int total) {
+        return String.format(bundle.getString("deck.counter"), deckName(kind), remaining, total);
     }
 
     private static ResourceBundle loadBundle(InterfaceLanguage language) {

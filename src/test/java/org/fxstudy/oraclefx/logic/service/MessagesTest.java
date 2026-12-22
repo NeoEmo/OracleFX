@@ -4,6 +4,7 @@ import java.util.HashSet;
 import java.util.Locale;
 import java.util.ResourceBundle;
 import java.util.Set;
+import org.fxstudy.oraclefx.logic.model.deck.DeckKind;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 
@@ -31,6 +32,22 @@ class MessagesTest {
     }
 
     @Test
+    void exposesLocalizedDeckNamesAndCounter() {
+        Messages russian = new Messages(InterfaceLanguage.RU);
+        Messages english = new Messages(InterfaceLanguage.EN);
+
+        Assertions.assertEquals("Полная колода", russian.deckName(DeckKind.FULL));
+        Assertions.assertEquals("Старшие арканы", russian.deckName(DeckKind.MAJOR_ARCANA));
+        Assertions.assertEquals("Полная колода: 76 / 78", russian.deckCounter(DeckKind.FULL, 76, 78));
+        Assertions.assertEquals("Старшие арканы: 21 / 22", russian.deckCounter(DeckKind.MAJOR_ARCANA, 21, 22));
+
+        Assertions.assertEquals("Full deck", english.deckName(DeckKind.FULL));
+        Assertions.assertEquals("Major arcana", english.deckName(DeckKind.MAJOR_ARCANA));
+        Assertions.assertEquals("Full deck: 76 / 78", english.deckCounter(DeckKind.FULL, 76, 78));
+        Assertions.assertEquals("Major arcana: 21 / 22", english.deckCounter(DeckKind.MAJOR_ARCANA, 21, 22));
+    }
+
+    @Test
     void exposesNonBlankInterfaceStringsForBothLanguages() {
         for (InterfaceLanguage language : InterfaceLanguage.values()) {
             Messages messages = new Messages(language);
@@ -46,6 +63,19 @@ class MessagesTest {
             Assertions.assertFalse(messages.majorArcanaThreeLabel().isBlank(), "majorArcanaThreeLabel: " + language);
             Assertions.assertFalse(messages.resetDeckLabel().isBlank(), "resetDeckLabel: " + language);
             Assertions.assertFalse(messages.languageMenuLabel().isBlank(), "languageMenuLabel: " + language);
+            Assertions.assertFalse(messages.deckName(DeckKind.FULL).isBlank(), "deckName FULL: " + language);
+            Assertions.assertFalse(
+                    messages.deckName(DeckKind.MAJOR_ARCANA).isBlank(),
+                    "deckName MAJOR_ARCANA: " + language
+            );
+            Assertions.assertFalse(
+                    messages.deckCounter(DeckKind.FULL, 78, 78).isBlank(),
+                    "deckCounter FULL: " + language
+            );
+            Assertions.assertFalse(
+                    messages.deckCounter(DeckKind.MAJOR_ARCANA, 22, 22).isBlank(),
+                    "deckCounter MAJOR_ARCANA: " + language
+            );
         }
     }
 

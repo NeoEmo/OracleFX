@@ -11,6 +11,7 @@ import java.util.stream.Collectors;
 import org.fxstudy.oraclefx.logic.model.card.Card;
 import org.fxstudy.oraclefx.logic.model.deck.DeckKind;
 import org.fxstudy.oraclefx.logic.model.deck.TarotDeck;
+import org.fxstudy.oraclefx.logic.model.prediction.QuestionText;
 import org.fxstudy.oraclefx.logic.model.prediction.Reading;
 import org.fxstudy.oraclefx.logic.model.prediction.SpreadSize;
 
@@ -67,9 +68,23 @@ public final class TarotService {
     public Reading ask(String questionText, Messages messages) {
         Objects.requireNonNull(messages, "messages");
         Card card = decks.get(DeckKind.FULL).draw();
-        String normalizedQuestion = questionText == null ? "" : questionText;
+        String normalizedQuestion = QuestionText.fromInput(questionText).text();
         String prediction = messages.questionAnswer(normalizedQuestion, catalog.userPrediction(card.id()));
         return new Reading(List.of(card), catalog.cardName(card.id()), prediction);
+    }
+
+    /**
+     * Возвращает число невытянутых карт в колоде выбранного вида.
+     */
+    public int remainingCardCount(DeckKind kind) {
+        return deckFor(kind).remaining();
+    }
+
+    /**
+     * Возвращает общее число карт в колоде выбранного вида.
+     */
+    public int totalCardCount(DeckKind kind) {
+        return deckFor(kind).totalCardCount();
     }
 
     /**
@@ -80,6 +95,7 @@ public final class TarotService {
     }
 
     private TarotDeck deckFor(DeckKind kind) {
+        Objects.requireNonNull(kind, "kind");
         return decks.get(kind);
     }
 
