@@ -17,63 +17,68 @@ import javafx.scene.image.PixelReader;
  * Записывает изображение JavaFX в PNG без зависимости от java.desktop.
  */
 final class PngWriter {
-    private static final byte[] SIGNATURE = {(byte) 0x89, 'P', 'N', 'G', 0x0D, 0x0A, 0x1A, 0x0A};
+    private static final byte[] PNG_SIGNATURE = {(byte) 0x89, 'P', 'N', 'G', 0x0D, 0x0A, 0x1A, 0x0A};
+    private static final int BYTES_PER_PIXEL = 4;
+    private static final int PNG_BIT_DEPTH = 8;
+    private static final int PNG_COLOR_TYPE_RGBA = 6;
+    private static final int PNG_FILTER_NONE = 0;
+    private static final int IHDR_DATA_LENGTH = 13;
 
     private PngWriter() {
     }
 
-    static void write(Path target, Image image) throws IOException {
-        int width = (int) image.getWidth();
-        int height = (int) image.getHeight();
-        PixelReader reader = image.getPixelReader();
-        ByteArrayOutputStream compressed = new ByteArrayOutputStream();
-        try (DeflaterOutputStream deflater =
-                new DeflaterOutputStream(compressed, new Deflater(Deflater.DEFAULT_COMPRESSION))) {
-            byte[] row = new byte[width * 4 + 1];
-            for (int y = 0; y < height; y++) {
-                row[0] = 0;
+    static void write(Path outputPath, Image image) throws IOException {
+        int imageWidth = (int) image.getWidth();
+        int imageHeight = (int) image.getHeight();
+        PixelReader pixelReader = image.getPixelReader();
+        ByteArrayOutputStream compressedData = new ByteArrayOutputStream();
+        try (DeflaterOutputStream compressor =
+                new DeflaterOutputStream(compressedData, new Deflater(Deflater.DEFAULT_COMPRESSION))) {
+            byte[] scanline = new byte[imageWidth * BYTES_PER_PIXEL + 1];
+            for (int rowIndex = 0; rowIndex < imageHeight; rowIndex++) {
+                scanline[0] = PNG_FILTER_NONE;
                 int offset = 1;
-                for (int x = 0; x < width; x++) {
-                    int argb = reader.getArgb(x, y);
-                    row[offset++] = (byte) (argb >>> 16);
-                    row[offset++] = (byte) (argb >>> 8);
-                    row[offset++] = (byte) argb;
-                    row[offset++] = (byte) (argb >>> 24);
+                for (int column = 0; column < imageWidth; column++) {
+                    int pixelColor = pixelReader.getArgb(column, rowIndex);
+                    scanline[offset++] = (byte) (pixelColor >>> 16);
+                    scanline[offset++] = (byte) (pixelColor >>> 8);
+                    scanline[offset++] = (byte) pixelColor;
+                    scanline[offset++] = (byte) (pixelColor >>> 24);
                 }
-                deflater.write(row);
+                compressor.write(scanline);
             }
         }
-        try (DataOutputStream out = new DataOutputStream(Files.newOutputStream(target))) {
-            out.write(SIGNATURE);
-            writeChunk(out, "IHDR", ihdr(width, height));
-            writeChunk(out, "IDAT", compressed.toByteArray());
-            writeChunk(out, "IEND", new byte[0]);
+        try (DataOutputStream output = new DataOutputStream(Files.newOutputStream(outputPath))) {
+            output.write(PNG_SIGNATURE);
+            writeChunk(output, "IHDR", imageHeader(imageWidth, imageHeight));
+            writeChunk(output, "IDAT", compressedData.toByteArray());
+            writeChunk(output, "IEND", new byte[0]);
         }
     }
 
-    private static byte[] ihdr(int width, int height) throws IOException {
-        ByteArrayOutputStream bytes = new ByteArrayOutputStream(13);
-        DataOutputStream data = new DataOutputStream(bytes);
-        data.writeInt(width);
-        data.writeInt(height);
-        data.writeByte(8);
-        data.writeByte(6);
-        data.writeByte(0);
-        data.writeByte(0);
-        data.writeByte(0);
-        return bytes.toByteArray();
+    private static byte[] imageHeader(int width, int height) throws IOException {
+        ByteArrayOutputStream headerBytes = new ByteArrayOutputStream(IHDR_DATA_LENGTH);
+        DataOutputStream headerOutput = new DataOutputStream(headerBytes);
+        headerOutput.writeInt(width);
+        headerOutput.writeInt(height);
+        headerOutput.writeByte(PNG_BIT_DEPTH);
+        headerOutput.writeByte(PNG_COLOR_TYPE_RGBA);
+        headerOutput.writeByte(0);
+        headerOutput.writeByte(0);
+        headerOutput.writeByte(0);
+        return headerBytes.toByteArray();
     }
 
-    private static void writeChunk(OutputStream output, String type, byte[] data) throws IOException {
-        byte[] typeBytes = type.getBytes(StandardCharsets.US_ASCII);
-        DataOutputStream out = new DataOutputStream(output);
-        out.writeInt(data.length);
-        out.write(typeBytes);
-        out.write(data);
-        CRC32 crc = new CRC32();
-        crc.update(typeBytes);
-        crc.update(data);
-        out.writeInt((int) crc.getValue());
-        out.flush();
+    private static void writeChunk(OutputStream output, String chunkType, byte[] chunkData) throws IOException {
+        byte[] chunkTypeBytes = chunkType.getBytes(StandardCharsets.US_ASCII);
+        DataOutputStream chunkOutput = new DataOutputStream(output);
+        chunkOutput.writeInt(chunkData.length);
+        chunkOutput.write(chunkTypeBytes);
+        chunkOutput.write(chunkData);
+        CRC32 checksum = new CRC32();
+        checksum.update(chunkTypeBytes);
+        checksum.update(chunkData);
+        chunkOutput.writeInt((int) checksum.getValue());
+        chunkOutput.flush();
     }
 }

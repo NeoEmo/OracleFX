@@ -47,8 +47,8 @@ public class TarotView extends Region {
     };
     private long backImageKey = -1L;
     private Image backImage;
-    private boolean dealing = false;
-    private boolean running = false;
+    private boolean isDealing = false;
+    private boolean isRunning = false;
     private long dealStartNanos = 0L;
     private long lastPaintNanos = 0L;
     private double dealEndSeconds = 0.0;
@@ -67,7 +67,7 @@ public class TarotView extends Region {
         timer = new AnimationTimer() {
             @Override
             public void handle(long now) {
-                if (dealing) {
+                if (isDealing) {
                     if (dealStartNanos == 0L) {
                         dealStartNanos = now;
                     }
@@ -75,7 +75,7 @@ public class TarotView extends Region {
                     paint(elapsedSeconds, false);
                     lastPaintNanos = now;
                     if (elapsedSeconds >= dealEndSeconds) {
-                        dealing = false;
+                        isDealing = false;
                         auraSeconds = 0.0;
                         paint(auraSeconds, true);
                     }
@@ -122,7 +122,7 @@ public class TarotView extends Region {
         layoutSlots();
         ensureImages();
 
-        dealing = true;
+        isDealing = true;
         dealStartNanos = 0L;
         lastPaintNanos = 0L;
         auraSeconds = 0.0;
@@ -138,12 +138,12 @@ public class TarotView extends Region {
      * Убирает карты и возвращает на сцену закрытую колоду.
      */
     public void clear() {
-        if (slots.isEmpty() && !dealing) {
+        if (slots.isEmpty() && !isDealing) {
             paint(auraSeconds, true);
             return;
         }
         slots.clear();
-        dealing = false;
+        isDealing = false;
         auraSeconds = 0.0;
         updateTimer();
         paint(auraSeconds, true);
@@ -165,9 +165,9 @@ public class TarotView extends Region {
             layoutSlots();
             ensureImages();
         }
-        if (dealing) {
+        if (isDealing) {
             // Анимация сама перерисует кадр на следующем тике
-            if (!running) {
+            if (!isRunning) {
                 updateTimer();
             }
         } else {
@@ -198,8 +198,8 @@ public class TarotView extends Region {
             cardWidth = Math.min((zoneWidth - 26.0) / 2.16, availableHeight * 0.72 * CARD_ASPECT_RATIO);
             cardWidth = Math.max(80.0, Math.min(cardWidth, 285.0));
             double cardHeight = cardWidth / CARD_ASPECT_RATIO;
-            double step = cardWidth * 0.56;
-            double[] offsetsX = {-step, step};
+            double cardStep = cardWidth * 0.56;
+            double[] offsetsX = {-cardStep, cardStep};
             double[] rotations = {-4.5, 4.5};
             for (int index = 0; index < 2; index++) {
                 slots
@@ -218,8 +218,8 @@ public class TarotView extends Region {
             cardWidth = Math.min((zoneWidth - 14.0) / 2.84, availableHeight * 0.66 * CARD_ASPECT_RATIO);
             cardWidth = Math.max(74.0, Math.min(cardWidth, 208.0));
             double cardHeight = cardWidth / CARD_ASPECT_RATIO;
-            double step = cardWidth * 0.94;
-            double[] offsetsX = {-step, 0.0, step};
+            double cardStep = cardWidth * 0.94;
+            double[] offsetsX = {-cardStep, 0.0, cardStep};
             double[] offsetsY = {14.0, -10.0, 14.0};
             double[] rotations = {-7.0, 0.0, 7.0};
             int[] zOrders = {1, 3, 2};
@@ -272,7 +272,7 @@ public class TarotView extends Region {
     // =====================================================================
     //  Отрисовка
     // =====================================================================
-    private void paint(double seconds, boolean settled) {
+    private void paint(double seconds, boolean isSettled) {
         double width = canvas.getWidth();
         double height = canvas.getHeight();
         if (width <= 1.0 || height <= 1.0) {
@@ -285,21 +285,21 @@ public class TarotView extends Region {
         double zoneWidth = Math.max(80.0, width - leftInset - 10.0);
         double centerX = leftInset + zoneWidth * 0.5;
         double centerY = height * 0.47;
-        double pulse = settled ? 0.72 + 0.28 * Math.sin(auraSeconds * 0.55) : Math.min(1.0, 0.35 + seconds * 1.2);
+        double pulse = isSettled ? 0.72 + 0.28 * Math.sin(auraSeconds * 0.55) : Math.min(1.0, 0.35 + seconds * 1.2);
         drawAura(
                 graphics,
                 centerX,
                 centerY,
                 Math.max(zoneWidth * 0.62, height * 0.42),
                 Math.min(1.0, pulse),
-                settled ? 0.16 : 0.20
+                isSettled ? 0.16 : 0.20
         );
 
         if (slots.isEmpty()) {
             drawDeck(graphics, centerX, centerY, defaultDeckWidth(), -3.0, 0.62, 0.5);
             return;
         }
-        if (dealing && !settled) {
+        if (isDealing && !isSettled) {
             drawDeck(
                     graphics,
                     centerX,
@@ -315,7 +315,7 @@ public class TarotView extends Region {
         orderedSlots.sort(Comparator.comparingInt(Slot::zOrder));
 
         for (Slot slot : orderedSlots) {
-            double progress = settled ? 1.0 : clamp((seconds - slot.delaySeconds()) / DEAL_DURATION_SECONDS);
+            double progress = isSettled ? 1.0 : clamp((seconds - slot.delaySeconds()) / DEAL_DURATION_SECONDS);
             if (progress <= 0.0) {
                 continue;
             }
@@ -331,18 +331,18 @@ public class TarotView extends Region {
             double cardScale = startScale + (1.0 - startScale) * eased;
             // Переворот: 0..pi. До середины видна обложка, после — лицо.
             double flipAngle = Math.PI * clamp((progress - 0.30) / 0.46);
-            boolean faceUp = flipAngle > Math.PI * 0.5;
+            boolean isFaceUp = flipAngle > Math.PI * 0.5;
             double flipScale = Math.max(0.045, Math.abs(Math.cos(flipAngle)));
             // Свечение: разгорается при появлении, вспыхивает на перевороте, гаснет в покое до мягкой ауры
-            double twinkle = settled ? 0.55 + 0.35 * Math.sin(auraSeconds * 0.8 + slot.order() * 1.7) : 1.0;
-            double glow;
-            if (settled) {
-                glow = twinkle;
+            double twinkle = isSettled ? 0.55 + 0.35 * Math.sin(auraSeconds * 0.8 + slot.dealOrder() * 1.7) : 1.0;
+            double glowStrength;
+            if (isSettled) {
+                glowStrength = twinkle;
             } else {
                 double appear = Math.min(1.0, progress / 0.25);
                 double burst = Math.exp(-Math.pow((progress - 0.55) / 0.16, 2.0));
-                double fade = 1.0 - 0.45 * clamp((progress - 0.80) / 0.20);
-                glow = Math.min(1.3, (appear * 0.55 + burst * 0.9) * fade);
+                double glowFade = 1.0 - 0.45 * clamp((progress - 0.80) / 0.20);
+                glowStrength = Math.min(1.3, (appear * 0.55 + burst * 0.9) * glowFade);
             }
 
             drawCardShadow(
@@ -360,10 +360,10 @@ public class TarotView extends Region {
                     slot.width() * cardScale,
                     slot.height() * cardScale,
                     slot.accent(),
-                    glow
+                    glowStrength
             );
 
-            Image cardImage = faceUp ? slot.faceImage() : backImage;
+            Image cardImage = isFaceUp ? slot.faceImage() : backImage;
             if (cardImage == null) {
                 continue;
             }
@@ -374,7 +374,7 @@ public class TarotView extends Region {
             graphics.drawImage(cardImage, -slot.width() * 0.5, -slot.height() * 0.5, slot.width(), slot.height());
             graphics.restore();
             // Искры в момент переворота
-            if (!settled && progress > 0.48 && progress < 0.92) {
+            if (!isSettled && progress > 0.48 && progress < 0.92) {
                 drawSparkles(
                         graphics,
                         cardCenterX,
@@ -383,7 +383,7 @@ public class TarotView extends Region {
                         slot.height() * cardScale,
                         slot.accent(),
                         (progress - 0.48) / 0.44,
-                        slot.order()
+                        slot.dealOrder()
                 );
             }
         }
@@ -502,24 +502,24 @@ public class TarotView extends Region {
             double height,
             Color accent,
             double progress,
-            int seed
+            int cardOrder
     ) {
-        double fade = Math.sin(Math.PI * clamp(progress));
-        if (fade <= 0.02) {
+        double sparkleFade = Math.sin(Math.PI * clamp(progress));
+        if (sparkleFade <= 0.02) {
             return;
         }
-        int count = 7;
-        for (int index = 0; index < count; index++) {
-            double angle = (index * 51.4 + seed * 37.0) * Math.PI / 180.0;
+        int sparkleCount = 7;
+        for (int index = 0; index < sparkleCount; index++) {
+            double angle = (index * 51.4 + cardOrder * 37.0) * Math.PI / 180.0;
             double distance =
-                    (0.58 + 0.18 * ((index * 7 + seed) % 3)) * Math.max(width, height) * (0.72 + 0.28 * progress);
+                    (0.58 + 0.18 * ((index * 7 + cardOrder) % 3)) * Math.max(width, height) * (0.72 + 0.28 * progress);
             double sparkX = centerX + Math.cos(angle) * distance * 0.82;
             double sparkY = centerY + Math.sin(angle) * distance;
-            double sparkRadius = (2.0 + (index % 3) * 1.3) * (0.6 + 0.6 * fade);
-            graphics.setFill(alpha(accent, 0.85 * fade));
+            double sparkRadius = (2.0 + (index % 3) * 1.3) * (0.6 + 0.6 * sparkleFade);
+            graphics.setFill(alpha(accent, 0.85 * sparkleFade));
             graphics.fillOval(sparkX - sparkRadius, sparkY - sparkRadius, sparkRadius * 2, sparkRadius * 2);
             if (index % 2 == 0) {
-                graphics.setStroke(alpha(Color.web("#fff3d6"), 0.75 * fade));
+                graphics.setStroke(alpha(Color.web("#fff3d6"), 0.75 * sparkleFade));
                 graphics.setLineWidth(1.2);
                 double rayLength = sparkRadius * 3.0;
                 graphics.strokeLine(sparkX - rayLength, sparkY, sparkX + rayLength, sparkY);
@@ -530,13 +530,13 @@ public class TarotView extends Region {
 
     private void updateTimer() {
         boolean shouldRun = getScene() != null && !slots.isEmpty();
-        if (shouldRun && !running) {
-            running = true;
+        if (shouldRun && !isRunning) {
+            isRunning = true;
             dealStartNanos = 0L;
             lastPaintNanos = 0L;
             timer.start();
-        } else if (!shouldRun && running) {
-            running = false;
+        } else if (!shouldRun && isRunning) {
+            isRunning = false;
             timer.stop();
         }
     }

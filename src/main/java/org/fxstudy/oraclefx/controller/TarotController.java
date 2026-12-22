@@ -19,6 +19,7 @@ import org.fxstudy.oraclefx.ui.OracleView;
 import org.fxstudy.oraclefx.ui.TarotView;
 
 public class TarotController {
+    private static final int TYPING_FRAME_MILLIS = 50;
     public TextArea chat;
     public TextArea prediction;
     public TextArea card;
@@ -29,45 +30,45 @@ public class TarotController {
     public TarotView tarot;
     private final TarotService tarotService = new TarotService();
     private OracleText oracleText;
-    private Timeline currentTimeLine;
+    private Timeline activeTimeline;
 
     public void initialize() {
         oracleText = OracleTextService.load();
         welcome();
     }
 
-    private void animateText(TextArea target, String text, Runnable onFinished) {
-        if (currentTimeLine != null) {
-            currentTimeLine.stop();
+    private void animateText(TextArea targetTextArea, String fullText, Runnable onComplete) {
+        if (activeTimeline != null) {
+            activeTimeline.stop();
         }
-        target.clear();
-        StringBuilder current = new StringBuilder();
-        int[] index = {0};
+        targetTextArea.clear();
+        StringBuilder typedText = new StringBuilder();
+        int[] characterIndex = {0};
 
-        Timeline timeline = new Timeline();
-        KeyFrame keyFrame = new KeyFrame(Duration.millis(50), event -> {
-            if (index[0] < text.length()) {
-                current.append(text.charAt(index[0]++));
-                target.setText(current.toString());
+        Timeline typingTimeline = new Timeline();
+        KeyFrame typingFrame = new KeyFrame(Duration.millis(TYPING_FRAME_MILLIS), ignoredEvent -> {
+            if (characterIndex[0] < fullText.length()) {
+                typedText.append(fullText.charAt(characterIndex[0]++));
+                targetTextArea.setText(typedText.toString());
                 if (oracle != null) {
                     oracle.speak();
                 }
-                target.setScrollTop(Double.MAX_VALUE);
+                targetTextArea.setScrollTop(Double.MAX_VALUE);
             } else {
-                timeline.stop();
-                if (onFinished != null) {
-                    onFinished.run();
+                typingTimeline.stop();
+                if (onComplete != null) {
+                    onComplete.run();
                 }
             }
         });
-        timeline.getKeyFrames().add(keyFrame);
-        timeline.setCycleCount(Timeline.INDEFINITE);
-        currentTimeLine = timeline;
-        timeline.play();
+        typingTimeline.getKeyFrames().add(typingFrame);
+        typingTimeline.setCycleCount(Timeline.INDEFINITE);
+        activeTimeline = typingTimeline;
+        typingTimeline.play();
     }
 
-    private void animateIntro(Runnable onFinished) {
-        animateText(chat, oracleText.intro(), onFinished);
+    private void animateIntro(Runnable onComplete) {
+        animateText(chat, oracleText.intro(), onComplete);
     }
 
     @FXML
@@ -76,9 +77,9 @@ public class TarotController {
         animateText(chat, oracleText.welcome(), null);
     }
 
-    private void present(Supplier<Reading> action) {
+    private void presentReading(Supplier<Reading> readingSupplier) {
         animateIntro(() -> {
-            Reading reading = action.get();
+            Reading reading = readingSupplier.get();
             if (tarot != null) {
                 tarot.show(reading.cards());
             }
@@ -91,22 +92,22 @@ public class TarotController {
 
     @FXML
     protected void pressFullOne() {
-        present(() -> tarotService.spread(DeckKind.FULL, SpreadSize.ONE));
+        presentReading(() -> tarotService.spread(DeckKind.FULL, SpreadSize.ONE));
     }
 
     @FXML
     protected void pressMajorArcanaOne() {
-        present(() -> tarotService.spread(DeckKind.MAJOR_ARCANA, SpreadSize.ONE));
+        presentReading(() -> tarotService.spread(DeckKind.MAJOR_ARCANA, SpreadSize.ONE));
     }
 
     @FXML
     protected void pressFullThree() {
-        present(() -> tarotService.spread(DeckKind.FULL, SpreadSize.THREE));
+        presentReading(() -> tarotService.spread(DeckKind.FULL, SpreadSize.THREE));
     }
 
     @FXML
     protected void pressMajorArcanaThree() {
-        present(() -> tarotService.spread(DeckKind.MAJOR_ARCANA, SpreadSize.THREE));
+        presentReading(() -> tarotService.spread(DeckKind.MAJOR_ARCANA, SpreadSize.THREE));
     }
 
     @FXML
@@ -115,9 +116,9 @@ public class TarotController {
     }
 
     public void handleQuestion(ActionEvent event) {
-        String userQuestion = questionField.getText();
+        String questionText = questionField.getText();
         questionField.clear();
         questionField.setPromptText(Messages.questionPrompt());
-        present(() -> tarotService.ask(userQuestion));
+        presentReading(() -> tarotService.ask(questionText));
     }
 }

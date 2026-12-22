@@ -35,25 +35,29 @@ public final class PreviewGenerator {
     private static final Color CAPTION_COLOR = Color.web("#E6C36A");
     private static final int BACK_WIDTH = 660;
     private static final int BACK_HEIGHT = 1100;
+    private static final int CARD_TOP_PADDING = 24;
+    private static final double CAPTION_GAP = 30.0;
+    private static final double CAPTION_FONT_SIZE = 18.0;
+    private static final String CAPTION_FONT_RESOURCE = "/org/fxstudy/oraclefx/fonts/PT_Serif-Web-Regular.ttf";
     private static final System.Logger LOGGER = System.getLogger(PreviewGenerator.class.getName());
 
     private PreviewGenerator() {
     }
 
-    public static void main(String[] args) throws Exception {
-        Path outputDirectory = Path.of(args.length > 0 ? args[0] : "tarot-preview");
+    public static void main(String[] arguments) throws Exception {
+        Path outputDirectory = Path.of(arguments.length > 0 ? arguments[0] : "tarot-preview");
         AtomicReference<Exception> failure = new AtomicReference<>();
-        CountDownLatch done = new CountDownLatch(1);
+        CountDownLatch completionLatch = new CountDownLatch(1);
         Platform.startup(() -> {
             try {
                 render(outputDirectory);
-            } catch (Exception e) {
-                failure.set(e);
+            } catch (Exception exception) {
+                failure.set(exception);
             } finally {
-                done.countDown();
+                completionLatch.countDown();
             }
         });
-        done.await();
+        completionLatch.await();
         Platform.exit();
         if (failure.get() != null) {
             throw failure.get();
@@ -74,12 +78,11 @@ public final class PreviewGenerator {
     }
 
     private static Font loadCaptionFont() throws IOException {
-        try (InputStream stream =
-                PreviewGenerator.class.getResourceAsStream("/org/fxstudy/oraclefx/fonts/PT_Serif-Web-Regular.ttf")) {
+        try (InputStream stream = PreviewGenerator.class.getResourceAsStream(CAPTION_FONT_RESOURCE)) {
             if (stream == null) {
                 throw new IllegalStateException("Не найден шрифт PT Serif");
             }
-            Font font = Font.loadFont(stream, 18.0);
+            Font font = Font.loadFont(stream, CAPTION_FONT_SIZE);
             if (font == null) {
                 throw new IllegalStateException("Не удалось загрузить шрифт PT Serif");
             }
@@ -101,37 +104,37 @@ public final class PreviewGenerator {
         graphics.setFont(captionFont);
         int cellWidth = SHEET_WIDTH / COLUMN_COUNT;
         int cellHeight = SHEET_HEIGHT / ROW_COUNT;
-        for (int slot = 0; slot < CARDS_PER_SHEET; slot++) {
-            int index = sheetIndex * CARDS_PER_SHEET + slot;
-            if (index >= cards.size()) {
+        for (int cellIndex = 0; cellIndex < CARDS_PER_SHEET; cellIndex++) {
+            int cardIndex = sheetIndex * CARDS_PER_SHEET + cellIndex;
+            if (cardIndex >= cards.size()) {
                 break;
             }
-            Card card = cards.get(index);
+            Card card = cards.get(cardIndex);
             Image cardImage = TarotCardRenderer.render(card, CARD_WIDTH, CARD_HEIGHT);
-            int column = slot % COLUMN_COUNT;
-            int row = slot / COLUMN_COUNT;
-            int cardX = column * cellWidth + (cellWidth - CARD_WIDTH) / 2;
-            int cardY = row * cellHeight + 24;
-            graphics.drawImage(cardImage, cardX, cardY, CARD_WIDTH, CARD_HEIGHT);
-            String caption = catalog.cardName(card.id());
-            Text text = new Text(caption);
-            text.setFont(captionFont);
-            double textWidth = text.getLayoutBounds().getWidth();
-            double textX = column * cellWidth + (cellWidth - textWidth) / 2;
-            double textY = cardY + CARD_HEIGHT + 30.0;
+            int column = cellIndex % COLUMN_COUNT;
+            int rowIndex = cellIndex / COLUMN_COUNT;
+            int cardLeft = column * cellWidth + (cellWidth - CARD_WIDTH) / 2;
+            int cardTop = rowIndex * cellHeight + CARD_TOP_PADDING;
+            graphics.drawImage(cardImage, cardLeft, cardTop, CARD_WIDTH, CARD_HEIGHT);
+            String captionText = catalog.cardName(card.id());
+            Text captionNode = new Text(captionText);
+            captionNode.setFont(captionFont);
+            double captionWidth = captionNode.getLayoutBounds().getWidth();
+            double captionX = column * cellWidth + (cellWidth - captionWidth) / 2;
+            double captionY = cardTop + CARD_HEIGHT + CAPTION_GAP;
             graphics.setFill(CAPTION_COLOR);
-            graphics.fillText(caption, textX, textY);
+            graphics.fillText(captionText, captionX, captionY);
         }
-        Path target = outputDirectory.resolve("contact-" + sheetIndex + ".png");
+        Path outputPath = outputDirectory.resolve("contact-" + sheetIndex + ".png");
         WritableImage snapshot = canvas.snapshot(null, null);
-        PngWriter.write(target, snapshot);
-        LOGGER.log(System.Logger.Level.INFO, "Wrote {0}", target);
+        PngWriter.write(outputPath, snapshot);
+        LOGGER.log(System.Logger.Level.INFO, "Wrote {0}", outputPath);
     }
 
     private static void renderBack(Path outputDirectory) throws IOException {
-        Image image = TarotCardRenderer.renderBack(BACK_WIDTH, BACK_HEIGHT);
-        Path target = outputDirectory.resolve("back.png");
-        PngWriter.write(target, image);
-        LOGGER.log(System.Logger.Level.INFO, "Wrote {0}", target);
+        Image backImage = TarotCardRenderer.renderBack(BACK_WIDTH, BACK_HEIGHT);
+        Path outputPath = outputDirectory.resolve("back.png");
+        PngWriter.write(outputPath, backImage);
+        LOGGER.log(System.Logger.Level.INFO, "Wrote {0}", outputPath);
     }
 }

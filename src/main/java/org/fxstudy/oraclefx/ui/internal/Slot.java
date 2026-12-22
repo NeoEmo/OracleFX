@@ -10,7 +10,7 @@ import org.fxstudy.oraclefx.logic.model.card.Card;
  */
 public final class Slot {
     private final Card card;
-    private final int order;
+    private final int dealOrder;
     private final Color accent;
     private Image faceImage;
     private double centerX;
@@ -21,9 +21,9 @@ public final class Slot {
     private double delaySeconds;
     private int zOrder;
 
-    public Slot(Card card, int order, Color accent) {
+    public Slot(Card card, int dealOrder, Color accent) {
         this.card = Objects.requireNonNull(card, "card");
-        this.order = order;
+        this.dealOrder = dealOrder;
         this.accent = Objects.requireNonNull(accent, "accent");
     }
 
@@ -31,8 +31,8 @@ public final class Slot {
         return card;
     }
 
-    public int order() {
-        return order;
+    public int dealOrder() {
+        return dealOrder;
     }
 
     public Color accent() {

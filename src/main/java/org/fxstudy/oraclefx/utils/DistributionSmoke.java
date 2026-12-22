@@ -16,6 +16,9 @@ import org.fxstudy.oraclefx.logic.service.TarotContentLoader;
  */
 public final class DistributionSmoke {
     private static final System.Logger LOGGER = System.getLogger(DistributionSmoke.class.getName());
+    private static final int CARD_COUNT = 78;
+    private static final int MAJOR_ARCANA_COUNT = 22;
+    private static final int THREE_CARD_POSITION_COUNT = 3;
     private static final List<String> REQUIRED_ENTRIES = List.of(
             "module-info.class",
             "org/fxstudy/oraclefx/fixtures/cards.json",
@@ -39,16 +42,16 @@ public final class DistributionSmoke {
     }
 
     @SuppressWarnings("java:S1172")
-    public static void main(String[] args) throws Exception {
+    public static void main(String[] arguments) throws Exception {
         checkResourcesPresent();
         Class.forName("com.google.gson.Gson");
-        URL location = DistributionSmoke.class.getProtectionDomain().getCodeSource().getLocation();
-        Path locationPath = Path.of(location.toURI());
-        if (Files.isRegularFile(locationPath) && locationPath.getFileName().toString().endsWith(".jar")) {
-            checkJarEntries(locationPath);
+        URL codeLocation = DistributionSmoke.class.getProtectionDomain().getCodeSource().getLocation();
+        Path codeLocationPath = Path.of(codeLocation.toURI());
+        if (Files.isRegularFile(codeLocationPath) && codeLocationPath.getFileName().toString().endsWith(".jar")) {
+            checkJarEntries(codeLocationPath);
         }
         checkCatalogContent();
-        LOGGER.log(System.Logger.Level.INFO, "Distribution smoke OK: {0}", location);
+        LOGGER.log(System.Logger.Level.INFO, "Distribution smoke OK: {0}", codeLocation);
     }
 
     private static void checkResourcesPresent() {
@@ -60,9 +63,9 @@ public final class DistributionSmoke {
     }
 
     private static void checkJarEntries(Path jarPath) throws IOException {
-        try (JarFile jar = new JarFile(jarPath.toFile())) {
+        try (JarFile jarFile = new JarFile(jarPath.toFile())) {
             for (String entry : REQUIRED_ENTRIES) {
-                if (jar.getEntry(entry) == null) {
+                if (jarFile.getEntry(entry) == null) {
                     throw new IllegalStateException("В JAR нет записи: " + entry);
                 }
             }
@@ -71,17 +74,17 @@ public final class DistributionSmoke {
 
     private static void checkCatalogContent() {
         TarotCatalog catalog = TarotCatalog.standard();
-        for (int id = 0; id < 78; id++) {
-            if (catalog.cardName(id).isBlank()
-                    || catalog.prediction(id).isBlank()
-                    || catalog.userPrediction(id).isBlank()) {
-                throw new IllegalStateException("Пустой контент для карты " + id);
+        for (int cardId = 0; cardId < CARD_COUNT; cardId++) {
+            if (catalog.cardName(cardId).isBlank()
+                    || catalog.prediction(cardId).isBlank()
+                    || catalog.userPrediction(cardId).isBlank()) {
+                throw new IllegalStateException("Пустой контент для карты " + cardId);
             }
-            checkThreeCardContent(catalog, id);
+            checkThreeCardContent(catalog, cardId);
         }
-        for (int id = 0; id < 22; id++) {
-            if (catalog.majorPrediction(id).isBlank()) {
-                throw new IllegalStateException("Пустое предсказание старшего аркана " + id);
+        for (int cardId = 0; cardId < MAJOR_ARCANA_COUNT; cardId++) {
+            if (catalog.majorPrediction(cardId).isBlank()) {
+                throw new IllegalStateException("Пустое предсказание старшего аркана " + cardId);
             }
         }
         OracleText oracle = TarotContentLoader.loadOracleText();
@@ -90,10 +93,10 @@ public final class DistributionSmoke {
         }
     }
 
-    private static void checkThreeCardContent(TarotCatalog catalog, int id) {
-        for (int position = 0; position < 3; position++) {
-            if (catalog.predictionX3(id, position).isBlank()) {
-                throw new IllegalStateException("Пустой трёхкарточный текст для карты " + id);
+    private static void checkThreeCardContent(TarotCatalog catalog, int cardId) {
+        for (int position = 0; position < THREE_CARD_POSITION_COUNT; position++) {
+            if (catalog.predictionX3(cardId, position).isBlank()) {
+                throw new IllegalStateException("Пустой трёхкарточный текст для карты " + cardId);
             }
         }
     }

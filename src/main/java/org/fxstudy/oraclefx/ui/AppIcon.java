@@ -40,28 +40,28 @@ public final class AppIcon {
     /**
      * Возвращает набор иконок разных размеров для {@link javafx.stage.Stage#getIcons()}.
      */
-    public static List<Image> create() {
+    public static List<Image> createIcons() {
         List<Image> icons = new ArrayList<>(ICON_SIZES.length);
-        for (int size : ICON_SIZES) {
-            icons.add(render(size));
+        for (int iconSize : ICON_SIZES) {
+            icons.add(renderIcon(iconSize));
         }
         return icons;
     }
 
-    private static Image render(int size) {
-        Canvas canvas = new Canvas(size, size);
+    private static Image renderIcon(int iconSize) {
+        Canvas canvas = new Canvas(iconSize, iconSize);
         GraphicsContext graphics = canvas.getGraphicsContext2D();
         graphics.setLineCap(StrokeLineCap.ROUND);
         graphics.setLineJoin(StrokeLineJoin.ROUND);
         graphics.setFillRule(FillRule.NON_ZERO);
-        graphics.scale(size / LOGICAL_SIZE, size / LOGICAL_SIZE);
+        graphics.scale(iconSize / LOGICAL_SIZE, iconSize / LOGICAL_SIZE);
         // На маленьких размерах утолщаем тонкие линии, чтобы они не пропадали
-        double lineBoost = size <= 24 ? 1.7 : (size <= 48 ? 1.35 : 1.0);
-        draw(graphics, size <= 24, lineBoost);
+        double lineBoost = iconSize <= 24 ? 1.7 : (iconSize <= 48 ? 1.35 : 1.0);
+        drawIcon(graphics, iconSize <= 24, lineBoost);
         SnapshotParameters snapshotParameters = new SnapshotParameters();
         snapshotParameters.setFill(Color.TRANSPARENT);
         WritableImage snapshot = canvas.snapshot(snapshotParameters, null);
-        return toByteImage(snapshot, size);
+        return convertToByteImage(snapshot, iconSize);
     }
 
     /**
@@ -70,27 +70,30 @@ public final class AppIcon {
      * WindowStage.setIcons молча ничего не устанавливает. Поэтому копируем
      * пиксели в изображение с байтовым форматом.
      */
-    private static Image toByteImage(WritableImage snapshot, int size) {
-        int[] argb = new int[size * size];
-        snapshot.getPixelReader().getPixels(0, 0, size, size, PixelFormat.getIntArgbInstance(), argb, 0, size);
+    private static Image convertToByteImage(WritableImage snapshot, int iconSize) {
+        int[] pixelValues = new int[iconSize * iconSize];
+        snapshot
+            .getPixelReader()
+            .getPixels(0, 0, iconSize, iconSize, PixelFormat.getIntArgbInstance(), pixelValues, 0, iconSize);
         // BYTE_BGRA_PRE: байты в памяти идут в порядке B, G, R, A (с предумножением)
-        ByteBuffer bytes = ByteBuffer.allocate(size * size * 4);
-        for (int c : argb) {
-            int a = c >>> 24;
-            int r = (c >> 16) & 0xFF;
-            int g = (c >> 8) & 0xFF;
-            int b = c & 0xFF;
-            bytes.put((byte) ((b * a + 127) / 255));
-            bytes.put((byte) ((g * a + 127) / 255));
-            bytes.put((byte) ((r * a + 127) / 255));
-            bytes.put((byte) a);
+        ByteBuffer pixelBytes = ByteBuffer.allocate(iconSize * iconSize * 4);
+        for (int pixel : pixelValues) {
+            int alphaChannel = pixel >>> 24;
+            int redChannel = (pixel >> 16) & 0xFF;
+            int greenChannel = (pixel >> 8) & 0xFF;
+            int blueChannel = pixel & 0xFF;
+            pixelBytes.put((byte) ((blueChannel * alphaChannel + 127) / 255));
+            pixelBytes.put((byte) ((greenChannel * alphaChannel + 127) / 255));
+            pixelBytes.put((byte) ((redChannel * alphaChannel + 127) / 255));
+            pixelBytes.put((byte) alphaChannel);
         }
-        bytes.flip();
-        PixelBuffer<ByteBuffer> buffer = new PixelBuffer<>(size, size, bytes, PixelFormat.getByteBgraPreInstance());
-        return new WritableImage(buffer);
+        pixelBytes.flip();
+        PixelBuffer<ByteBuffer> pixelBuffer =
+                new PixelBuffer<>(iconSize, iconSize, pixelBytes, PixelFormat.getByteBgraPreInstance());
+        return new WritableImage(pixelBuffer);
     }
 
-    private static void draw(GraphicsContext graphics, boolean compact, double lineBoost) {
+    private static void drawIcon(GraphicsContext graphics, boolean isCompact, double lineBoost) {
         // Фон: скруглённый квадрат с градиентом индиго
         roundRectPath(graphics, 4, 4, 248, 248, 56);
         graphics.setFill(
@@ -112,20 +115,20 @@ public final class AppIcon {
         roundRectPath(graphics, 4, 4, 248, 248, 56);
         graphics.clip();
         // Свечение позади шара
-        glow(graphics, 128, 128, 124, "#59e0d2", 0.24);
-        glow(graphics, 128, 126, 96, "#8b6bff", 0.12);
+        drawGlow(graphics, 128, 128, 124, "#59e0d2", 0.24);
+        drawGlow(graphics, 128, 126, 96, "#8b6bff", 0.12);
         // Полумесяц и звёзды-искры
-        crescent(graphics, 72, 66, compact ? 23 : 19, gold(0.94));
-        sparkle(graphics, 196, 60, compact ? 13 : 11, gold(0.92));
-        sparkle(graphics, 212, 186, compact ? 10 : 8, gold(0.78));
-        sparkle(graphics, 46, 186, compact ? 10 : 8, gold(0.78));
-        if (!compact) {
-            sparkle(graphics, 126, 38, 5.5, gold(0.70));
-            sparkle(graphics, 208, 112, 4.5, alpha(TEAL, 0.85));
-            dot(graphics, 36, 116, 2.4, gold(0.70));
-            dot(graphics, 222, 148, 2.2, alpha(TEAL, 0.85));
-            dot(graphics, 52, 152, 1.8, alpha(TEAL, 0.65));
-            dot(graphics, 98, 36, 1.8, gold(0.65));
+        drawCrescent(graphics, 72, 66, isCompact ? 23 : 19, goldColor(0.94));
+        drawSparkle(graphics, 196, 60, isCompact ? 13 : 11, goldColor(0.92));
+        drawSparkle(graphics, 212, 186, isCompact ? 10 : 8, goldColor(0.78));
+        drawSparkle(graphics, 46, 186, isCompact ? 10 : 8, goldColor(0.78));
+        if (!isCompact) {
+            drawSparkle(graphics, 126, 38, 5.5, goldColor(0.70));
+            drawSparkle(graphics, 208, 112, 4.5, withAlpha(TEAL, 0.85));
+            drawDot(graphics, 36, 116, 2.4, goldColor(0.70));
+            drawDot(graphics, 222, 148, 2.2, withAlpha(TEAL, 0.85));
+            drawDot(graphics, 52, 152, 1.8, withAlpha(TEAL, 0.65));
+            drawDot(graphics, 98, 36, 1.8, goldColor(0.65));
         }
         // Подставка: шейка и основание
         graphics.setFill(
@@ -143,14 +146,14 @@ public final class AppIcon {
         );
         graphics.fillRoundRect(110, 188, 36, 24, 10, 10);
         graphics.fillRoundRect(64, 204, 128, 20, 10, 10);
-        if (!compact) {
+        if (!isCompact) {
             graphics.setStroke(Color.rgb(255, 244, 200, 0.72));
             graphics.setLineWidth(2.2);
             graphics.strokeLine(84, 209, 172, 209);
         }
         // Свечение и хрустальный шар
-        glow(graphics, 128, 132, 114, "#59e0d2", 0.46);
-        double r = 64;
+        drawGlow(graphics, 128, 132, 114, "#59e0d2", 0.46);
+        double ballRadius = 64;
         graphics.setFill(
                 new RadialGradient(
                         0,
@@ -167,20 +170,20 @@ public final class AppIcon {
                         new Stop(1, Color.web("#123a72"))
                 )
         );
-        graphics.fillOval(128 - r, 132 - r, r * 2, r * 2);
+        graphics.fillOval(128 - ballRadius, 132 - ballRadius, ballRadius * 2, ballRadius * 2);
         // Блики на стекле
         graphics.save();
         graphics.translate(100, 100);
         graphics.rotate(-32);
-        graphics.setFill(rgba(255, 255, 255, compact ? 0.62 : 0.50));
+        graphics.setFill(rgbaColor(255, 255, 255, isCompact ? 0.62 : 0.50));
         graphics.fillOval(-25, -8.5, 50, 17);
         graphics.restore();
-        graphics.setFill(rgba(255, 255, 255, 0.62));
+        graphics.setFill(rgbaColor(255, 255, 255, 0.62));
         graphics.fillOval(84, 82, 9, 9);
         // Золотая звезда внутри шара
         double starRadius = 34;
-        double[] starXCoordinates = starX(128, 132, 8, starRadius, starRadius * 0.34);
-        double[] starYCoordinates = starY(128, 132, 8, starRadius, starRadius * 0.34);
+        double[] starXCoordinates = starCoordinates(128, 8, starRadius, starRadius * 0.34, true);
+        double[] starYCoordinates = starCoordinates(132, 8, starRadius, starRadius * 0.34, false);
         graphics.setFill(
                 new RadialGradient(
                         0,
@@ -196,19 +199,19 @@ public final class AppIcon {
                 )
         );
         graphics.fillPolygon(starXCoordinates, starYCoordinates, starXCoordinates.length);
-        graphics.setStroke(rgba(110, 72, 20, 0.55));
+        graphics.setStroke(rgbaColor(110, 72, 20, 0.55));
         graphics.setLineWidth(1.6);
         graphics.strokePolygon(starXCoordinates, starYCoordinates, starXCoordinates.length);
         // Центр звезды — бирюзовая точка с ободком
-        dot(graphics, 128, 132, 6.2, rgba(120, 84, 28, 0.75));
-        dot(graphics, 128, 132, 4.6, TEAL);
-        if (!compact) {
-            dot(graphics, 126.8, 130.8, 1.6, rgba(255, 255, 255, 0.92));
+        drawDot(graphics, 128, 132, 6.2, rgbaColor(120, 84, 28, 0.75));
+        drawDot(graphics, 128, 132, 4.6, TEAL);
+        if (!isCompact) {
+            drawDot(graphics, 126.8, 130.8, 1.6, rgbaColor(255, 255, 255, 0.92));
         }
         // Золотой обод шара
         graphics.setStroke(GOLD);
         graphics.setLineWidth(5.2 * Math.min(lineBoost, 1.35));
-        graphics.strokeOval(128 - r, 132 - r, r * 2, r * 2);
+        graphics.strokeOval(128 - ballRadius, 132 - ballRadius, ballRadius * 2, ballRadius * 2);
         // Золотая «люлька», охватывающая шар снизу
         graphics.setStroke(
                 new LinearGradient(
@@ -230,11 +233,11 @@ public final class AppIcon {
         graphics.restore();
         // Двойная золотая рамка
         roundRectPath(graphics, 10, 10, 236, 236, 48);
-        graphics.setStroke(gold(0.92));
+        graphics.setStroke(goldColor(0.92));
         graphics.setLineWidth(4.2 * lineBoost);
         graphics.stroke();
         roundRectPath(graphics, 19, 19, 218, 218, 41);
-        graphics.setStroke(gold(0.34));
+        graphics.setStroke(goldColor(0.34));
         graphics.setLineWidth(1.5 * lineBoost);
         graphics.stroke();
     }
@@ -261,7 +264,7 @@ public final class AppIcon {
         graphics.closePath();
     }
 
-    private static void glow(
+    private static void drawGlow(
             GraphicsContext graphics,
             double centerX,
             double centerY,
@@ -279,9 +282,9 @@ public final class AppIcon {
                         radius,
                         false,
                         CycleMethod.NO_CYCLE,
-                        new Stop(0, alpha(color, alphaValue)),
-                        new Stop(0.5, alpha(color, alphaValue * 0.35)),
-                        new Stop(1, alpha(color, 0.0))
+                        new Stop(0, withAlpha(color, alphaValue)),
+                        new Stop(0.5, withAlpha(color, alphaValue * 0.35)),
+                        new Stop(1, withAlpha(color, 0.0))
                 )
         );
         graphics.fillOval(centerX - radius, centerY - radius, radius * 2, radius * 2);
@@ -290,7 +293,13 @@ public final class AppIcon {
     /**
      * ?????????: ??????? ???? ????? ????????? ?????????? (Even-Odd).
      */
-    private static void crescent(GraphicsContext graphics, double centerX, double centerY, double radius, Color color) {
+    private static void drawCrescent(
+            GraphicsContext graphics,
+            double centerX,
+            double centerY,
+            double radius,
+            Color color
+    ) {
         double innerRadius = radius * 0.66;
         double innerCenterX = centerX + radius * 0.30;
         double innerCenterY = centerY - radius * 0.10;
@@ -308,7 +317,13 @@ public final class AppIcon {
     /**
      * ??????????????? ????? ? ????????? ??????.
      */
-    private static void sparkle(GraphicsContext graphics, double centerX, double centerY, double radius, Color color) {
+    private static void drawSparkle(
+            GraphicsContext graphics,
+            double centerX,
+            double centerY,
+            double radius,
+            Color color
+    ) {
         double innerRadius = radius * 0.24;
         graphics.setFill(color);
         graphics.beginPath();
@@ -322,45 +337,37 @@ public final class AppIcon {
         graphics.fill();
     }
 
-    private static double[] starX(double centerX, double centerY, int points, double outerRadius, double innerRadius) {
-        return starCoordinates(centerX, points, outerRadius, innerRadius, true);
-    }
-
-    private static double[] starY(double centerX, double centerY, int points, double outerRadius, double innerRadius) {
-        return starCoordinates(centerY, points, outerRadius, innerRadius, false);
-    }
-
     private static double[] starCoordinates(
-            double center,
-            int points,
+            double centerCoordinate,
+            int pointCount,
             double outerRadius,
             double innerRadius,
             boolean horizontalAxis
     ) {
-        int coordinateCount = points * 2;
+        int coordinateCount = pointCount * 2;
         double[] coordinates = new double[coordinateCount];
         for (int index = 0; index < coordinateCount; index++) {
             double radius = (index % 2 == 0) ? outerRadius : innerRadius;
-            double angle = Math.toRadians(-90 + index * 180.0 / points);
-            coordinates[index] = center + (horizontalAxis ? Math.cos(angle) : Math.sin(angle)) * radius;
+            double angle = Math.toRadians(-90 + index * 180.0 / pointCount);
+            coordinates[index] = centerCoordinate + (horizontalAxis ? Math.cos(angle) : Math.sin(angle)) * radius;
         }
         return coordinates;
     }
 
-    private static void dot(GraphicsContext graphics, double centerX, double centerY, double radius, Color color) {
+    private static void drawDot(GraphicsContext graphics, double centerX, double centerY, double radius, Color color) {
         graphics.setFill(color);
         graphics.fillOval(centerX - radius, centerY - radius, radius * 2, radius * 2);
     }
 
-    private static Color gold(double alphaValue) {
+    private static Color goldColor(double alphaValue) {
         return Color.color(GOLD.getRed(), GOLD.getGreen(), GOLD.getBlue(), alphaValue);
     }
 
-    private static Color alpha(Color color, double alphaValue) {
+    private static Color withAlpha(Color color, double alphaValue) {
         return Color.color(color.getRed(), color.getGreen(), color.getBlue(), alphaValue);
     }
 
-    private static Color rgba(int red, int green, int blue, double alphaValue) {
+    private static Color rgbaColor(int red, int green, int blue, double alphaValue) {
         return Color.rgb(red, green, blue, alphaValue);
     }
 }

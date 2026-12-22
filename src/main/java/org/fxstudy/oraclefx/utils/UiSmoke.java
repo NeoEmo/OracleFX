@@ -30,22 +30,39 @@ public final class UiSmoke {
     private static final String QUESTION = "Будет ли успех?";
     private static final System.Logger LOGGER = System.getLogger(UiSmoke.class.getName());
     private static final AtomicReference<Throwable> UNCAUGHT_ERROR = new AtomicReference<>();
+    private static final int PIXEL_SAMPLE_STEP = 4;
+    private static final int MIN_DISTINCT_PIXEL_COUNT = 200;
+    private static final int MIN_CHANGED_PIXEL_COUNT = 20;
+    private static final long STARTUP_TIMEOUT_MS = 15_000L;
+    private static final long SCENARIO_TIMEOUT_MS = 30_000L;
+    private static final long POLL_INTERVAL_MS = 50L;
+    private static final long TEXT_STABLE_DURATION_MS = 600L;
+    private static final int INITIAL_ANIMATION_DELAY_MS = 250;
+    private static final int DEAL_ANIMATION_START_DELAY_MS = 80;
+    private static final int DEAL_ANIMATION_STEP_DELAY_MS = 350;
+    private static final int RESET_DELAY_MS = 150;
 
     private UiSmoke() {
     }
 
-    public static void main(String[] args) throws Exception {
-        Path outputDirectory = Path.of(args.length > 0 ? args[0] : "target/ui-smoke");
+    public static void main(String[] arguments) throws Exception {
+        Path outputDirectory = Path.of(arguments.length > 0 ? arguments[0] : "target/ui-smoke");
         Files.createDirectories(outputDirectory);
-        Thread.setDefaultUncaughtExceptionHandler((thread, error) -> UNCAUGHT_ERROR.compareAndSet(null, error));
+        Thread.setDefaultUncaughtExceptionHandler((thread, uncaughtError) -> UNCAUGHT_ERROR.compareAndSet(
+                null,
+                uncaughtError
+        ));
         AtomicReference<Exception> failure = new AtomicReference<>();
         AtomicReference<Scene> sceneReference = new AtomicReference<>();
         AtomicReference<TarotController> controllerReference = new AtomicReference<>();
-        CountDownLatch started = new CountDownLatch(1);
+        CountDownLatch startupCompleted = new CountDownLatch(1);
         Platform.startup(() -> {
             Thread
                 .currentThread()
-                .setUncaughtExceptionHandler((thread, error) -> UNCAUGHT_ERROR.compareAndSet(null, error));
+                .setUncaughtExceptionHandler((thread, uncaughtError) -> UNCAUGHT_ERROR.compareAndSet(
+                        null,
+                        uncaughtError
+                ));
             try {
                 FXMLLoader loader = new FXMLLoader(UiSmoke.class.getResource("/org/fxstudy/oraclefx/hello-view.fxml"));
                 Parent root = loader.load();
@@ -65,21 +82,21 @@ public final class UiSmoke {
                 stage.show();
                 sceneReference.set(scene);
                 controllerReference.set(controller);
-            } catch (Exception e) {
-                failure.set(e);
+            } catch (Exception exception) {
+                failure.set(exception);
             } finally {
-                started.countDown();
+                startupCompleted.countDown();
             }
         });
-        started.await();
+        startupCompleted.await();
         if (failure.get() != null) {
             throw new IllegalStateException("Не удалось открыть сцену", failure.get());
         }
         Exception scenarioFailure = null;
         try {
             runScenario(outputDirectory, sceneReference.get(), controllerReference.get());
-        } catch (Exception e) {
-            scenarioFailure = e;
+        } catch (Exception exception) {
+            scenarioFailure = exception;
         }
         if (failure.get() != null && scenarioFailure == null) {
             scenarioFailure = failure.get();
@@ -99,18 +116,18 @@ public final class UiSmoke {
         waitUntil(
                 "приветствие в chat",
                 () -> onFxThread(() -> controller.chat.getText()).equals(oracleText.welcome()),
-                15_000
+                STARTUP_TIMEOUT_MS
         );
-        WritableImage startA = snapshot(scene);
-        save(startA, outputDirectory.resolve("01-start-a.png"));
-        Thread.sleep(250);
-        WritableImage startB = snapshot(scene);
-        save(startB, outputDirectory.resolve("01-start-b.png"));
-        assertHasContent(startA, "стартовая сцена");
-        assertFramesDiffer(startA, startB, "анимация стартовой сцены");
+        WritableImage initialFrame = snapshot(scene);
+        save(initialFrame, outputDirectory.resolve("01-start-a.png"));
+        Thread.sleep(INITIAL_ANIMATION_DELAY_MS);
+        WritableImage initialFrameLater = snapshot(scene);
+        save(initialFrameLater, outputDirectory.resolve("01-start-b.png"));
+        assertHasContent(initialFrame, "стартовая сцена");
+        assertFramesDiffer(initialFrame, initialFrameLater, "анимация стартовой сцены");
 
-        String previousCard = onFxThread(() -> controller.card.getText());
-        String previousPrediction = onFxThread(() -> controller.prediction.getText());
+        String previousCardText = onFxThread(() -> controller.card.getText());
+        String previousPredictionText = onFxThread(() -> controller.prediction.getText());
         onFxThread(() -> {
             findButton(scene, "Полная колода").fire();
             return null;
@@ -118,25 +135,30 @@ public final class UiSmoke {
         waitUntil(
                 "вступление перед одной картой",
                 () -> onFxThread(() -> controller.chat.getText()).equals(oracleText.intro()),
-                15_000
+                STARTUP_TIMEOUT_MS
         );
-        Thread.sleep(80);
-        WritableImage dealA = snapshot(scene);
-        save(dealA, outputDirectory.resolve("02-deal-start.png"));
-        Thread.sleep(350);
-        WritableImage dealB = snapshot(scene);
-        save(dealB, outputDirectory.resolve("02-deal-mid.png"));
-        assertFramesDiffer(dealA, dealB, "анимация раздачи карты");
-        waitUntilAllTextAreasNonBlank(controller, previousCard, previousPrediction, 30_000);
-        waitUntilTextStable(controller, c -> c.prediction.getText(), previousPrediction, 30_000);
+        Thread.sleep(DEAL_ANIMATION_START_DELAY_MS);
+        WritableImage firstDealFrame = snapshot(scene);
+        save(firstDealFrame, outputDirectory.resolve("02-deal-start.png"));
+        Thread.sleep(DEAL_ANIMATION_STEP_DELAY_MS);
+        WritableImage secondDealFrame = snapshot(scene);
+        save(secondDealFrame, outputDirectory.resolve("02-deal-mid.png"));
+        assertFramesDiffer(firstDealFrame, secondDealFrame, "анимация раздачи карты");
+        waitUntilAllTextAreasNonBlank(controller, previousCardText, previousPredictionText, SCENARIO_TIMEOUT_MS);
+        waitUntilTextStable(
+                controller,
+                tarotController -> tarotController.prediction.getText(),
+                previousPredictionText,
+                SCENARIO_TIMEOUT_MS
+        );
         assertNonBlank(onFxThread(() -> controller.card.getText()), "название карты после расклада на одну карту");
         assertNonBlank(onFxThread(() -> controller.prediction.getText()), "предсказание после расклада на одну карту");
-        WritableImage oneCard = snapshot(scene);
-        save(oneCard, outputDirectory.resolve("03-one-card.png"));
-        assertHasContent(oneCard, "расклад на одну карту");
+        WritableImage oneCardFrame = snapshot(scene);
+        save(oneCardFrame, outputDirectory.resolve("03-one-card.png"));
+        assertHasContent(oneCardFrame, "расклад на одну карту");
 
-        previousCard = onFxThread(() -> controller.card.getText());
-        previousPrediction = onFxThread(() -> controller.prediction.getText());
+        previousCardText = onFxThread(() -> controller.card.getText());
+        previousPredictionText = onFxThread(() -> controller.prediction.getText());
         onFxThread(() -> {
             findButton(scene, "Полная · 3 карты").fire();
             return null;
@@ -144,19 +166,24 @@ public final class UiSmoke {
         waitUntil(
                 "вступление перед тремя картами",
                 () -> onFxThread(() -> controller.chat.getText()).equals(oracleText.intro()),
-                15_000
+                STARTUP_TIMEOUT_MS
         );
-        waitUntilAllTextAreasNonBlank(controller, previousCard, previousPrediction, 30_000);
-        waitUntilTextStable(controller, c -> c.prediction.getText(), previousPrediction, 30_000);
+        waitUntilAllTextAreasNonBlank(controller, previousCardText, previousPredictionText, SCENARIO_TIMEOUT_MS);
+        waitUntilTextStable(
+                controller,
+                tarotController -> tarotController.prediction.getText(),
+                previousPredictionText,
+                SCENARIO_TIMEOUT_MS
+        );
         String threeCardsText = onFxThread(() -> controller.card.getText());
         assertEquals(3, threeCardsText.split("\n\n").length, "количество карт в раскладе на три карты");
         assertNonBlank(onFxThread(() -> controller.prediction.getText()), "предсказание расклада на три карты");
-        WritableImage threeCards = snapshot(scene);
-        save(threeCards, outputDirectory.resolve("04-three-cards.png"));
-        assertHasContent(threeCards, "расклад на три карты");
+        WritableImage threeCardsFrame = snapshot(scene);
+        save(threeCardsFrame, outputDirectory.resolve("04-three-cards.png"));
+        assertHasContent(threeCardsFrame, "расклад на три карты");
 
-        previousCard = onFxThread(() -> controller.card.getText());
-        previousPrediction = onFxThread(() -> controller.prediction.getText());
+        previousCardText = onFxThread(() -> controller.card.getText());
+        previousPredictionText = onFxThread(() -> controller.prediction.getText());
         onFxThread(() -> {
             controller.questionField.setText(QUESTION);
             controller.handleQuestion(new ActionEvent());
@@ -165,117 +192,122 @@ public final class UiSmoke {
         waitUntil(
                 "вступление перед предсказанием на вопрос",
                 () -> onFxThread(() -> controller.chat.getText()).equals(oracleText.intro()),
-                15_000
+                STARTUP_TIMEOUT_MS
         );
-        waitUntilAllTextAreasNonBlank(controller, previousCard, previousPrediction, 30_000);
-        waitUntilTextStable(controller, c -> c.prediction.getText(), previousPrediction, 30_000);
-        String questionAnswer = onFxThread(() -> controller.prediction.getText());
-        if (!questionAnswer.contains(QUESTION)) {
-            throw new IllegalStateException("Текст предсказания не содержит заданный вопрос: " + questionAnswer);
+        waitUntilAllTextAreasNonBlank(controller, previousCardText, previousPredictionText, SCENARIO_TIMEOUT_MS);
+        waitUntilTextStable(
+                controller,
+                tarotController -> tarotController.prediction.getText(),
+                previousPredictionText,
+                SCENARIO_TIMEOUT_MS
+        );
+        String questionPrediction = onFxThread(() -> controller.prediction.getText());
+        if (!questionPrediction.contains(QUESTION)) {
+            throw new IllegalStateException("Текст предсказания не содержит заданный вопрос: " + questionPrediction);
         }
         assertNonBlank(onFxThread(() -> controller.card.getText()), "карта для предсказания на вопрос");
-        WritableImage question = snapshot(scene);
-        save(question, outputDirectory.resolve("05-question.png"));
-        assertHasContent(question, "предсказание на вопрос");
+        WritableImage questionFrame = snapshot(scene);
+        save(questionFrame, outputDirectory.resolve("05-question.png"));
+        assertHasContent(questionFrame, "предсказание на вопрос");
 
         onFxThread(() -> {
             findButton(scene, "Сброс колоды").fire();
             return null;
         });
-        Thread.sleep(150);
-        WritableImage reset = snapshot(scene);
-        save(reset, outputDirectory.resolve("06-after-reset.png"));
-        assertHasContent(reset, "сцена после сброса колоды");
+        Thread.sleep(RESET_DELAY_MS);
+        WritableImage resetFrame = snapshot(scene);
+        save(resetFrame, outputDirectory.resolve("06-after-reset.png"));
+        assertHasContent(resetFrame, "сцена после сброса колоды");
         LOGGER.log(System.Logger.Level.INFO, "UI smoke OK; кадры сохранены в {0}", outputDirectory.toAbsolutePath());
     }
 
-    private static Button findButton(Scene scene, String text) {
+    private static Button findButton(Scene scene, String buttonText) {
         for (Node node : scene.getRoot().lookupAll(".button")) {
-            if (node instanceof Button button && text.equals(button.getText())) {
+            if (node instanceof Button button && buttonText.equals(button.getText())) {
                 return button;
             }
         }
-        throw new IllegalStateException("Не найдена кнопка: " + text);
+        throw new IllegalStateException("Не найдена кнопка: " + buttonText);
     }
 
     private static void waitUntilAllTextAreasNonBlank(
             TarotController controller,
-            String previousCard,
-            String previousPrediction,
+            String previousCardText,
+            String previousPredictionText,
             long timeoutMs
     ) throws Exception {
         waitUntil("непустой текст во всех трёх TextArea", () -> {
-            String chat = onFxThread(() -> controller.chat.getText());
-            String card = onFxThread(() -> controller.card.getText());
-            String prediction = onFxThread(() -> controller.prediction.getText());
-            return !chat.isBlank()
-                    && !card.isBlank()
-                    && !card.equals(previousCard)
-                    && !prediction.isBlank()
-                    && !prediction.equals(previousPrediction);
+            String chatText = onFxThread(() -> controller.chat.getText());
+            String cardText = onFxThread(() -> controller.card.getText());
+            String predictionText = onFxThread(() -> controller.prediction.getText());
+            return !chatText.isBlank()
+                    && !cardText.isBlank()
+                    && !cardText.equals(previousCardText)
+                    && !predictionText.isBlank()
+                    && !predictionText.equals(previousPredictionText);
         }, timeoutMs);
     }
 
     private static void waitUntilTextStable(
             TarotController controller,
-            Function<TarotController, String> getter,
-            String previous,
+            Function<TarotController, String> textGetter,
+            String previousText,
             long timeoutMs
     ) throws Exception {
         long deadline = System.currentTimeMillis() + timeoutMs;
-        String last = previous;
+        String lastText = previousText;
         long stableSince = System.currentTimeMillis();
         while (System.currentTimeMillis() < deadline) {
             checkUncaughtError();
-            String current = onFxThread(() -> getter.apply(controller));
-            if (!current.equals(last)) {
-                last = current;
+            String currentText = onFxThread(() -> textGetter.apply(controller));
+            if (!currentText.equals(lastText)) {
+                lastText = currentText;
                 stableSince = System.currentTimeMillis();
-            } else if (!current.isBlank()
-                    && !current.equals(previous)
-                    && System.currentTimeMillis() - stableSince >= 600) {
+            } else if (!currentText.isBlank()
+                    && !currentText.equals(previousText)
+                    && System.currentTimeMillis() - stableSince >= TEXT_STABLE_DURATION_MS) {
                 return;
             }
-            Thread.sleep(50);
+            Thread.sleep(POLL_INTERVAL_MS);
         }
-        throw new IllegalStateException("Текст не стабилизировался за " + timeoutMs + " мс");
+        throw new IllegalStateException("????? ?? ???????????????? ?? " + timeoutMs + " ??");
     }
 
-    private static void waitUntil(String name, Callable<Boolean> condition, long timeoutMs) throws Exception {
+    private static void waitUntil(String description, Callable<Boolean> condition, long timeoutMs) throws Exception {
         long deadline = System.currentTimeMillis() + timeoutMs;
         while (System.currentTimeMillis() < deadline) {
             checkUncaughtError();
             if (Boolean.TRUE.equals(condition.call())) {
                 return;
             }
-            Thread.sleep(50);
+            Thread.sleep(POLL_INTERVAL_MS);
         }
-        throw new IllegalStateException("Не дождались: " + name);
+        throw new IllegalStateException("?? ?????????: " + description);
     }
 
     private static void checkUncaughtError() {
-        Throwable error = UNCAUGHT_ERROR.get();
-        if (error != null) {
-            throw new IllegalStateException("Необработанное исключение FX", error);
+        Throwable uncaughtError = UNCAUGHT_ERROR.get();
+        if (uncaughtError != null) {
+            throw new IllegalStateException("?????????????? ?????????? FX", uncaughtError);
         }
     }
 
     private static <T> T onFxThread(Callable<T> action) throws Exception {
         AtomicReference<T> result = new AtomicReference<>();
-        AtomicReference<Exception> error = new AtomicReference<>();
-        CountDownLatch latch = new CountDownLatch(1);
+        AtomicReference<Exception> capturedException = new AtomicReference<>();
+        CountDownLatch completionLatch = new CountDownLatch(1);
         Platform.runLater(() -> {
             try {
                 result.set(action.call());
-            } catch (Exception e) {
-                error.set(e);
+            } catch (Exception exception) {
+                capturedException.set(exception);
             } finally {
-                latch.countDown();
+                completionLatch.countDown();
             }
         });
-        latch.await();
-        if (error.get() != null) {
-            throw error.get();
+        completionLatch.await();
+        if (capturedException.get() != null) {
+            throw capturedException.get();
         }
         return result.get();
     }
@@ -288,55 +320,55 @@ public final class UiSmoke {
         PngWriter.write(path, image);
     }
 
-    private static void assertHasContent(WritableImage image, String name) {
-        PixelReader reader = image.getPixelReader();
+    private static void assertHasContent(WritableImage image, String frameName) {
+        PixelReader pixelReader = image.getPixelReader();
         int width = (int) image.getWidth();
         int height = (int) image.getHeight();
-        int first = reader.getArgb(0, 0);
-        int distinct = 0;
-        for (int y = 0; y < height; y += 4) {
-            for (int x = 0; x < width; x += 4) {
-                int argb = reader.getArgb(x, y);
-                if (argb != first && argb != 0) {
-                    distinct++;
-                    if (distinct > 200) {
+        int referencePixel = pixelReader.getArgb(0, 0);
+        int distinctPixelCount = 0;
+        for (int rowIndex = 0; rowIndex < height; rowIndex += PIXEL_SAMPLE_STEP) {
+            for (int column = 0; column < width; column += PIXEL_SAMPLE_STEP) {
+                int pixel = pixelReader.getArgb(column, rowIndex);
+                if (pixel != referencePixel && pixel != 0) {
+                    distinctPixelCount++;
+                    if (distinctPixelCount > MIN_DISTINCT_PIXEL_COUNT) {
                         return;
                     }
                 }
             }
         }
-        throw new IllegalStateException("Кадр выглядит пустым: " + name);
+        throw new IllegalStateException("???? ???????? ??????: " + frameName);
     }
 
-    private static void assertFramesDiffer(WritableImage first, WritableImage second, String name) {
+    private static void assertFramesDiffer(WritableImage first, WritableImage second, String frameName) {
         if (first.getWidth() != second.getWidth() || first.getHeight() != second.getHeight()) {
-            throw new IllegalStateException("Размеры кадров не совпадают: " + name);
+            throw new IllegalStateException("??????? ?????? ?? ?????????: " + frameName);
         }
         PixelReader firstReader = first.getPixelReader();
         PixelReader secondReader = second.getPixelReader();
-        int changed = 0;
-        for (int y = 0; y < (int) first.getHeight(); y += 4) {
-            for (int x = 0; x < (int) first.getWidth(); x += 4) {
-                if (firstReader.getArgb(x, y) != secondReader.getArgb(x, y)) {
-                    changed++;
-                    if (changed > 20) {
+        int changedPixelCount = 0;
+        for (int rowIndex = 0; rowIndex < (int) first.getHeight(); rowIndex += PIXEL_SAMPLE_STEP) {
+            for (int column = 0; column < (int) first.getWidth(); column += PIXEL_SAMPLE_STEP) {
+                if (firstReader.getArgb(column, rowIndex) != secondReader.getArgb(column, rowIndex)) {
+                    changedPixelCount++;
+                    if (changedPixelCount > MIN_CHANGED_PIXEL_COUNT) {
                         return;
                     }
                 }
             }
         }
-        throw new IllegalStateException("Кадры не изменились: " + name);
+        throw new IllegalStateException("????? ?? ??????????: " + frameName);
     }
 
-    private static void assertNonBlank(String text, String name) {
+    private static void assertNonBlank(String text, String description) {
         if (text == null || text.isBlank()) {
-            throw new IllegalStateException("Ожидался непустой текст: " + name);
+            throw new IllegalStateException("???????? ???????? ?????: " + description);
         }
     }
 
-    private static void assertEquals(int expected, int actual, String name) {
+    private static void assertEquals(int expected, int actual, String description) {
         if (expected != actual) {
-            throw new IllegalStateException(name + ": ожидалось " + expected + ", получено " + actual);
+            throw new IllegalStateException(description + ": ????????? " + expected + ", ???????? " + actual);
         }
     }
 }
