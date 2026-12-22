@@ -9,6 +9,7 @@ import javafx.animation.Timeline;
 import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
 import javafx.scene.control.Button;
+import javafx.scene.control.Label;
 import javafx.scene.control.MenuButton;
 import javafx.scene.control.RadioMenuItem;
 import javafx.scene.control.TextArea;
@@ -17,6 +18,7 @@ import javafx.scene.control.ToggleGroup;
 import javafx.util.Duration;
 import org.fxstudy.oraclefx.logic.model.deck.DeckKind;
 import org.fxstudy.oraclefx.logic.model.prediction.OracleText;
+import org.fxstudy.oraclefx.logic.model.prediction.QuestionText;
 import org.fxstudy.oraclefx.logic.model.prediction.Reading;
 import org.fxstudy.oraclefx.logic.model.prediction.SpreadSize;
 import org.fxstudy.oraclefx.logic.service.InterfaceLanguage;
@@ -48,6 +50,8 @@ public class TarotController {
     @FXML
     public MenuButton languageMenu;
     @FXML
+    public Label deckCounter;
+    @FXML
     public OracleView oracle;
     @FXML
     public TarotView tarot;
@@ -60,6 +64,7 @@ public class TarotController {
     private OracleText oracleText;
     private Timeline activeTimeline;
     private AutoHeightTextArea cardAutoHeight;
+    private DeckKind activeDeck = DeckKind.FULL;
     private boolean isQuestionPromptAccepted;
 
     public TarotController() {
@@ -75,10 +80,21 @@ public class TarotController {
         messages = new Messages(language);
         oracleText = OracleTextService.load(messages);
         configureLanguageMenu();
+        installQuestionLengthLimit();
         refreshInterfaceTexts();
         cardAutoHeight = new AutoHeightTextArea(card);
         cardAutoHeight.install();
         welcome();
+    }
+
+    private void installQuestionLengthLimit() {
+        questionField
+            .textProperty()
+            .addListener((observable, oldText, newText) -> {
+                if (newText != null && newText.length() > QuestionText.MAX_LENGTH) {
+                    questionField.setText(newText.substring(0, QuestionText.MAX_LENGTH));
+                }
+            });
     }
 
     private void configureLanguageMenu() {
@@ -113,8 +129,22 @@ public class TarotController {
         majorArcanaThreeButton.setText(messages.majorArcanaThreeLabel());
         resetDeckButton.setText(messages.resetDeckLabel());
         languageMenu.setText(messages.languageMenuLabel());
+        refreshDeckCounter();
         refreshLanguageSelection();
         refreshQuestionPrompt();
+    }
+
+    private void refreshDeckCounter() {
+        deckCounter.setText(messages.deckCounter(
+                activeDeck,
+                tarotService.remainingCardCount(activeDeck),
+                tarotService.totalCardCount(activeDeck)
+        ));
+    }
+
+    private void selectActiveDeck(DeckKind deckKind) {
+        activeDeck = Objects.requireNonNull(deckKind, "deckKind");
+        refreshDeckCounter();
     }
 
     private void refreshLanguageSelection() {
@@ -184,35 +214,54 @@ public class TarotController {
 
     @FXML
     protected void pressFullOne() {
-        presentReading(() -> tarotService.spread(DeckKind.FULL, SpreadSize.ONE));
+        launchSpread(DeckKind.FULL, SpreadSize.ONE);
     }
 
     @FXML
     protected void pressMajorArcanaOne() {
-        presentReading(() -> tarotService.spread(DeckKind.MAJOR_ARCANA, SpreadSize.ONE));
+        launchSpread(DeckKind.MAJOR_ARCANA, SpreadSize.ONE);
     }
 
     @FXML
     protected void pressFullThree() {
-        presentReading(() -> tarotService.spread(DeckKind.FULL, SpreadSize.THREE));
+        launchSpread(DeckKind.FULL, SpreadSize.THREE);
     }
 
     @FXML
     protected void pressMajorArcanaThree() {
-        presentReading(() -> tarotService.spread(DeckKind.MAJOR_ARCANA, SpreadSize.THREE));
+        launchSpread(DeckKind.MAJOR_ARCANA, SpreadSize.THREE);
+    }
+
+    private void launchSpread(DeckKind deckKind, SpreadSize spreadSize) {
+        selectActiveDeck(deckKind);
+        presentReading(() -> {
+            Reading reading = tarotService.spread(deckKind, spreadSize);
+            refreshDeckCounter();
+            return reading;
+        });
     }
 
     @FXML
     protected void pressResetDeck() {
         tarotService.resetDecks();
+        refreshDeckCounter();
     }
 
     public void handleQuestion(ActionEvent event) {
-        String questionText = questionField.getText();
+        QuestionText question = QuestionText.fromInput(questionField.getText());
+        if (question.isEmpty()) {
+            questionField.requestFocus();
+            return;
+        }
+        selectActiveDeck(DeckKind.FULL);
         questionField.clear();
         isQuestionPromptAccepted = true;
         questionField.setPromptText(messages.questionPrompt());
         Messages launchMessages = messages;
-        presentReading(() -> tarotService.ask(questionText, launchMessages));
+        presentReading(() -> {
+            Reading reading = tarotService.ask(question.text(), launchMessages);
+            refreshDeckCounter();
+            return reading;
+        });
     }
 }
