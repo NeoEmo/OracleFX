@@ -16,6 +16,7 @@ public final class PositionLabel {
     private static final double FLOAT_HALF_PERIOD_SECONDS = 1.8;
     private static final double APPEAR_DURATION_SECONDS = 0.25;
     private static final double APPEAR_START_SCALE = 0.82;
+    private static final double GAP_PIXELS = 10.0;
     private static final String STYLE_CLASS = "position-label";
     private final Label label;
     private final Timeline appearTimeline;
@@ -65,6 +66,28 @@ public final class PositionLabel {
     public void play() {
         appearTimeline.playFromStart();
         floatTimeline.playFromStart();
+    }
+
+    /**
+     * Размещает подпись по центру над верхней гранью карты с учётом её поворота.
+     */
+    public void positionAbove(Slot slot) {
+        double rotationRadians = Math.toRadians(slot.rotationDegrees());
+        double halfHeight = slot.height() * 0.5;
+        double topCenterX = slot.centerX() + halfHeight * Math.sin(rotationRadians);
+        double topCenterY = slot.centerY() - halfHeight * Math.cos(rotationRadians);
+        label.applyCss();
+        double labelWidth = label.prefWidth(-1);
+        double labelHeight = label.prefHeight(labelWidth);
+        if (labelWidth <= 0.0) {
+            labelWidth = label.getWidth();
+        }
+        if (labelHeight <= 0.0) {
+            labelHeight = label.getHeight();
+        }
+        label.resize(labelWidth, labelHeight);
+        label.setLayoutX(topCenterX - labelWidth * 0.5);
+        label.setLayoutY(topCenterY - GAP_PIXELS - labelHeight);
     }
 
     public void dispose() {

@@ -10,6 +10,7 @@ public record QuestionText(String text) {
 
     public QuestionText {
         Objects.requireNonNull(text, "text");
+        text = normalize(text);
     }
 
     /**
@@ -17,14 +18,18 @@ public record QuestionText(String text) {
      * Пустой, пробельный или отсутствующий ввод превращается в пустой вопрос.
      */
     public static QuestionText fromInput(String rawInput) {
-        String normalizedText = rawInput == null ? "" : rawInput.strip();
-        if (normalizedText.length() > MAX_LENGTH) {
-            normalizedText = normalizedText.substring(0, MAX_LENGTH).strip();
-        }
-        return new QuestionText(normalizedText);
+        return new QuestionText(rawInput == null ? "" : rawInput);
     }
 
     public boolean isEmpty() {
         return text.isEmpty();
+    }
+
+    private static String normalize(String rawText) {
+        String normalizedText = rawText.strip();
+        if (normalizedText.length() > MAX_LENGTH) {
+            normalizedText = normalizedText.substring(0, MAX_LENGTH).strip();
+        }
+        return normalizedText;
     }
 }

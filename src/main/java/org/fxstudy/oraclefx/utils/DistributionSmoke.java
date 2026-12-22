@@ -6,7 +6,6 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.jar.JarFile;
-import org.fxstudy.oraclefx.logic.model.prediction.OracleText;
 import org.fxstudy.oraclefx.logic.service.TarotCatalog;
 import org.fxstudy.oraclefx.logic.service.TarotContentLoader;
 
@@ -88,19 +87,7 @@ public final class DistributionSmoke {
                 throw new IllegalStateException("Пустое предсказание старшего аркана " + cardId);
             }
         }
-        OracleText oracle = TarotContentLoader.loadOracleText();
-        if (oracle.welcome().isBlank()
-                || oracle.intro().isBlank()
-                || oracle.drawPrompt().isBlank()
-                || oracle.pastPrompt().isBlank()
-                || oracle.presentPrompt().isBlank()
-                || oracle.futurePrompt().isBlank()
-                || oracle.pastLabel().isBlank()
-                || oracle.presentLabel().isBlank()
-                || oracle.futureLabel().isBlank()
-                || oracle.reshufflePhrase().isBlank()) {
-            throw new IllegalStateException("Пустой текст Оракула");
-        }
+        TarotContentLoader.loadOracleText();
     }
 
     private static void checkThreeCardContent(TarotCatalog catalog, int cardId) {

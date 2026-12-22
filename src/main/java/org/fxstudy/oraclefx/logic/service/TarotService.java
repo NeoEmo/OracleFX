@@ -5,6 +5,7 @@ import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.function.BiFunction;
 import java.util.random.RandomGenerator;
 import java.util.stream.Collectors;
@@ -50,13 +51,9 @@ public final class TarotService {
         Objects.requireNonNull(size, "size");
         TarotDeck deck = deckFor(kind);
         int cardCount = size.count();
-        boolean hasAutoShuffled = false;
-        if (deck.remaining() < cardCount) {
-            deck.reset();
-            hasAutoShuffled = true;
-        }
+        boolean hasAutoShuffled = resetDeckIfShort(deck, cardCount);
         ReadingComposer composer = session -> composeSpread(kind, size, session.drawnCards());
-        return new SpreadSession(deck, kind, cardCount, null, hasAutoShuffled, composer);
+        return new SpreadSession(deck, kind, cardCount, Optional.empty(), hasAutoShuffled, composer);
     }
 
     /**
@@ -70,17 +67,13 @@ public final class TarotService {
             throw new IllegalArgumentException("Пустой вопрос");
         }
         TarotDeck deck = deckFor(DeckKind.FULL);
-        boolean hasAutoShuffled = false;
-        if (deck.remaining() < SpreadSize.ONE.count()) {
-            deck.reset();
-            hasAutoShuffled = true;
-        }
+        boolean hasAutoShuffled = resetDeckIfShort(deck, SpreadSize.ONE.count());
         ReadingComposer composer = session -> composeQuestion(question, messages, session.drawnCards().getFirst());
         return new SpreadSession(
                 deck,
                 DeckKind.FULL,
                 SpreadSize.ONE.count(),
-                question.text(),
+                Optional.of(question),
                 hasAutoShuffled,
                 composer
         );
@@ -118,6 +111,17 @@ public final class TarotService {
     private TarotDeck deckFor(DeckKind kind) {
         Objects.requireNonNull(kind, "kind");
         return decks.get(kind);
+    }
+
+    /**
+     * Автоматически перемешивает колоду, если в ней меньше карт, чем нужно для хода.
+     */
+    private static boolean resetDeckIfShort(TarotDeck deck, int requiredCards) {
+        if (deck.remaining() >= requiredCards) {
+            return false;
+        }
+        deck.reset();
+        return true;
     }
 
     private Reading composeSpread(DeckKind kind, SpreadSize size, List<Card> cards) {

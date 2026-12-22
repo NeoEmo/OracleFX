@@ -12,7 +12,6 @@ import javafx.geometry.Point2D;
 import javafx.scene.Cursor;
 import javafx.scene.canvas.Canvas;
 import javafx.scene.canvas.GraphicsContext;
-import javafx.scene.control.Label;
 import javafx.scene.image.Image;
 import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
@@ -47,11 +46,7 @@ public class TarotView extends Region {
     private static final double PRESS_RISE_SECONDS = 0.055;
     private static final double PRESS_FALL_SECONDS = 0.18;
     private static final double FEEDBACK_MAX_FRAME_SECONDS = 0.1;
-    private static final double HOVER_LIFT_PIXELS = 6.0;
-    private static final double HOVER_SCALE_AMOUNT = 0.035;
     private static final double HOVER_GLOW_BOOST = 0.85;
-    private static final double PRESS_SINK_PIXELS = 2.6;
-    private static final double PRESS_SCALE_AMOUNT = 0.028;
     private static final double PRESS_GLOW_BOOST = 0.35;
     private static final double SHUFFLE_DURATION_SECONDS = 1.05;
     private static final double SHUFFLE_SPLIT_END_PROGRESS = 0.18;
@@ -75,8 +70,115 @@ public class TarotView extends Region {
     private static final double DEAL_START_ROTATION_OFFSET_DEGREES = 16.0;
     private static final double DEAL_START_SCALE = 0.66;
     private static final double FLIP_MIN_SCALE = 0.045;
+    private static final double FLIP_FACE_SWITCH_RATIO = 0.5;
     private static final double REVEAL_POP_SCALE_AMOUNT = 0.04;
-    private static final double POSITION_LABEL_GAP_PIXELS = 10.0;
+    private static final int SHUFFLE_PACKET_COUNT = 2;
+    private static final double AURA_RADIUS_WIDTH_RATIO = 0.62;
+    private static final double AURA_RADIUS_HEIGHT_RATIO = 0.42;
+    private static final double AURA_CENTER_STOP = 0.0;
+    private static final double AURA_MIDDLE_STOP = 0.45;
+    private static final double AURA_OUTER_STOP = 0.78;
+    private static final double AURA_EDGE_STOP = 1.0;
+    private static final double AURA_CENTER_ALPHA = 0.55;
+    private static final double AURA_MIDDLE_ALPHA = 0.75;
+    private static final double AURA_OUTER_ALPHA = 0.45;
+    private static final double AURA_VERTICAL_SCALE = 0.92;
+    private static final double SHUFFLE_PULSE_BASE = 0.65;
+    private static final double SHUFFLE_PULSE_AMOUNT = 0.35;
+    private static final double SHUFFLE_GLOW_SWING_ALPHA = 0.62;
+    private static final double SHUFFLE_SECOND_PACKET_ARC_RATIO = 0.38;
+    private static final double SHUFFLE_TILT_BASE = 0.35;
+    private static final double SHUFFLE_TILT_SWAP_WEIGHT = 0.65;
+    private static final double SHUFFLE_PACKET_GLOW_BASE = 0.75;
+    private static final double SHUFFLE_PACKET_GLOW_SWING = 0.25;
+    private static final double SHUFFLE_SECOND_PACKET_GLOW_BIAS = -0.35;
+    private static final double SHUFFLE_FAN_OFFSET_Y_RATIO = 0.045;
+    private static final double SHUFFLE_LAYER_ROTATION_DEGREES = 0.9;
+    private static final double SHUFFLE_SCALE_SPLIT_BASE = 0.35;
+    private static final double SHUFFLE_SCALE_SPLIT_RANGE = 0.65;
+    private static final double SHUFFLE_SCALE_GATHER_SHRINK = 0.35;
+    private static final double SHUFFLE_SHADOW_BASE_ALPHA = 0.55;
+    private static final double SHUFFLE_SHADOW_SWING_ALPHA = 0.35;
+    private static final double DEAL_EASE_POWER = 3.0;
+    private static final double DEAL_AURA_PULSE_START = 0.35;
+    private static final double DEAL_AURA_PULSE_RATE = 1.2;
+    private static final double DEAL_AURA_ALPHA = 0.20;
+    private static final double DEAL_DECK_ALPHA = 0.8;
+    private static final double DEAL_DECK_GLOW_ALPHA = 0.38;
+    private static final double DEAL_DECK_GLOW_FADE_SECONDS = 0.35;
+    private static final double DEAL_GLOW_BASE = 0.35;
+    private static final double DEAL_GLOW_SWING = 0.65;
+    private static final double DEAL_GLOW_FADE_START = 0.80;
+    private static final double DEAL_GLOW_FADE_RANGE = 0.20;
+    private static final double DEAL_GLOW_FADE_STRENGTH = 0.35;
+    private static final double DEAL_SHADOW_RAMP = 1.4;
+    private static final double REVEAL_AURA_ALPHA = 0.20;
+    private static final double REVEAL_BURST_CENTER = 0.5;
+    private static final double REVEAL_BURST_WIDTH = 0.18;
+    private static final double REVEAL_GLOW_BASE = 0.55;
+    private static final double REVEAL_GLOW_SWING = 0.75;
+    private static final double REVEAL_GLOW_MAX = 1.3;
+    private static final double REVEAL_SHADOW_BASE = 0.4;
+    private static final double REVEAL_SHADOW_RAMP = 0.6;
+    private static final double REVEAL_SPARKLE_START = 0.45;
+    private static final double REVEAL_SPARKLE_END = 0.95;
+    private static final double REVEAL_SPARKLE_PROGRESS_SPAN = REVEAL_SPARKLE_END - REVEAL_SPARKLE_START;
+    private static final double IDLE_PULSE_BASE = 0.72;
+    private static final double IDLE_PULSE_AMOUNT = 0.28;
+    private static final double IDLE_PULSE_SPEED = 0.55;
+    private static final double IDLE_AURA_ALPHA = 0.16;
+    private static final double EMPTY_DECK_ROTATION_DEGREES = -3.0;
+    private static final double EMPTY_DECK_ALPHA = 0.62;
+    private static final double EMPTY_DECK_GLOW_ALPHA = 0.5;
+    private static final double SETTLED_TWINKLE_BASE = 0.55;
+    private static final double SETTLED_TWINKLE_AMOUNT = 0.35;
+    private static final double SETTLED_TWINKLE_SPEED = 0.8;
+    private static final double SETTLED_TWINKLE_PHASE_STEP = 1.7;
+    private static final double SETTLED_HOVER_TWINKLE_DAMPING = 0.12;
+    private static final double SETTLED_SHADOW_HOVER_DAMPING = 0.08;
+    private static final int DECK_LAYER_COUNT = 3;
+    private static final double DECK_LAYER_OFFSET_PIXELS = 5.0;
+    private static final double DECK_LAYER_OFFSET_X_RATIO = 0.9;
+    private static final double DECK_LAYER_OFFSET_Y_RATIO = 0.6;
+    private static final double DECK_LAYER_ROTATION_DEGREES = 1.2;
+    private static final double DECK_NON_FRONT_LAYER_ALPHA = 0.55;
+    private static final double SHADOW_MAX_ALPHA = 0.42;
+    private static final double GLOW_MIN_ALPHA = 0.01;
+    private static final double GLOW_CENTER_STOP = 0.0;
+    private static final double GLOW_MIDDLE_STOP = 0.42;
+    private static final double GLOW_OUTER_STOP = 0.75;
+    private static final double GLOW_EDGE_STOP = 1.0;
+    private static final double GLOW_CENTER_ALPHA = 0.32;
+    private static final double GLOW_MIDDLE_ALPHA = 0.16;
+    private static final double GLOW_OUTER_ALPHA = 0.05;
+    private static final double GLOW_RADIUS_RATIO = 0.86;
+    private static final double GLOW_VERTICAL_RADIUS_RATIO = 0.95;
+    private static final double GLOW_FILL_HEIGHT_RATIO = 1.9;
+    private static final int SPARKLE_COUNT = 7;
+    private static final double SPARKLE_ANGLE_STEP_DEGREES = 51.4;
+    private static final double SPARKLE_CARD_ORDER_ANGLE_STEP_DEGREES = 37.0;
+    private static final int SPARKLE_VARIANT_STRIDE = 7;
+    private static final double SPARKLE_INNER_DISTANCE_RATIO = 0.58;
+    private static final double SPARKLE_DISTANCE_VARIATION_RATIO = 0.18;
+    private static final int SPARKLE_DISTANCE_VARIANTS = 3;
+    private static final double SPARKLE_DISTANCE_START = 0.72;
+    private static final double SPARKLE_DISTANCE_GROWTH = 0.28;
+    private static final double SPARKLE_HORIZONTAL_SQUEEZE = 0.82;
+    private static final double SPARKLE_BASE_RADIUS = 2.0;
+    private static final double SPARKLE_RADIUS_STEP = 1.3;
+    private static final double SPARKLE_RADIUS_BASE_SCALE = 0.6;
+    private static final double SPARKLE_RADIUS_FADE_SCALE = 0.6;
+    private static final double SPARKLE_MIN_FADE = 0.02;
+    private static final double SPARKLE_FILL_ALPHA = 0.85;
+    private static final double SPARKLE_RAY_ALPHA = 0.75;
+    private static final double SPARKLE_RAY_LINE_WIDTH = 1.2;
+    private static final double SPARKLE_RAY_LENGTH_SCALE = 3.0;
+    private static final Color SPARKLE_RAY_COLOR = Color.web("#fff3d6");
+    private static final Color AURA_CYAN_COLOR = Color.rgb(89, 224, 210);
+    private static final Color AURA_VIOLET_COLOR = Color.rgb(110, 80, 210);
+    private static final Color AURA_DEEP_COLOR = Color.rgb(44, 24, 96);
+    private static final Color AURA_EDGE_COLOR = Color.rgb(10, 6, 24);
+    private static final Color SHADOW_COLOR = Color.rgb(3, 1, 10);
     private static final Color COVER_ACCENT = Color.web("#9b7bff");
     public static final String CANVAS_ID = "tarotCanvas";
     private final Canvas canvas = new Canvas(900, 700);
@@ -93,7 +195,6 @@ public class TarotView extends Region {
     private Image backImage;
     private TarotPhase phase = TarotPhase.EMPTY;
     private IntConsumer onCardClicked;
-    private long generation;
     private long dealStartNanos;
     private long revealStartNanos;
     private long shuffleStartNanos;
@@ -193,10 +294,6 @@ public class TarotView extends Region {
         return slots.size();
     }
 
-    public boolean isSlotRevealed(int slotIndex) {
-        return slot(slotIndex).isRevealed();
-    }
-
     public SlotRevealState slotState(int slotIndex) {
         return slot(slotIndex).revealState();
     }
@@ -207,7 +304,11 @@ public class TarotView extends Region {
     }
 
     public int hitTest(double pointX, double pointY) {
-        return CardHitTester.topmostSlotIndex(slots, pointX, pointY);
+        return CardHitTester.topmostSlotIndex(slots, pointX, pointY, stickySlotIndex());
+    }
+
+    private int stickySlotIndex() {
+        return pressedSlotIndex >= 0 ? pressedSlotIndex : hoveredSlotIndex;
     }
 
     public int hoveredSlotIndex() {
@@ -225,7 +326,6 @@ public class TarotView extends Region {
      */
     public void shuffle(Runnable onShuffleFinished) {
         Objects.requireNonNull(onShuffleFinished, "onShuffleFinished");
-        generation++;
         clearPositionLabels();
         slots.clear();
         ensureImages();
@@ -246,22 +346,12 @@ public class TarotView extends Region {
     }
 
     /**
-     * Отменяет незавершённое перемешивание без вызова завершения.
-     */
-    public void cancelShuffle() {
-        if (phase == TarotPhase.SHUFFLING) {
-            clear();
-        }
-    }
-
-    /**
      * Раскладывает 1–3 карты обложкой вверх; клики доступны после окончания раздачи.
      */
     public void dealFaceDown(int cardCount) {
         if (cardCount < 1 || cardCount > MAX_CARD_COUNT) {
             throw new IllegalArgumentException("В раскладе должно быть от 1 до " + MAX_CARD_COUNT + " карт");
         }
-        generation++;
         clearPositionLabels();
         slots.clear();
         for (int slotIndex = 0; slotIndex < cardCount; slotIndex++) {
@@ -346,14 +436,13 @@ public class TarotView extends Region {
         positionLabels.put(slotIndex, positionLabel);
         getChildren().add(positionLabel.node());
         positionLabel.play();
-        positionPositionLabel(positionLabel, slot);
+        positionLabel.positionAbove(slot);
     }
 
     /**
      * Убирает карты и подписи, возвращая на сцену закрытую колоду.
      */
     public void clear() {
-        generation++;
         clearPositionLabels();
         slots.clear();
         phase = TarotPhase.EMPTY;
@@ -728,28 +817,8 @@ public class TarotView extends Region {
     private void layoutPositionLabels() {
         for (Map.Entry<Integer, PositionLabel> entry : positionLabels.entrySet()) {
             Slot slot = slots.get(entry.getKey());
-            positionPositionLabel(entry.getValue(), slot);
+            entry.getValue().positionAbove(slot);
         }
-    }
-
-    private void positionPositionLabel(PositionLabel positionLabel, Slot slot) {
-        Label node = positionLabel.node();
-        double rotationRadians = Math.toRadians(slot.rotationDegrees());
-        double halfHeight = slot.height() * 0.5;
-        double topCenterX = slot.centerX() + halfHeight * Math.sin(rotationRadians);
-        double topCenterY = slot.centerY() - halfHeight * Math.cos(rotationRadians);
-        node.applyCss();
-        double labelWidth = node.prefWidth(-1);
-        double labelHeight = node.prefHeight(labelWidth);
-        if (labelWidth <= 0.0) {
-            labelWidth = node.getWidth();
-        }
-        if (labelHeight <= 0.0) {
-            labelHeight = node.getHeight();
-        }
-        node.resize(labelWidth, labelHeight);
-        node.setLayoutX(topCenterX - labelWidth * 0.5);
-        node.setLayoutY(topCenterY - POSITION_LABEL_GAP_PIXELS - labelHeight);
     }
 
     private void clearPositionLabels() {
@@ -791,26 +860,41 @@ public class TarotView extends Region {
         double auraAlpha;
         if (phase == TarotPhase.SHUFFLING) {
             double shuffleProgress = clamp(shuffleElapsedSeconds / SHUFFLE_DURATION_SECONDS);
-            pulse = 0.65 + 0.35 * Math.sin(Math.PI * shuffleProgress);
+            pulse = SHUFFLE_PULSE_BASE + SHUFFLE_PULSE_AMOUNT * Math.sin(Math.PI * shuffleProgress);
             auraAlpha = SHUFFLE_AURA_ALPHA;
         } else if (phase == TarotPhase.DEALING) {
-            pulse = Math.min(1.0, 0.35 + dealElapsedSeconds * 1.2);
-            auraAlpha = 0.20;
+            pulse = Math.min(1.0, DEAL_AURA_PULSE_START + dealElapsedSeconds * DEAL_AURA_PULSE_RATE);
+            auraAlpha = DEAL_AURA_ALPHA;
         } else if (phase == TarotPhase.REVEALING) {
             pulse = 1.0;
-            auraAlpha = 0.20;
+            auraAlpha = REVEAL_AURA_ALPHA;
         } else {
-            pulse = 0.72 + 0.28 * Math.sin(auraSeconds * 0.55);
-            auraAlpha = 0.16;
+            pulse = IDLE_PULSE_BASE + IDLE_PULSE_AMOUNT * Math.sin(auraSeconds * IDLE_PULSE_SPEED);
+            auraAlpha = IDLE_AURA_ALPHA;
         }
-        drawAura(graphics, centerX, centerY, Math.max(zoneWidth * 0.62, height * 0.42), Math.min(1.0, pulse), auraAlpha);
+        drawAura(
+                graphics,
+                centerX,
+                centerY,
+                Math.max(zoneWidth * AURA_RADIUS_WIDTH_RATIO, height * AURA_RADIUS_HEIGHT_RATIO),
+                Math.min(1.0, pulse),
+                auraAlpha
+        );
 
         if (phase == TarotPhase.SHUFFLING) {
             drawShuffleScene(graphics, centerX, centerY);
             return;
         }
         if (slots.isEmpty()) {
-            drawDeck(graphics, centerX, centerY, defaultDeckWidth(), -3.0, 0.62, 0.5);
+            drawDeck(
+                    graphics,
+                    centerX,
+                    centerY,
+                    defaultDeckWidth(),
+                    EMPTY_DECK_ROTATION_DEGREES,
+                    EMPTY_DECK_ALPHA,
+                    EMPTY_DECK_GLOW_ALPHA
+            );
             return;
         }
         if (phase == TarotPhase.DEALING) {
@@ -819,9 +903,9 @@ public class TarotView extends Region {
                     centerX,
                     centerY,
                     defaultDeckWidth(),
-                    -3.0,
-                    0.8,
-                    0.38 * Math.max(0.0, 1.0 - dealElapsedSeconds / 0.35)
+                    EMPTY_DECK_ROTATION_DEGREES,
+                    DEAL_DECK_ALPHA,
+                    DEAL_DECK_GLOW_ALPHA * Math.max(0.0, 1.0 - dealElapsedSeconds / DEAL_DECK_GLOW_FADE_SECONDS)
             );
         }
 
@@ -856,40 +940,46 @@ public class TarotView extends Region {
                 (progress - SHUFFLE_SPLIT_END_PROGRESS) / (SHUFFLE_INTERLEAVE_END_PROGRESS - SHUFFLE_SPLIT_END_PROGRESS)
         );
         double interleaveStrength = Math.sin(Math.PI * interleaveProgress);
-        double glowStrength = SHUFFLE_AURA_ALPHA + 0.62 * Math.sin(Math.PI * progress);
+        double glowStrength = SHUFFLE_AURA_ALPHA + SHUFFLE_GLOW_SWING_ALPHA * Math.sin(Math.PI * progress);
 
-        for (int packetIndex = 0; packetIndex < 2; packetIndex++) {
+        double swapPhase = interleaveProgress * Math.PI * 2.0 * SHUFFLE_SWAP_CYCLES;
+        for (int packetIndex = 0; packetIndex < SHUFFLE_PACKET_COUNT; packetIndex++) {
             double stackDirection = packetIndex == 0 ? -1.0 : 1.0;
-            double swapWave = Math.cos(interleaveProgress * Math.PI * 2.0 * SHUFFLE_SWAP_CYCLES);
-            double crossingArc = Math.abs(Math.sin(interleaveProgress * Math.PI * 2.0 * SHUFFLE_SWAP_CYCLES));
+            double swapWave = Math.cos(swapPhase);
+            double crossingArc = Math.abs(Math.sin(swapPhase));
             double packetOffsetX = stackDirection * separation * splitProgress * (1.0 - gatherProgress) * swapWave;
-            double packetArcY = (packetIndex == 0 ? -arcHeight * crossingArc : arcHeight * 0.38 * crossingArc) * splitProgress * (1.0 - gatherProgress);
+            double packetArcY = (packetIndex == 0
+                    ? -arcHeight * crossingArc
+                    : arcHeight * SHUFFLE_SECOND_PACKET_ARC_RATIO * crossingArc) * splitProgress * (1.0 - gatherProgress);
             double packetCenterX = centerX + packetOffsetX;
             double packetCenterY = centerY + packetArcY;
-            double packetTilt = stackDirection * SHUFFLE_PACKET_ROTATION_DEGREES * splitProgress * (1.0 - gatherProgress) * (0.35
-                    + 0.65 * Math.abs(swapWave));
-            double packetGlow = glowStrength * (0.75 + 0.25 * (packetIndex == 0 ? 1.0 : -0.35));
+            double packetTilt = stackDirection * SHUFFLE_PACKET_ROTATION_DEGREES * splitProgress * (1.0 - gatherProgress) * (SHUFFLE_TILT_BASE
+                    + SHUFFLE_TILT_SWAP_WEIGHT * Math.abs(swapWave));
+            double packetGlow = glowStrength * (SHUFFLE_PACKET_GLOW_BASE
+                    + SHUFFLE_PACKET_GLOW_SWING * (packetIndex == 0 ? 1.0 : SHUFFLE_SECOND_PACKET_GLOW_BIAS));
 
             for (int layerIndex = 0; layerIndex < SHUFFLE_PACKET_CARD_COUNT; layerIndex++) {
                 double stackOffsetX = layerIndex * SHUFFLE_STACK_CARD_OFFSET_X * stackDirection;
                 double stackOffsetY = layerIndex * SHUFFLE_STACK_CARD_OFFSET_Y;
                 double fanDirection = layerIndex % 2 == 0 ? -1.0 : 1.0;
                 double fanOffsetX = fanDirection * cardWidth * SHUFFLE_FAN_OFFSET_RATIO * interleaveStrength * stackDirection * (1.0 - gatherProgress);
-                double fanOffsetY = fanDirection * cardHeight * 0.045 * interleaveStrength * (1.0 - gatherProgress);
+                double fanOffsetY =
+                        fanDirection * cardHeight * SHUFFLE_FAN_OFFSET_Y_RATIO * interleaveStrength * (1.0 - gatherProgress);
                 double cardRotation = packetTilt
                         + stackDirection * SHUFFLE_FAN_ROTATION_DEGREES * interleaveStrength * fanDirection * (1.0 - gatherProgress)
-                        + layerIndex * 0.9 * (1.0 - gatherProgress);
+                        + layerIndex * SHUFFLE_LAYER_ROTATION_DEGREES * (1.0 - gatherProgress);
                 double cardCenterX = packetCenterX + stackOffsetX + fanOffsetX;
                 double cardCenterY = packetCenterY + stackOffsetY + fanOffsetY;
                 double cardScale = SHUFFLE_PACKET_SCALE
-                        + (1.0 - SHUFFLE_PACKET_SCALE) * (0.35 + 0.65 * splitProgress) * (1.0 - 0.35 * gatherProgress);
+                        + (1.0 - SHUFFLE_PACKET_SCALE) * (SHUFFLE_SCALE_SPLIT_BASE
+                        + SHUFFLE_SCALE_SPLIT_RANGE * splitProgress) * (1.0 - SHUFFLE_SCALE_GATHER_SHRINK * gatherProgress);
                 drawCardShadow(
                         graphics,
                         cardCenterX,
                         cardCenterY,
                         cardWidth,
                         cardHeight,
-                        0.55 + 0.35 * interleaveStrength
+                        SHUFFLE_SHADOW_BASE_ALPHA + SHUFFLE_SHADOW_SWING_ALPHA * interleaveStrength
                 );
                 if (layerIndex == SHUFFLE_PACKET_CARD_COUNT - 1) {
                     drawCardGlow(graphics, cardCenterX, cardCenterY, cardWidth, cardHeight, COVER_ACCENT, packetGlow);
@@ -932,7 +1022,7 @@ public class TarotView extends Region {
         if (progress <= 0.0) {
             return;
         }
-        double eased = 1.0 - Math.pow(1.0 - progress, 3.0);
+        double eased = 1.0 - Math.pow(1.0 - progress, DEAL_EASE_POWER);
         double startCenterX = deckCenterX;
         double startCenterY = deckCenterY + DEAL_START_OFFSET_Y;
         double startRotation = slot.rotationDegrees() - DEAL_START_ROTATION_OFFSET_DEGREES;
@@ -941,7 +1031,11 @@ public class TarotView extends Region {
         double cardCenterY = startCenterY + (slot.centerY() - startCenterY) * eased;
         double cardRotation = startRotation + (slot.rotationDegrees() - startRotation) * eased;
         double cardScale = DEAL_START_SCALE + (1.0 - DEAL_START_SCALE) * eased;
-        double glowStrength = Math.min(1.0, (0.35 + progress * 0.65) * (1.0 - 0.35 * clamp((progress - 0.80) / 0.20)));
+        double fadeProgress = clamp((progress - DEAL_GLOW_FADE_START) / DEAL_GLOW_FADE_RANGE);
+        double glowStrength = Math.min(
+                1.0,
+                (DEAL_GLOW_BASE + progress * DEAL_GLOW_SWING) * (1.0 - DEAL_GLOW_FADE_STRENGTH * fadeProgress)
+        );
 
         drawCardShadow(
                 graphics,
@@ -949,7 +1043,7 @@ public class TarotView extends Region {
                 cardCenterY,
                 slot.width() * cardScale,
                 slot.height() * cardScale,
-                Math.min(1.0, progress * 1.4)
+                Math.min(1.0, progress * DEAL_SHADOW_RAMP)
         );
         drawCardGlow(
                 graphics,
@@ -966,11 +1060,11 @@ public class TarotView extends Region {
     private void drawRevealingSlot(GraphicsContext graphics, Slot slot) {
         double progress = clamp(revealElapsedSeconds / REVEAL_DURATION_SECONDS);
         double flipAngle = Math.PI * progress;
-        boolean isFaceUp = flipAngle > Math.PI * 0.5;
+        boolean isFaceUp = flipAngle > Math.PI * FLIP_FACE_SWITCH_RATIO;
         double flipScale = Math.max(FLIP_MIN_SCALE, Math.abs(Math.cos(flipAngle)));
         double popScale = 1.0 + REVEAL_POP_SCALE_AMOUNT * Math.sin(Math.PI * progress);
-        double burst = Math.exp(-Math.pow((progress - 0.5) / 0.18, 2.0));
-        double glowStrength = Math.min(1.3, 0.55 + 0.75 * burst);
+        double burst = Math.exp(-Math.pow((progress - REVEAL_BURST_CENTER) / REVEAL_BURST_WIDTH, 2.0));
+        double glowStrength = Math.min(REVEAL_GLOW_MAX, REVEAL_GLOW_BASE + REVEAL_GLOW_SWING * burst);
         double cardCenterX = slot.centerX();
         double cardCenterY = slot.centerY();
 
@@ -980,7 +1074,7 @@ public class TarotView extends Region {
                 cardCenterY,
                 slot.width() * popScale,
                 slot.height() * popScale,
-                Math.min(1.0, 0.4 + progress * 0.6)
+                Math.min(1.0, REVEAL_SHADOW_BASE + progress * REVEAL_SHADOW_RAMP)
         );
         drawCardGlow(
                 graphics,
@@ -1002,7 +1096,7 @@ public class TarotView extends Region {
                 slot,
                 cardImage
         );
-        if (progress > 0.45 && progress < 0.95) {
+        if (progress > REVEAL_SPARKLE_START && progress < REVEAL_SPARKLE_END) {
             drawSparkles(
                     graphics,
                     cardCenterX,
@@ -1010,7 +1104,7 @@ public class TarotView extends Region {
                     slot.width() * popScale,
                     slot.height() * popScale,
                     slot.accent(),
-                    (progress - 0.45) / 0.5,
+                    (progress - REVEAL_SPARKLE_START) / REVEAL_SPARKLE_PROGRESS_SPAN,
                     slot.slotIndex()
             );
         }
@@ -1019,19 +1113,27 @@ public class TarotView extends Region {
     private void drawSettledSlot(GraphicsContext graphics, Slot slot) {
         boolean isRevealed = slot.isRevealed();
         Image cardImage = isRevealed ? slot.faceImage() : backImage;
-        double hoverAmount = slot.isCovered() ? smoothStep(0.0, 1.0, slot.hoverProgress()) : 0.0;
-        double pressAmount = slot.isCovered() ? smoothStep(0.0, 1.0, slot.pressProgress()) : 0.0;
-        double liftPixels = HOVER_LIFT_PIXELS * hoverAmount - PRESS_SINK_PIXELS * pressAmount;
-        double cardScale = 1.0 + HOVER_SCALE_AMOUNT * hoverAmount - PRESS_SCALE_AMOUNT * pressAmount;
-        double twinkle = 0.55 + 0.35 * Math.sin(auraSeconds * 0.8 + slot.dealOrder() * 1.7);
-        double glowStrength =
-                twinkle + HOVER_GLOW_BOOST * hoverAmount - 0.12 * hoverAmount * twinkle
+        double hoverAmount = slot.hoverAmount();
+        double pressAmount = slot.pressAmount();
+        double cardScale = slot.visualScale();
+        double twinkle = SETTLED_TWINKLE_BASE
+                + SETTLED_TWINKLE_AMOUNT * Math.sin(
+                        auraSeconds * SETTLED_TWINKLE_SPEED + slot.dealOrder() * SETTLED_TWINKLE_PHASE_STEP
+        );
+        double glowStrength = twinkle + HOVER_GLOW_BOOST * hoverAmount - SETTLED_HOVER_TWINKLE_DAMPING * hoverAmount * twinkle
                 + PRESS_GLOW_BOOST * pressAmount;
-        double cardCenterX = slot.centerX();
-        double cardCenterY = slot.centerY() - liftPixels;
+        double cardCenterX = slot.visualCenterX();
+        double cardCenterY = slot.visualCenterY();
         double cardWidth = slot.width() * cardScale;
         double cardHeight = slot.height() * cardScale;
-        drawCardShadow(graphics, slot.centerX(), slot.centerY(), cardWidth, cardHeight, 1.0 - 0.08 * hoverAmount);
+        drawCardShadow(
+                graphics,
+                slot.centerX(),
+                slot.centerY(),
+                cardWidth,
+                cardHeight,
+                1.0 - SETTLED_SHADOW_HOVER_DAMPING * hoverAmount
+        );
         drawCardGlow(graphics, cardCenterX, cardCenterY, cardWidth, cardHeight, slot.accent(), glowStrength);
         drawCardImage(graphics, cardCenterX, cardCenterY, slot.rotationDegrees(), cardScale, cardScale, slot, cardImage);
     }
@@ -1074,13 +1176,18 @@ public class TarotView extends Region {
                         radius,
                         false,
                         CycleMethod.NO_CYCLE,
-                        new Stop(0.0, Color.rgb(89, 224, 210, alphaMax * 0.55 * strength)),
-                        new Stop(0.45, Color.rgb(110, 80, 210, alphaMax * 0.75 * strength)),
-                        new Stop(0.78, Color.rgb(44, 24, 96, alphaMax * 0.45 * strength)),
-                        new Stop(1.0, Color.rgb(10, 6, 24, 0.0))
+                        new Stop(AURA_CENTER_STOP, alpha(AURA_CYAN_COLOR, alphaMax * AURA_CENTER_ALPHA * strength)),
+                        new Stop(AURA_MIDDLE_STOP, alpha(AURA_VIOLET_COLOR, alphaMax * AURA_MIDDLE_ALPHA * strength)),
+                        new Stop(AURA_OUTER_STOP, alpha(AURA_DEEP_COLOR, alphaMax * AURA_OUTER_ALPHA * strength)),
+                        new Stop(AURA_EDGE_STOP, alpha(AURA_EDGE_COLOR, 0.0))
                 )
         );
-        graphics.fillOval(centerX - radius, centerY - radius * 0.92, radius * 2, radius * 1.84);
+        graphics.fillOval(
+                centerX - radius,
+                centerY - radius * AURA_VERTICAL_SCALE,
+                radius * 2,
+                radius * 2 * AURA_VERTICAL_SCALE
+        );
     }
 
     private void drawDeck(
@@ -1101,13 +1208,16 @@ public class TarotView extends Region {
         }
         double cardHeight = cardWidth / CARD_ASPECT_RATIO;
         double previousAlpha = graphics.getGlobalAlpha();
-        for (int layerIndex = 2; layerIndex >= 0; layerIndex--) {
-            double offset = layerIndex * 5.0;
-            double layerAlpha = alpha * (layerIndex == 0 ? 1.0 : 0.55);
+        for (int layerIndex = DECK_LAYER_COUNT - 1; layerIndex >= 0; layerIndex--) {
+            double offset = layerIndex * DECK_LAYER_OFFSET_PIXELS;
+            double layerAlpha = alpha * (layerIndex == 0 ? 1.0 : DECK_NON_FRONT_LAYER_ALPHA);
             graphics.save();
             graphics.setGlobalAlpha(layerAlpha);
-            graphics.translate(centerX + offset * 0.9, centerY + offset * 0.6);
-            graphics.rotate(rotationDegrees + layerIndex * 1.2);
+            graphics.translate(
+                    centerX + offset * DECK_LAYER_OFFSET_X_RATIO,
+                    centerY + offset * DECK_LAYER_OFFSET_Y_RATIO
+            );
+            graphics.rotate(rotationDegrees + layerIndex * DECK_LAYER_ROTATION_DEGREES);
             if (layerIndex == 0) {
                 drawCardGlow(graphics, 0, 0, cardWidth, cardHeight, COVER_ACCENT, glowAlpha);
             }
@@ -1125,7 +1235,7 @@ public class TarotView extends Region {
             double height,
             double alphaValue
     ) {
-        graphics.setFill(Color.rgb(3, 1, 10, clamp(0.42 * alphaValue)));
+        graphics.setFill(alpha(SHADOW_COLOR, SHADOW_MAX_ALPHA * alphaValue));
         graphics.fillOval(centerX - width * 0.50, centerY + height * 0.36, width * 1.0, height * 0.24);
     }
 
@@ -1138,10 +1248,10 @@ public class TarotView extends Region {
             Color accent,
             double glowAlpha
     ) {
-        if (glowAlpha <= 0.01) {
+        if (glowAlpha <= GLOW_MIN_ALPHA) {
             return;
         }
-        double radius = Math.max(width, height) * 0.86;
+        double radius = Math.max(width, height) * GLOW_RADIUS_RATIO;
         graphics.setFill(
                 new RadialGradient(
                         0,
@@ -1151,13 +1261,18 @@ public class TarotView extends Region {
                         radius,
                         false,
                         CycleMethod.NO_CYCLE,
-                        new Stop(0.0, alpha(accent, 0.32 * glowAlpha)),
-                        new Stop(0.42, alpha(accent, 0.16 * glowAlpha)),
-                        new Stop(0.75, alpha(accent, 0.05 * glowAlpha)),
-                        new Stop(1.0, alpha(accent, 0.0))
+                        new Stop(GLOW_CENTER_STOP, alpha(accent, GLOW_CENTER_ALPHA * glowAlpha)),
+                        new Stop(GLOW_MIDDLE_STOP, alpha(accent, GLOW_MIDDLE_ALPHA * glowAlpha)),
+                        new Stop(GLOW_OUTER_STOP, alpha(accent, GLOW_OUTER_ALPHA * glowAlpha)),
+                        new Stop(GLOW_EDGE_STOP, alpha(accent, 0.0))
                 )
         );
-        graphics.fillOval(centerX - radius, centerY - radius * 0.95, radius * 2, radius * 1.9);
+        graphics.fillOval(
+                centerX - radius,
+                centerY - radius * GLOW_VERTICAL_RADIUS_RATIO,
+                radius * 2,
+                radius * GLOW_FILL_HEIGHT_RATIO
+        );
     }
 
     private static void drawSparkles(
@@ -1171,24 +1286,28 @@ public class TarotView extends Region {
             int cardOrder
     ) {
         double sparkleFade = Math.sin(Math.PI * clamp(progress));
-        if (sparkleFade <= 0.02) {
+        if (sparkleFade <= SPARKLE_MIN_FADE) {
             return;
         }
-        int sparkleCount = 7;
-        for (int sparkleIndex = 0; sparkleIndex < sparkleCount; sparkleIndex++) {
-            double angle = (sparkleIndex * 51.4 + cardOrder * 37.0) * Math.PI / 180.0;
-            double distance =
-                    (0.58 + 0.18 * ((sparkleIndex * 7 + cardOrder) % 3)) * Math.max(width, height) * (0.72
-                    + 0.28 * progress);
-            double sparkX = centerX + Math.cos(angle) * distance * 0.82;
+        for (int sparkleIndex = 0; sparkleIndex < SPARKLE_COUNT; sparkleIndex++) {
+            double angle = (sparkleIndex * SPARKLE_ANGLE_STEP_DEGREES
+                    + cardOrder * SPARKLE_CARD_ORDER_ANGLE_STEP_DEGREES) * Math.PI / 180.0;
+            int distanceVariant = (sparkleIndex * SPARKLE_VARIANT_STRIDE + cardOrder) % SPARKLE_DISTANCE_VARIANTS;
+            double distance = (SPARKLE_INNER_DISTANCE_RATIO + SPARKLE_DISTANCE_VARIATION_RATIO * distanceVariant) * Math.max(
+                    width,
+                    height
+            ) * (SPARKLE_DISTANCE_START + SPARKLE_DISTANCE_GROWTH * progress);
+            double sparkX = centerX + Math.cos(angle) * distance * SPARKLE_HORIZONTAL_SQUEEZE;
             double sparkY = centerY + Math.sin(angle) * distance;
-            double sparkRadius = (2.0 + (sparkleIndex % 3) * 1.3) * (0.6 + 0.6 * sparkleFade);
-            graphics.setFill(alpha(accent, 0.85 * sparkleFade));
+            double sparkRadius = (SPARKLE_BASE_RADIUS
+                    + (sparkleIndex % SPARKLE_DISTANCE_VARIANTS) * SPARKLE_RADIUS_STEP) * (SPARKLE_RADIUS_BASE_SCALE
+                    + SPARKLE_RADIUS_FADE_SCALE * sparkleFade);
+            graphics.setFill(alpha(accent, SPARKLE_FILL_ALPHA * sparkleFade));
             graphics.fillOval(sparkX - sparkRadius, sparkY - sparkRadius, sparkRadius * 2, sparkRadius * 2);
             if (sparkleIndex % 2 == 0) {
-                graphics.setStroke(alpha(Color.web("#fff3d6"), 0.75 * sparkleFade));
-                graphics.setLineWidth(1.2);
-                double rayLength = sparkRadius * 3.0;
+                graphics.setStroke(alpha(SPARKLE_RAY_COLOR, SPARKLE_RAY_ALPHA * sparkleFade));
+                graphics.setLineWidth(SPARKLE_RAY_LINE_WIDTH);
+                double rayLength = sparkRadius * SPARKLE_RAY_LENGTH_SCALE;
                 graphics.strokeLine(sparkX - rayLength, sparkY, sparkX + rayLength, sparkY);
                 graphics.strokeLine(sparkX, sparkY - rayLength, sparkX, sparkY + rayLength);
             }

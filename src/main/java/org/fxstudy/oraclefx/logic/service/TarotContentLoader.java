@@ -12,6 +12,7 @@ import java.util.List;
 import org.fxstudy.oraclefx.logic.model.card.CardData;
 import org.fxstudy.oraclefx.logic.model.prediction.MajorPrediction;
 import org.fxstudy.oraclefx.logic.model.prediction.OracleText;
+import org.fxstudy.oraclefx.logic.model.prediction.SpreadPosition;
 import org.fxstudy.oraclefx.logic.model.prediction.TextPrediction;
 import org.fxstudy.oraclefx.logic.model.prediction.ThreeCardPrediction;
 
@@ -39,7 +40,7 @@ public final class TarotContentLoader {
      * Загружает текст Оракула из JSON-ресурса.
      */
     public static OracleText loadOracleText() {
-        OracleText oracleText = readObject("text/oracle.json", OracleText.class);
+        OracleText oracleText = readObject("text/oracle.json", OracleTextJson.class).toOracleText();
         validateOracleText(oracleText);
         return oracleText;
     }
@@ -51,12 +52,10 @@ public final class TarotContentLoader {
         requireNonBlank(oracleText.welcome(), "welcome");
         requireNonBlank(oracleText.intro(), "intro");
         requireNonBlank(oracleText.drawPrompt(), "drawPrompt");
-        requireNonBlank(oracleText.pastPrompt(), "pastPrompt");
-        requireNonBlank(oracleText.presentPrompt(), "presentPrompt");
-        requireNonBlank(oracleText.futurePrompt(), "futurePrompt");
-        requireNonBlank(oracleText.pastLabel(), "pastLabel");
-        requireNonBlank(oracleText.presentLabel(), "presentLabel");
-        requireNonBlank(oracleText.futureLabel(), "futureLabel");
+        for (SpreadPosition position : SpreadPosition.values()) {
+            requireNonBlank(oracleText.promptForPosition(position), "promptForPosition." + position.name());
+            requireNonBlank(oracleText.labelForPosition(position), "labelForPosition." + position.name());
+        }
         requireNonBlank(oracleText.reshufflePhrase(), "reshufflePhrase");
     }
 

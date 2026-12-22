@@ -2,6 +2,7 @@ package org.fxstudy.oraclefx.ui.internal;
 
 import java.util.List;
 import javafx.scene.paint.Color;
+import org.fxstudy.oraclefx.logic.model.card.MajorArcana;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 
@@ -47,6 +48,58 @@ class CardHitTesterTest {
                 )
         );
         Assertions.assertEquals(-1, CardHitTester.topmostSlotIndex(List.of(lower, upper), 500.0, 500.0));
+    }
+
+    @Test
+    void hitTestingIncludesLiftedHoverGeometry() {
+        Slot slot = slot(0, 200.0, 200.0, 160.0, 240.0, 0.0, 1);
+        slot.setHoverProgress(1.0);
+
+        Assertions.assertTrue(CardHitTester.contains(slot, 200.0, 72.0), "верхний край приподнятой карты");
+        Assertions.assertTrue(CardHitTester.contains(slot, 118.0, 200.0), "боковой край увеличенной карты");
+        Assertions.assertFalse(CardHitTester.contains(slot, 200.0, 69.0), "выше приподнятой карты");
+        Assertions.assertFalse(CardHitTester.contains(slot, 116.0, 200.0), "левее увеличенной карты");
+    }
+
+    @Test
+    void hitTestingUsesPressedScaleAndSink() {
+        Slot slot = slot(0, 200.0, 200.0, 160.0, 240.0, 0.0, 1);
+        slot.setPressProgress(1.0);
+
+        Assertions.assertTrue(CardHitTester.contains(slot, 275.0, 202.0), "внутри сжатой и погружённой карты");
+        Assertions.assertFalse(CardHitTester.contains(slot, 200.0, 82.0), "выше сжатой погружённой карты");
+        Assertions.assertFalse(CardHitTester.contains(slot, 279.0, 200.0), "правее сжатой карты");
+    }
+
+    @Test
+    void hitTestingCombinesRotationWithHoverLift() {
+        Slot slot = slot(0, 100.0, 100.0, 80.0, 120.0, 90.0, 1);
+        slot.setHoverProgress(1.0);
+
+        Assertions.assertTrue(CardHitTester.contains(slot, 100.0, 53.0), "повёрнутая приподнятая карта");
+        Assertions.assertFalse(CardHitTester.contains(slot, 100.0, 51.0), "за повёрнутой приподнятой картой");
+    }
+
+    @Test
+    void stickySlotAcceptsBaseOrVisualGeometry() {
+        Slot slot = slot(0, 200.0, 200.0, 160.0, 240.0, 0.0, 1);
+        slot.setHoverProgress(1.0);
+
+        Assertions.assertEquals(-1, CardHitTester.topmostSlotIndex(List.of(slot), 200.0, 319.5));
+        Assertions.assertEquals(0, CardHitTester.topmostSlotIndex(List.of(slot), 200.0, 319.5, 0));
+        Assertions.assertEquals(-1, CardHitTester.topmostSlotIndex(List.of(slot), 200.0, 320.5, 0));
+    }
+
+    @Test
+    void revealedSlotIgnoresHoverAndPressGeometry() {
+        Slot slot = slot(0, 200.0, 200.0, 160.0, 240.0, 0.0, 1);
+        slot.assignCard(new MajorArcana(0), ACCENT);
+        slot.markRevealed();
+        slot.setHoverProgress(1.0);
+        slot.setPressProgress(1.0);
+
+        Assertions.assertTrue(CardHitTester.contains(slot, 200.0, 80.0), "верхняя граница раскрытой карты без подъёма");
+        Assertions.assertFalse(CardHitTester.contains(slot, 200.0, 76.0), "раскрытая карта не приподнимается");
     }
 
     private static Slot slot(

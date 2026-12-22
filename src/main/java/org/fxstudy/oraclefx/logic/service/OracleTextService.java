@@ -1,8 +1,10 @@
 package org.fxstudy.oraclefx.logic.service;
 
+import java.util.Map;
 import java.util.Objects;
 import java.util.function.Supplier;
 import org.fxstudy.oraclefx.logic.model.prediction.OracleText;
+import org.fxstudy.oraclefx.logic.model.prediction.SpreadPosition;
 
 /**
  * Загружает текст Оракула и возвращает безопасный fallback при ошибке.
@@ -18,6 +20,22 @@ public final class OracleTextService {
     private static final String FALLBACK_PRESENT_LABEL = "Настоящее";
     private static final String FALLBACK_FUTURE_LABEL = "Будущее";
     private static final String FALLBACK_RESHUFFLE_PHRASE = "Карты в колоде закончились — я перемешиваю её заново...";
+    private static final Map<SpreadPosition, String> FALLBACK_POSITION_PROMPTS = Map.of(
+            SpreadPosition.PAST,
+            FALLBACK_PAST_PROMPT,
+            SpreadPosition.PRESENT,
+            FALLBACK_PRESENT_PROMPT,
+            SpreadPosition.FUTURE,
+            FALLBACK_FUTURE_PROMPT
+    );
+    private static final Map<SpreadPosition, String> FALLBACK_POSITION_LABELS = Map.of(
+            SpreadPosition.PAST,
+            FALLBACK_PAST_LABEL,
+            SpreadPosition.PRESENT,
+            FALLBACK_PRESENT_LABEL,
+            SpreadPosition.FUTURE,
+            FALLBACK_FUTURE_LABEL
+    );
 
     private OracleTextService() {
     }
@@ -42,12 +60,8 @@ public final class OracleTextService {
                 messages.oracleError(),
                 messages.oracleErrorHint(),
                 FALLBACK_DRAW_PROMPT,
-                FALLBACK_PAST_PROMPT,
-                FALLBACK_PRESENT_PROMPT,
-                FALLBACK_FUTURE_PROMPT,
-                FALLBACK_PAST_LABEL,
-                FALLBACK_PRESENT_LABEL,
-                FALLBACK_FUTURE_LABEL,
+                FALLBACK_POSITION_PROMPTS,
+                FALLBACK_POSITION_LABELS,
                 FALLBACK_RESHUFFLE_PHRASE
         );
     }

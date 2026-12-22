@@ -7,6 +7,7 @@ import java.util.Optional;
 import org.fxstudy.oraclefx.logic.model.card.Card;
 import org.fxstudy.oraclefx.logic.model.deck.DeckKind;
 import org.fxstudy.oraclefx.logic.model.deck.TarotDeck;
+import org.fxstudy.oraclefx.logic.model.prediction.QuestionText;
 import org.fxstudy.oraclefx.logic.model.prediction.Reading;
 
 /**
@@ -17,7 +18,7 @@ public final class SpreadSession {
     private final TarotDeck deck;
     private final DeckKind deckKind;
     private final int totalPositions;
-    private final String questionText;
+    private final Optional<QuestionText> question;
     private final boolean hasAutoShuffled;
     private final ReadingComposer readingComposer;
     private final List<Card> drawnCards = new ArrayList<>();
@@ -27,7 +28,7 @@ public final class SpreadSession {
             TarotDeck deck,
             DeckKind deckKind,
             int totalPositions,
-            String questionText,
+            Optional<QuestionText> question,
             boolean hasAutoShuffled,
             ReadingComposer readingComposer
     ) {
@@ -42,11 +43,12 @@ public final class SpreadSession {
                     "В колоде недостаточно карт для позиций расклада: " + totalPositions + " > " + deck.remaining()
             );
         }
-        if (questionText != null && questionText.isBlank()) {
+        Optional<QuestionText> requiredQuestion = Objects.requireNonNull(question, "question");
+        if (requiredQuestion.isPresent() && requiredQuestion.get().isEmpty()) {
             throw new IllegalArgumentException("Текст вопроса не должен быть пустым");
         }
         this.totalPositions = totalPositions;
-        this.questionText = questionText;
+        this.question = requiredQuestion;
         this.hasAutoShuffled = hasAutoShuffled;
     }
 
@@ -55,7 +57,7 @@ public final class SpreadSession {
     }
 
     public boolean isQuestion() {
-        return questionText != null;
+        return question.isPresent();
     }
 
     public int totalPositions() {
@@ -87,7 +89,7 @@ public final class SpreadSession {
     }
 
     public Optional<String> question() {
-        return Optional.ofNullable(questionText);
+        return question.map(QuestionText::text);
     }
 
     /**

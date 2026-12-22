@@ -1,5 +1,7 @@
 package org.fxstudy.oraclefx.logic.service;
 
+import java.util.EnumMap;
+import java.util.Map;
 import org.fxstudy.oraclefx.logic.model.prediction.OracleText;
 import org.fxstudy.oraclefx.logic.model.prediction.SpreadPosition;
 import org.junit.jupiter.api.Assertions;
@@ -16,19 +18,13 @@ class OracleTextServiceTest {
         Assertions.assertTrue(text.welcome().startsWith("И вновь ты пришёл"));
         Assertions.assertTrue(text.intro().startsWith("Карты услышали тебя"));
         Assertions.assertFalse(text.drawPrompt().isBlank());
-        Assertions.assertFalse(text.pastPrompt().isBlank());
-        Assertions.assertFalse(text.presentPrompt().isBlank());
-        Assertions.assertFalse(text.futurePrompt().isBlank());
-        Assertions.assertEquals("Прошлое", text.pastLabel());
-        Assertions.assertEquals("Настоящее", text.presentLabel());
-        Assertions.assertEquals("Будущее", text.futureLabel());
+        Assertions.assertFalse(text.promptForPosition(SpreadPosition.PAST).isBlank());
+        Assertions.assertFalse(text.promptForPosition(SpreadPosition.PRESENT).isBlank());
+        Assertions.assertFalse(text.promptForPosition(SpreadPosition.FUTURE).isBlank());
+        Assertions.assertEquals("Прошлое", text.labelForPosition(SpreadPosition.PAST));
+        Assertions.assertEquals("Настоящее", text.labelForPosition(SpreadPosition.PRESENT));
+        Assertions.assertEquals("Будущее", text.labelForPosition(SpreadPosition.FUTURE));
         Assertions.assertFalse(text.reshufflePhrase().isBlank());
-        Assertions.assertEquals(text.pastPrompt(), text.promptForPosition(SpreadPosition.PAST));
-        Assertions.assertEquals(text.presentPrompt(), text.promptForPosition(SpreadPosition.PRESENT));
-        Assertions.assertEquals(text.futurePrompt(), text.promptForPosition(SpreadPosition.FUTURE));
-        Assertions.assertEquals(text.pastLabel(), text.labelForPosition(SpreadPosition.PAST));
-        Assertions.assertEquals(text.presentLabel(), text.labelForPosition(SpreadPosition.PRESENT));
-        Assertions.assertEquals(text.futureLabel(), text.labelForPosition(SpreadPosition.FUTURE));
     }
 
     @Test
@@ -61,146 +57,16 @@ class OracleTextServiceTest {
         Assertions.assertThrows(IllegalStateException.class, () -> TarotContentLoader.validateOracleText(null));
 
         OracleText valid = validOracleText();
-        assertInvalid(
-                new OracleText(
-                        null,
-                        valid.intro(),
-                        valid.drawPrompt(),
-                        valid.pastPrompt(),
-                        valid.presentPrompt(),
-                        valid.futurePrompt(),
-                        valid.pastLabel(),
-                        valid.presentLabel(),
-                        valid.futureLabel(),
-                        valid.reshufflePhrase()
-                )
-        );
-        assertInvalid(
-                new OracleText(
-                        valid.welcome(),
-                        "   ",
-                        valid.drawPrompt(),
-                        valid.pastPrompt(),
-                        valid.presentPrompt(),
-                        valid.futurePrompt(),
-                        valid.pastLabel(),
-                        valid.presentLabel(),
-                        valid.futureLabel(),
-                        valid.reshufflePhrase()
-                )
-        );
-        assertInvalid(
-                new OracleText(
-                        valid.welcome(),
-                        valid.intro(),
-                        "",
-                        valid.pastPrompt(),
-                        valid.presentPrompt(),
-                        valid.futurePrompt(),
-                        valid.pastLabel(),
-                        valid.presentLabel(),
-                        valid.futureLabel(),
-                        valid.reshufflePhrase()
-                )
-        );
-        assertInvalid(
-                new OracleText(
-                        valid.welcome(),
-                        valid.intro(),
-                        valid.drawPrompt(),
-                        null,
-                        valid.presentPrompt(),
-                        valid.futurePrompt(),
-                        valid.pastLabel(),
-                        valid.presentLabel(),
-                        valid.futureLabel(),
-                        valid.reshufflePhrase()
-                )
-        );
-        assertInvalid(
-                new OracleText(
-                        valid.welcome(),
-                        valid.intro(),
-                        valid.drawPrompt(),
-                        valid.pastPrompt(),
-                        " ",
-                        valid.futurePrompt(),
-                        valid.pastLabel(),
-                        valid.presentLabel(),
-                        valid.futureLabel(),
-                        valid.reshufflePhrase()
-                )
-        );
-        assertInvalid(
-                new OracleText(
-                        valid.welcome(),
-                        valid.intro(),
-                        valid.drawPrompt(),
-                        valid.pastPrompt(),
-                        valid.presentPrompt(),
-                        null,
-                        valid.pastLabel(),
-                        valid.presentLabel(),
-                        valid.futureLabel(),
-                        valid.reshufflePhrase()
-                )
-        );
-        assertInvalid(
-                new OracleText(
-                        valid.welcome(),
-                        valid.intro(),
-                        valid.drawPrompt(),
-                        valid.pastPrompt(),
-                        valid.presentPrompt(),
-                        valid.futurePrompt(),
-                        "",
-                        valid.presentLabel(),
-                        valid.futureLabel(),
-                        valid.reshufflePhrase()
-                )
-        );
-        assertInvalid(
-                new OracleText(
-                        valid.welcome(),
-                        valid.intro(),
-                        valid.drawPrompt(),
-                        valid.pastPrompt(),
-                        valid.presentPrompt(),
-                        valid.futurePrompt(),
-                        valid.pastLabel(),
-                        null,
-                        valid.futureLabel(),
-                        valid.reshufflePhrase()
-                )
-        );
-        assertInvalid(
-                new OracleText(
-                        valid.welcome(),
-                        valid.intro(),
-                        valid.drawPrompt(),
-                        valid.pastPrompt(),
-                        valid.presentPrompt(),
-                        valid.futurePrompt(),
-                        valid.pastLabel(),
-                        valid.presentLabel(),
-                        " ",
-                        valid.reshufflePhrase()
-                )
-        );
-        assertInvalid(
-                new OracleText(
-                        valid.welcome(),
-                        valid.intro(),
-                        valid.drawPrompt(),
-                        valid.pastPrompt(),
-                        valid.presentPrompt(),
-                        valid.futurePrompt(),
-                        valid.pastLabel(),
-                        valid.presentLabel(),
-                        valid.futureLabel(),
-                        null
-                )
-        );
+        assertInvalid(oracleText(valid, null, valid.intro(), valid.drawPrompt(), valid.reshufflePhrase()));
+        assertInvalid(oracleText(valid, valid.welcome(), "   ", valid.drawPrompt(), valid.reshufflePhrase()));
+        assertInvalid(oracleText(valid, valid.welcome(), valid.intro(), "", valid.reshufflePhrase()));
+        for (SpreadPosition position : SpreadPosition.values()) {
+            assertInvalid(withPositionPrompt(valid, position, null));
+            assertInvalid(withPositionPrompt(valid, position, " "));
+            assertInvalid(withPositionLabel(valid, position, null));
+            assertInvalid(withPositionLabel(valid, position, ""));
+        }
+        assertInvalid(oracleText(valid, valid.welcome(), valid.intro(), valid.drawPrompt(), null));
     }
 
     @Test
@@ -215,12 +81,10 @@ class OracleTextServiceTest {
 
     private static void assertNonBlankContent(OracleText text) {
         Assertions.assertFalse(text.drawPrompt().isBlank());
-        Assertions.assertFalse(text.pastPrompt().isBlank());
-        Assertions.assertFalse(text.presentPrompt().isBlank());
-        Assertions.assertFalse(text.futurePrompt().isBlank());
-        Assertions.assertFalse(text.pastLabel().isBlank());
-        Assertions.assertFalse(text.presentLabel().isBlank());
-        Assertions.assertFalse(text.futureLabel().isBlank());
+        for (SpreadPosition position : SpreadPosition.values()) {
+            Assertions.assertFalse(text.promptForPosition(position).isBlank());
+            Assertions.assertFalse(text.labelForPosition(position).isBlank());
+        }
         Assertions.assertFalse(text.reshufflePhrase().isBlank());
     }
 
@@ -228,17 +92,70 @@ class OracleTextServiceTest {
         Assertions.assertThrows(IllegalStateException.class, () -> TarotContentLoader.validateOracleText(invalid));
     }
 
+    private static OracleText oracleText(
+            OracleText valid,
+            String welcome,
+            String intro,
+            String drawPrompt,
+            String reshufflePhrase
+    ) {
+        return new OracleText(
+                welcome,
+                intro,
+                drawPrompt,
+                valid.positionPrompts(),
+                valid.positionLabels(),
+                reshufflePhrase
+        );
+    }
+
+    private static OracleText withPositionPrompt(OracleText text, SpreadPosition position, String prompt) {
+        EnumMap<SpreadPosition, String> prompts = new EnumMap<>(text.positionPrompts());
+        prompts.put(position, prompt);
+        return new OracleText(
+                text.welcome(),
+                text.intro(),
+                text.drawPrompt(),
+                prompts,
+                text.positionLabels(),
+                text.reshufflePhrase()
+        );
+    }
+
+    private static OracleText withPositionLabel(OracleText text, SpreadPosition position, String label) {
+        EnumMap<SpreadPosition, String> labels = new EnumMap<>(text.positionLabels());
+        labels.put(position, label);
+        return new OracleText(
+                text.welcome(),
+                text.intro(),
+                text.drawPrompt(),
+                text.positionPrompts(),
+                labels,
+                text.reshufflePhrase()
+        );
+    }
+
     private static OracleText validOracleText() {
         return new OracleText(
                 "welcome",
                 "intro",
                 "draw",
-                "past prompt",
-                "present prompt",
-                "future prompt",
-                "past label",
-                "present label",
-                "future label",
+                Map.of(
+                        SpreadPosition.PAST,
+                        "past prompt",
+                        SpreadPosition.PRESENT,
+                        "present prompt",
+                        SpreadPosition.FUTURE,
+                        "future prompt"
+                ),
+                Map.of(
+                        SpreadPosition.PAST,
+                        "past label",
+                        SpreadPosition.PRESENT,
+                        "present label",
+                        SpreadPosition.FUTURE,
+                        "future label"
+                ),
                 "reshuffle"
         );
     }

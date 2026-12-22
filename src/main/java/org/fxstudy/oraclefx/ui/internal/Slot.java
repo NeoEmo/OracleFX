@@ -10,6 +10,10 @@ import org.fxstudy.oraclefx.logic.model.card.Card;
  * раскрытия и изображение лица после назначения карты.
  */
 public final class Slot {
+    private static final double HOVER_LIFT_PIXELS = 6.0;
+    private static final double HOVER_SCALE_AMOUNT = 0.035;
+    private static final double PRESS_SINK_PIXELS = 2.6;
+    private static final double PRESS_SCALE_AMOUNT = 0.028;
     private final int slotIndex;
     private Card card;
     private Color accent;
@@ -124,6 +128,13 @@ public final class Slot {
         return hoverProgress;
     }
 
+    /**
+     * Плавно сглаженная доля hover-отклика; у раскрытой карты отклик отсутствует.
+     */
+    public double hoverAmount() {
+        return isCovered() ? smoothStep(hoverProgress) : 0.0;
+    }
+
     public void setHoverProgress(double hoverProgress) {
         this.hoverProgress = hoverProgress;
     }
@@ -132,8 +143,37 @@ public final class Slot {
         return pressProgress;
     }
 
+    /**
+     * Плавно сглаженная доля press-отклика; у раскрытой карты отклик отсутствует.
+     */
+    public double pressAmount() {
+        return isCovered() ? smoothStep(pressProgress) : 0.0;
+    }
+
     public void setPressProgress(double pressProgress) {
         this.pressProgress = pressProgress;
+    }
+
+    /**
+     * Визуальный масштаб карты с учётом текущего hover/press-отклика.
+     */
+    public double visualScale() {
+        return 1.0 + HOVER_SCALE_AMOUNT * hoverAmount() - PRESS_SCALE_AMOUNT * pressAmount();
+    }
+
+    /**
+     * Визуальное смещение центра карты по вертикали: подъём при наведении и
+     * короткое погружение при нажатии.
+     */
+    public double visualCenterY() {
+        return centerY - HOVER_LIFT_PIXELS * hoverAmount() + PRESS_SINK_PIXELS * pressAmount();
+    }
+
+    /**
+     * Визуальный центр карты по горизонтали совпадает с базовым.
+     */
+    public double visualCenterX() {
+        return centerX;
     }
 
     public void place(
@@ -152,5 +192,10 @@ public final class Slot {
         this.rotationDegrees = rotationDegrees;
         this.zOrder = zOrder;
         this.delaySeconds = delaySeconds;
+    }
+
+    private static double smoothStep(double progress) {
+        double clamped = Math.max(0.0, Math.min(1.0, progress));
+        return clamped * clamped * (3.0 - 2.0 * clamped);
     }
 }

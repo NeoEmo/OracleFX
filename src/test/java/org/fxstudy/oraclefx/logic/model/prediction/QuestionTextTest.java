@@ -35,4 +35,15 @@ class QuestionTextTest {
 
         Assertions.assertEquals("Будет   ли\nуспех?", question.text());
     }
+
+    @Test
+    void enforcesNormalizationForDirectConstruction() {
+        QuestionText question = new QuestionText("  " + "б".repeat(QuestionText.MAX_LENGTH + 10) + "  ");
+
+        Assertions.assertEquals(QuestionText.MAX_LENGTH, question.text().length());
+        Assertions.assertEquals("б".repeat(QuestionText.MAX_LENGTH), question.text());
+        Assertions.assertEquals("обрезанный вопрос", new QuestionText("  обрезанный вопрос  ").text());
+        Assertions.assertTrue(new QuestionText("   ").isEmpty());
+        Assertions.assertThrows(NullPointerException.class, () -> new QuestionText(null));
+    }
 }

@@ -27,6 +27,9 @@ public final class MagicCursor {
     private static final Color POINTER_TAIL_COLOR = Color.web("#9b7bff");
     private static final Color SPELL_CYAN_COLOR = Color.web("#59e0d2");
     private static final Color OUTLINE_COLOR = Color.web("#fff8e1");
+    private static final double AURA_CYAN_ALPHA = 0.55;
+    private static final double AURA_VIOLET_ALPHA = 0.32;
+    private static final double INNER_OUTLINE_ALPHA = 0.55;
 
     private MagicCursor() {
     }
@@ -72,33 +75,9 @@ public final class MagicCursor {
                         radius,
                         false,
                         CycleMethod.NO_CYCLE,
-                        new Stop(
-                                0.0,
-                                Color.color(
-                                        SPELL_CYAN_COLOR.getRed(),
-                                        SPELL_CYAN_COLOR.getGreen(),
-                                        SPELL_CYAN_COLOR.getBlue(),
-                                        0.55
-                                )
-                        ),
-                        new Stop(
-                                0.45,
-                                Color.color(
-                                        POINTER_TAIL_COLOR.getRed(),
-                                        POINTER_TAIL_COLOR.getGreen(),
-                                        POINTER_TAIL_COLOR.getBlue(),
-                                        0.32
-                                )
-                        ),
-                        new Stop(
-                                1.0,
-                                Color.color(
-                                        POINTER_TAIL_COLOR.getRed(),
-                                        POINTER_TAIL_COLOR.getGreen(),
-                                        POINTER_TAIL_COLOR.getBlue(),
-                                        0.0
-                                )
-                        )
+                        new Stop(0.0, withAlpha(SPELL_CYAN_COLOR, AURA_CYAN_ALPHA)),
+                        new Stop(0.45, withAlpha(POINTER_TAIL_COLOR, AURA_VIOLET_ALPHA)),
+                        new Stop(1.0, withAlpha(POINTER_TAIL_COLOR, 0.0))
                 )
         );
         graphics.fillOval(centerX - radius, centerY - radius, radius * 2.0, radius * 2.0);
@@ -125,9 +104,13 @@ public final class MagicCursor {
         graphics.setLineWidth(1.4);
         graphics.setLineJoin(StrokeLineJoin.ROUND);
         graphics.strokePolygon(pointX, pointY, pointX.length);
-        graphics.setStroke(Color.color(1.0, 1.0, 1.0, 0.55));
+        graphics.setStroke(withAlpha(Color.WHITE, INNER_OUTLINE_ALPHA));
         graphics.setLineWidth(1.0);
         graphics.strokeLine(8.0, 8.0, 17.5, 20.0);
+    }
+
+    private static Color withAlpha(Color color, double alphaValue) {
+        return Color.color(color.getRed(), color.getGreen(), color.getBlue(), alphaValue);
     }
 
     private static void drawSparkle(
