@@ -13,10 +13,14 @@ import org.fxstudy.oraclefx.logic.model.deck.DeckKind;
 import org.fxstudy.oraclefx.logic.model.deck.TarotDeck;
 import org.fxstudy.oraclefx.logic.model.prediction.QuestionText;
 import org.fxstudy.oraclefx.logic.model.prediction.Reading;
+import org.fxstudy.oraclefx.logic.model.prediction.SpreadPosition;
 import org.fxstudy.oraclefx.logic.model.prediction.SpreadSize;
+import org.fxstudy.oraclefx.logic.model.spread.ReadingComposer;
+import org.fxstudy.oraclefx.logic.model.spread.SpreadSession;
 
 /**
- * Гадание на двух колодах: полной и старших арканов.
+ * Гадание на двух колодах: полной и старших арканов. Ход расклада
+ * вытягивает карты по одной на клик и собирает предсказание после выбора всех позиций.
  */
 public final class TarotService {
     private final TarotCatalog catalog;
@@ -38,39 +42,56 @@ public final class TarotService {
     }
 
     /**
-     * Раскладывает одну или три карты из колоды выбранного вида.
+     * Начинает интерактивный расклад выбранного размера. Если в нужной колоде
+     * не хватает карт, перемешивает только её и сообщает об этом в ходе расклада.
      */
-    public Reading spread(DeckKind kind, SpreadSize size) {
+    public SpreadSession startSpread(DeckKind kind, SpreadSize size) {
         Objects.requireNonNull(kind, "kind");
         Objects.requireNonNull(size, "size");
         TarotDeck deck = deckFor(kind);
         int cardCount = size.count();
+        boolean hasAutoShuffled = false;
         if (deck.remaining() < cardCount) {
             deck.reset();
+            hasAutoShuffled = true;
         }
-        List<Card> cards = new ArrayList<>(cardCount);
-        for (int cardIndex = 0; cardIndex < cardCount; cardIndex++) {
-            cards.add(deck.draw());
-        }
-        String cardsText = cards
-            .stream()
-            .map(card -> catalog.cardName(card.id()))
-            .collect(Collectors.joining("\n\n"));
-        String prediction = size == SpreadSize.ONE
-                ? predictionStrategies.get(kind).apply(catalog, cards.getFirst())
-                : threeCardPrediction(cards);
-        return new Reading(cards, cardsText, prediction);
+        ReadingComposer composer = session -> composeSpread(kind, size, session.drawnCards());
+        return new SpreadSession(deck, kind, cardCount, null, hasAutoShuffled, composer);
     }
 
     /**
-     * Отвечает на вопрос одной картой полной колоды на языке, активном в момент запуска вопроса.
+     * Начинает ответ на вопрос: одна карта полной колоды, ответ форматируется
+     * на языке, переданном в момент запуска вопроса.
      */
-    public Reading ask(String questionText, Messages messages) {
+    public SpreadSession startQuestion(String questionText, Messages messages) {
         Objects.requireNonNull(messages, "messages");
-        Card card = decks.get(DeckKind.FULL).draw();
-        String normalizedQuestion = QuestionText.fromInput(questionText).text();
-        String prediction = messages.questionAnswer(normalizedQuestion, catalog.userPrediction(card.id()));
-        return new Reading(List.of(card), catalog.cardName(card.id()), prediction);
+        QuestionText question = QuestionText.fromInput(questionText);
+        if (question.isEmpty()) {
+            throw new IllegalArgumentException("Пустой вопрос");
+        }
+        TarotDeck deck = deckFor(DeckKind.FULL);
+        boolean hasAutoShuffled = false;
+        if (deck.remaining() < SpreadSize.ONE.count()) {
+            deck.reset();
+            hasAutoShuffled = true;
+        }
+        ReadingComposer composer = session -> composeQuestion(question, messages, session.drawnCards().getFirst());
+        return new SpreadSession(
+                deck,
+                DeckKind.FULL,
+                SpreadSize.ONE.count(),
+                question.text(),
+                hasAutoShuffled,
+                composer
+        );
+    }
+
+    /**
+     * Возвращает название карты из каталога контента.
+     */
+    public String cardName(Card card) {
+        Objects.requireNonNull(card, "card");
+        return catalog.cardName(card.id());
     }
 
     /**
@@ -99,6 +120,22 @@ public final class TarotService {
         return decks.get(kind);
     }
 
+    private Reading composeSpread(DeckKind kind, SpreadSize size, List<Card> cards) {
+        String cardsText = cards
+            .stream()
+            .map(card -> catalog.cardName(card.id()))
+            .collect(Collectors.joining("\n\n"));
+        String prediction = size == SpreadSize.ONE
+                ? predictionStrategies.get(kind).apply(catalog, cards.getFirst())
+                : threeCardPrediction(cards);
+        return new Reading(cards, cardsText, prediction);
+    }
+
+    private Reading composeQuestion(QuestionText question, Messages messages, Card card) {
+        String prediction = messages.questionAnswer(question.text(), catalog.userPrediction(card.id()));
+        return new Reading(List.of(card), catalog.cardName(card.id()), prediction);
+    }
+
     private static Map<DeckKind, BiFunction<TarotCatalog, Card, String>> createPredictionStrategies() {
         return Map.of(
                 DeckKind.FULL,
@@ -117,9 +154,10 @@ public final class TarotService {
     }
 
     private String threeCardPrediction(List<Card> cards) {
-        List<String> lines = new ArrayList<>(cards.size());
-        for (int position = 0; position < cards.size(); position++) {
-            lines.add(catalog.predictionX3(cards.get(position).id(), position));
+        List<String> lines = new ArrayList<>(SpreadPosition.values().length);
+        for (SpreadPosition position : SpreadPosition.values()) {
+            Card card = cards.get(position.index());
+            lines.add(catalog.predictionX3(card.id(), position.index()));
         }
         return String.join("\n\n", lines);
     }

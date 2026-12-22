@@ -8,6 +8,17 @@ import org.fxstudy.oraclefx.logic.model.prediction.OracleText;
  * Загружает текст Оракула и возвращает безопасный fallback при ошибке.
  */
 public final class OracleTextService {
+    private static final String FALLBACK_DRAW_PROMPT = "Вытяни карту из колоды — пусть она откроет тебе истину...";
+    private static final String FALLBACK_PAST_PROMPT =
+            "Выбери карту прошлого — она поведает, что привело тебя к этому вопросу...";
+    private static final String FALLBACK_PRESENT_PROMPT =
+            "Выбери карту настоящего — она расскажет, что происходит в твоей жизни сейчас...";
+    private static final String FALLBACK_FUTURE_PROMPT = "Выбери карту будущего — она укажет, что ждёт тебя впереди...";
+    private static final String FALLBACK_PAST_LABEL = "Прошлое";
+    private static final String FALLBACK_PRESENT_LABEL = "Настоящее";
+    private static final String FALLBACK_FUTURE_LABEL = "Будущее";
+    private static final String FALLBACK_RESHUFFLE_PHRASE = "Карты в колоде закончились — я перемешиваю её заново...";
+
     private OracleTextService() {
     }
 
@@ -26,6 +37,18 @@ public final class OracleTextService {
     }
 
     static OracleText fallback(Messages messages) {
-        return new OracleText(messages.oracleError(), messages.oracleErrorHint());
+        Objects.requireNonNull(messages, "messages");
+        return new OracleText(
+                messages.oracleError(),
+                messages.oracleErrorHint(),
+                FALLBACK_DRAW_PROMPT,
+                FALLBACK_PAST_PROMPT,
+                FALLBACK_PRESENT_PROMPT,
+                FALLBACK_FUTURE_PROMPT,
+                FALLBACK_PAST_LABEL,
+                FALLBACK_PRESENT_LABEL,
+                FALLBACK_FUTURE_LABEL,
+                FALLBACK_RESHUFFLE_PHRASE
+        );
     }
 }

@@ -89,7 +89,16 @@ public final class DistributionSmoke {
             }
         }
         OracleText oracle = TarotContentLoader.loadOracleText();
-        if (oracle.welcome().isBlank() || oracle.intro().isBlank()) {
+        if (oracle.welcome().isBlank()
+                || oracle.intro().isBlank()
+                || oracle.drawPrompt().isBlank()
+                || oracle.pastPrompt().isBlank()
+                || oracle.presentPrompt().isBlank()
+                || oracle.futurePrompt().isBlank()
+                || oracle.pastLabel().isBlank()
+                || oracle.presentLabel().isBlank()
+                || oracle.futureLabel().isBlank()
+                || oracle.reshufflePhrase().isBlank()) {
             throw new IllegalStateException("Пустой текст Оракула");
         }
     }
