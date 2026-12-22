@@ -1,4 +1,4 @@
-package org.fxstudy.oraclefx.ui.internal;
+package org.fxstudy.oraclefx.ui.internal.art.minor;
 
 /**
  * Мелкие детали внешности придворной карты.

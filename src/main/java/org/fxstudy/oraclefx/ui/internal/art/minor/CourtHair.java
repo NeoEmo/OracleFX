@@ -1,4 +1,4 @@
-package org.fxstudy.oraclefx.ui.internal;
+package org.fxstudy.oraclefx.ui.internal.art.minor;
 
 /**
  * Причёска, борода и усы придворной карты.
