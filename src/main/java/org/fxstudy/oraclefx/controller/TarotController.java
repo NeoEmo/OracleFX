@@ -26,6 +26,7 @@ import org.fxstudy.oraclefx.logic.service.OracleTextService;
 import org.fxstudy.oraclefx.logic.service.TarotService;
 import org.fxstudy.oraclefx.ui.OracleView;
 import org.fxstudy.oraclefx.ui.TarotView;
+import org.fxstudy.oraclefx.ui.internal.AutoHeightTextArea;
 
 public class TarotController {
     private static final int TYPING_FRAME_MILLIS = 50;
@@ -58,6 +59,7 @@ public class TarotController {
     private Messages messages;
     private OracleText oracleText;
     private Timeline activeTimeline;
+    private AutoHeightTextArea cardAutoHeight;
     private boolean isQuestionPromptAccepted;
 
     public TarotController() {
@@ -74,6 +76,8 @@ public class TarotController {
         oracleText = OracleTextService.load(messages);
         configureLanguageMenu();
         refreshInterfaceTexts();
+        cardAutoHeight = new AutoHeightTextArea(card);
+        cardAutoHeight.install();
         welcome();
     }
 

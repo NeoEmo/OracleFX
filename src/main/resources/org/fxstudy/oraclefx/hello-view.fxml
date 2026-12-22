@@ -39,8 +39,7 @@
                   style="-fx-padding: 18 18 12 8;">
                 <TextArea fx:id="chat" editable="false" maxWidth="Infinity" minHeight="76.0" prefHeight="104.0"
                           prefWidth="430.0" wrapText="true" />
-                <TextArea fx:id="card" editable="false" maxWidth="Infinity" minHeight="76.0" prefHeight="112.0"
-                          prefWidth="430.0" wrapText="true" />
+                <TextArea fx:id="card" editable="false" maxWidth="Infinity" prefWidth="430.0" wrapText="true" />
                 <TextArea fx:id="prediction" editable="false" maxWidth="Infinity" minHeight="130.0" prefHeight="320.0"
                           prefWidth="430.0" wrapText="true" VBox.vgrow="ALWAYS" />
             </VBox>
