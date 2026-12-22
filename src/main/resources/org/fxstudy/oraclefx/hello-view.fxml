@@ -32,7 +32,7 @@
                 <Button fx:id="fullDeckThreeButton" maxWidth="Infinity" minWidth="110.0" onAction="#pressFullThree" HBox.hgrow="ALWAYS" />
                 <Button fx:id="majorArcanaThreeButton" maxWidth="Infinity" minWidth="110.0" onAction="#pressMajorArcanaThree" HBox.hgrow="ALWAYS" />
                 <Button fx:id="resetDeckButton" maxWidth="Infinity" minWidth="130.0" onAction="#pressResetDeck" HBox.hgrow="ALWAYS" />
-                <TextField fx:id="questionField" alignment="CENTER" maxWidth="Infinity" minWidth="220.0" prefWidth="420.0"
+                <TextField fx:id="questionField" alignment="CENTER" maxWidth="Infinity" minWidth="220.0" prefWidth="280.0"
                            onAction="#handleQuestion" HBox.hgrow="ALWAYS" />
             </HBox>
         </bottom>

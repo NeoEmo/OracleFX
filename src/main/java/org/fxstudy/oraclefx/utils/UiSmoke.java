@@ -19,6 +19,8 @@ import javafx.event.ActionEvent;
 import javafx.event.Event;
 import javafx.event.EventType;
 import javafx.fxml.FXMLLoader;
+import javafx.geometry.BoundingBox;
+import javafx.geometry.Bounds;
 import javafx.geometry.Orientation;
 import javafx.geometry.Point2D;
 import javafx.scene.Cursor;
@@ -46,6 +48,7 @@ import javafx.stage.PopupWindow;
 import javafx.stage.Stage;
 import javafx.stage.Window;
 import org.fxstudy.oraclefx.controller.TarotController;
+import org.fxstudy.oraclefx.launcher.TarotApplication;
 import org.fxstudy.oraclefx.logic.model.deck.DeckKind;
 import org.fxstudy.oraclefx.logic.model.prediction.OracleText;
 import org.fxstudy.oraclefx.logic.model.prediction.QuestionText;
@@ -88,6 +91,8 @@ public final class UiSmoke {
     private static final int RESET_DELAY_MS = 150;
     private static final int CANCEL_STALE_CALLBACK_DELAY_MS = 700;
     private static final double FIT_TOLERANCE_PIXELS = 0.5;
+    private static final double LAYOUT_TOLERANCE_PIXELS = 1.0;
+    private static final double LABEL_VISIBLE_OPACITY = 0.99;
     private static final int ONE_CARD_COUNT = 1;
     private static final int THREE_CARD_COUNT = 3;
     private static final int FULL_DECK_SIZE = 78;
@@ -258,6 +263,7 @@ public final class UiSmoke {
         runAutoShuffleFlow(scene, controller, russian, oracleText, outputDirectory);
         runShuffleCancellationFlow(isolatedLanguagePreferences, oracleText, outputDirectory);
         runChainedSkipFlow(isolatedLanguagePreferences, oracleText, outputDirectory);
+        runMinimumWindowFlow(scene, controller, oracleText, outputDirectory);
         LOGGER.log(System.Logger.Level.INFO, "UI smoke OK; кадры сохранены в {0}", outputDirectory.toAbsolutePath());
     }
 
@@ -2150,6 +2156,237 @@ public final class UiSmoke {
         }), SCENARIO_TIMEOUT_MS);
     }
 
+    private static void runMinimumWindowFlow(
+            Scene scene,
+            TarotController controller,
+            OracleText oracleText,
+            Path outputDirectory
+    ) throws Exception {
+        Stage stage = onFxThread(() -> {
+            if (scene.getWindow() instanceof Stage mainStage) {
+                return mainStage;
+            }
+            throw new IllegalStateException("Сцена UI smoke не привязана к окну");
+        });
+        onFxThread(() -> {
+            stage.setWidth(TarotApplication.MIN_WIDTH);
+            stage.setHeight(TarotApplication.MIN_HEIGHT);
+            return null;
+        });
+        waitUntil(
+                "окно уменьшено до минимального размера",
+                () -> onFxThread(() -> Math.abs(stage.getWidth() - TarotApplication.MIN_WIDTH) <= LAYOUT_TOLERANCE_PIXELS
+                && Math.abs(stage.getHeight() - TarotApplication.MIN_HEIGHT) <= LAYOUT_TOLERANCE_PIXELS),
+                SCENARIO_TIMEOUT_MS
+        );
+        forceLayout(scene);
+        onFxThread(() -> {
+            findButton(scene, "#fullDeckThreeButton").fire();
+            return null;
+        });
+        waitForAwaitingCovered(controller, THREE_CARD_COUNT);
+        for (int slotIndex = 0; slotIndex < THREE_CARD_COUNT; slotIndex++) {
+            fireSlotClick(scene, controller, slotIndex);
+            if (slotIndex < THREE_CARD_COUNT - 1) {
+                waitForRevealedAndAwaiting(controller, slotIndex);
+            }
+        }
+        waitForCompletedSpread(controller, oracleText, "");
+        assertPositionLabel(scene, controller, oracleText.labelForPosition(SpreadPosition.PAST), 0);
+        assertPositionLabel(scene, controller, oracleText.labelForPosition(SpreadPosition.PRESENT), 1);
+        assertPositionLabel(scene, controller, oracleText.labelForPosition(SpreadPosition.FUTURE), 2);
+        forceLayout(scene);
+        assertMinimumWindowLayout(scene, controller);
+        assertCardTextFitsWithoutVerticalScrollBar(controller, "расклад на три карты на минимальном окне");
+        assertPredictionRemainsScrollable(controller);
+        WritableImage minimumWindowFrame = snapshot(scene);
+        save(minimumWindowFrame, outputDirectory.resolve("14-min-window-three-cards.png"));
+        assertHasContent(minimumWindowFrame, "расклад на три карты на минимальном окне");
+    }
+
+    private static void assertMinimumWindowLayout(Scene scene, TarotController controller) throws Exception {
+        onFxThread(() -> {
+            Bounds sceneBounds = new BoundingBox(0.0, 0.0, scene.getWidth(), scene.getHeight());
+            Node topPanel = requiredNode(scene.lookup(".top-panel"), "верхняя панель");
+            Node bottomPanel = requiredNode(controller.questionField.getParent(), "нижняя панель");
+            Node rightPanel = requiredNode(controller.chat.getParent(), "правая панель");
+            Node tarotView = controller.tarot;
+            Node canvas = requiredNode(scene.lookup("#" + TarotView.CANVAS_ID), "полотно карт");
+            Bounds topBounds = boundsInScene(topPanel);
+            Bounds bottomBounds = boundsInScene(bottomPanel);
+            Bounds rightBounds = boundsInScene(rightPanel);
+            Bounds tarotBounds = boundsInScene(tarotView);
+            Bounds canvasBounds = boundsInScene(canvas);
+            assertWithin(topBounds, sceneBounds, "верхняя панель внутри окна");
+            assertWithin(bottomBounds, sceneBounds, "нижняя панель внутри окна");
+            assertWithin(rightBounds, sceneBounds, "правая панель внутри окна");
+            assertWithin(tarotBounds, sceneBounds, "сцена карт внутри окна");
+            assertWithin(canvasBounds, tarotBounds, "полотно карт внутри сцены карт");
+            assertNoOverlap(topBounds, bottomBounds, "верхняя и нижняя панели");
+            assertNoOverlap(topBounds, rightBounds, "верхняя и правая панели");
+            assertNoOverlap(topBounds, tarotBounds, "верхняя панель и сцена карт");
+            assertNoOverlap(bottomBounds, rightBounds, "нижняя и правая панели");
+            assertNoOverlap(bottomBounds, tarotBounds, "нижняя панель и сцена карт");
+            assertNoOverlap(rightBounds, tarotBounds, "правая панель и сцена карт");
+
+            Node deckCounter = requiredNode(scene.lookup("#deckCounter"), "счётчик активной колоды");
+            Node languageMenu = requiredNode(controller.languageMenu, "меню языка");
+            assertWithin(boundsInScene(deckCounter), topBounds, "счётчик внутри верхней панели");
+            assertWithin(boundsInScene(languageMenu), topBounds, "меню языка внутри верхней панели");
+            assertNoOverlap(boundsInScene(deckCounter), boundsInScene(languageMenu), "счётчик и меню языка");
+            assertLabelNotClipped(deckCounter, "счётчик активной колоды");
+
+            Node[] rightChildren = {controller.chat, controller.card, controller.prediction};
+            String[] rightNames = {"чат", "область карт", "предсказание"};
+            for (int childIndex = 0; childIndex < rightChildren.length; childIndex++) {
+                assertWithin(
+                        boundsInScene(rightChildren[childIndex]),
+                        rightBounds,
+                        rightNames[childIndex] + " внутри правой панели"
+                );
+                if (childIndex > 0) {
+                    assertNoOverlap(
+                            boundsInScene(rightChildren[childIndex - 1]),
+                            boundsInScene(rightChildren[childIndex]),
+                            "соседние области правой панели: " + rightNames[childIndex - 1] + " и " + rightNames[childIndex]
+                    );
+                }
+            }
+
+            Node[] bottomChildren = {
+                    findButton(scene, "#fullDeckOneButton"),
+                    findButton(scene, "#majorArcanaOneButton"),
+                    findButton(scene, "#fullDeckThreeButton"),
+                    findButton(scene, "#majorArcanaThreeButton"),
+                    findButton(scene, "#resetDeckButton"),
+                    controller.questionField,
+            };
+            String[] bottomNames = {
+                    "Полная колода",
+                    "Старшие арканы",
+                    "Полная · 3 карты",
+                    "Старшие · 3 карты",
+                    "Сброс колоды",
+                    "поле вопроса",
+            };
+            for (int childIndex = 0; childIndex < bottomChildren.length; childIndex++) {
+                Node child = bottomChildren[childIndex];
+                Bounds childBounds = boundsInScene(child);
+                assertWithin(childBounds, bottomBounds, bottomNames[childIndex] + " внутри нижней панели");
+                if (child == controller.questionField) {
+                    if (childBounds.getWidth() + LAYOUT_TOLERANCE_PIXELS < controller.questionField.getMinWidth()) {
+                        throw new IllegalStateException(
+                                "Поле вопроса сжато меньше минимальной ширины на минимальном окне: " + childBounds.getWidth()
+                        );
+                    }
+                } else {
+                    assertWidthAtLeast(child, "нижняя панель: " + bottomNames[childIndex]);
+                }
+                if (childIndex > 0) {
+                    assertNoOverlap(
+                            boundsInScene(bottomChildren[childIndex - 1]),
+                            childBounds,
+                            "соседние элементы нижней панели: " + bottomNames[childIndex - 1] + " и " + bottomNames[childIndex]
+                    );
+                }
+            }
+
+            for (int slotIndex = 0; slotIndex < THREE_CARD_COUNT; slotIndex++) {
+                Point2D center = controller.tarot.slotCenter(slotIndex);
+                if (center.getX() <= 0.0
+                        || center.getX() >= canvasBounds.getWidth()
+                        || center.getY() <= 0.0
+                        || center.getY() >= canvasBounds.getHeight()) {
+                    throw new IllegalStateException(
+                            "Центр карты " + slotIndex + " вне полотна на минимальном окне: " + center
+                    );
+                }
+                assertEquals(
+                        slotIndex,
+                        controller.tarot.hitTest(center.getX(), center.getY()),
+                        "карта " + slotIndex + " доступна для выбора на минимальном окне"
+                );
+            }
+            List<Label> labels = new ArrayList<>();
+            for (Node node : scene.getRoot().lookupAll(".position-label")) {
+                if (node instanceof Label label) {
+                    labels.add(label);
+                }
+            }
+            if (labels.size() != THREE_CARD_COUNT) {
+                throw new IllegalStateException(
+                        "На минимальном окне ожидались три подписи позиций, получено " + labels.size()
+                );
+            }
+            for (Label label : labels) {
+                assertWithin(boundsInScene(label), canvasBounds, "подпись «"
+                        + label.getText()
+                        + "» внутри сцены карт");
+            }
+            return null;
+        });
+    }
+
+    private static Node requiredNode(Node node, String description) {
+        if (node == null) {
+            throw new IllegalStateException("Не найден элемент: " + description);
+        }
+        return node;
+    }
+
+    private static Bounds boundsInScene(Node node) {
+        return node.localToScene(node.getLayoutBounds());
+    }
+
+    private static void assertWithin(Bounds inner, Bounds outer, String description) {
+        if (inner.getMinX() < outer.getMinX() - LAYOUT_TOLERANCE_PIXELS
+                || inner.getMinY() < outer.getMinY() - LAYOUT_TOLERANCE_PIXELS
+                || inner.getMaxX() > outer.getMaxX() + LAYOUT_TOLERANCE_PIXELS
+                || inner.getMaxY() > outer.getMaxY() + LAYOUT_TOLERANCE_PIXELS) {
+            throw new IllegalStateException(description + ": " + inner + " выходит за " + outer);
+        }
+    }
+
+    private static void assertNoOverlap(Bounds first, Bounds second, String description) {
+        double overlapX = Math.min(first.getMaxX(), second.getMaxX()) - Math.max(first.getMinX(), second.getMinX());
+        double overlapY = Math.min(first.getMaxY(), second.getMaxY()) - Math.max(first.getMinY(), second.getMinY());
+        if (overlapX > LAYOUT_TOLERANCE_PIXELS && overlapY > LAYOUT_TOLERANCE_PIXELS) {
+            throw new IllegalStateException(
+                    "Перекрытие на минимальном окне: " + description + ": " + first + " и " + second
+            );
+        }
+    }
+
+    private static void assertWidthAtLeast(Node node, String description) {
+        double minimumWidth = node instanceof Region region ? region.prefWidth(-1) : 0.0;
+        if (node.getLayoutBounds().getWidth() + LAYOUT_TOLERANCE_PIXELS < minimumWidth) {
+            throw new IllegalStateException(
+                    "Элемент обрезан по ширине на минимальном окне: "
+                    + description
+                    + ": ширина "
+                    + node.getLayoutBounds().getWidth()
+                    + " меньше нужной "
+                    + minimumWidth
+            );
+        }
+    }
+
+    private static void assertLabelNotClipped(Node node, String description) {
+        if (node instanceof Region region) {
+            double prefWidth = region.prefWidth(-1);
+            if (node.getLayoutBounds().getWidth() + LAYOUT_TOLERANCE_PIXELS < prefWidth) {
+                throw new IllegalStateException(
+                        "Текст обрезан на минимальном окне: "
+                        + description
+                        + ": ширина "
+                        + node.getLayoutBounds().getWidth()
+                        + " меньше нужной "
+                        + prefWidth
+                );
+            }
+        }
+    }
+
     private static void assertPositionLabel(Scene scene, TarotController controller, String expectedText, int slotIndex)
             throws Exception {
         List<Label> labels = positionLabels(scene);
@@ -2167,6 +2404,14 @@ public final class UiSmoke {
             throw new IllegalStateException("Не найдена парящая подпись позиции: " + expectedText);
         }
         final Label positionLabel = foundLabel;
+        waitUntil(
+                "видимая парящая подпись позиции " + expectedText,
+                () -> onFxThread(() -> positionLabel.isVisible()
+                && positionLabel.getOpacity() >= LABEL_VISIBLE_OPACITY
+                && positionLabel.getWidth() > LAYOUT_TOLERANCE_PIXELS
+                && positionLabel.getHeight() > LAYOUT_TOLERANCE_PIXELS),
+                SCENARIO_TIMEOUT_MS
+        );
         double labelCenterX = onFxThread(() -> positionLabel.getLayoutX() + positionLabel.prefWidth(-1) * 0.5);
         int closestSlot = -1;
         double closestDistance = Double.MAX_VALUE;
