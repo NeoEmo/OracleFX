@@ -49,9 +49,9 @@ public final class TarotCatalog {
     }
 
     /**
-     * Для тестов: каталог из готовых записей контента.
+     * Каталог из готовых записей контента (используется в тестах и внешних сценариях).
      */
-    static TarotCatalog of(
+    public static TarotCatalog of(
             List<CardData> cards,
             List<TextPrediction> predictions,
             List<TextPrediction> userPredictions,
