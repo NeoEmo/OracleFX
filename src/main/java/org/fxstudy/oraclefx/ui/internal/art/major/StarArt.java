@@ -5,7 +5,8 @@ import javafx.scene.paint.Color;
 import javafx.scene.paint.CycleMethod;
 import javafx.scene.paint.LinearGradient;
 import javafx.scene.paint.Stop;
-import org.fxstudy.oraclefx.ui.internal.art.CardRenderUtils;
+import org.fxstudy.oraclefx.ui.internal.art.CardDrawingPrimitives;
+import org.fxstudy.oraclefx.ui.internal.art.CardPalette;
 
 /**
  * Иллюстрация старшего аркана.
@@ -13,9 +14,9 @@ import org.fxstudy.oraclefx.ui.internal.art.CardRenderUtils;
 public final class StarArt implements CardArt {
     @Override
     public void draw(GraphicsContext graphics) {
-        CardRenderUtils.glow(graphics, 150, 134, 70, CardRenderUtils.HEX_FFE6A6, 0.42);
-        CardRenderUtils.star(graphics, 150, 134, 8, 38, 15, 0, Color.web(CardRenderUtils.HEX_FFF3C4));
-        CardRenderUtils.star(graphics, 150, 134, 4, 46, 6, 0, CardRenderUtils.gold(0.75));
+        CardDrawingPrimitives.drawGlow(graphics, 150, 134, 70, CardPalette.SOFT_GOLD, 0.42);
+        CardDrawingPrimitives.drawStar(graphics, 150, 134, 8, 38, 15, 0, CardPalette.PALE_CREAM);
+        CardDrawingPrimitives.drawStar(graphics, 150, 134, 4, 46, 6, 0, CardPalette.goldColor(0.75));
         double[][] small = {
                 {78, 108, 13},
                 {106, 160, 9},
@@ -25,23 +26,30 @@ public final class StarArt implements CardArt {
                 {214, 206, 8},
                 {150, 196, 7},
         };
-        for (double[] s : small) {
-            CardRenderUtils.glow(graphics, s[0], s[1], s[2] * 2.2, CardRenderUtils.HEX_FFE6A6, 0.28);
-            CardRenderUtils.star(
+        for (double[] starData : small) {
+            CardDrawingPrimitives.drawGlow(
                     graphics,
-                    s[0],
-                    s[1],
+                    starData[0],
+                    starData[1],
+                    starData[2] * 2.2,
+                    CardPalette.SOFT_GOLD,
+                    0.28
+            );
+            CardDrawingPrimitives.drawStar(
+                    graphics,
+                    starData[0],
+                    starData[1],
                     8,
-                    s[2],
-                    s[2] * 0.38,
+                    starData[2],
+                    starData[2] * 0.38,
                     0,
-                    s[2] > 11 ? CardRenderUtils.gold(0.95) : CardRenderUtils.TEAL
+                    starData[2] > 11 ? CardPalette.goldColor(0.95) : CardPalette.TEAL
             );
         }
         // Пруд справа
-        graphics.setFill(CardRenderUtils.alpha(CardRenderUtils.TEAL, 0.30));
+        graphics.setFill(CardPalette.withAlpha(CardPalette.TEAL, 0.30));
         graphics.fillOval(162, 372, 116, 78);
-        CardRenderUtils.wavyLine(
+        CardDrawingPrimitives.drawWavyLine(
                 graphics,
                 176,
                 404,
@@ -49,10 +57,10 @@ public final class StarArt implements CardArt {
                 404,
                 5,
                 24,
-                CardRenderUtils.alpha(CardRenderUtils.TEAL, 0.65),
+                CardPalette.withAlpha(CardPalette.TEAL, 0.65),
                 2.2
         );
-        CardRenderUtils.wavyLine(
+        CardDrawingPrimitives.drawWavyLine(
                 graphics,
                 186,
                 424,
@@ -60,10 +68,10 @@ public final class StarArt implements CardArt {
                 424,
                 4,
                 24,
-                CardRenderUtils.alpha(CardRenderUtils.TEAL, 0.45),
+                CardPalette.withAlpha(CardPalette.TEAL, 0.45),
                 2.0
         );
-        CardRenderUtils.ring(graphics, 222, 404, 16, CardRenderUtils.alpha(CardRenderUtils.TEAL, 0.5), 1.6);
+        CardDrawingPrimitives.drawRing(graphics, 222, 404, 16, CardPalette.withAlpha(CardPalette.TEAL, 0.5), 1.6);
         // Земля слева
         graphics.setFill(
                 new LinearGradient(
@@ -85,24 +93,30 @@ public final class StarArt implements CardArt {
         graphics.closePath();
         graphics.fill();
         // Дерево справа с ибисом
-        CardRenderUtils.line(graphics, 236, 396, 232, 316, 8, Color.web("#4f3b33"));
-        for (double[] c : new double[][] {{232, 300, 24}, {212, 318, 18}, {250, 320, 18}}) {
-            CardRenderUtils.dot(graphics, c[0], c[1], c[2], CardRenderUtils.rgba(36, 92, 74, 0.85));
+        CardDrawingPrimitives.drawLine(graphics, 236, 396, 232, 316, 8, Color.web("#4f3b33"));
+        for (double[] fruit : new double[][] {{232, 300, 24}, {212, 318, 18}, {250, 320, 18}}) {
+            CardDrawingPrimitives.drawDot(
+                    graphics,
+                    fruit[0],
+                    fruit[1],
+                    fruit[2],
+                    CardPalette.rgbaColor(36, 92, 74, 0.85)
+            );
         }
         // Ибис
-        graphics.setFill(CardRenderUtils.IVORY);
+        graphics.setFill(CardPalette.IVORY);
         graphics.fillOval(216, 284, 26, 14);
-        CardRenderUtils.dot(graphics, 240, 282, 7, CardRenderUtils.IVORY);
-        CardRenderUtils.line(graphics, 245, 281, 262, 292, 3.0, Color.web("#e6a85c"));
-        CardRenderUtils.line(graphics, 226, 298, 226, 310, 1.8, Color.web("#d9a34c"));
-        CardRenderUtils.line(graphics, 232, 298, 232, 310, 1.8, Color.web("#d9a34c"));
-        CardRenderUtils.leaf(graphics, 222, 288, 15, 190, CardRenderUtils.rgba(240, 240, 255, 0.7));
+        CardDrawingPrimitives.drawDot(graphics, 240, 282, 7, CardPalette.IVORY);
+        CardDrawingPrimitives.drawLine(graphics, 245, 281, 262, 292, 3.0, Color.web("#e6a85c"));
+        CardDrawingPrimitives.drawLine(graphics, 226, 298, 226, 310, 1.8, Color.web("#d9a34c"));
+        CardDrawingPrimitives.drawLine(graphics, 232, 298, 232, 310, 1.8, Color.web("#d9a34c"));
+        CardDrawingPrimitives.drawLeaf(graphics, 222, 288, 15, 190, CardPalette.rgbaColor(240, 240, 255, 0.7));
         // Коленопреклонённая женщина
         // Ноги
-        CardRenderUtils.line(graphics, 146, 350, 92, 388, 12, CardRenderUtils.SKIN);
-        CardRenderUtils.line(graphics, 92, 388, 128, 414, 11, CardRenderUtils.SKIN);
-        CardRenderUtils.line(graphics, 150, 350, 180, 384, 12, CardRenderUtils.SKIN);
-        CardRenderUtils.line(graphics, 180, 384, 192, 414, 11, CardRenderUtils.SKIN);
+        CardDrawingPrimitives.drawLine(graphics, 146, 350, 92, 388, 12, CardPalette.SKIN);
+        CardDrawingPrimitives.drawLine(graphics, 92, 388, 128, 414, 11, CardPalette.SKIN);
+        CardDrawingPrimitives.drawLine(graphics, 150, 350, 180, 384, 12, CardPalette.SKIN);
+        CardDrawingPrimitives.drawLine(graphics, 180, 384, 192, 414, 11, CardPalette.SKIN);
         // Торс
         graphics.setFill(
                 new LinearGradient(
@@ -125,8 +139,8 @@ public final class StarArt implements CardArt {
         graphics.closePath();
         graphics.fill();
         // Голова и волосы
-        CardRenderUtils.dot(graphics, 140, 270, 14, CardRenderUtils.SKIN);
-        graphics.setFill(Color.web(CardRenderUtils.HEX_E7B85C));
+        CardDrawingPrimitives.drawDot(graphics, 140, 270, 14, CardPalette.SKIN);
+        graphics.setFill(CardPalette.WARM_GOLD);
         graphics.beginPath();
         graphics.moveTo(126, 268);
         graphics.quadraticCurveTo(128, 248, 144, 252);
@@ -135,14 +149,14 @@ public final class StarArt implements CardArt {
         graphics.closePath();
         graphics.fill();
         // Руки с кувшинами
-        CardRenderUtils.line(graphics, 136, 300, 96, 314, 8, CardRenderUtils.SKIN);
-        CardRenderUtils.line(graphics, 96, 314, 86, 326, 7, CardRenderUtils.SKIN);
-        CardRenderUtils.line(graphics, 156, 300, 188, 312, 8, CardRenderUtils.SKIN);
-        CardRenderUtils.line(graphics, 188, 312, 200, 322, 7, CardRenderUtils.SKIN);
+        CardDrawingPrimitives.drawLine(graphics, 136, 300, 96, 314, 8, CardPalette.SKIN);
+        CardDrawingPrimitives.drawLine(graphics, 96, 314, 86, 326, 7, CardPalette.SKIN);
+        CardDrawingPrimitives.drawLine(graphics, 156, 300, 188, 312, 8, CardPalette.SKIN);
+        CardDrawingPrimitives.drawLine(graphics, 188, 312, 200, 322, 7, CardPalette.SKIN);
         MajorArcanaHelpers.drawJug(graphics, 78, 324, -32);
         MajorArcanaHelpers.drawJug(graphics, 208, 322, 34);
         // Потоки воды
-        graphics.setStroke(CardRenderUtils.alpha(CardRenderUtils.TEAL, 0.9));
+        graphics.setStroke(CardPalette.withAlpha(CardPalette.TEAL, 0.9));
         graphics.setLineWidth(3.6);
         graphics.beginPath();
         graphics.moveTo(72, 336);
@@ -152,31 +166,31 @@ public final class StarArt implements CardArt {
         graphics.moveTo(218, 336);
         graphics.bezierCurveTo(232, 360, 224, 384, 234, 408);
         graphics.stroke();
-        for (int i = 0; i < 4; i++) {
-            CardRenderUtils.dot(
+        for (int dotIndex = 0; dotIndex < 4; dotIndex++) {
+            CardDrawingPrimitives.drawDot(
                     graphics,
-                    70.0 + i * 14.0,
-                    410.0 + (i % 2.0) * 10.0,
+                    70.0 + dotIndex * 14.0,
+                    410.0 + (dotIndex % 2.0) * 10.0,
                     2.4,
-                    CardRenderUtils.alpha(CardRenderUtils.TEAL, 0.85)
+                    CardPalette.withAlpha(CardPalette.TEAL, 0.85)
             );
-            CardRenderUtils.dot(
+            CardDrawingPrimitives.drawDot(
                     graphics,
-                    228.0 + (i % 2.0) * 12.0,
-                    388.0 + i * 12.0,
+                    228.0 + (dotIndex % 2.0) * 12.0,
+                    388.0 + dotIndex * 12.0,
                     2.2,
-                    CardRenderUtils.alpha(CardRenderUtils.TEAL, 0.8)
+                    CardPalette.withAlpha(CardPalette.TEAL, 0.8)
             );
         }
         // Травинки
-        for (int i = 0; i < 5; i++) {
-            CardRenderUtils.leaf(
+        for (int grassIndex = 0; grassIndex < 5; grassIndex++) {
+            CardDrawingPrimitives.drawLeaf(
                     graphics,
-                    48.0 + i * 12.0,
+                    48.0 + grassIndex * 12.0,
                     444,
                     16,
                     -110,
-                    CardRenderUtils.alpha(CardRenderUtils.EMERALD, 0.65)
+                    CardPalette.withAlpha(CardPalette.EMERALD, 0.65)
             );
         }
     }

@@ -6,7 +6,8 @@ import javafx.scene.paint.CycleMethod;
 import javafx.scene.paint.LinearGradient;
 import javafx.scene.paint.Stop;
 import javafx.scene.shape.ArcType;
-import org.fxstudy.oraclefx.ui.internal.art.CardRenderUtils;
+import org.fxstudy.oraclefx.ui.internal.art.CardDrawingPrimitives;
+import org.fxstudy.oraclefx.ui.internal.art.CardPalette;
 
 /**
  * Иллюстрация старшего аркана.
@@ -14,25 +15,25 @@ import org.fxstudy.oraclefx.ui.internal.art.CardRenderUtils;
 public final class TemperanceArt implements CardArt {
     @Override
     public void draw(GraphicsContext graphics) {
-        CardRenderUtils.glow(graphics, 208, 132, 58, CardRenderUtils.HEX_FFE6A6, 0.4);
-        CardRenderUtils.dot(graphics, 208, 134, 18, Color.web(CardRenderUtils.HEX_FFE6A6));
-        for (int i = 0; i < 10; i++) {
-            double a = i * Math.PI / 5;
-            CardRenderUtils.line(
+        CardDrawingPrimitives.drawGlow(graphics, 208, 132, 58, CardPalette.SOFT_GOLD, 0.4);
+        CardDrawingPrimitives.drawDot(graphics, 208, 134, 18, CardPalette.SOFT_GOLD);
+        for (int rayIndex = 0; rayIndex < 10; rayIndex++) {
+            double angle = rayIndex * Math.PI / 5;
+            CardDrawingPrimitives.drawLine(
                     graphics,
-                    208 + Math.cos(a) * 22,
-                    134 + Math.sin(a) * 22,
-                    208 + Math.cos(a) * 32,
-                    134 + Math.sin(a) * 32,
+                    208 + Math.cos(angle) * 22,
+                    134 + Math.sin(angle) * 22,
+                    208 + Math.cos(angle) * 32,
+                    134 + Math.sin(angle) * 32,
                     2,
-                    CardRenderUtils.gold(0.5)
+                    CardPalette.goldColor(0.5)
             );
         }
-        CardRenderUtils.mountain(
+        CardDrawingPrimitives.fillMountain(
                 graphics,
                 new double[] {100, 148, 186},
                 new double[] {330, 262, 330},
-                CardRenderUtils.rgba(110, 96, 180, 0.55)
+                CardPalette.rgbaColor(110, 96, 180, 0.55)
         );
         // Поляна и водоём
         graphics.setFill(
@@ -48,9 +49,9 @@ public final class TemperanceArt implements CardArt {
                 )
         );
         graphics.fillRect(22, 380, 256, 84);
-        graphics.setFill(CardRenderUtils.alpha(CardRenderUtils.TEAL, 0.36));
+        graphics.setFill(CardPalette.withAlpha(CardPalette.TEAL, 0.36));
         graphics.fillOval(156, 380, 130, 76);
-        CardRenderUtils.wavyLine(
+        CardDrawingPrimitives.drawWavyLine(
                 graphics,
                 172,
                 410,
@@ -58,10 +59,10 @@ public final class TemperanceArt implements CardArt {
                 410,
                 5,
                 26,
-                CardRenderUtils.alpha(CardRenderUtils.TEAL, 0.6),
+                CardPalette.withAlpha(CardPalette.TEAL, 0.6),
                 2.0
         );
-        CardRenderUtils.wavyLine(
+        CardDrawingPrimitives.drawWavyLine(
                 graphics,
                 160,
                 428,
@@ -69,42 +70,42 @@ public final class TemperanceArt implements CardArt {
                 428,
                 5,
                 26,
-                CardRenderUtils.alpha(CardRenderUtils.TEAL, 0.4),
+                CardPalette.withAlpha(CardPalette.TEAL, 0.4),
                 2.0
         );
         // Тропинка к солнцу
-        CardRenderUtils.wavyLine(graphics, 180, 384, 210, 320, 4, 20, CardRenderUtils.gold(0.35), 3.0);
+        CardDrawingPrimitives.drawWavyLine(graphics, 180, 384, 210, 320, 4, 20, CardPalette.goldColor(0.35), 3.0);
         // Ирисы слева
-        for (int i = 0; i < 3; i++) {
-            double x = 48.0 + i * 15.0;
-            double y = 354.0 - i * 10.0;
-            CardRenderUtils.line(
+        for (int irisIndex = 0; irisIndex < 3; irisIndex++) {
+            double irisX = 48.0 + irisIndex * 15.0;
+            double irisY = 354.0 - irisIndex * 10.0;
+            CardDrawingPrimitives.drawLine(
                     graphics,
-                    x,
+                    irisX,
                     438,
-                    x + i * 4,
-                    y,
+                    irisX + irisIndex * 4,
+                    irisY,
                     2.6,
-                    CardRenderUtils.alpha(CardRenderUtils.EMERALD, 0.8)
+                    CardPalette.withAlpha(CardPalette.EMERALD, 0.8)
             );
-            CardRenderUtils.leaf(
+            CardDrawingPrimitives.drawLeaf(
                     graphics,
-                    x + 2,
+                    irisX + 2,
                     420,
                     22,
-                    200.0 + i * 30.0,
-                    CardRenderUtils.alpha(CardRenderUtils.EMERALD, 0.75)
+                    200.0 + irisIndex * 30.0,
+                    CardPalette.withAlpha(CardPalette.EMERALD, 0.75)
             );
-            for (int p = 0; p < 3; p++) {
-                double a = -130.0 + p * 40.0;
+            for (int petalIndex = 0; petalIndex < 3; petalIndex++) {
+                double petalAngle = -130.0 + petalIndex * 40.0;
                 graphics.save();
-                graphics.translate(x + i * 4, y);
-                graphics.rotate(a + 90);
-                graphics.setFill(CardRenderUtils.alpha(CardRenderUtils.VIOLET, 0.85));
+                graphics.translate(irisX + irisIndex * 4, irisY);
+                graphics.rotate(petalAngle + 90);
+                graphics.setFill(CardPalette.withAlpha(CardPalette.VIOLET, 0.85));
                 graphics.fillOval(-6, -20, 12, 22);
                 graphics.restore();
             }
-            CardRenderUtils.dot(graphics, x + i * 4, y - 2, 3.2, CardRenderUtils.gold(0.9));
+            CardDrawingPrimitives.drawDot(graphics, irisX + irisIndex * 4, irisY - 2, 3.2, CardPalette.goldColor(0.9));
         }
         // Крылья ангела
         graphics.setFill(
@@ -137,11 +138,27 @@ public final class TemperanceArt implements CardArt {
         graphics.bezierCurveTo(186, 274, 176, 258, 168, 248);
         graphics.closePath();
         graphics.fill();
-        graphics.setStroke(CardRenderUtils.rgba(140, 150, 220, 0.45));
+        graphics.setStroke(CardPalette.rgbaColor(140, 150, 220, 0.45));
         graphics.setLineWidth(1.6);
-        for (int i = 0; i < 3; i++) {
-            graphics.strokeArc(50.0 - i * 6.0, 178.0 + i * 24.0, 70, 50, 190.0 + i * 8.0, 80, ArcType.OPEN);
-            graphics.strokeArc(196.0 + i * 6.0, 178.0 + i * 24.0, 70, 50, 270.0 - i * 8.0, 80, ArcType.OPEN);
+        for (int arcIndex = 0; arcIndex < 3; arcIndex++) {
+            graphics.strokeArc(
+                    50.0 - arcIndex * 6.0,
+                    178.0 + arcIndex * 24.0,
+                    70,
+                    50,
+                    190.0 + arcIndex * 8.0,
+                    80,
+                    ArcType.OPEN
+            );
+            graphics.strokeArc(
+                    196.0 + arcIndex * 6.0,
+                    178.0 + arcIndex * 24.0,
+                    70,
+                    50,
+                    270.0 - arcIndex * 8.0,
+                    80,
+                    ArcType.OPEN
+            );
         }
         // Платье
         graphics.setFill(
@@ -165,18 +182,18 @@ public final class TemperanceArt implements CardArt {
         graphics.bezierCurveTo(98, 374, 110, 300, 128, 234);
         graphics.closePath();
         graphics.fill();
-        graphics.setStroke(CardRenderUtils.gold(0.7));
+        graphics.setStroke(CardPalette.goldColor(0.7));
         graphics.setLineWidth(2.2);
         graphics.strokeLine(150, 238, 150, 436);
         graphics.strokeLine(128, 306, 172, 306);
         // Треугольник в квадрате на груди
-        graphics.setStroke(CardRenderUtils.TEAL);
+        graphics.setStroke(CardPalette.TEAL);
         graphics.setLineWidth(2.4);
         graphics.strokeRect(134, 258, 32, 32);
         graphics.strokePolygon(new double[] {150, 164, 136}, new double[] {262, 286, 286}, 3);
         // Голова и волосы
-        CardRenderUtils.dot(graphics, 150, 202, 18, CardRenderUtils.SKIN);
-        graphics.setFill(Color.web(CardRenderUtils.HEX_E7B85C));
+        CardDrawingPrimitives.drawDot(graphics, 150, 202, 18, CardPalette.SKIN);
+        graphics.setFill(CardPalette.WARM_GOLD);
         graphics.beginPath();
         graphics.moveTo(131, 204);
         graphics.quadraticCurveTo(128, 174, 150, 178);
@@ -185,33 +202,33 @@ public final class TemperanceArt implements CardArt {
         graphics.quadraticCurveTo(140, 190, 131, 204);
         graphics.closePath();
         graphics.fill();
-        CardRenderUtils.ring(graphics, 150, 200, 24, CardRenderUtils.gold(0.75), 2.0);
+        CardDrawingPrimitives.drawRing(graphics, 150, 200, 24, CardPalette.goldColor(0.75), 2.0);
         // Руки с чашами
-        CardRenderUtils.line(graphics, 130, 252, 112, 300, 8, Color.web("#f1edff"));
-        CardRenderUtils.line(graphics, 112, 300, 108, 314, 6, CardRenderUtils.SKIN);
-        CardRenderUtils.line(graphics, 170, 252, 190, 286, 8, Color.web("#f1edff"));
-        CardRenderUtils.line(graphics, 190, 286, 194, 298, 6, CardRenderUtils.SKIN);
-        CardRenderUtils.cupIcon(graphics, 102, 326, 7.5);
-        CardRenderUtils.cupIcon(graphics, 200, 296, 7.5);
+        CardDrawingPrimitives.drawLine(graphics, 130, 252, 112, 300, 8, Color.web("#f1edff"));
+        CardDrawingPrimitives.drawLine(graphics, 112, 300, 108, 314, 6, CardPalette.SKIN);
+        CardDrawingPrimitives.drawLine(graphics, 170, 252, 190, 286, 8, Color.web("#f1edff"));
+        CardDrawingPrimitives.drawLine(graphics, 190, 286, 194, 298, 6, CardPalette.SKIN);
+        CardDrawingPrimitives.drawCupIcon(graphics, 102, 326, 7.5);
+        CardDrawingPrimitives.drawCupIcon(graphics, 200, 296, 7.5);
         // Поток воды между чашами
-        CardRenderUtils.glow(graphics, 152, 304, 54, CardRenderUtils.HEX_TEAL, 0.25);
-        graphics.setStroke(CardRenderUtils.alpha(CardRenderUtils.TEAL, 0.9));
+        CardDrawingPrimitives.drawGlow(graphics, 152, 304, 54, CardPalette.TEAL, 0.25);
+        graphics.setStroke(CardPalette.withAlpha(CardPalette.TEAL, 0.9));
         graphics.setLineWidth(4.2);
         graphics.beginPath();
         graphics.moveTo(198, 300);
         graphics.bezierCurveTo(188, 330, 140, 292, 112, 322);
         graphics.stroke();
-        for (int i = 0; i < 5; i++) {
-            CardRenderUtils.dot(
+        for (int dotIndex = 0; dotIndex < 5; dotIndex++) {
+            CardDrawingPrimitives.drawDot(
                     graphics,
-                    188.0 - i * 18.0,
-                    310.0 + (i % 2.0) * 10.0 + i * 2.0,
+                    188.0 - dotIndex * 18.0,
+                    310.0 + (dotIndex % 2.0) * 10.0 + dotIndex * 2.0,
                     2.4,
-                    CardRenderUtils.alpha(CardRenderUtils.TEAL, 0.85)
+                    CardPalette.withAlpha(CardPalette.TEAL, 0.85)
             );
         }
         // Ноги: одна в воде, другая на земле
-        CardRenderUtils.line(graphics, 140, 432, 180, 440, 8, CardRenderUtils.SKIN);
-        CardRenderUtils.line(graphics, 128, 432, 100, 440, 8, CardRenderUtils.SKIN);
+        CardDrawingPrimitives.drawLine(graphics, 140, 432, 180, 440, 8, CardPalette.SKIN);
+        CardDrawingPrimitives.drawLine(graphics, 128, 432, 100, 440, 8, CardPalette.SKIN);
     }
 }

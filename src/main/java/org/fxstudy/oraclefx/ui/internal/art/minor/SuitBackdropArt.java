@@ -2,7 +2,8 @@ package org.fxstudy.oraclefx.ui.internal.art.minor;
 
 import javafx.scene.canvas.GraphicsContext;
 import org.fxstudy.oraclefx.logic.model.card.Suit;
-import org.fxstudy.oraclefx.ui.internal.art.CardRenderUtils;
+import org.fxstudy.oraclefx.ui.internal.art.CardDrawingPrimitives;
+import org.fxstudy.oraclefx.ui.internal.art.CardPalette;
 
 /**
  * Фон и декоративные элементы масти.
@@ -14,78 +15,84 @@ public final class SuitBackdropArt {
     static void drawSuitBackdrop(GraphicsContext graphics, Suit suit) {
         switch (suit) {
             case CUPS -> {
-                for (int i = 0; i < 5; i++) {
-                    double y = 392.0 + i * 14.0;
-                    CardRenderUtils.wavyLine(
+                for (int waveIndex = 0; waveIndex < 5; waveIndex++) {
+                    double waveY = 392.0 + waveIndex * 14.0;
+                    CardDrawingPrimitives.drawWavyLine(
                             graphics,
                             24,
-                            y,
+                            waveY,
                             252,
-                            y,
+                            waveY,
                             11,
                             8,
-                            CardRenderUtils.alpha(CardRenderUtils.TEAL, 0.20 - i * 0.03),
+                            CardPalette.withAlpha(CardPalette.TEAL, 0.20 - waveIndex * 0.03),
                             2.0
                     );
                 }
-                for (int i = 0; i < 9; i++) {
-                    double x = 42.0 + (i * 67.0 % 210.0);
-                    double y = 100.0 + (i * 41.0 % 240.0);
-                    CardRenderUtils.ring(
+                for (int rippleIndex = 0; rippleIndex < 9; rippleIndex++) {
+                    double rippleX = 42.0 + (rippleIndex * 67.0 % 210.0);
+                    double rippleY = 100.0 + (rippleIndex * 41.0 % 240.0);
+                    CardDrawingPrimitives.drawRing(
                             graphics,
-                            x,
-                            y,
-                            4.0 + (i % 3.0) * 2.0,
-                            CardRenderUtils.alpha(CardRenderUtils.TEAL, 0.16),
+                            rippleX,
+                            rippleY,
+                            4.0 + (rippleIndex % 3.0) * 2.0,
+                            CardPalette.withAlpha(CardPalette.TEAL, 0.16),
                             1.0
                     );
                 }
             }
             case WANDS -> {
-                for (int i = 0; i < 14; i++) {
-                    double x = 32.0 + (i * 71.0 % 235.0);
-                    double y = 100.0 + (i * 53.0 % 330.0);
-                    CardRenderUtils.dot(
+                for (int sparkIndex = 0; sparkIndex < 14; sparkIndex++) {
+                    double sparkX = 32.0 + (sparkIndex * 71.0 % 235.0);
+                    double sparkY = 100.0 + (sparkIndex * 53.0 % 330.0);
+                    CardDrawingPrimitives.drawDot(
                             graphics,
-                            x,
-                            y,
-                            1.6 + (i % 3),
-                            CardRenderUtils.alpha(CardRenderUtils.EMBER, 0.22)
+                            sparkX,
+                            sparkY,
+                            1.6 + (sparkIndex % 3),
+                            CardPalette.withAlpha(CardPalette.EMBER, 0.22)
                     );
                 }
-                graphics.setStroke(CardRenderUtils.alpha(CardRenderUtils.EMBER, 0.10));
+                graphics.setStroke(CardPalette.withAlpha(CardPalette.EMBER, 0.10));
                 graphics.setLineWidth(18);
-                for (int i = 0; i < 3; i++) {
-                    graphics.strokeLine(40.0 + i * 30.0, 440, 190.0 + i * 35.0, 90);
+                for (int beamIndex = 0; beamIndex < 3; beamIndex++) {
+                    graphics.strokeLine(40.0 + beamIndex * 30.0, 440, 190.0 + beamIndex * 35.0, 90);
                 }
             }
             case SWORDS -> {
-                graphics.setStroke(CardRenderUtils.alpha(CardRenderUtils.STEEL, 0.10));
-                for (int i = 0; i < 5; i++) {
-                    graphics.setLineWidth(6.0 - i);
-                    graphics.strokeLine(20, 150.0 + i * 46.0, 280, 40.0 + i * 46.0);
+                graphics.setStroke(CardPalette.withAlpha(CardPalette.STEEL, 0.10));
+                for (int lineIndex = 0; lineIndex < 5; lineIndex++) {
+                    graphics.setLineWidth(6.0 - lineIndex);
+                    graphics.strokeLine(20, 150.0 + lineIndex * 46.0, 280, 40.0 + lineIndex * 46.0);
                 }
-                CardRenderUtils.cloudPuff(graphics, 78, 120, 46, CardRenderUtils.alpha(CardRenderUtils.STEEL, 0.10));
+                CardDrawingPrimitives.drawCloudPuff(
+                        graphics,
+                        78,
+                        120,
+                        46,
+                        CardPalette.withAlpha(CardPalette.STEEL, 0.10)
+                );
             }
             case PENTACLES -> {
-                for (int i = 0; i < 5; i++) {
-                    double y = 400.0 + i * 12.0;
-                    CardRenderUtils.wavyLine(
+                for (int waveIndex = 0; waveIndex < 5; waveIndex++) {
+                    double waveY = 400.0 + waveIndex * 12.0;
+                    CardDrawingPrimitives.drawWavyLine(
                             graphics,
                             22,
-                            y,
+                            waveY,
                             254,
-                            y,
+                            waveY,
                             9,
                             6,
-                            CardRenderUtils.alpha(CardRenderUtils.EMERALD, 0.16 - i * 0.022),
+                            CardPalette.withAlpha(CardPalette.EMERALD, 0.16 - waveIndex * 0.022),
                             2.0
                     );
                 }
-                for (int i = 0; i < 7; i++) {
-                    double x = 40.0 + (i * 59.0 % 220.0);
-                    double y = 102.0 + (i * 67.0 % 110.0);
-                    CardRenderUtils.star(graphics, x, y, 4, 4.5, 1.1, 0, CardRenderUtils.gold(0.22));
+                for (int starIndex = 0; starIndex < 7; starIndex++) {
+                    double starX = 40.0 + (starIndex * 59.0 % 220.0);
+                    double starY = 102.0 + (starIndex * 67.0 % 110.0);
+                    CardDrawingPrimitives.drawStar(graphics, starX, starY, 4, 4.5, 1.1, 0, CardPalette.goldColor(0.22));
                 }
             }
         }

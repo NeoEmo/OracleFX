@@ -16,11 +16,11 @@ public final class MinorArcanaRenderer {
         AceArt.drawAce(graphics, suit, accent);
     }
 
-    public static void drawPips(GraphicsContext graphics, Suit suit, int number, Color accent) {
-        PipsArt.drawPips(graphics, suit, number, accent);
+    public static void drawNumberedCard(GraphicsContext graphics, Suit suit, int cardNumber, Color accent) {
+        NumberedCardArt.drawNumberedCard(graphics, suit, cardNumber, accent);
     }
 
-    public static void drawCourt(GraphicsContext graphics, Card card, Color accent) {
-        CourtArt.drawCourt(graphics, card, accent);
+    public static void drawCourtCard(GraphicsContext graphics, Card card, Color accent) {
+        CourtCardArt.drawCourtCard(graphics, card, accent);
     }
 }

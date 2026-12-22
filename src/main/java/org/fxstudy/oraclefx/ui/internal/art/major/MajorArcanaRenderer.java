@@ -6,7 +6,7 @@ import javafx.scene.canvas.GraphicsContext;
  * Диспетчер отрисовки старших арканов по номеру карты.
  */
 public final class MajorArcanaRenderer {
-    private static final CardArt[] CARDS = {
+    private static final CardArt[] CARD_ILLUSTRATIONS = {
             new FoolArt(),
             new MagicianArt(),
             new PriestessArt(),
@@ -34,9 +34,9 @@ public final class MajorArcanaRenderer {
     private MajorArcanaRenderer() {
     }
 
-    public static void drawMajor(GraphicsContext graphics, int number) {
-        if (number >= 0 && number < CARDS.length) {
-            CARDS[number].draw(graphics);
+    public static void drawMajorArcana(GraphicsContext graphics, int arcanaNumber) {
+        if (arcanaNumber >= 0 && arcanaNumber < CARD_ILLUSTRATIONS.length) {
+            CARD_ILLUSTRATIONS[arcanaNumber].draw(graphics);
         }
     }
 }

@@ -17,52 +17,57 @@ final class CardFaceRenderer {
     }
 
     static void drawCard(GraphicsContext graphics, Card card) {
-        Color accent = CardRenderUtils.accentFor(card);
-        drawBase(graphics, accent);
+        Color accent = CardVisuals.accentColor(card);
+        drawCardBase(graphics, accent);
         graphics.save();
         // Внутренняя область иллюстрации
         graphics.beginPath();
         graphics.rect(22, 76, 256, 388);
         graphics.closePath();
         graphics.clip();
-        if (CardRenderUtils.isMajor(card)) {
-            MajorArcanaRenderer.drawMajor(graphics, CardRenderUtils.number(card));
-        } else if (CardRenderUtils.number(card) <= 10) {
-            if (CardRenderUtils.number(card) == 1) {
-                MinorArcanaRenderer.drawAce(graphics, CardRenderUtils.suit(card), accent);
+        if (CardVisuals.isMajorArcana(card)) {
+            MajorArcanaRenderer.drawMajorArcana(graphics, CardVisuals.cardNumber(card));
+        } else if (CardVisuals.cardNumber(card) <= 10) {
+            if (CardVisuals.cardNumber(card) == 1) {
+                MinorArcanaRenderer.drawAce(graphics, CardVisuals.cardSuit(card), accent);
             } else {
-                MinorArcanaRenderer.drawPips(graphics, CardRenderUtils.suit(card), CardRenderUtils.number(card), accent);
+                MinorArcanaRenderer.drawNumberedCard(
+                        graphics,
+                        CardVisuals.cardSuit(card),
+                        CardVisuals.cardNumber(card),
+                        accent
+                );
             }
         } else {
-            MinorArcanaRenderer.drawCourt(graphics, card, accent);
+            MinorArcanaRenderer.drawCourtCard(graphics, card, accent);
         }
         graphics.restore();
         drawFrameOverlay(graphics, card);
     }
 
-    static void drawBase(GraphicsContext graphics, Color accent) {
-        Paint base = new LinearGradient(
+    static void drawCardBase(GraphicsContext graphics, Color accent) {
+        Paint basePaint = new LinearGradient(
                 0,
                 0,
                 0,
-                CardRenderUtils.CARD_HEIGHT,
+                CardGeometry.CARD_HEIGHT,
                 false,
                 CycleMethod.NO_CYCLE,
                 new Stop(0, Color.web("#241750")),
                 new Stop(0.45, Color.web("#160e36")),
                 new Stop(1, Color.web("#0a061a"))
         );
-        graphics.setFill(base);
-        graphics.fillRoundRect(0, 0, CardRenderUtils.CARD_WIDTH, CardRenderUtils.CARD_HEIGHT, 22, 22);
+        graphics.setFill(basePaint);
+        graphics.fillRoundRect(0, 0, CardGeometry.CARD_WIDTH, CardGeometry.CARD_HEIGHT, 22, 22);
 
         graphics.save();
         graphics.beginPath();
-        CardRenderUtils.roundRectPath(
+        CardDrawingPrimitives.traceRoundRectPath(
                 graphics,
                 1,
                 1,
-                CardRenderUtils.CARD_WIDTH - 2,
-                CardRenderUtils.CARD_HEIGHT - 2,
+                CardGeometry.CARD_WIDTH - 2,
+                CardGeometry.CARD_HEIGHT - 2,
                 21
         );
         graphics.closePath();
@@ -76,22 +81,22 @@ final class CardFaceRenderer {
                         230,
                         false,
                         CycleMethod.NO_CYCLE,
-                        new Stop(0, CardRenderUtils.alpha(accent, 0.30)),
-                        new Stop(0.55, CardRenderUtils.alpha(accent, 0.10)),
-                        new Stop(1, CardRenderUtils.alpha(accent, 0.0))
+                        new Stop(0, CardPalette.withAlpha(accent, 0.30)),
+                        new Stop(0.55, CardPalette.withAlpha(accent, 0.10)),
+                        new Stop(1, CardPalette.withAlpha(accent, 0.0))
                 )
         );
-        graphics.fillRect(0, 0, CardRenderUtils.CARD_WIDTH, CardRenderUtils.CARD_HEIGHT);
+        graphics.fillRect(0, 0, CardGeometry.CARD_WIDTH, CardGeometry.CARD_HEIGHT);
         // Лёгкая звёздная пыль
-        for (int i = 0; i < 26; i++) {
-            double x = 16.0 + (i * 97 % 268);
-            double y = 18.0 + (i * 53 % 484);
-            CardRenderUtils.dot(
+        for (int dustIndex = 0; dustIndex < 26; dustIndex++) {
+            double dustX = 16.0 + (dustIndex * 97 % 268);
+            double dustY = 18.0 + (dustIndex * 53 % 484);
+            CardDrawingPrimitives.drawDot(
                     graphics,
-                    x,
-                    y,
-                    0.7 + (i % 3) * 0.35,
-                    CardRenderUtils.alpha(accent, 0.16 + 0.04 * (i % 4))
+                    dustX,
+                    dustY,
+                    0.7 + (dustIndex % 3) * 0.35,
+                    CardPalette.withAlpha(accent, 0.16 + 0.04 * (dustIndex % 4))
             );
         }
         graphics.restore();
@@ -126,62 +131,112 @@ final class CardFaceRenderer {
         );
         graphics.fillRect(12, 450, 276, 60);
         // Двойная золотая рамка
-        CardRenderUtils.strokeRoundRect(
+        CardDrawingPrimitives.strokeRoundRect(
                 graphics,
                 7,
                 7,
-                CardRenderUtils.CARD_WIDTH - 14,
-                CardRenderUtils.CARD_HEIGHT - 14,
+                CardGeometry.CARD_WIDTH - 14,
+                CardGeometry.CARD_HEIGHT - 14,
                 18,
                 18,
-                CardRenderUtils.gold(0.9),
+                CardPalette.goldColor(0.9),
                 2.0
         );
-        CardRenderUtils.strokeRoundRect(
+        CardDrawingPrimitives.strokeRoundRect(
                 graphics,
                 14,
                 14,
-                CardRenderUtils.CARD_WIDTH - 28,
-                CardRenderUtils.CARD_HEIGHT - 28,
+                CardGeometry.CARD_WIDTH - 28,
+                CardGeometry.CARD_HEIGHT - 28,
                 12,
                 12,
-                CardRenderUtils.gold(0.36),
+                CardPalette.goldColor(0.36),
                 1.0
         );
         // Уголки
-        CardRenderUtils.star(graphics, 159, 28, 4, 5.2, 1.3, 0, CardRenderUtils.gold(0.8));
-        CardRenderUtils.star(graphics, CardRenderUtils.CARD_WIDTH - 159, 28, 4, 5.2, 1.3, 0, CardRenderUtils.gold(0.8));
+        CardDrawingPrimitives.drawStar(graphics, 159, 28, 4, 5.2, 1.3, 0, CardPalette.goldColor(0.8));
+        CardDrawingPrimitives.drawStar(
+                graphics,
+                CardGeometry.CARD_WIDTH - 159,
+                28,
+                4,
+                5.2,
+                1.3,
+                0,
+                CardPalette.goldColor(0.8)
+        );
         // Нижняя пара — по бокам от названия, чтобы не накладываться на подпись
-        CardRenderUtils.star(graphics, 30, 491, 4, 4.5, 1.15, 0, CardRenderUtils.gold(0.8));
-        CardRenderUtils.star(graphics, CardRenderUtils.CARD_WIDTH - 30, 491, 4, 4.5, 1.15, 0, CardRenderUtils.gold(0.8));
+        CardDrawingPrimitives.drawStar(graphics, 30, 491, 4, 4.5, 1.15, 0, CardPalette.goldColor(0.8));
+        CardDrawingPrimitives.drawStar(
+                graphics,
+                CardGeometry.CARD_WIDTH - 30,
+                491,
+                4,
+                4.5,
+                1.15,
+                0,
+                CardPalette.goldColor(0.8)
+        );
         // Боковые ромбики
-        CardRenderUtils.diamond(graphics, 15, 180, 4, 8, CardRenderUtils.gold(0.55));
-        CardRenderUtils.diamond(graphics, 15, 340, 4, 8, CardRenderUtils.gold(0.55));
-        CardRenderUtils.diamond(graphics, CardRenderUtils.CARD_WIDTH - 15, 180, 4, 8, CardRenderUtils.gold(0.55));
-        CardRenderUtils.diamond(graphics, CardRenderUtils.CARD_WIDTH - 15, 340, 4, 8, CardRenderUtils.gold(0.55));
+        CardDrawingPrimitives.drawDiamond(graphics, 15, 180, 4, 8, CardPalette.goldColor(0.55));
+        CardDrawingPrimitives.drawDiamond(graphics, 15, 340, 4, 8, CardPalette.goldColor(0.55));
+        CardDrawingPrimitives.drawDiamond(
+                graphics,
+                CardGeometry.CARD_WIDTH - 15,
+                180,
+                4,
+                8,
+                CardPalette.goldColor(0.55)
+        );
+        CardDrawingPrimitives.drawDiamond(
+                graphics,
+                CardGeometry.CARD_WIDTH - 15,
+                340,
+                4,
+                8,
+                CardPalette.goldColor(0.55)
+        );
         // Верхний разделитель
-        CardRenderUtils.line(graphics, 44, 68, 118, 68, 1.0, CardRenderUtils.gold(0.45));
-        CardRenderUtils.line(graphics, 182, 68, 256, 68, 1.0, CardRenderUtils.gold(0.45));
-        CardRenderUtils.star(graphics, 150, 68, 4, 5.0, 1.2, 0, CardRenderUtils.gold(0.85));
+        CardDrawingPrimitives.drawLine(graphics, 44, 68, 118, 68, 1.0, CardPalette.goldColor(0.45));
+        CardDrawingPrimitives.drawLine(graphics, 182, 68, 256, 68, 1.0, CardPalette.goldColor(0.45));
+        CardDrawingPrimitives.drawStar(graphics, 150, 68, 4, 5.0, 1.2, 0, CardPalette.goldColor(0.85));
         // Нижний разделитель
-        CardRenderUtils.line(graphics, 44, 470, 118, 470, 1.0, CardRenderUtils.gold(0.45));
-        CardRenderUtils.line(graphics, 182, 470, 256, 470, 1.0, CardRenderUtils.gold(0.45));
-        CardRenderUtils.star(graphics, 150, 470, 4, 5.0, 1.2, 0, CardRenderUtils.gold(0.85));
+        CardDrawingPrimitives.drawLine(graphics, 44, 470, 118, 470, 1.0, CardPalette.goldColor(0.45));
+        CardDrawingPrimitives.drawLine(graphics, 182, 470, 256, 470, 1.0, CardPalette.goldColor(0.45));
+        CardDrawingPrimitives.drawStar(graphics, 150, 470, 4, 5.0, 1.2, 0, CardPalette.goldColor(0.85));
         // Верхний ранг
-        String top = CardRenderUtils.topLabel(card);
-        double topSize = CardRenderUtils.court(card) ? 13.0 : 21.0;
-        CardRenderUtils.text(graphics, top, 150, 47, topSize, FontWeight.BOLD, CardRenderUtils.gold(0.97), 0.10);
-        if (!CardRenderUtils.isMajor(card)) {
+        String topLabel = CardVisuals.cardTopLabel(card);
+        double topFontSize = CardVisuals.isCourtCard(card) ? 13.0 : 21.0;
+        CardDrawingPrimitives.drawText(
+                graphics,
+                topLabel,
+                150,
+                47,
+                topFontSize,
+                FontWeight.BOLD,
+                CardPalette.goldColor(0.97),
+                0.10
+        );
+        if (!CardVisuals.isMajorArcana(card)) {
             // Маленькие значки масти по бокам от ранга
-            CardRenderUtils.drawMiniSuit(graphics, CardRenderUtils.suit(card), 84, 47, 0.55);
-            CardRenderUtils.drawMiniSuit(graphics, CardRenderUtils.suit(card), 216, 47, 0.55);
+            CardDrawingPrimitives.drawMiniSuit(graphics, CardVisuals.cardSuit(card), 84, 47, 0.55);
+            CardDrawingPrimitives.drawMiniSuit(graphics, CardVisuals.cardSuit(card), 216, 47, 0.55);
         }
         // Название карты
-        String caption = CardRenderUtils.caption(card);
-        double size = 15.0;
-        while (size > 9.0 && caption.length() * size * 0.70 > 228) {
-            size -= 0.5;
+        String captionText = CardVisuals.cardCaption(card);
+        double captionFontSize = 15.0;
+        while (captionFontSize > 9.0 && captionText.length() * captionFontSize * 0.70 > 228) {
+            captionFontSize -= 0.5;
         }
-        CardRenderUtils.text(graphics, caption, 150, 491, size, FontWeight.BOLD, CardRenderUtils.gold(0.97), 0.06);
+        CardDrawingPrimitives.drawText(
+                graphics,
+                captionText,
+                150,
+                491,
+                captionFontSize,
+                FontWeight.BOLD,
+                CardPalette.goldColor(0.97),
+                0.06
+        );
     }
 }

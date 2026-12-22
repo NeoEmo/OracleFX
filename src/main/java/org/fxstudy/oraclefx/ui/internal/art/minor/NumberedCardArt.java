@@ -3,20 +3,21 @@ package org.fxstudy.oraclefx.ui.internal.art.minor;
 import javafx.scene.canvas.GraphicsContext;
 import javafx.scene.paint.Color;
 import org.fxstudy.oraclefx.logic.model.card.Suit;
-import org.fxstudy.oraclefx.ui.internal.art.CardRenderUtils;
+import org.fxstudy.oraclefx.ui.internal.art.CardDrawingPrimitives;
+import org.fxstudy.oraclefx.ui.internal.art.CardPalette;
 
 /**
  * Числовые раскладки младших арканов.
  */
-public final class PipsArt {
-    private PipsArt() {
+public final class NumberedCardArt {
+    private NumberedCardArt() {
     }
 
-    public static void drawPips(GraphicsContext graphics, Suit suit, int number, Color accent) {
+    public static void drawNumberedCard(GraphicsContext graphics, Suit suit, int cardNumber, Color accent) {
         SuitBackdropArt.drawSuitBackdrop(graphics, suit);
-        CardRenderUtils.glow(graphics, 150, 262, 150, CardRenderUtils.accentHex(accent), 0.20);
+        CardDrawingPrimitives.drawGlow(graphics, 150, 262, 150, accent, 0.20);
 
-        int[][] rows = switch (number) {
+        int[][] pipRows = switch (cardNumber) {
             case 2 -> new int[][] {{1}, {1}};
             case 3 -> new int[][] {{1}, {2}};
             case 4 -> new int[][] {{2}, {2}};
@@ -28,13 +29,13 @@ public final class PipsArt {
             case 10 -> new int[][] {{4}, {2}, {4}};
             default -> new int[][] {{1}};
         };
-        int rowCount = rows.length;
-        int maxCols = 0;
-        for (int[] r : rows) {
-            maxCols = Math.max(maxCols, r[0]);
+        int rowCount = pipRows.length;
+        int maxColumnCount = 0;
+        for (int[] row : pipRows) {
+            maxColumnCount = Math.max(maxColumnCount, row[0]);
         }
         // Чем меньше значков на карте, тем крупнее каждый из них — чтобы ряд не «тонул» в пустом поле
-        double pipScale = switch (number) {
+        double pipScale = switch (cardNumber) {
             case 2, 3 -> 1.33;
             case 4 -> 1.30;
             case 5, 6 -> 1.26;
@@ -43,45 +44,58 @@ public final class PipsArt {
         };
         // чаши и так миниатюрнее остальных знаков
         double cupScale = pipScale * 1.15;
-        double colStep;
-        if (maxCols >= 4) {
-            colStep = 51;
-        } else if (maxCols == 3) {
-            colStep = 70;
-        } else if (maxCols == 2) {
-            colStep = 88;
+        double columnStep;
+        if (maxColumnCount >= 4) {
+            columnStep = 51;
+        } else if (maxColumnCount == 3) {
+            columnStep = 70;
+        } else if (maxColumnCount == 2) {
+            columnStep = 88;
         } else {
-            colStep = 0;
+            columnStep = 0;
         }
-        double topY = 138;
-        double bottomY = 392;
-        double yStep = rowCount == 1 ? 0 : (bottomY - topY) / (rowCount - 1);
+        double pipTopY = 138;
+        double pipBottomY = 392;
+        double rowStep = rowCount == 1 ? 0 : (pipBottomY - pipTopY) / (rowCount - 1);
 
-        int seed = 0;
-        for (int r = 0; r < rowCount; r++) {
-            int count = rows[r][0];
-            double y = topY + r * yStep;
-            for (int c = 0; c < count; c++) {
-                double x = 150 + (c - (count - 1) / 2.0) * colStep;
+        int wandSeed = 0;
+        for (int rowIndex = 0; rowIndex < rowCount; rowIndex++) {
+            int pipCount = pipRows[rowIndex][0];
+            double centerY = pipTopY + rowIndex * rowStep;
+            for (int columnIndex = 0; columnIndex < pipCount; columnIndex++) {
+                double centerX = 150 + (columnIndex - (pipCount - 1) / 2.0) * columnStep;
                 switch (suit) {
-                    case PENTACLES -> CardRenderUtils.pentacleIcon(graphics, x, y, 18.5 * pipScale, pipScale);
-                    case CUPS -> CardRenderUtils.cupIcon(graphics, x, y, 11.5 * cupScale);
-                    case WANDS -> CardRenderUtils.wandIcon(
+                    case PENTACLES -> CardDrawingPrimitives.drawPentacleIcon(
                             graphics,
-                            x,
-                            y,
+                            centerX,
+                            centerY,
+                            18.5 * pipScale,
+                            pipScale
+                    );
+                    case CUPS -> CardDrawingPrimitives.drawCupIcon(graphics, centerX, centerY, 11.5 * cupScale);
+                    case WANDS -> CardDrawingPrimitives.drawWandIcon(
+                            graphics,
+                            centerX,
+                            centerY,
                             44 * pipScale,
-                            wandAngle(seed),
+                            wandTiltDegrees(wandSeed),
                             pipScale * 1.22
                     );
-                    case SWORDS -> CardRenderUtils.swordIcon(graphics, x, y, 50 * pipScale, 0, pipScale);
+                    case SWORDS -> CardDrawingPrimitives.drawSwordIcon(
+                            graphics,
+                            centerX,
+                            centerY,
+                            50 * pipScale,
+                            0,
+                            pipScale
+                    );
                 }
-                seed++;
+                wandSeed++;
             }
         }
         // Декоративная линия «земли» под раскладкой
         switch (suit) {
-            case PENTACLES -> CardRenderUtils.wavyLine(
+            case PENTACLES -> CardDrawingPrimitives.drawWavyLine(
                     graphics,
                     40,
                     438,
@@ -89,10 +103,10 @@ public final class PipsArt {
                     438,
                     9,
                     6,
-                    CardRenderUtils.alpha(CardRenderUtils.EMERALD, 0.35),
+                    CardPalette.withAlpha(CardPalette.EMERALD, 0.35),
                     2.0
             );
-            case CUPS -> CardRenderUtils.wavyLine(
+            case CUPS -> CardDrawingPrimitives.drawWavyLine(
                     graphics,
                     40,
                     440,
@@ -100,40 +114,47 @@ public final class PipsArt {
                     440,
                     9,
                     7,
-                    CardRenderUtils.alpha(CardRenderUtils.TEAL, 0.38),
+                    CardPalette.withAlpha(CardPalette.TEAL, 0.38),
                     2.2
             );
             case WANDS -> {
-                for (int i = 0; i < 5; i++) {
-                    CardRenderUtils.star(
+                for (int starIndex = 0; starIndex < 5; starIndex++) {
+                    CardDrawingPrimitives.drawStar(
                             graphics,
-                            70.0 + i * 40.0,
-                            434.0 + (i % 2.0) * 5.0,
+                            70.0 + starIndex * 40.0,
+                            434.0 + (starIndex % 2.0) * 5.0,
                             4,
                             4.5,
                             1.1,
                             0,
-                            CardRenderUtils.alpha(CardRenderUtils.EMBER, 0.5)
+                            CardPalette.withAlpha(CardPalette.EMBER, 0.5)
                     );
                 }
             }
             case SWORDS -> {
-                CardRenderUtils.line(
+                CardDrawingPrimitives.drawLine(
                         graphics,
                         70,
                         438,
                         230,
                         438,
                         1.4,
-                        CardRenderUtils.alpha(CardRenderUtils.STEEL, 0.35)
+                        CardPalette.withAlpha(CardPalette.STEEL, 0.35)
                 );
-                CardRenderUtils.diamond(graphics, 150, 438, 5, 9, CardRenderUtils.alpha(CardRenderUtils.STEEL, 0.55));
+                CardDrawingPrimitives.drawDiamond(
+                        graphics,
+                        150,
+                        438,
+                        5,
+                        9,
+                        CardPalette.withAlpha(CardPalette.STEEL, 0.55)
+                );
             }
         }
     }
 
-    static double wandAngle(int seed) {
-        return switch (seed % 4) {
+    static double wandTiltDegrees(int wandSeed) {
+        return switch (wandSeed % 4) {
             case 0 -> -7;
             case 1 -> 6;
             case 2 -> -4;

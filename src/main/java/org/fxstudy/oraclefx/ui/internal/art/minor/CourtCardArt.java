@@ -6,24 +6,26 @@ import javafx.scene.paint.CycleMethod;
 import javafx.scene.paint.LinearGradient;
 import javafx.scene.paint.Stop;
 import org.fxstudy.oraclefx.logic.model.card.Card;
-import org.fxstudy.oraclefx.ui.internal.art.CardRenderUtils;
+import org.fxstudy.oraclefx.ui.internal.art.CardDrawingPrimitives;
+import org.fxstudy.oraclefx.ui.internal.art.CardPalette;
+import org.fxstudy.oraclefx.ui.internal.art.CardVisuals;
 
 /**
  * Придворные карты: каркас, трон и атрибуты.
  */
-public final class CourtArt {
-    private CourtArt() {
+public final class CourtCardArt {
+    private CourtCardArt() {
     }
 
-    public static void drawCourt(GraphicsContext graphics, Card card, Color accent) {
-        SuitBackdropArt.drawSuitBackdrop(graphics, CardRenderUtils.suit(card));
-        // 0 Page, 1 Knight, 2 Queen, 3 King
-        int rank = CardRenderUtils.courtRank(card);
-        double cx = 150;
-        CardRenderUtils.glow(graphics, cx, 250, 130, CardRenderUtils.accentHex(accent), 0.26);
-        drawCourtThrone(graphics, card, cx, accent);
+    public static void drawCourtCard(GraphicsContext graphics, Card card, Color accent) {
+        SuitBackdropArt.drawSuitBackdrop(graphics, CardVisuals.cardSuit(card));
+        // 0 Паж, 1 Рыцарь, 2 Королева, 3 Король
+        int courtRank = CardVisuals.courtRank(card);
+        double centerX = 150;
+        CardDrawingPrimitives.drawGlow(graphics, centerX, 250, 130, accent, 0.26);
+        drawCourtThrone(graphics, card, centerX, accent);
         // Мантия и плечи
-        double shoulderY = rank == 0 ? 310 : 300;
+        double shoulderY = courtRank == 0 ? 310 : 300;
         graphics.setFill(
                 new LinearGradient(
                         0,
@@ -32,54 +34,54 @@ public final class CourtArt {
                         450,
                         false,
                         CycleMethod.NO_CYCLE,
-                        new Stop(0, CardRenderUtils.mix(accent, Color.web("#2a1655"), 0.35)),
+                        new Stop(0, CardPalette.mixColors(accent, Color.web("#2a1655"), 0.35)),
                         new Stop(1, Color.web("#170c36"))
                 )
         );
         graphics.beginPath();
-        graphics.moveTo(cx - 16, 262);
-        graphics.bezierCurveTo(cx - 56, shoulderY - 6, cx - 68, shoulderY + 62, cx - 78, 444);
-        graphics.lineTo(cx + 78, 444);
-        graphics.bezierCurveTo(cx + 68, shoulderY + 62, cx + 56, shoulderY - 6, cx + 16, 262);
+        graphics.moveTo(centerX - 16, 262);
+        graphics.bezierCurveTo(centerX - 56, shoulderY - 6, centerX - 68, shoulderY + 62, centerX - 78, 444);
+        graphics.lineTo(centerX + 78, 444);
+        graphics.bezierCurveTo(centerX + 68, shoulderY + 62, centerX + 56, shoulderY - 6, centerX + 16, 262);
         graphics.closePath();
         graphics.fill();
         // Золотая отделка мантии
-        graphics.setStroke(CardRenderUtils.gold(0.75));
+        graphics.setStroke(CardPalette.goldColor(0.75));
         graphics.setLineWidth(2.2);
         graphics.beginPath();
-        graphics.moveTo(cx - 16, 262);
-        graphics.bezierCurveTo(cx - 40, shoulderY - 2, cx - 56, shoulderY + 30, cx - 62, 444);
+        graphics.moveTo(centerX - 16, 262);
+        graphics.bezierCurveTo(centerX - 40, shoulderY - 2, centerX - 56, shoulderY + 30, centerX - 62, 444);
         graphics.stroke();
         graphics.beginPath();
-        graphics.moveTo(cx + 16, 262);
-        graphics.bezierCurveTo(cx + 40, shoulderY - 2, cx + 56, shoulderY + 30, cx + 62, 444);
+        graphics.moveTo(centerX + 16, 262);
+        graphics.bezierCurveTo(centerX + 40, shoulderY - 2, centerX + 56, shoulderY + 30, centerX + 62, 444);
         graphics.stroke();
         // Королевский/рыцарский декор плеч
-        if (rank == 1) {
-            graphics.setFill(CardRenderUtils.alpha(CardRenderUtils.STEEL, 0.75));
-            graphics.fillOval(cx - 72, shoulderY + 4, 42, 34);
-            graphics.fillOval(cx + 30, shoulderY + 4, 42, 34);
-            graphics.setStroke(CardRenderUtils.gold(0.7));
+        if (courtRank == 1) {
+            graphics.setFill(CardPalette.withAlpha(CardPalette.STEEL, 0.75));
+            graphics.fillOval(centerX - 72, shoulderY + 4, 42, 34);
+            graphics.fillOval(centerX + 30, shoulderY + 4, 42, 34);
+            graphics.setStroke(CardPalette.goldColor(0.7));
             graphics.setLineWidth(1.6);
-            graphics.strokeOval(cx - 72, shoulderY + 4, 42, 34);
-            graphics.strokeOval(cx + 30, shoulderY + 4, 42, 34);
+            graphics.strokeOval(centerX - 72, shoulderY + 4, 42, 34);
+            graphics.strokeOval(centerX + 30, shoulderY + 4, 42, 34);
         }
-        CourtFaceArt.drawCourtHead(graphics, card, rank, cx, accent);
+        CourtFaceArt.drawCourtHead(graphics, card, courtRank, centerX, accent);
         // Украшение на груди: символ масти
-        CardRenderUtils.glow(graphics, cx, 352, 46, CardRenderUtils.accentHex(accent), 0.35);
-        switch (CardRenderUtils.suit(card)) {
-            case PENTACLES -> CardRenderUtils.pentacleIcon(graphics, cx, 352, 27, 1.2);
-            case CUPS -> CardRenderUtils.cupIcon(graphics, cx, 354, 13.0);
-            case WANDS -> CardRenderUtils.wandIcon(graphics, cx, 354, 56, -8, 1.15);
-            case SWORDS -> CardRenderUtils.swordIcon(graphics, cx, 354, 66, 0, 1.2);
+        CardDrawingPrimitives.drawGlow(graphics, centerX, 352, 46, accent, 0.35);
+        switch (CardVisuals.cardSuit(card)) {
+            case PENTACLES -> CardDrawingPrimitives.drawPentacleIcon(graphics, centerX, 352, 27, 1.2);
+            case CUPS -> CardDrawingPrimitives.drawCupIcon(graphics, centerX, 354, 13.0);
+            case WANDS -> CardDrawingPrimitives.drawWandIcon(graphics, centerX, 354, 56, -8, 1.15);
+            case SWORDS -> CardDrawingPrimitives.drawSwordIcon(graphics, centerX, 354, 66, 0, 1.2);
         }
-        drawCourtScepter(graphics, cx, rank, accent);
-        graphics.setFill(CardRenderUtils.rgba(10, 6, 26, 0.55));
+        drawCourtScepter(graphics, centerX, courtRank, accent);
+        graphics.setFill(CardPalette.rgbaColor(10, 6, 26, 0.55));
         graphics.fillRoundRect(56, 432, 188, 18, 9, 9);
-        CardRenderUtils.line(graphics, 68, 432, 232, 432, 1.0, CardRenderUtils.gold(0.35));
+        CardDrawingPrimitives.drawLine(graphics, 68, 432, 232, 432, 1.0, CardPalette.goldColor(0.35));
     }
 
-    private static void drawCourtThrone(GraphicsContext graphics, Card card, double cx, Color accent) {
+    private static void drawCourtThrone(GraphicsContext graphics, Card card, double centerX, Color accent) {
         // Тронная арка
         graphics.setFill(
                 new LinearGradient(
@@ -89,33 +91,47 @@ public final class CourtArt {
                         440,
                         false,
                         CycleMethod.NO_CYCLE,
-                        new Stop(0, CardRenderUtils.alpha(accent, 0.20)),
-                        new Stop(1, CardRenderUtils.rgba(8, 4, 20, 0.15))
+                        new Stop(0, CardPalette.withAlpha(accent, 0.20)),
+                        new Stop(1, CardPalette.rgbaColor(8, 4, 20, 0.15))
                 )
         );
         graphics.fillRoundRect(66, 104, 168, 336, 60, 60);
-        CardRenderUtils.strokeRoundRect(graphics, 66, 104, 168, 336, 60, 60, CardRenderUtils.gold(0.6), 2.0);
-        CardRenderUtils.strokeRoundRect(graphics, 75, 113, 150, 318, 52, 52, CardRenderUtils.gold(0.25), 1.0);
-        CardRenderUtils.star(graphics, cx, 104, 4, 11, 2.6, 0, CardRenderUtils.gold(0.85));
-        CardRenderUtils.star(graphics, 78, 168, 4, 6, 1.4, 0, CardRenderUtils.gold(0.55));
-        CardRenderUtils.star(graphics, 222, 168, 4, 6, 1.4, 0, CardRenderUtils.gold(0.55));
+        CardDrawingPrimitives.strokeRoundRect(graphics, 66, 104, 168, 336, 60, 60, CardPalette.goldColor(0.6), 2.0);
+        CardDrawingPrimitives.strokeRoundRect(graphics, 75, 113, 150, 318, 52, 52, CardPalette.goldColor(0.25), 1.0);
+        CardDrawingPrimitives.drawStar(graphics, centerX, 104, 4, 11, 2.6, 0, CardPalette.goldColor(0.85));
+        CardDrawingPrimitives.drawStar(graphics, 78, 168, 4, 6, 1.4, 0, CardPalette.goldColor(0.55));
+        CardDrawingPrimitives.drawStar(graphics, 222, 168, 4, 6, 1.4, 0, CardPalette.goldColor(0.55));
         // Символы масти на фоне
-        switch (CardRenderUtils.suit(card)) {
+        switch (CardVisuals.cardSuit(card)) {
             case CUPS -> {
-                CardRenderUtils.crescent(graphics, 100, 190, 16, -20, CardRenderUtils.alpha(CardRenderUtils.TEAL, 0.45));
-                CardRenderUtils.ring(graphics, 204, 388, 18, CardRenderUtils.alpha(CardRenderUtils.TEAL, 0.28), 1.5);
+                CardDrawingPrimitives.drawCrescent(
+                        graphics,
+                        100,
+                        190,
+                        16,
+                        -20,
+                        CardPalette.withAlpha(CardPalette.TEAL, 0.45)
+                );
+                CardDrawingPrimitives.drawRing(
+                        graphics,
+                        204,
+                        388,
+                        18,
+                        CardPalette.withAlpha(CardPalette.TEAL, 0.28),
+                        1.5
+                );
             }
             case WANDS -> {
-                for (int i = 0; i < 5; i++) {
-                    double a = Math.toRadians(i * 72.0 - 90.0);
-                    CardRenderUtils.line(
+                for (int rayIndex = 0; rayIndex < 5; rayIndex++) {
+                    double angle = Math.toRadians(rayIndex * 72.0 - 90.0);
+                    CardDrawingPrimitives.drawLine(
                             graphics,
-                            cx + Math.cos(a) * 76,
-                            330 + Math.sin(a) * 76,
-                            cx + Math.cos(a) * 96,
-                            330 + Math.sin(a) * 96,
+                            centerX + Math.cos(angle) * 76,
+                            330 + Math.sin(angle) * 76,
+                            centerX + Math.cos(angle) * 96,
+                            330 + Math.sin(angle) * 96,
                             2,
-                            CardRenderUtils.alpha(CardRenderUtils.EMBER, 0.35)
+                            CardPalette.withAlpha(CardPalette.EMBER, 0.35)
                     );
                 }
             }
@@ -123,42 +139,42 @@ public final class CourtArt {
                 // у мечей облака только в верхней части — низ оставляем чистым под мантию
             }
             case PENTACLES -> {
-                for (int i = 0; i < 4; i++) {
-                    CardRenderUtils.leaf(
+                for (int leafIndex = 0; leafIndex < 4; leafIndex++) {
+                    CardDrawingPrimitives.drawLeaf(
                             graphics,
-                            88.0 + i * 6.0,
-                            390.0 - i * 16.0,
+                            88.0 + leafIndex * 6.0,
+                            390.0 - leafIndex * 16.0,
                             15,
-                            i % 2 == 0 ? -30 : 30,
-                            CardRenderUtils.alpha(CardRenderUtils.EMERALD, 0.4)
+                            leafIndex % 2 == 0 ? -30 : 30,
+                            CardPalette.withAlpha(CardPalette.EMERALD, 0.4)
                     );
-                    CardRenderUtils.leaf(
+                    CardDrawingPrimitives.drawLeaf(
                             graphics,
-                            212.0 - i * 6.0,
-                            390.0 - i * 16.0,
+                            212.0 - leafIndex * 6.0,
+                            390.0 - leafIndex * 16.0,
                             15,
-                            i % 2 == 0 ? 30 : -30,
-                            CardRenderUtils.alpha(CardRenderUtils.EMERALD, 0.4)
+                            leafIndex % 2 == 0 ? 30 : -30,
+                            CardPalette.withAlpha(CardPalette.EMERALD, 0.4)
                     );
                 }
             }
         }
     }
 
-    private static void drawCourtScepter(GraphicsContext graphics, double cx, int rank, Color accent) {
+    private static void drawCourtScepter(GraphicsContext graphics, double centerX, int courtRank, Color accent) {
         // Скипетр/атрибут в руке (для Короля и Королевы)
-        if (rank >= 2) {
-            double side = rank == 2 ? -1 : 1;
-            double x = cx + side * 82;
-            CardRenderUtils.line(graphics, x, 282, x, 404, 5, CardRenderUtils.gold(0.85));
-            CardRenderUtils.glow(graphics, x, 276, 20, CardRenderUtils.accentHex(accent), 0.45);
-            if (rank == 2) {
-                CardRenderUtils.crescent(graphics, x, 272, 14, 0, CardRenderUtils.TEAL);
+        if (courtRank >= 2) {
+            double direction = courtRank == 2 ? -1 : 1;
+            double scepterX = centerX + direction * 82;
+            CardDrawingPrimitives.drawLine(graphics, scepterX, 282, scepterX, 404, 5, CardPalette.goldColor(0.85));
+            CardDrawingPrimitives.drawGlow(graphics, scepterX, 276, 20, accent, 0.45);
+            if (courtRank == 2) {
+                CardDrawingPrimitives.drawCrescent(graphics, scepterX, 272, 14, 0, CardPalette.TEAL);
             } else {
-                CardRenderUtils.star(graphics, x, 272, 4, 16, 4, 0, CardRenderUtils.gold(0.98));
-                CardRenderUtils.dot(graphics, x, 272, 5, accent);
+                CardDrawingPrimitives.drawStar(graphics, scepterX, 272, 4, 16, 4, 0, CardPalette.goldColor(0.98));
+                CardDrawingPrimitives.drawDot(graphics, scepterX, 272, 5, accent);
             }
-            CardRenderUtils.dot(graphics, x, 400, 5.5, CardRenderUtils.gold(0.95));
+            CardDrawingPrimitives.drawDot(graphics, scepterX, 400, 5.5, CardPalette.goldColor(0.95));
         }
         // Лента-подпись под фигурой
     }

@@ -6,7 +6,8 @@ import javafx.scene.paint.CycleMethod;
 import javafx.scene.paint.LinearGradient;
 import javafx.scene.paint.Stop;
 import javafx.scene.shape.ArcType;
-import org.fxstudy.oraclefx.ui.internal.art.CardRenderUtils;
+import org.fxstudy.oraclefx.ui.internal.art.CardDrawingPrimitives;
+import org.fxstudy.oraclefx.ui.internal.art.CardPalette;
 
 /**
  * Иллюстрация старшего аркана.
@@ -14,20 +15,20 @@ import org.fxstudy.oraclefx.ui.internal.art.CardRenderUtils;
 public final class DeathArt implements CardArt {
     @Override
     public void draw(GraphicsContext graphics) {
-        CardRenderUtils.glow(graphics, 214, 310, 60, "#ffe0a3", 0.34);
+        CardDrawingPrimitives.drawGlow(graphics, 214, 310, 60, Color.web("#ffe0a3"), 0.34);
         // Солнце на горизонте и две башни
-        CardRenderUtils.dot(graphics, 214, 312, 26, Color.web(CardRenderUtils.HEX_FFE6A6));
+        CardDrawingPrimitives.drawDot(graphics, 214, 312, 26, CardPalette.SOFT_GOLD);
         graphics.setFill(Color.web("#2c2148"));
         graphics.fillRect(190, 250, 14, 62);
         graphics.fillRect(232, 250, 14, 62);
-        CardRenderUtils.fillTriangle(graphics, 186, 250, 197, 232, 208, 250);
-        CardRenderUtils.fillTriangle(graphics, 228, 250, 239, 232, 250, 250);
-        CardRenderUtils.dot(graphics, 197, 266, 2.6, CardRenderUtils.gold(0.9));
-        CardRenderUtils.dot(graphics, 239, 266, 2.6, CardRenderUtils.gold(0.9));
+        CardDrawingPrimitives.fillTriangle(graphics, 186, 250, 197, 232, 208, 250);
+        CardDrawingPrimitives.fillTriangle(graphics, 228, 250, 239, 232, 250, 250);
+        CardDrawingPrimitives.drawDot(graphics, 197, 266, 2.6, CardPalette.goldColor(0.9));
+        CardDrawingPrimitives.drawDot(graphics, 239, 266, 2.6, CardPalette.goldColor(0.9));
         // Земля и река
         graphics.setFill(Color.web("#1b1438"));
         graphics.fillRect(22, 366, 256, 96);
-        graphics.setFill(CardRenderUtils.alpha(CardRenderUtils.TEAL, 0.20));
+        graphics.setFill(CardPalette.withAlpha(CardPalette.TEAL, 0.20));
         graphics.beginPath();
         graphics.moveTo(30, 404);
         graphics.bezierCurveTo(88, 384, 130, 424, 184, 400);
@@ -68,23 +69,28 @@ public final class DeathArt implements CardArt {
         graphics.closePath();
         graphics.fill();
         graphics.fillOval(200, 278, 36, 24);
-        CardRenderUtils.fillTriangle(graphics, 222, 282, 234, 268, 236, 290);
+        CardDrawingPrimitives.fillTriangle(graphics, 222, 282, 234, 268, 236, 290);
         // Глаз, уздечка, грива
-        CardRenderUtils.dot(graphics, 224, 290, 2.6, Color.web(CardRenderUtils.HEX_2A1A33));
-        CardRenderUtils.line(graphics, 202, 292, 220, 314, 2.4, CardRenderUtils.gold(0.9));
-        CardRenderUtils.line(graphics, 220, 300, 238, 294, 2.4, CardRenderUtils.gold(0.9));
+        CardDrawingPrimitives.drawDot(graphics, 224, 290, 2.6, CardPalette.DEEP_PLUM);
+        CardDrawingPrimitives.drawLine(graphics, 202, 292, 220, 314, 2.4, CardPalette.goldColor(0.9));
+        CardDrawingPrimitives.drawLine(graphics, 220, 300, 238, 294, 2.4, CardPalette.goldColor(0.9));
         graphics.setStroke(Color.web("#c9cfe4"));
         graphics.setLineWidth(4);
-        for (int i = 0; i < 4; i++) {
-            graphics.strokeLine(184.0 + i * 5.0, 334.0 - i * 8.0, 206.0 + i * 4.0, 340.0 - i * 4.0);
+        for (int maneStrandIndex = 0; maneStrandIndex < 4; maneStrandIndex++) {
+            graphics.strokeLine(
+                    184.0 + maneStrandIndex * 5.0,
+                    334.0 - maneStrandIndex * 8.0,
+                    206.0 + maneStrandIndex * 4.0,
+                    340.0 - maneStrandIndex * 4.0
+            );
         }
         // Ноги
-        CardRenderUtils.line(graphics, 92, 392, 84, 436, 8, Color.web("#cdd4e8"));
-        CardRenderUtils.line(graphics, 118, 398, 116, 438, 8, Color.web(CardRenderUtils.HEX_C3CADE));
-        CardRenderUtils.line(graphics, 176, 398, 182, 436, 8, Color.web(CardRenderUtils.HEX_C3CADE));
-        CardRenderUtils.line(graphics, 194, 388, 216, 424, 8, Color.web("#b9c2dd"));
+        CardDrawingPrimitives.drawLine(graphics, 92, 392, 84, 436, 8, Color.web("#cdd4e8"));
+        CardDrawingPrimitives.drawLine(graphics, 118, 398, 116, 438, 8, CardPalette.SILVER_LAVENDER);
+        CardDrawingPrimitives.drawLine(graphics, 176, 398, 182, 436, 8, CardPalette.SILVER_LAVENDER);
+        CardDrawingPrimitives.drawLine(graphics, 194, 388, 216, 424, 8, Color.web("#b9c2dd"));
         // Хвост
-        graphics.setStroke(Color.web(CardRenderUtils.HEX_C3CADE));
+        graphics.setStroke(CardPalette.SILVER_LAVENDER);
         graphics.setLineWidth(7);
         graphics.beginPath();
         graphics.moveTo(72, 366);
@@ -103,19 +109,27 @@ public final class DeathArt implements CardArt {
         graphics.setFill(Color.web("#3a3156"));
         graphics.fillOval(108, 250, 34, 25);
         graphics.fillOval(152, 250, 34, 25);
-        CardRenderUtils.strokeRoundRect(graphics, 108, 250, 34, 25, 12, 12, CardRenderUtils.gold(0.65), 1.6);
-        CardRenderUtils.strokeRoundRect(graphics, 152, 250, 34, 25, 12, 12, CardRenderUtils.gold(0.65), 1.6);
+        CardDrawingPrimitives.strokeRoundRect(graphics, 108, 250, 34, 25, 12, 12, CardPalette.goldColor(0.65), 1.6);
+        CardDrawingPrimitives.strokeRoundRect(graphics, 152, 250, 34, 25, 12, 12, CardPalette.goldColor(0.65), 1.6);
         // Череп
-        CardRenderUtils.dot(graphics, 150, 226, 20, CardRenderUtils.IVORY);
-        graphics.setFill(Color.web(CardRenderUtils.HEX_2A1A33));
+        CardDrawingPrimitives.drawDot(graphics, 150, 226, 20, CardPalette.IVORY);
+        graphics.setFill(CardPalette.DEEP_PLUM);
         graphics.fillOval(137, 220, 10, 12);
         graphics.fillOval(153, 220, 10, 12);
         graphics.fillPolygon(new double[] {146, 154, 150}, new double[] {234, 234, 240}, 3);
-        for (int i = -2; i <= 2; i++) {
-            CardRenderUtils.line(graphics, 150.0 + i * 4.0, 242.0, 150.0 + i * 4.0, 248.0, 1.4, Color.web("#6b5e58"));
+        for (int toothIndex = -2; toothIndex <= 2; toothIndex++) {
+            CardDrawingPrimitives.drawLine(
+                    graphics,
+                    150.0 + toothIndex * 4.0,
+                    242.0,
+                    150.0 + toothIndex * 4.0,
+                    248.0,
+                    1.4,
+                    Color.web("#6b5e58")
+            );
         }
         // Знамя с белой розой
-        CardRenderUtils.line(graphics, 178, 140, 178, 346, 5, Color.web(CardRenderUtils.HEX_2A1A33));
+        CardDrawingPrimitives.drawLine(graphics, 178, 140, 178, 346, 5, CardPalette.DEEP_PLUM);
         graphics.setFill(Color.web("#1c1433"));
         graphics.beginPath();
         graphics.moveTo(178, 140);
@@ -124,20 +138,20 @@ public final class DeathArt implements CardArt {
         graphics.bezierCurveTo(234, 226, 206, 198, 178, 216);
         graphics.closePath();
         graphics.fill();
-        CardRenderUtils.strokeRoundRect(graphics, 178, 140, 82, 78, 0, 0, CardRenderUtils.gold(0.25), 1.0);
-        CardRenderUtils.glow(graphics, 218, 180, 34, "#ffffff", 0.25);
-        CardRenderUtils.dot(graphics, 218, 180, 17, CardRenderUtils.IVORY);
-        graphics.setStroke(CardRenderUtils.CRIMSON);
+        CardDrawingPrimitives.strokeRoundRect(graphics, 178, 140, 82, 78, 0, 0, CardPalette.goldColor(0.25), 1.0);
+        CardDrawingPrimitives.drawGlow(graphics, 218, 180, 34, Color.web("#ffffff"), 0.25);
+        CardDrawingPrimitives.drawDot(graphics, 218, 180, 17, CardPalette.IVORY);
+        graphics.setStroke(CardPalette.CRIMSON);
         graphics.setLineWidth(1.8);
         graphics.strokeArc(209, 171, 18, 18, 30, 290, ArcType.OPEN);
         graphics.strokeArc(213, 175, 10, 10, 190, 250, ArcType.OPEN);
-        CardRenderUtils.leaf(graphics, 218, 196, 15, 60, CardRenderUtils.alpha(CardRenderUtils.EMERALD, 0.8));
-        CardRenderUtils.leaf(graphics, 218, 196, 15, 120, CardRenderUtils.alpha(CardRenderUtils.EMERALD, 0.8));
+        CardDrawingPrimitives.drawLeaf(graphics, 218, 196, 15, 60, CardPalette.withAlpha(CardPalette.EMERALD, 0.8));
+        CardDrawingPrimitives.drawLeaf(graphics, 218, 196, 15, 120, CardPalette.withAlpha(CardPalette.EMERALD, 0.8));
         // Упавшая корона
         graphics.save();
         graphics.translate(92, 428);
         graphics.rotate(-24);
-        CardRenderUtils.crown(graphics, 0, 0, 0.8, CardRenderUtils.gold(0.95), CardRenderUtils.CRIMSON, false);
+        CardDrawingPrimitives.drawCrown(graphics, 0, 0, 0.8, CardPalette.goldColor(0.95), CardPalette.CRIMSON);
         graphics.restore();
     }
 }

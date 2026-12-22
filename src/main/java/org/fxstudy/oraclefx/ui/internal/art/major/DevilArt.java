@@ -6,7 +6,8 @@ import javafx.scene.paint.CycleMethod;
 import javafx.scene.paint.LinearGradient;
 import javafx.scene.paint.Stop;
 import javafx.scene.shape.ArcType;
-import org.fxstudy.oraclefx.ui.internal.art.CardRenderUtils;
+import org.fxstudy.oraclefx.ui.internal.art.CardDrawingPrimitives;
+import org.fxstudy.oraclefx.ui.internal.art.CardPalette;
 
 /**
  * Иллюстрация старшего аркана.
@@ -14,9 +15,9 @@ import org.fxstudy.oraclefx.ui.internal.art.CardRenderUtils;
 public final class DevilArt implements CardArt {
     @Override
     public void draw(GraphicsContext graphics) {
-        CardRenderUtils.glow(graphics, 150, 250, 140, "#e0607a", 0.30);
+        CardDrawingPrimitives.drawGlow(graphics, 150, 250, 140, Color.web("#e0607a"), 0.30);
         // Крылья
-        graphics.setFill(CardRenderUtils.rgba(42, 20, 58, 0.92));
+        graphics.setFill(CardPalette.rgbaColor(42, 20, 58, 0.92));
         graphics.beginPath();
         graphics.moveTo(136, 238);
         graphics.bezierCurveTo(104, 196, 58, 150, 28, 168);
@@ -33,7 +34,7 @@ public final class DevilArt implements CardArt {
         graphics.bezierCurveTo(230, 292, 204, 306, 182, 292);
         graphics.closePath();
         graphics.fill();
-        graphics.setStroke(CardRenderUtils.alpha(CardRenderUtils.VIOLET, 0.4));
+        graphics.setStroke(CardPalette.withAlpha(CardPalette.VIOLET, 0.4));
         graphics.setLineWidth(1.6);
         graphics.strokeArc(48, 190, 62, 70, 190, 70, ArcType.OPEN);
         graphics.strokeArc(190, 190, 62, 70, 280, 70, ArcType.OPEN);
@@ -59,28 +60,20 @@ public final class DevilArt implements CardArt {
         graphics.closePath();
         graphics.fill();
         // Руки
-        CardRenderUtils.line(graphics, 122, 252, 98, 300, 10, Color.web("#2c163e"));
-        CardRenderUtils.line(graphics, 98, 300, 88, 334, 8, Color.web("#5a3448"));
-        CardRenderUtils.line(graphics, 178, 252, 204, 288, 10, Color.web("#2c163e"));
-        CardRenderUtils.line(graphics, 204, 288, 212, 268, 8, Color.web("#5a3448"));
+        CardDrawingPrimitives.drawLine(graphics, 122, 252, 98, 300, 10, Color.web("#2c163e"));
+        CardDrawingPrimitives.drawLine(graphics, 98, 300, 88, 334, 8, Color.web("#5a3448"));
+        CardDrawingPrimitives.drawLine(graphics, 178, 252, 204, 288, 10, Color.web("#2c163e"));
+        CardDrawingPrimitives.drawLine(graphics, 204, 288, 212, 268, 8, Color.web("#5a3448"));
         // Факел в левой руке
-        CardRenderUtils.line(graphics, 88, 332, 74, 366, 5, Color.web(CardRenderUtils.HEX_6B4A2F));
-        CardRenderUtils.glow(graphics, 72, 372, 34, CardRenderUtils.HEX_EMBER, 0.5);
-        CardRenderUtils.flameShape(
-                graphics,
-                72,
-                384,
-                22,
-                38,
-                CardRenderUtils.EMBER,
-                Color.web(CardRenderUtils.HEX_FFE08A)
-        );
+        CardDrawingPrimitives.drawLine(graphics, 88, 332, 74, 366, 5, CardPalette.DARK_BROWN);
+        CardDrawingPrimitives.drawGlow(graphics, 72, 372, 34, CardPalette.EMBER, 0.5);
+        CardDrawingPrimitives.drawFlame(graphics, 72, 384, 22, 38, CardPalette.EMBER, CardPalette.GLOW_YELLOW);
         // Голова козла
-        CardRenderUtils.dot(graphics, 150, 186, 28, Color.web("#4a2a4a"));
+        CardDrawingPrimitives.drawDot(graphics, 150, 186, 28, Color.web("#4a2a4a"));
         graphics.setFill(Color.web("#5e3658"));
         graphics.fillOval(130, 196, 40, 26);
         // Рога
-        graphics.setStroke(CardRenderUtils.gold(0.95));
+        graphics.setStroke(CardPalette.goldColor(0.95));
         graphics.setLineWidth(5);
         graphics.beginPath();
         graphics.moveTo(134, 166);
@@ -95,33 +88,33 @@ public final class DevilArt implements CardArt {
         graphics.fillPolygon(new double[] {124, 102, 126}, new double[] {184, 172, 198}, 3);
         graphics.fillPolygon(new double[] {176, 198, 174}, new double[] {184, 172, 198}, 3);
         // Перевёрнутая пентаграмма на лбу
-        CardRenderUtils.ring(graphics, 150, 180, 13, CardRenderUtils.gold(0.9), 1.8);
-        CardRenderUtils.star(graphics, 150, 180, 5, 12, 5, 180, CardRenderUtils.gold(0.95));
+        CardDrawingPrimitives.drawRing(graphics, 150, 180, 13, CardPalette.goldColor(0.9), 1.8);
+        CardDrawingPrimitives.drawStar(graphics, 150, 180, 5, 12, 5, 180, CardPalette.goldColor(0.95));
         // Глаза и морда
-        CardRenderUtils.dot(graphics, 139, 190, 3.8, Color.web("#ff7a59"));
-        CardRenderUtils.dot(graphics, 161, 190, 3.8, Color.web("#ff7a59"));
-        CardRenderUtils.dot(graphics, 145, 208, 2.2, Color.web(CardRenderUtils.HEX_2A1424));
-        CardRenderUtils.dot(graphics, 155, 208, 2.2, Color.web(CardRenderUtils.HEX_2A1424));
-        CardRenderUtils.line(graphics, 144, 216, 156, 216, 1.8, Color.web(CardRenderUtils.HEX_2A1424));
+        CardDrawingPrimitives.drawDot(graphics, 139, 190, 3.8, Color.web("#ff7a59"));
+        CardDrawingPrimitives.drawDot(graphics, 161, 190, 3.8, Color.web("#ff7a59"));
+        CardDrawingPrimitives.drawDot(graphics, 145, 208, 2.2, CardPalette.DARK_WINE);
+        CardDrawingPrimitives.drawDot(graphics, 155, 208, 2.2, CardPalette.DARK_WINE);
+        CardDrawingPrimitives.drawLine(graphics, 144, 216, 156, 216, 1.8, CardPalette.DARK_WINE);
         // Постамент
         graphics.setFill(Color.web("#241436"));
         graphics.fillRoundRect(114, 344, 72, 60, 10, 10);
-        CardRenderUtils.strokeRoundRect(graphics, 114, 344, 72, 60, 10, 10, CardRenderUtils.gold(0.65), 2.2);
-        CardRenderUtils.ring(graphics, 150, 372, 12, CardRenderUtils.gold(0.85), 2.6);
-        CardRenderUtils.dot(graphics, 150, 372, 5, CardRenderUtils.TEAL);
+        CardDrawingPrimitives.strokeRoundRect(graphics, 114, 344, 72, 60, 10, 10, CardPalette.goldColor(0.65), 2.2);
+        CardDrawingPrimitives.drawRing(graphics, 150, 372, 12, CardPalette.goldColor(0.85), 2.6);
+        CardDrawingPrimitives.drawDot(graphics, 150, 372, 5, CardPalette.TEAL);
         // Цепи и две фигурки
-        CardRenderUtils.wavyLine(graphics, 104, 396, 138, 374, 4, 12, CardRenderUtils.gold(0.75), 2.6);
-        CardRenderUtils.wavyLine(graphics, 196, 396, 162, 374, 4, 12, CardRenderUtils.gold(0.75), 2.6);
+        CardDrawingPrimitives.drawWavyLine(graphics, 104, 396, 138, 374, 4, 12, CardPalette.goldColor(0.75), 2.6);
+        CardDrawingPrimitives.drawWavyLine(graphics, 196, 396, 162, 374, 4, 12, CardPalette.goldColor(0.75), 2.6);
         MajorArcanaHelpers.drawChainedFigure(graphics, 96, 404, false, false);
         MajorArcanaHelpers.drawChainedFigure(graphics, 204, 404, true, true);
         // Искры
-        for (int i = 0; i < 8; i++) {
-            CardRenderUtils.dot(
+        for (int sparkIndex = 0; sparkIndex < 8; sparkIndex++) {
+            CardDrawingPrimitives.drawDot(
                     graphics,
-                    48.0 + (i * 43.0 % 204.0),
-                    330.0 + (i * 29.0 % 100.0),
+                    48.0 + (sparkIndex * 43.0 % 204.0),
+                    330.0 + (sparkIndex * 29.0 % 100.0),
                     2.2,
-                    CardRenderUtils.alpha(CardRenderUtils.EMBER, 0.45)
+                    CardPalette.withAlpha(CardPalette.EMBER, 0.45)
             );
         }
     }

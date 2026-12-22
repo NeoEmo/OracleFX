@@ -6,7 +6,8 @@ import javafx.scene.paint.CycleMethod;
 import javafx.scene.paint.RadialGradient;
 import javafx.scene.paint.Stop;
 import javafx.scene.shape.ArcType;
-import org.fxstudy.oraclefx.ui.internal.art.CardRenderUtils;
+import org.fxstudy.oraclefx.ui.internal.art.CardDrawingPrimitives;
+import org.fxstudy.oraclefx.ui.internal.art.CardPalette;
 
 /**
  * Общие вспомогательные фигуры для иллюстраций старших арканов.
@@ -17,73 +18,125 @@ public final class MajorArcanaHelpers {
 
     public static void drawSphinx(
             GraphicsContext graphics,
-            double cx,
-            double cy,
-            boolean light,
-            Color body,
-            Color detail
+            double centerX,
+            double centerY,
+            boolean lightBackground,
+            Color bodyColor,
+            Color detailColor
     ) {
-        graphics.setFill(body);
-        graphics.fillOval(cx - 36, cy - 16, 62, 34);
-        graphics.fillOval(cx - 8, cy - 38, 40, 38);
-        graphics.fillOval(cx - 22, cy - 38, 34, 28);
+        graphics.setFill(bodyColor);
+        graphics.fillOval(centerX - 36, centerY - 16, 62, 34);
+        graphics.fillOval(centerX - 8, centerY - 38, 40, 38);
+        graphics.fillOval(centerX - 22, centerY - 38, 34, 28);
         // Лапы
-        graphics.fillRoundRect(cx - 34, cy + 6, 16, 26, 8, 8);
-        graphics.fillRoundRect(cx + 4, cy + 6, 16, 26, 8, 8);
+        graphics.fillRoundRect(centerX - 34, centerY + 6, 16, 26, 8, 8);
+        graphics.fillRoundRect(centerX + 4, centerY + 6, 16, 26, 8, 8);
         // Голова
-        CardRenderUtils.dot(graphics, cx, cy - 22, 16, body);
+        CardDrawingPrimitives.drawDot(graphics, centerX, centerY - 22, 16, bodyColor);
         // Немес (полосатый платок)
-        graphics.setStroke(detail);
+        graphics.setStroke(detailColor);
         graphics.setLineWidth(2.2);
-        for (int i = -1; i <= 1; i++) {
-            graphics.strokeLine(cx - 17, cy - 30 + i * 6, cx - 26, cy - 8 + i * 6);
-            graphics.strokeLine(cx + 17, cy - 30 + i * 6, cx + 26, cy - 8 + i * 6);
+        for (int stripeIndex = -1; stripeIndex <= 1; stripeIndex++) {
+            graphics.strokeLine(
+                    centerX - 17,
+                    centerY - 30 + stripeIndex * 6,
+                    centerX - 26,
+                    centerY - 8 + stripeIndex * 6
+            );
+            graphics.strokeLine(
+                    centerX + 17,
+                    centerY - 30 + stripeIndex * 6,
+                    centerX + 26,
+                    centerY - 8 + stripeIndex * 6
+            );
         }
-        graphics.strokeArc(cx - 17, cy - 42, 34, 32, 0, 180, ArcType.OPEN);
-        CardRenderUtils.dot(graphics, cx - 6, cy - 23, 2.0, light ? Color.web("#5a3a8a") : CardRenderUtils.gold(0.95));
-        CardRenderUtils.dot(graphics, cx + 6, cy - 23, 2.0, light ? Color.web("#5a3a8a") : CardRenderUtils.gold(0.95));
+        graphics.strokeArc(centerX - 17, centerY - 42, 34, 32, 0, 180, ArcType.OPEN);
+        CardDrawingPrimitives.drawDot(
+                graphics,
+                centerX - 6,
+                centerY - 23,
+                2.0,
+                lightBackground ? Color.web("#5a3a8a") : CardPalette.goldColor(0.95)
+        );
+        CardDrawingPrimitives.drawDot(
+                graphics,
+                centerX + 6,
+                centerY - 23,
+                2.0,
+                lightBackground ? Color.web("#5a3a8a") : CardPalette.goldColor(0.95)
+        );
         // Ошейник
-        graphics.setStroke(CardRenderUtils.gold(0.85));
+        graphics.setStroke(CardPalette.goldColor(0.85));
         graphics.setLineWidth(2.6);
-        graphics.strokeArc(cx - 16, cy - 10, 32, 14, 200, 140, ArcType.OPEN);
+        graphics.strokeArc(centerX - 16, centerY - 10, 32, 14, 200, 140, ArcType.OPEN);
     }
 
-    public static void drawChainedFigure(GraphicsContext graphics, double cx, double cy, boolean female, boolean tail) {
-        graphics.setFill(Color.web(female ? "#d8c8e8" : "#c8b8a8"));
+    public static void drawChainedFigure(
+            GraphicsContext graphics,
+            double centerX,
+            double centerY,
+            boolean isFemale,
+            boolean hasTail
+    ) {
+        graphics.setFill(Color.web(isFemale ? "#d8c8e8" : "#c8b8a8"));
         graphics.beginPath();
-        graphics.moveTo(cx - 13, cy + 30);
-        graphics.quadraticCurveTo(cx - 14, cy - 6, cx, cy - 10);
-        graphics.quadraticCurveTo(cx + 14, cy - 6, cx + 13, cy + 30);
+        graphics.moveTo(centerX - 13, centerY + 30);
+        graphics.quadraticCurveTo(centerX - 14, centerY - 6, centerX, centerY - 10);
+        graphics.quadraticCurveTo(centerX + 14, centerY - 6, centerX + 13, centerY + 30);
         graphics.closePath();
         graphics.fill();
-        CardRenderUtils.dot(graphics, cx, cy - 18, 10, CardRenderUtils.SKIN);
-        graphics.setFill(Color.web(CardRenderUtils.HEX_3A2233));
-        graphics.fillOval(cx - 11, cy - 32, 22, 12);
-        if (!female) {
-            graphics.setStroke(CardRenderUtils.gold(0.85));
+        CardDrawingPrimitives.drawDot(graphics, centerX, centerY - 18, 10, CardPalette.SKIN);
+        graphics.setFill(CardPalette.DARK_PLUM);
+        graphics.fillOval(centerX - 11, centerY - 32, 22, 12);
+        if (!isFemale) {
+            graphics.setStroke(CardPalette.goldColor(0.85));
             graphics.setLineWidth(2.6);
             graphics.beginPath();
-            graphics.moveTo(cx - 8, cy - 28);
-            graphics.quadraticCurveTo(cx - 18, cy - 40, cx - 12, cy - 44);
+            graphics.moveTo(centerX - 8, centerY - 28);
+            graphics.quadraticCurveTo(centerX - 18, centerY - 40, centerX - 12, centerY - 44);
             graphics.stroke();
             graphics.beginPath();
-            graphics.moveTo(cx + 8, cy - 28);
-            graphics.quadraticCurveTo(cx + 18, cy - 40, cx + 12, cy - 44);
+            graphics.moveTo(centerX + 8, centerY - 28);
+            graphics.quadraticCurveTo(centerX + 18, centerY - 40, centerX + 12, centerY - 44);
             graphics.stroke();
         }
-        if (tail) {
-            CardRenderUtils.wavyLine(graphics, cx + 10, cy + 22, cx + 26, cy + 12, 4, 10, CardRenderUtils.CRIMSON, 3.0);
-            CardRenderUtils.dot(graphics, cx + 27, cy + 10, 3.2, CardRenderUtils.CRIMSON);
+        if (hasTail) {
+            CardDrawingPrimitives.drawWavyLine(
+                    graphics,
+                    centerX + 10,
+                    centerY + 22,
+                    centerX + 26,
+                    centerY + 12,
+                    4,
+                    10,
+                    CardPalette.CRIMSON,
+                    3.0
+            );
+            CardDrawingPrimitives.drawDot(graphics, centerX + 27, centerY + 10, 3.2, CardPalette.CRIMSON);
         }
         // Ошейник
-        CardRenderUtils.line(graphics, cx - 8, cy - 8, cx + 8, cy - 8, 2.6, CardRenderUtils.gold(0.9));
+        CardDrawingPrimitives.drawLine(
+                graphics,
+                centerX - 8,
+                centerY - 8,
+                centerX + 8,
+                centerY - 8,
+                2.6,
+                CardPalette.goldColor(0.9)
+        );
     }
 
-    public static void fallingFigure(GraphicsContext graphics, double cx, double cy, double rot, Color robe) {
+    public static void drawFallingFigure(
+            GraphicsContext graphics,
+            double centerX,
+            double centerY,
+            double rotationDegrees,
+            Color robeColor
+    ) {
         graphics.save();
-        graphics.translate(cx, cy);
-        graphics.rotate(rot);
-        graphics.setFill(robe);
+        graphics.translate(centerX, centerY);
+        graphics.rotate(rotationDegrees);
+        graphics.setFill(robeColor);
         graphics.beginPath();
         graphics.moveTo(-11, -18);
         graphics.lineTo(11, -18);
@@ -91,19 +144,19 @@ public final class MajorArcanaHelpers {
         graphics.lineTo(-16, 22);
         graphics.closePath();
         graphics.fill();
-        CardRenderUtils.dot(graphics, 0, -30, 11, CardRenderUtils.SKIN);
-        CardRenderUtils.line(graphics, -10, -14, -30, -34, 5, CardRenderUtils.SKIN);
-        CardRenderUtils.line(graphics, 10, -14, 30, 0, 5, CardRenderUtils.SKIN);
-        CardRenderUtils.line(graphics, -8, 22, -18, 46, 6, robe);
-        CardRenderUtils.line(graphics, 8, 22, 16, 44, 6, robe);
+        CardDrawingPrimitives.drawDot(graphics, 0, -30, 11, CardPalette.SKIN);
+        CardDrawingPrimitives.drawLine(graphics, -10, -14, -30, -34, 5, CardPalette.SKIN);
+        CardDrawingPrimitives.drawLine(graphics, 10, -14, 30, 0, 5, CardPalette.SKIN);
+        CardDrawingPrimitives.drawLine(graphics, -8, 22, -18, 46, 6, robeColor);
+        CardDrawingPrimitives.drawLine(graphics, 8, 22, 16, 44, 6, robeColor);
         graphics.restore();
     }
 
-    public static void drawJug(GraphicsContext graphics, double cx, double cy, double tilt) {
+    public static void drawJug(GraphicsContext graphics, double centerX, double centerY, double tiltDegrees) {
         graphics.save();
-        graphics.translate(cx, cy);
-        graphics.rotate(tilt);
-        graphics.setFill(CardRenderUtils.gold(0.92));
+        graphics.translate(centerX, centerY);
+        graphics.rotate(tiltDegrees);
+        graphics.setFill(CardPalette.goldColor(0.92));
         graphics.beginPath();
         graphics.moveTo(-9, -16);
         graphics.lineTo(9, -16);
@@ -112,25 +165,25 @@ public final class MajorArcanaHelpers {
         graphics.quadraticCurveTo(-10, 16, -12, 4);
         graphics.closePath();
         graphics.fill();
-        graphics.setStroke(CardRenderUtils.gold(0.85));
+        graphics.setStroke(CardPalette.goldColor(0.85));
         graphics.setLineWidth(3);
         graphics.strokeArc(8, -8, 14, 20, -90, 180, ArcType.OPEN);
-        CardRenderUtils.line(graphics, -7, -18, 7, -18, 3.2, CardRenderUtils.gold(0.95));
+        CardDrawingPrimitives.drawLine(graphics, -7, -18, 7, -18, 3.2, CardPalette.goldColor(0.95));
         graphics.restore();
     }
 
-    public static void howlingCanid(
+    public static void drawHowlingCanid(
             GraphicsContext graphics,
-            double cx,
+            double centerX,
             double baseY,
-            double s,
-            boolean right,
-            Color body
+            double scale,
+            boolean facesRight,
+            Color bodyColor
     ) {
         graphics.save();
-        graphics.translate(cx, baseY);
-        graphics.scale(right ? -s : s, s);
-        graphics.setFill(body);
+        graphics.translate(centerX, baseY);
+        graphics.scale(facesRight ? -scale : scale, scale);
+        graphics.setFill(bodyColor);
         graphics.fillOval(-34, -34, 62, 30);
         graphics.fillOval(10, -58, 28, 44);
         graphics.fillOval(22, -72, 24, 18);
@@ -142,123 +195,153 @@ public final class MajorArcanaHelpers {
         graphics.fillRoundRect(10, -14, 12, 30, 6, 6);
         graphics.fillRoundRect(22, -14, 12, 30, 6, 6);
         // Хвост
-        graphics.setStroke(body);
-        graphics.setLineWidth(7 * s);
+        graphics.setStroke(bodyColor);
+        graphics.setLineWidth(7 * scale);
         graphics.beginPath();
         graphics.moveTo(-32, -26);
         graphics.quadraticCurveTo(-54, -34, -50, -14);
         graphics.stroke();
-        CardRenderUtils.dot(graphics, 40, -70, 2.4, Color.web(CardRenderUtils.HEX_2A1A33));
+        CardDrawingPrimitives.drawDot(graphics, 40, -70, 2.4, CardPalette.DEEP_PLUM);
         graphics.restore();
     }
 
-    public static void drawCrayfish(GraphicsContext graphics, double cx, double cy) {
-        CardRenderUtils.glow(graphics, cx, cy, 24, CardRenderUtils.HEX_EMBER, 0.3);
-        graphics.setFill(CardRenderUtils.EMBER);
-        graphics.fillOval(cx - 10, cy - 7, 20, 14);
-        graphics.fillOval(cx - 6, cy + 4, 12, 10);
-        CardRenderUtils.line(graphics, cx - 8, cy - 4, cx - 22, cy - 12, 3, CardRenderUtils.EMBER);
-        CardRenderUtils.line(graphics, cx + 8, cy - 4, cx + 22, cy - 12, 3, CardRenderUtils.EMBER);
-        CardRenderUtils.dot(graphics, cx - 24, cy - 14, 5, CardRenderUtils.EMBER);
-        CardRenderUtils.dot(graphics, cx + 24, cy - 14, 5, CardRenderUtils.EMBER);
-        CardRenderUtils.dot(graphics, cx - 4, cy - 4, 1.8, Color.web(CardRenderUtils.HEX_2A1A33));
-        CardRenderUtils.dot(graphics, cx + 4, cy - 4, 1.8, Color.web(CardRenderUtils.HEX_2A1A33));
+    public static void drawCrayfish(GraphicsContext graphics, double centerX, double centerY) {
+        CardDrawingPrimitives.drawGlow(graphics, centerX, centerY, 24, CardPalette.EMBER, 0.3);
+        graphics.setFill(CardPalette.EMBER);
+        graphics.fillOval(centerX - 10, centerY - 7, 20, 14);
+        graphics.fillOval(centerX - 6, centerY + 4, 12, 10);
+        CardDrawingPrimitives.drawLine(
+                graphics,
+                centerX - 8,
+                centerY - 4,
+                centerX - 22,
+                centerY - 12,
+                3,
+                CardPalette.EMBER
+        );
+        CardDrawingPrimitives.drawLine(
+                graphics,
+                centerX + 8,
+                centerY - 4,
+                centerX + 22,
+                centerY - 12,
+                3,
+                CardPalette.EMBER
+        );
+        CardDrawingPrimitives.drawDot(graphics, centerX - 24, centerY - 14, 5, CardPalette.EMBER);
+        CardDrawingPrimitives.drawDot(graphics, centerX + 24, centerY - 14, 5, CardPalette.EMBER);
+        CardDrawingPrimitives.drawDot(graphics, centerX - 4, centerY - 4, 1.8, CardPalette.DEEP_PLUM);
+        CardDrawingPrimitives.drawDot(graphics, centerX + 4, centerY - 4, 1.8, CardPalette.DEEP_PLUM);
     }
 
-    public static void drawWorldCorner(GraphicsContext graphics, double cx, double cy, int kind) {
-        CardRenderUtils.cloudPuff(graphics, cx, cy + 4, 28, CardRenderUtils.rgba(190, 180, 240, 0.22));
+    public static void drawWorldCorner(GraphicsContext graphics, double centerX, double centerY, int cornerKind) {
+        CardDrawingPrimitives.drawCloudPuff(
+                graphics,
+                centerX,
+                centerY + 4,
+                28,
+                CardPalette.rgbaColor(190, 180, 240, 0.22)
+        );
         graphics.setFill(
                 new RadialGradient(
                         0,
                         0,
-                        cx,
-                        cy,
+                        centerX,
+                        centerY,
                         25,
                         false,
                         CycleMethod.NO_CYCLE,
-                        new Stop(0, CardRenderUtils.rgba(58, 42, 110, 0.92)),
-                        new Stop(1, CardRenderUtils.rgba(24, 16, 58, 0.92))
+                        new Stop(0, CardPalette.rgbaColor(58, 42, 110, 0.92)),
+                        new Stop(1, CardPalette.rgbaColor(24, 16, 58, 0.92))
                 )
         );
-        graphics.fillOval(cx - 25, cy - 25, 50, 50);
-        CardRenderUtils.ring(graphics, cx, cy, 25, CardRenderUtils.gold(0.8), 2.2);
-        CardRenderUtils.ring(graphics, cx, cy, 20, CardRenderUtils.gold(0.3), 1.0);
-        switch (kind) {
+        graphics.fillOval(centerX - 25, centerY - 25, 50, 50);
+        CardDrawingPrimitives.drawRing(graphics, centerX, centerY, 25, CardPalette.goldColor(0.8), 2.2);
+        CardDrawingPrimitives.drawRing(graphics, centerX, centerY, 20, CardPalette.goldColor(0.3), 1.0);
+        switch (cornerKind) {
             case 0 -> {
                 // Ангел/человек
-                CardRenderUtils.dot(graphics, cx, cy - 9, 6, CardRenderUtils.SKIN);
-                graphics.setFill(CardRenderUtils.IVORY);
-                graphics.fillRoundRect(cx - 6, cy - 3, 12, 15, 5, 5);
-                CardRenderUtils.leaf(
+                CardDrawingPrimitives.drawDot(graphics, centerX, centerY - 9, 6, CardPalette.SKIN);
+                graphics.setFill(CardPalette.IVORY);
+                graphics.fillRoundRect(centerX - 6, centerY - 3, 12, 15, 5, 5);
+                CardDrawingPrimitives.drawLeaf(
                         graphics,
-                        cx - 4,
-                        cy + 1,
+                        centerX - 4,
+                        centerY + 1,
                         15,
                         200,
-                        CardRenderUtils.alpha(CardRenderUtils.TEAL, 0.85)
+                        CardPalette.withAlpha(CardPalette.TEAL, 0.85)
                 );
-                CardRenderUtils.leaf(
+                CardDrawingPrimitives.drawLeaf(
                         graphics,
-                        cx + 4,
-                        cy + 1,
+                        centerX + 4,
+                        centerY + 1,
                         15,
                         -20,
-                        CardRenderUtils.alpha(CardRenderUtils.TEAL, 0.85)
+                        CardPalette.withAlpha(CardPalette.TEAL, 0.85)
                 );
             }
             case 1 -> {
                 // Орёл
-                graphics.setFill(CardRenderUtils.IVORY);
-                graphics.fillOval(cx - 5, cy - 5, 10, 16);
-                CardRenderUtils.dot(graphics, cx, cy - 9, 4.5, CardRenderUtils.IVORY);
-                CardRenderUtils.leaf(
+                graphics.setFill(CardPalette.IVORY);
+                graphics.fillOval(centerX - 5, centerY - 5, 10, 16);
+                CardDrawingPrimitives.drawDot(graphics, centerX, centerY - 9, 4.5, CardPalette.IVORY);
+                CardDrawingPrimitives.drawLeaf(
                         graphics,
-                        cx - 3,
-                        cy - 2,
+                        centerX - 3,
+                        centerY - 2,
                         20,
                         200,
-                        CardRenderUtils.alpha(CardRenderUtils.gold(0.9), 0.9)
+                        CardPalette.withAlpha(CardPalette.goldColor(0.9), 0.9)
                 );
-                CardRenderUtils.leaf(
+                CardDrawingPrimitives.drawLeaf(
                         graphics,
-                        cx + 3,
-                        cy - 2,
+                        centerX + 3,
+                        centerY - 2,
                         20,
                         -20,
-                        CardRenderUtils.alpha(CardRenderUtils.gold(0.9), 0.9)
+                        CardPalette.withAlpha(CardPalette.goldColor(0.9), 0.9)
                 );
-                CardRenderUtils.line(graphics, cx + 4, cy - 9, cx + 10, cy - 6, 2, CardRenderUtils.gold(0.9));
+                CardDrawingPrimitives.drawLine(
+                        graphics,
+                        centerX + 4,
+                        centerY - 9,
+                        centerX + 10,
+                        centerY - 6,
+                        2,
+                        CardPalette.goldColor(0.9)
+                );
             }
             case 2 -> {
                 // Бык
-                CardRenderUtils.dot(graphics, cx, cy + 4, 9, Color.web("#c9a06c"));
-                graphics.setStroke(CardRenderUtils.gold(0.9));
+                CardDrawingPrimitives.drawDot(graphics, centerX, centerY + 4, 9, Color.web("#c9a06c"));
+                graphics.setStroke(CardPalette.goldColor(0.9));
                 graphics.setLineWidth(3);
                 graphics.beginPath();
-                graphics.moveTo(cx - 9, cy - 2);
-                graphics.quadraticCurveTo(cx - 18, cy - 8, cx - 13, cy - 16);
+                graphics.moveTo(centerX - 9, centerY - 2);
+                graphics.quadraticCurveTo(centerX - 18, centerY - 8, centerX - 13, centerY - 16);
                 graphics.stroke();
                 graphics.beginPath();
-                graphics.moveTo(cx + 9, cy - 2);
-                graphics.quadraticCurveTo(cx + 18, cy - 8, cx + 13, cy - 16);
+                graphics.moveTo(centerX + 9, centerY - 2);
+                graphics.quadraticCurveTo(centerX + 18, centerY - 8, centerX + 13, centerY - 16);
                 graphics.stroke();
-                CardRenderUtils.dot(graphics, cx - 3, cy + 2, 1.8, Color.web(CardRenderUtils.HEX_2A1A33));
-                CardRenderUtils.dot(graphics, cx + 3, cy + 2, 1.8, Color.web(CardRenderUtils.HEX_2A1A33));
+                CardDrawingPrimitives.drawDot(graphics, centerX - 3, centerY + 2, 1.8, CardPalette.DEEP_PLUM);
+                CardDrawingPrimitives.drawDot(graphics, centerX + 3, centerY + 2, 1.8, CardPalette.DEEP_PLUM);
             }
             default -> {
                 // Лев
-                CardRenderUtils.star(graphics, cx, cy, 14, 16, 11, 0, Color.web("#d99a3e"));
-                CardRenderUtils.dot(graphics, cx, cy, 10, Color.web(CardRenderUtils.HEX_F0C878));
-                CardRenderUtils.dot(graphics, cx - 3, cy - 2, 1.8, Color.web(CardRenderUtils.HEX_3A2233));
-                CardRenderUtils.dot(graphics, cx + 3, cy - 2, 1.8, Color.web(CardRenderUtils.HEX_3A2233));
-                CardRenderUtils.line(
+                CardDrawingPrimitives.drawStar(graphics, centerX, centerY, 14, 16, 11, 0, Color.web("#d99a3e"));
+                CardDrawingPrimitives.drawDot(graphics, centerX, centerY, 10, CardPalette.HONEY_GOLD);
+                CardDrawingPrimitives.drawDot(graphics, centerX - 3, centerY - 2, 1.8, CardPalette.DARK_PLUM);
+                CardDrawingPrimitives.drawDot(graphics, centerX + 3, centerY - 2, 1.8, CardPalette.DARK_PLUM);
+                CardDrawingPrimitives.drawLine(
                         graphics,
-                        cx - 2,
-                        cy + 4,
-                        cx + 2,
-                        cy + 4,
+                        centerX - 2,
+                        centerY + 4,
+                        centerX + 2,
+                        centerY + 4,
                         1.6,
-                        Color.web(CardRenderUtils.HEX_5A3324)
+                        CardPalette.DARK_BRONZE
                 );
             }
         }

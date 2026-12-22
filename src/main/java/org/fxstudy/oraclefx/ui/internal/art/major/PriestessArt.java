@@ -6,7 +6,8 @@ import javafx.scene.paint.CycleMethod;
 import javafx.scene.paint.LinearGradient;
 import javafx.scene.paint.Stop;
 import javafx.scene.text.FontWeight;
-import org.fxstudy.oraclefx.ui.internal.art.CardRenderUtils;
+import org.fxstudy.oraclefx.ui.internal.art.CardDrawingPrimitives;
+import org.fxstudy.oraclefx.ui.internal.art.CardPalette;
 
 /**
  * Иллюстрация старшего аркана.
@@ -14,7 +15,7 @@ import org.fxstudy.oraclefx.ui.internal.art.CardRenderUtils;
 public final class PriestessArt implements CardArt {
     @Override
     public void draw(GraphicsContext graphics) {
-        CardRenderUtils.glow(graphics, 150, 250, 130, "#8f9bff", 0.26);
+        CardDrawingPrimitives.drawGlow(graphics, 150, 250, 130, Color.web("#8f9bff"), 0.26);
         // Занавес между колоннами
         graphics.setFill(
                 new LinearGradient(
@@ -30,22 +31,28 @@ public final class PriestessArt implements CardArt {
         );
         graphics.fillRect(92, 136, 116, 226);
         // Гранаты на занавесе
-        for (int i = 0; i < 7; i++) {
-            for (int j = 0; j < 8; j++) {
-                double x = 102.0 + i * 16.0 + (j % 2.0) * 8.0;
-                double y = 152.0 + j * 26.0;
-                if (x < 202) {
-                    CardRenderUtils.dot(
+        for (int columnIndex = 0; columnIndex < 7; columnIndex++) {
+            for (int rowIndex = 0; rowIndex < 8; rowIndex++) {
+                double pomegranateX = 102.0 + columnIndex * 16.0 + (rowIndex % 2.0) * 8.0;
+                double pomegranateY = 152.0 + rowIndex * 26.0;
+                if (pomegranateX < 202) {
+                    CardDrawingPrimitives.drawDot(
                             graphics,
-                            x,
-                            y,
+                            pomegranateX,
+                            pomegranateY,
                             3.0,
-                            CardRenderUtils.alpha(
-                                    (i + j) % 3 == 0 ? CardRenderUtils.TEAL : CardRenderUtils.CRIMSON,
+                            CardPalette.withAlpha(
+                                    (columnIndex + rowIndex) % 3 == 0 ? CardPalette.TEAL : CardPalette.CRIMSON,
                                     0.55
                             )
                     );
-                    CardRenderUtils.dot(graphics, x - 0.8, y - 0.8, 1.0, CardRenderUtils.gold(0.55));
+                    CardDrawingPrimitives.drawDot(
+                            graphics,
+                            pomegranateX - 0.8,
+                            pomegranateY - 0.8,
+                            1.0,
+                            CardPalette.goldColor(0.55)
+                    );
                 }
             }
         }
@@ -59,24 +66,33 @@ public final class PriestessArt implements CardArt {
         graphics.fillRoundRect(46, 434, 52, 14, 5, 5);
         graphics.fillRoundRect(202, 126, 52, 14, 5, 5);
         graphics.fillRoundRect(202, 434, 52, 14, 5, 5);
-        CardRenderUtils.strokeRoundRect(graphics, 52, 138, 40, 298, 0, 0, CardRenderUtils.gold(0.45), 1.6);
-        CardRenderUtils.strokeRoundRect(graphics, 208, 138, 40, 298, 0, 0, CardRenderUtils.gold(0.45), 1.6);
-        CardRenderUtils.crescent(graphics, 72, 162, 12, -90, CardRenderUtils.gold(0.85));
-        CardRenderUtils.dot(graphics, 228, 162, 9, CardRenderUtils.gold(0.85));
-        for (int i = 0; i < 8; i++) {
-            double a = i * Math.PI / 4;
-            CardRenderUtils.line(
+        CardDrawingPrimitives.strokeRoundRect(graphics, 52, 138, 40, 298, 0, 0, CardPalette.goldColor(0.45), 1.6);
+        CardDrawingPrimitives.strokeRoundRect(graphics, 208, 138, 40, 298, 0, 0, CardPalette.goldColor(0.45), 1.6);
+        CardDrawingPrimitives.drawCrescent(graphics, 72, 162, 12, -90, CardPalette.goldColor(0.85));
+        CardDrawingPrimitives.drawDot(graphics, 228, 162, 9, CardPalette.goldColor(0.85));
+        for (int rayIndex = 0; rayIndex < 8; rayIndex++) {
+            double angle = rayIndex * Math.PI / 4;
+            CardDrawingPrimitives.drawLine(
                     graphics,
-                    228 + Math.cos(a) * 11,
-                    162 + Math.sin(a) * 11,
-                    228 + Math.cos(a) * 15,
-                    162 + Math.sin(a) * 15,
+                    228 + Math.cos(angle) * 11,
+                    162 + Math.sin(angle) * 11,
+                    228 + Math.cos(angle) * 15,
+                    162 + Math.sin(angle) * 15,
                     1.6,
-                    CardRenderUtils.gold(0.7)
+                    CardPalette.goldColor(0.7)
             );
         }
-        CardRenderUtils.text(graphics, "B", 72, 300, 24, FontWeight.BOLD, CardRenderUtils.gold(0.62), 0);
-        CardRenderUtils.text(graphics, "J", 228, 300, 24, FontWeight.BOLD, CardRenderUtils.rgba(35, 25, 60, 0.75), 0);
+        CardDrawingPrimitives.drawText(graphics, "B", 72, 300, 24, FontWeight.BOLD, CardPalette.goldColor(0.62), 0);
+        CardDrawingPrimitives.drawText(
+                graphics,
+                "J",
+                228,
+                300,
+                24,
+                FontWeight.BOLD,
+                CardPalette.rgbaColor(35, 25, 60, 0.75),
+                0
+        );
         // Сидящая жрица
         graphics.setFill(
                 new LinearGradient(
@@ -98,7 +114,7 @@ public final class PriestessArt implements CardArt {
         graphics.closePath();
         graphics.fill();
         // Светлая накидка на плечах
-        graphics.setFill(CardRenderUtils.rgba(240, 240, 255, 0.88));
+        graphics.setFill(CardPalette.rgbaColor(240, 240, 255, 0.88));
         graphics.beginPath();
         graphics.moveTo(150, 196);
         graphics.bezierCurveTo(122, 206, 108, 240, 100, 280);
@@ -109,7 +125,7 @@ public final class PriestessArt implements CardArt {
         graphics.bezierCurveTo(192, 240, 178, 206, 150, 196);
         graphics.closePath();
         graphics.fill();
-        CardRenderUtils.dot(graphics, 150, 204, 17, CardRenderUtils.SKIN);
+        CardDrawingPrimitives.drawDot(graphics, 150, 204, 17, CardPalette.SKIN);
         graphics.setFill(Color.web("#1c2c5c"));
         graphics.beginPath();
         graphics.moveTo(133, 202);
@@ -119,19 +135,19 @@ public final class PriestessArt implements CardArt {
         graphics.closePath();
         graphics.fill();
         // Корона из рогов/полумесяцев
-        CardRenderUtils.crescent(graphics, 150, 184, 20, -90, CardRenderUtils.gold(0.95));
-        CardRenderUtils.dot(graphics, 150, 160, 4.5, CardRenderUtils.TEAL);
+        CardDrawingPrimitives.drawCrescent(graphics, 150, 184, 20, -90, CardPalette.goldColor(0.95));
+        CardDrawingPrimitives.drawDot(graphics, 150, 160, 4.5, CardPalette.TEAL);
         // Свиток на коленях
-        graphics.setFill(CardRenderUtils.IVORY);
+        graphics.setFill(CardPalette.IVORY);
         graphics.fillRoundRect(114, 336, 72, 18, 5, 5);
-        graphics.setStroke(CardRenderUtils.gold(0.8));
+        graphics.setStroke(CardPalette.goldColor(0.8));
         graphics.setLineWidth(3);
         graphics.strokeLine(114, 345, 104, 340);
         graphics.strokeLine(186, 345, 196, 340);
-        CardRenderUtils.line(graphics, 126, 341, 178, 341, 1.4, CardRenderUtils.rgba(60, 45, 100, 0.7));
-        CardRenderUtils.line(graphics, 126, 347, 170, 347, 1.4, CardRenderUtils.rgba(60, 45, 100, 0.7));
+        CardDrawingPrimitives.drawLine(graphics, 126, 341, 178, 341, 1.4, CardPalette.rgbaColor(60, 45, 100, 0.7));
+        CardDrawingPrimitives.drawLine(graphics, 126, 347, 170, 347, 1.4, CardPalette.rgbaColor(60, 45, 100, 0.7));
         // Полумесяц у ног
-        CardRenderUtils.glow(graphics, 150, 424, 42, CardRenderUtils.HEX_TEAL, 0.32);
-        CardRenderUtils.crescent(graphics, 150, 422, 22, -90, CardRenderUtils.gold(0.95));
+        CardDrawingPrimitives.drawGlow(graphics, 150, 424, 42, CardPalette.TEAL, 0.32);
+        CardDrawingPrimitives.drawCrescent(graphics, 150, 422, 22, -90, CardPalette.goldColor(0.95));
     }
 }

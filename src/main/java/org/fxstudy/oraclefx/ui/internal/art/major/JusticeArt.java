@@ -6,7 +6,8 @@ import javafx.scene.paint.CycleMethod;
 import javafx.scene.paint.LinearGradient;
 import javafx.scene.paint.Stop;
 import javafx.scene.shape.ArcType;
-import org.fxstudy.oraclefx.ui.internal.art.CardRenderUtils;
+import org.fxstudy.oraclefx.ui.internal.art.CardDrawingPrimitives;
+import org.fxstudy.oraclefx.ui.internal.art.CardPalette;
 
 /**
  * Иллюстрация старшего аркана.
@@ -14,7 +15,7 @@ import org.fxstudy.oraclefx.ui.internal.art.CardRenderUtils;
 public final class JusticeArt implements CardArt {
     @Override
     public void draw(GraphicsContext graphics) {
-        CardRenderUtils.glow(graphics, 150, 250, 130, "#b79cff", 0.26);
+        CardDrawingPrimitives.drawGlow(graphics, 150, 250, 130, Color.web("#b79cff"), 0.26);
         // Занавес
         graphics.setFill(
                 new LinearGradient(
@@ -35,18 +36,18 @@ public final class JusticeArt implements CardArt {
         graphics.quadraticCurveTo(150, 386, 92, 360);
         graphics.closePath();
         graphics.fill();
-        for (int i = 0; i < 5; i++) {
-            CardRenderUtils.line(
+        for (int rayIndex = 0; rayIndex < 5; rayIndex++) {
+            CardDrawingPrimitives.drawLine(
                     graphics,
-                    102.0 + i * 24.0,
+                    102.0 + rayIndex * 24.0,
                     136,
-                    106.0 + i * 22.0,
-                    356.0 + (i == 2.0 ? 16.0 : 0.0),
+                    106.0 + rayIndex * 22.0,
+                    356.0 + (rayIndex == 2.0 ? 16.0 : 0.0),
                     2.0,
-                    CardRenderUtils.rgba(20, 10, 50, 0.35)
+                    CardPalette.rgbaColor(20, 10, 50, 0.35)
             );
         }
-        graphics.setStroke(CardRenderUtils.gold(0.55));
+        graphics.setStroke(CardPalette.goldColor(0.55));
         graphics.setLineWidth(2.2);
         graphics.beginPath();
         graphics.moveTo(86, 132);
@@ -58,8 +59,8 @@ public final class JusticeArt implements CardArt {
         graphics.setFill(Color.web("#3a3358"));
         graphics.fillRect(50, 144, 30, 286);
         graphics.fillRect(220, 144, 30, 286);
-        CardRenderUtils.strokeRoundRect(graphics, 50, 144, 30, 286, 0, 0, CardRenderUtils.gold(0.45), 1.6);
-        CardRenderUtils.strokeRoundRect(graphics, 220, 144, 30, 286, 0, 0, CardRenderUtils.gold(0.45), 1.6);
+        CardDrawingPrimitives.strokeRoundRect(graphics, 50, 144, 30, 286, 0, 0, CardPalette.goldColor(0.45), 1.6);
+        CardDrawingPrimitives.strokeRoundRect(graphics, 220, 144, 30, 286, 0, 0, CardPalette.goldColor(0.45), 1.6);
         graphics.fillRoundRect(44, 134, 42, 12, 4, 4);
         graphics.fillRoundRect(214, 134, 42, 12, 4, 4);
         // Фигура
@@ -83,16 +84,16 @@ public final class JusticeArt implements CardArt {
         graphics.bezierCurveTo(100, 370, 108, 282, 126, 214);
         graphics.closePath();
         graphics.fill();
-        graphics.setStroke(CardRenderUtils.gold(0.75));
+        graphics.setStroke(CardPalette.goldColor(0.75));
         graphics.setLineWidth(2.6);
         graphics.strokeLine(150, 216, 150, 430);
         graphics.strokeLine(136, 262, 136, 430);
         graphics.strokeLine(164, 262, 164, 430);
         // Голова и корона
-        CardRenderUtils.dot(graphics, 150, 194, 17, CardRenderUtils.SKIN);
+        CardDrawingPrimitives.drawDot(graphics, 150, 194, 17, CardPalette.SKIN);
         graphics.setFill(Color.web("#3a2238"));
         graphics.fillOval(131, 176, 38, 20);
-        CardRenderUtils.crown(graphics, 150, 183, 0.85, CardRenderUtils.gold(0.98), CardRenderUtils.TEAL, true);
+        CardDrawingPrimitives.drawCrown(graphics, 150, 183, 0.85, CardPalette.goldColor(0.98), CardPalette.TEAL);
         // Меч в правой руке
         graphics.setFill(
                 new LinearGradient(
@@ -109,24 +110,24 @@ public final class JusticeArt implements CardArt {
         );
         graphics.fillPolygon(new double[] {193, 203, 203, 193}, new double[] {160, 172, 262, 262}, 4);
         graphics.fillPolygon(new double[] {193, 198, 203}, new double[] {160, 146, 160}, 3);
-        CardRenderUtils.line(graphics, 181, 262, 215, 262, 6, CardRenderUtils.gold(0.95));
-        CardRenderUtils.line(graphics, 198, 262, 198, 284, 5, Color.web("#6d431f"));
-        CardRenderUtils.dot(graphics, 198, 290, 6, CardRenderUtils.gold(0.95));
-        CardRenderUtils.line(graphics, 184, 294, 200, 276, 7, CardRenderUtils.SKIN);
+        CardDrawingPrimitives.drawLine(graphics, 181, 262, 215, 262, 6, CardPalette.goldColor(0.95));
+        CardDrawingPrimitives.drawLine(graphics, 198, 262, 198, 284, 5, Color.web("#6d431f"));
+        CardDrawingPrimitives.drawDot(graphics, 198, 290, 6, CardPalette.goldColor(0.95));
+        CardDrawingPrimitives.drawLine(graphics, 184, 294, 200, 276, 7, CardPalette.SKIN);
         // Весы в левой руке
-        CardRenderUtils.line(graphics, 104, 236, 104, 306, 3.6, CardRenderUtils.gold(0.95));
-        CardRenderUtils.dot(graphics, 104, 232, 6, CardRenderUtils.gold(0.95));
-        CardRenderUtils.line(graphics, 66, 252, 142, 252, 3.4, CardRenderUtils.gold(0.95));
-        for (double px : new double[] {66, 142}) {
-            CardRenderUtils.line(graphics, px, 252, px - 14, 300, 1.6, CardRenderUtils.gold(0.8));
-            CardRenderUtils.line(graphics, px, 252, px + 14, 300, 1.6, CardRenderUtils.gold(0.8));
-            graphics.setStroke(CardRenderUtils.gold(0.9));
+        CardDrawingPrimitives.drawLine(graphics, 104, 236, 104, 306, 3.6, CardPalette.goldColor(0.95));
+        CardDrawingPrimitives.drawDot(graphics, 104, 232, 6, CardPalette.goldColor(0.95));
+        CardDrawingPrimitives.drawLine(graphics, 66, 252, 142, 252, 3.4, CardPalette.goldColor(0.95));
+        for (double panX : new double[] {66, 142}) {
+            CardDrawingPrimitives.drawLine(graphics, panX, 252, panX - 14, 300, 1.6, CardPalette.goldColor(0.8));
+            CardDrawingPrimitives.drawLine(graphics, panX, 252, panX + 14, 300, 1.6, CardPalette.goldColor(0.8));
+            graphics.setStroke(CardPalette.goldColor(0.9));
             graphics.setLineWidth(2.4);
-            graphics.strokeArc(px - 24, 278, 48, 44, 180, 180, ArcType.OPEN);
-            CardRenderUtils.line(graphics, px - 24, 300, px + 24, 300, 2.0, CardRenderUtils.gold(0.75));
+            graphics.strokeArc(panX - 24, 278, 48, 44, 180, 180, ArcType.OPEN);
+            CardDrawingPrimitives.drawLine(graphics, panX - 24, 300, panX + 24, 300, 2.0, CardPalette.goldColor(0.75));
         }
-        CardRenderUtils.line(graphics, 122, 262, 108, 256, 6, CardRenderUtils.SKIN);
+        CardDrawingPrimitives.drawLine(graphics, 122, 262, 108, 256, 6, CardPalette.SKIN);
         // Основание
-        CardRenderUtils.line(graphics, 52, 434, 248, 434, 2.2, CardRenderUtils.gold(0.6));
+        CardDrawingPrimitives.drawLine(graphics, 52, 434, 248, 434, 2.2, CardPalette.goldColor(0.6));
     }
 }

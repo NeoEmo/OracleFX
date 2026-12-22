@@ -5,4 +5,12 @@ import javafx.scene.paint.Color;
 /**
  * Палитра придворной карты: кожа, глаза, губы, волосы, борода и украшения.
  */
-public record CourtColors(Color skin, Color iris, Color lips, Color hair, Color beard, Color earring, Color crownJewel) {}
+public record CourtColors(
+        Color skinColor,
+        Color irisColor,
+        Color lipsColor,
+        Color hairColor,
+        Color beardColor,
+        Color earringColor,
+        Color crownJewelColor
+) {}

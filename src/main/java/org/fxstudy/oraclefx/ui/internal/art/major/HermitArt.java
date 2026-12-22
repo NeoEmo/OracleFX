@@ -5,7 +5,8 @@ import javafx.scene.paint.Color;
 import javafx.scene.paint.CycleMethod;
 import javafx.scene.paint.LinearGradient;
 import javafx.scene.paint.Stop;
-import org.fxstudy.oraclefx.ui.internal.art.CardRenderUtils;
+import org.fxstudy.oraclefx.ui.internal.art.CardDrawingPrimitives;
+import org.fxstudy.oraclefx.ui.internal.art.CardPalette;
 
 /**
  * Иллюстрация старшего аркана.
@@ -13,29 +14,33 @@ import org.fxstudy.oraclefx.ui.internal.art.CardRenderUtils;
 public final class HermitArt implements CardArt {
     @Override
     public void draw(GraphicsContext graphics) {
-        CardRenderUtils.glow(graphics, 96, 300, 76, "#b9fff5", 0.30);
+        CardDrawingPrimitives.drawGlow(graphics, 96, 300, 76, Color.web("#b9fff5"), 0.30);
         // Звёзды на тёмном небе
-        for (double[] s : new double[][] {
-                {70, 116, 5},
-                {220, 132, 4},
-                {246, 210, 5},
-                {52, 200, 4},
-                {190, 102, 4},
-        }) {
-            CardRenderUtils.star(graphics, s[0], s[1], 4, s[2], s[2] * 0.28, 0, CardRenderUtils.gold(0.6));
+        for (double[] starData :
+                new double[][] {{70, 116, 5}, {220, 132, 4}, {246, 210, 5}, {52, 200, 4}, {190, 102, 4}}) {
+            CardDrawingPrimitives.drawStar(
+                    graphics,
+                    starData[0],
+                    starData[1],
+                    4,
+                    starData[2],
+                    starData[2] * 0.28,
+                    0,
+                    CardPalette.goldColor(0.6)
+            );
         }
         // Снежная вершина
-        CardRenderUtils.mountain(
+        CardDrawingPrimitives.fillMountain(
                 graphics,
                 new double[] {22, 96, 156, 206, 278},
                 new double[] {452, 372, 404, 352, 452},
-                CardRenderUtils.rgba(178, 186, 220, 0.55)
+                CardPalette.rgbaColor(178, 186, 220, 0.55)
         );
-        CardRenderUtils.mountain(
+        CardDrawingPrimitives.fillMountain(
                 graphics,
                 new double[] {78, 140, 190},
                 new double[] {444, 392, 444},
-                CardRenderUtils.rgba(236, 238, 250, 0.55)
+                CardPalette.rgbaColor(236, 238, 250, 0.55)
         );
         // Плащ старца
         graphics.setFill(
@@ -61,7 +66,7 @@ public final class HermitArt implements CardArt {
         graphics.closePath();
         graphics.fill();
         // Складки плаща
-        graphics.setStroke(CardRenderUtils.rgba(160, 170, 240, 0.22));
+        graphics.setStroke(CardPalette.rgbaColor(160, 170, 240, 0.22));
         graphics.setLineWidth(2.4);
         graphics.beginPath();
         graphics.moveTo(132, 270);
@@ -72,11 +77,11 @@ public final class HermitArt implements CardArt {
         graphics.quadraticCurveTo(190, 350, 196, 434);
         graphics.stroke();
         // Пояс
-        CardRenderUtils.line(graphics, 106, 348, 198, 356, 3.2, CardRenderUtils.gold(0.65));
+        CardDrawingPrimitives.drawLine(graphics, 106, 348, 198, 356, 3.2, CardPalette.goldColor(0.65));
         // Капюшон и лицо
         graphics.setFill(Color.web("#3c427c"));
         graphics.fillOval(118, 172, 64, 62);
-        CardRenderUtils.dot(graphics, 150, 204, 14, CardRenderUtils.SKIN);
+        CardDrawingPrimitives.drawDot(graphics, 150, 204, 14, CardPalette.SKIN);
         graphics.setFill(Color.web("#2a2a4d"));
         graphics.fillOval(134, 186, 32, 21);
         // Борода
@@ -88,33 +93,41 @@ public final class HermitArt implements CardArt {
         graphics.bezierCurveTo(158, 220, 142, 220, 136, 208);
         graphics.closePath();
         graphics.fill();
-        graphics.setStroke(CardRenderUtils.gold(0.45));
+        graphics.setStroke(CardPalette.goldColor(0.45));
         graphics.setLineWidth(1.2);
         graphics.strokeLine(150, 226, 150, 294);
         // Рука с фонарём
-        CardRenderUtils.line(graphics, 110, 246, 82, 286, 9, Color.web("#4a4f8c"));
-        CardRenderUtils.dot(graphics, 80, 288, 6, CardRenderUtils.SKIN);
-        CardRenderUtils.line(graphics, 80, 292, 92, 306, 2.4, CardRenderUtils.gold(0.9));
-        CardRenderUtils.glow(graphics, 96, 324, 48, "#b9fff5", 0.45);
-        graphics.setStroke(CardRenderUtils.gold(0.95));
+        CardDrawingPrimitives.drawLine(graphics, 110, 246, 82, 286, 9, Color.web("#4a4f8c"));
+        CardDrawingPrimitives.drawDot(graphics, 80, 288, 6, CardPalette.SKIN);
+        CardDrawingPrimitives.drawLine(graphics, 80, 292, 92, 306, 2.4, CardPalette.goldColor(0.9));
+        CardDrawingPrimitives.drawGlow(graphics, 96, 324, 48, Color.web("#b9fff5"), 0.45);
+        graphics.setStroke(CardPalette.goldColor(0.95));
         graphics.setLineWidth(3);
         graphics.strokeRoundRect(80, 306, 32, 40, 8, 8);
-        CardRenderUtils.line(graphics, 80, 316, 112, 316, 2.2, CardRenderUtils.gold(0.9));
-        CardRenderUtils.line(graphics, 80, 336, 112, 336, 2.2, CardRenderUtils.gold(0.9));
-        CardRenderUtils.star(graphics, 96, 326, 6, 12, 5, 0, Color.web("#fff7d6"));
-        CardRenderUtils.dot(graphics, 96, 326, 4, CardRenderUtils.TEAL);
+        CardDrawingPrimitives.drawLine(graphics, 80, 316, 112, 316, 2.2, CardPalette.goldColor(0.9));
+        CardDrawingPrimitives.drawLine(graphics, 80, 336, 112, 336, 2.2, CardPalette.goldColor(0.9));
+        CardDrawingPrimitives.drawStar(graphics, 96, 326, 6, 12, 5, 0, Color.web("#fff7d6"));
+        CardDrawingPrimitives.drawDot(graphics, 96, 326, 4, CardPalette.TEAL);
         // Посох
-        CardRenderUtils.line(graphics, 204, 188, 214, 438, 5, Color.web("#8a5f34"));
-        CardRenderUtils.line(graphics, 200, 228, 210, 232, 6, CardRenderUtils.SKIN);
-        CardRenderUtils.line(graphics, 210, 232, 208, 438, 4.2, CardRenderUtils.alpha(CardRenderUtils.gold(0.6), 0.7));
+        CardDrawingPrimitives.drawLine(graphics, 204, 188, 214, 438, 5, Color.web("#8a5f34"));
+        CardDrawingPrimitives.drawLine(graphics, 200, 228, 210, 232, 6, CardPalette.SKIN);
+        CardDrawingPrimitives.drawLine(
+                graphics,
+                210,
+                232,
+                208,
+                438,
+                4.2,
+                CardPalette.withAlpha(CardPalette.goldColor(0.6), 0.7)
+        );
         // Снежинки
-        for (int i = 0; i < 7; i++) {
-            CardRenderUtils.dot(
+        for (int snowflakeIndex = 0; snowflakeIndex < 7; snowflakeIndex++) {
+            CardDrawingPrimitives.drawDot(
                     graphics,
-                    48.0 + (i * 37.0 % 210.0),
-                    116.0 + (i * 53.0 % 200.0),
+                    48.0 + (snowflakeIndex * 37.0 % 210.0),
+                    116.0 + (snowflakeIndex * 53.0 % 200.0),
                     2.0,
-                    CardRenderUtils.rgba(230, 245, 255, 0.4)
+                    CardPalette.rgbaColor(230, 245, 255, 0.4)
             );
         }
     }

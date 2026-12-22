@@ -17,7 +17,7 @@ final class CardBackRenderer {
                         0,
                         0,
                         0,
-                        CardRenderUtils.CARD_HEIGHT,
+                        CardGeometry.CARD_HEIGHT,
                         false,
                         CycleMethod.NO_CYCLE,
                         new Stop(0, Color.web("#2c1a63")),
@@ -25,16 +25,16 @@ final class CardBackRenderer {
                         new Stop(1, Color.web("#0b0620"))
                 )
         );
-        graphics.fillRoundRect(0, 0, CardRenderUtils.CARD_WIDTH, CardRenderUtils.CARD_HEIGHT, 22, 22);
+        graphics.fillRoundRect(0, 0, CardGeometry.CARD_WIDTH, CardGeometry.CARD_HEIGHT, 22, 22);
 
         graphics.save();
         graphics.beginPath();
-        CardRenderUtils.roundRectPath(
+        CardDrawingPrimitives.traceRoundRectPath(
                 graphics,
                 1,
                 1,
-                CardRenderUtils.CARD_WIDTH - 2,
-                CardRenderUtils.CARD_HEIGHT - 2,
+                CardGeometry.CARD_WIDTH - 2,
+                CardGeometry.CARD_HEIGHT - 2,
                 21
         );
         graphics.closePath();
@@ -48,107 +48,116 @@ final class CardBackRenderer {
                         190,
                         false,
                         CycleMethod.NO_CYCLE,
-                        new Stop(0, CardRenderUtils.rgba(89, 224, 210, 0.22)),
-                        new Stop(0.45, CardRenderUtils.rgba(155, 123, 255, 0.20)),
-                        new Stop(1, CardRenderUtils.rgba(10, 6, 26, 0.0))
+                        new Stop(0, CardPalette.rgbaColor(89, 224, 210, 0.22)),
+                        new Stop(0.45, CardPalette.rgbaColor(155, 123, 255, 0.20)),
+                        new Stop(1, CardPalette.rgbaColor(10, 6, 26, 0.0))
                 )
         );
-        graphics.fillRect(0, 0, CardRenderUtils.CARD_WIDTH, CardRenderUtils.CARD_HEIGHT);
+        graphics.fillRect(0, 0, CardGeometry.CARD_WIDTH, CardGeometry.CARD_HEIGHT);
         // Узор из звёзд и ромбов
-        for (int i = 0; i < 40; i++) {
-            double x = 18.0 + (i * 131 % 264);
-            double y = 16.0 + (i * 71 % 488);
-            if (i % 4 == 0) {
-                CardRenderUtils.diamond(graphics, x, y, 4, 7, CardRenderUtils.gold(0.28));
+        for (int starIndex = 0; starIndex < 40; starIndex++) {
+            double starX = 18.0 + (starIndex * 131 % 264);
+            double starY = 16.0 + (starIndex * 71 % 488);
+            if (starIndex % 4 == 0) {
+                CardDrawingPrimitives.drawDiamond(graphics, starX, starY, 4, 7, CardPalette.goldColor(0.28));
             } else {
-                CardRenderUtils.star(
+                CardDrawingPrimitives.drawStar(
                         graphics,
-                        x,
-                        y,
+                        starX,
+                        starY,
                         4,
-                        4.5 + (i % 3),
+                        4.5 + (starIndex % 3),
                         1.0,
                         0,
-                        CardRenderUtils.gold(0.20 + 0.05 * (i % 3))
+                        CardPalette.goldColor(0.20 + 0.05 * (starIndex % 3))
                 );
             }
         }
         graphics.restore();
 
-        CardRenderUtils.strokeRoundRect(
+        CardDrawingPrimitives.strokeRoundRect(
                 graphics,
                 7,
                 7,
-                CardRenderUtils.CARD_WIDTH - 14,
-                CardRenderUtils.CARD_HEIGHT - 14,
+                CardGeometry.CARD_WIDTH - 14,
+                CardGeometry.CARD_HEIGHT - 14,
                 18,
                 18,
-                CardRenderUtils.gold(0.9),
+                CardPalette.goldColor(0.9),
                 2.2
         );
-        CardRenderUtils.strokeRoundRect(
+        CardDrawingPrimitives.strokeRoundRect(
                 graphics,
                 15,
                 15,
-                CardRenderUtils.CARD_WIDTH - 30,
-                CardRenderUtils.CARD_HEIGHT - 30,
+                CardGeometry.CARD_WIDTH - 30,
+                CardGeometry.CARD_HEIGHT - 30,
                 12,
                 12,
-                CardRenderUtils.gold(0.38),
+                CardPalette.goldColor(0.38),
                 1.0
         );
-        CardRenderUtils.strokeRoundRect(
+        CardDrawingPrimitives.strokeRoundRect(
                 graphics,
                 24,
                 24,
-                CardRenderUtils.CARD_WIDTH - 48,
-                CardRenderUtils.CARD_HEIGHT - 48,
+                CardGeometry.CARD_WIDTH - 48,
+                CardGeometry.CARD_HEIGHT - 48,
                 8,
                 8,
-                CardRenderUtils.gold(0.18),
+                CardPalette.goldColor(0.18),
                 1.0
         );
 
-        double cx = 150, cy = 260;
+        double centerX = 150, centerY = 260;
         // Мандала: концентрические круги, лучи и полумесяцы
-        CardRenderUtils.ring(graphics, cx, cy, 112, CardRenderUtils.gold(0.55), 1.6);
-        CardRenderUtils.ring(graphics, cx, cy, 104, CardRenderUtils.gold(0.25), 1.0);
-        CardRenderUtils.ring(graphics, cx, cy, 78, CardRenderUtils.gold(0.70), 2.0);
-        CardRenderUtils.ring(graphics, cx, cy, 70, CardRenderUtils.gold(0.28), 1.0);
-        CardRenderUtils.ring(graphics, cx, cy, 40, CardRenderUtils.gold(0.45), 1.2);
+        CardDrawingPrimitives.drawRing(graphics, centerX, centerY, 112, CardPalette.goldColor(0.55), 1.6);
+        CardDrawingPrimitives.drawRing(graphics, centerX, centerY, 104, CardPalette.goldColor(0.25), 1.0);
+        CardDrawingPrimitives.drawRing(graphics, centerX, centerY, 78, CardPalette.goldColor(0.70), 2.0);
+        CardDrawingPrimitives.drawRing(graphics, centerX, centerY, 70, CardPalette.goldColor(0.28), 1.0);
+        CardDrawingPrimitives.drawRing(graphics, centerX, centerY, 40, CardPalette.goldColor(0.45), 1.2);
 
-        for (int i = 0; i < 16; i++) {
-            double a = Math.toRadians(i * 22.5);
-            double r1 = (i % 2 == 0) ? 82 : 84;
-            double r2 = (i % 2 == 0) ? 102 : 98;
-            CardRenderUtils.line(
+        for (int rayIndex = 0; rayIndex < 16; rayIndex++) {
+            double angle = Math.toRadians(rayIndex * 22.5);
+            double innerRadius = (rayIndex % 2 == 0) ? 82 : 84;
+            double outerRadius = (rayIndex % 2 == 0) ? 102 : 98;
+            CardDrawingPrimitives.drawLine(
                     graphics,
-                    cx + Math.cos(a) * r1,
-                    cy + Math.sin(a) * r1,
-                    cx + Math.cos(a) * r2,
-                    cy + Math.sin(a) * r2,
-                    (i % 2 == 0) ? 2.0 : 1.2,
-                    CardRenderUtils.gold((i % 2 == 0) ? 0.65 : 0.35)
+                    centerX + Math.cos(angle) * innerRadius,
+                    centerY + Math.sin(angle) * innerRadius,
+                    centerX + Math.cos(angle) * outerRadius,
+                    centerY + Math.sin(angle) * outerRadius,
+                    (rayIndex % 2 == 0) ? 2.0 : 1.2,
+                    CardPalette.goldColor((rayIndex % 2 == 0) ? 0.65 : 0.35)
             );
         }
         // Центральная восьмиконечная звезда
-        CardRenderUtils.star(graphics, cx, cy, 8, 62, 22, 22.5, CardRenderUtils.gold(0.30));
-        CardRenderUtils.star(graphics, cx, cy, 8, 52, 18, 0, CardRenderUtils.gold(0.75));
-        CardRenderUtils.star(graphics, cx, cy, 4, 44, 7, 22.5, CardRenderUtils.rgba(89, 224, 210, 0.35));
-        CardRenderUtils.ring(graphics, cx, cy, 18, CardRenderUtils.gold(0.85), 1.6);
-        CardRenderUtils.dot(graphics, cx, cy, 6.5, CardRenderUtils.gold(0.95));
-        CardRenderUtils.dot(graphics, cx, cy, 3.2, Color.web(CardRenderUtils.HEX_TEAL));
+        CardDrawingPrimitives.drawStar(graphics, centerX, centerY, 8, 62, 22, 22.5, CardPalette.goldColor(0.30));
+        CardDrawingPrimitives.drawStar(graphics, centerX, centerY, 8, 52, 18, 0, CardPalette.goldColor(0.75));
+        CardDrawingPrimitives.drawStar(
+                graphics,
+                centerX,
+                centerY,
+                4,
+                44,
+                7,
+                22.5,
+                CardPalette.rgbaColor(89, 224, 210, 0.35)
+        );
+        CardDrawingPrimitives.drawRing(graphics, centerX, centerY, 18, CardPalette.goldColor(0.85), 1.6);
+        CardDrawingPrimitives.drawDot(graphics, centerX, centerY, 6.5, CardPalette.goldColor(0.95));
+        CardDrawingPrimitives.drawDot(graphics, centerX, centerY, 3.2, CardPalette.TEAL);
         // Полумесяцы сверху и снизу
-        CardRenderUtils.crescent(graphics, cx, cy - 148, 26, -90, CardRenderUtils.gold(0.85));
-        CardRenderUtils.crescent(graphics, cx, cy + 148, 26, 90, CardRenderUtils.gold(0.85));
-        CardRenderUtils.star(graphics, cx, 62, 4, 10, 2.4, 0, CardRenderUtils.gold(0.8));
-        CardRenderUtils.star(graphics, cx, 458, 4, 10, 2.4, 0, CardRenderUtils.gold(0.8));
+        CardDrawingPrimitives.drawCrescent(graphics, centerX, centerY - 148, 26, -90, CardPalette.goldColor(0.85));
+        CardDrawingPrimitives.drawCrescent(graphics, centerX, centerY + 148, 26, 90, CardPalette.goldColor(0.85));
+        CardDrawingPrimitives.drawStar(graphics, centerX, 62, 4, 10, 2.4, 0, CardPalette.goldColor(0.8));
+        CardDrawingPrimitives.drawStar(graphics, centerX, 458, 4, 10, 2.4, 0, CardPalette.goldColor(0.8));
         // Углы
-        CardRenderUtils.star(graphics, 44, 58, 4, 9, 2.2, 0, CardRenderUtils.gold(0.55));
-        CardRenderUtils.star(graphics, 256, 58, 4, 9, 2.2, 0, CardRenderUtils.gold(0.55));
-        CardRenderUtils.star(graphics, 44, 462, 4, 9, 2.2, 0, CardRenderUtils.gold(0.55));
-        CardRenderUtils.star(graphics, 256, 462, 4, 9, 2.2, 0, CardRenderUtils.gold(0.55));
-        CardRenderUtils.diamond(graphics, 150, 38, 5, 10, CardRenderUtils.gold(0.7));
-        CardRenderUtils.diamond(graphics, 150, 482, 5, 10, CardRenderUtils.gold(0.7));
+        CardDrawingPrimitives.drawStar(graphics, 44, 58, 4, 9, 2.2, 0, CardPalette.goldColor(0.55));
+        CardDrawingPrimitives.drawStar(graphics, 256, 58, 4, 9, 2.2, 0, CardPalette.goldColor(0.55));
+        CardDrawingPrimitives.drawStar(graphics, 44, 462, 4, 9, 2.2, 0, CardPalette.goldColor(0.55));
+        CardDrawingPrimitives.drawStar(graphics, 256, 462, 4, 9, 2.2, 0, CardPalette.goldColor(0.55));
+        CardDrawingPrimitives.drawDiamond(graphics, 150, 38, 5, 10, CardPalette.goldColor(0.7));
+        CardDrawingPrimitives.drawDiamond(graphics, 150, 482, 5, 10, CardPalette.goldColor(0.7));
     }
 }

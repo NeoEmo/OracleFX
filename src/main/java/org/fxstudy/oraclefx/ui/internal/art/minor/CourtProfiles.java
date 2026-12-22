@@ -1,7 +1,7 @@
 package org.fxstudy.oraclefx.ui.internal.art.minor;
 
 import javafx.scene.paint.Color;
-import org.fxstudy.oraclefx.ui.internal.art.CardRenderUtils;
+import org.fxstudy.oraclefx.ui.internal.art.CardPalette;
 
 /**
  * Индивидуальные профили внешности придворных карт.
@@ -10,103 +10,103 @@ final class CourtProfiles {
     private CourtProfiles() {
     }
 
-    static CourtProfile page(
-            Color skin,
-            double fw,
-            double fh,
-            int eyes,
-            Color iris,
-            int brows,
-            int mouth,
-            Color lips,
+    static CourtProfile pageProfile(
+            Color skinColor,
+            double faceWidthFactor,
+            double faceHeightFactor,
+            int eyeStyle,
+            Color irisColor,
+            int browStyle,
+            int mouthStyle,
+            Color lipsColor,
             int hairStyle,
-            Color hair,
-            boolean freckles,
-            boolean blush
+            Color hairColor,
+            boolean hasFreckles,
+            boolean hasBlush
     ) {
         return new CourtProfile(
-                new CourtColors(skin, iris, lips, hair, null, null, null),
-                new CourtFace(fw, fh, eyes, brows, mouth),
+                new CourtColors(skinColor, irisColor, lipsColor, hairColor, null, null, null),
+                new CourtFace(faceWidthFactor, faceHeightFactor, eyeStyle, browStyle, mouthStyle),
                 new CourtHair(hairStyle, 0, false),
-                new CourtDetails(freckles, false, blush, 0)
+                new CourtDetails(hasFreckles, false, hasBlush, 0)
         );
     }
 
-    static CourtProfile knight(
-            Color skin,
-            double fw,
-            double fh,
-            int eyes,
-            Color iris,
-            int brows,
-            int mouth,
+    static CourtProfile knightProfile(
+            Color skinColor,
+            double faceWidthFactor,
+            double faceHeightFactor,
+            int eyeStyle,
+            Color irisColor,
+            int browStyle,
+            int mouthStyle,
             int hairStyle,
-            Color hair,
-            Color beard,
-            double beardLen,
-            boolean mustache
+            Color hairColor,
+            Color beardColor,
+            double beardLength,
+            boolean hasMustache
     ) {
         return new CourtProfile(
-                new CourtColors(skin, iris, null, hair, beard, null, null),
-                new CourtFace(fw, fh, eyes, brows, mouth),
-                new CourtHair(hairStyle, beardLen, mustache),
+                new CourtColors(skinColor, irisColor, null, hairColor, beardColor, null, null),
+                new CourtFace(faceWidthFactor, faceHeightFactor, eyeStyle, browStyle, mouthStyle),
+                new CourtHair(hairStyle, beardLength, hasMustache),
                 new CourtDetails(false, false, false, 0)
         );
     }
 
-    static CourtProfile queen(
-            Color skin,
-            double fw,
-            double fh,
-            int eyes,
-            Color iris,
-            int brows,
-            int mouth,
-            Color lips,
+    static CourtProfile queenProfile(
+            Color skinColor,
+            double faceWidthFactor,
+            double faceHeightFactor,
+            int eyeStyle,
+            Color irisColor,
+            int browStyle,
+            int mouthStyle,
+            Color lipsColor,
             int hairStyle,
-            Color hair,
-            boolean mole,
-            boolean blush,
+            Color hairColor,
+            boolean hasMole,
+            boolean hasBlush,
             int earringStyle,
-            Color earring,
-            Color jewel
+            Color earringColor,
+            Color crownJewelColor
     ) {
         return new CourtProfile(
-                new CourtColors(skin, iris, lips, hair, null, earring, jewel),
-                new CourtFace(fw, fh, eyes, brows, mouth),
+                new CourtColors(skinColor, irisColor, lipsColor, hairColor, null, earringColor, crownJewelColor),
+                new CourtFace(faceWidthFactor, faceHeightFactor, eyeStyle, browStyle, mouthStyle),
                 new CourtHair(hairStyle, 0, false),
-                new CourtDetails(false, mole, blush, earringStyle)
+                new CourtDetails(false, hasMole, hasBlush, earringStyle)
         );
     }
 
-    static CourtProfile king(
-            Color skin,
-            double fw,
-            double fh,
-            int eyes,
-            Color iris,
-            int brows,
-            int mouth,
-            Color hair,
-            Color beard,
-            double beardLen,
-            boolean mustache,
-            boolean freckles,
-            boolean mole,
-            Color jewel
+    static CourtProfile kingProfile(
+            Color skinColor,
+            double faceWidthFactor,
+            double faceHeightFactor,
+            int eyeStyle,
+            Color irisColor,
+            int browStyle,
+            int mouthStyle,
+            Color hairColor,
+            Color beardColor,
+            double beardLength,
+            boolean hasMustache,
+            boolean hasFreckles,
+            boolean hasMole,
+            Color crownJewelColor
     ) {
         return new CourtProfile(
-                new CourtColors(skin, iris, null, hair, beard, null, jewel),
-                new CourtFace(fw, fh, eyes, brows, mouth),
-                new CourtHair(0, beardLen, mustache),
-                new CourtDetails(freckles, mole, false, 0)
+                new CourtColors(skinColor, irisColor, null, hairColor, beardColor, null, crownJewelColor),
+                new CourtFace(faceWidthFactor, faceHeightFactor, eyeStyle, browStyle, mouthStyle),
+                new CourtHair(0, beardLength, hasMustache),
+                new CourtDetails(hasFreckles, hasMole, false, 0)
         );
     }
 
     static final CourtProfile[][] COURT_PROFILES = {
             {
                     // ПЕНТАКЛИ — надёжные, земные, тёплые тона
-                    page(
+                    pageProfile(
             Color.web("#f2c9a2"),
             1.02,
             1.00,
@@ -120,7 +120,7 @@ final class CourtProfiles {
             true,
             true
     ),
-                    knight(
+                    knightProfile(
             Color.web("#dfb184"),
             1.03,
             1.03,
@@ -134,7 +134,7 @@ final class CourtProfiles {
             0.30,
             false
     ),
-                    queen(
+                    queenProfile(
             Color.web("#e8b98c"),
             1.00,
             1.00,
@@ -148,10 +148,10 @@ final class CourtProfiles {
             false,
             true,
             1,
-            Color.web(CardRenderUtils.HEX_FFD166),
+            CardPalette.BRIGHT_GOLD,
             Color.web("#6fd39a")
     ),
-                    king(
+                    kingProfile(
             Color.web("#e3b183"),
             1.04,
             1.02,
@@ -170,12 +170,12 @@ final class CourtProfiles {
             },
             {
                     // ЖЕЗЛЫ — огненные, энергичные, бронза и рыжина
-                    page(
+                    pageProfile(
             Color.web("#d9a274"),
             0.99,
             1.00,
             1,
-            Color.web(CardRenderUtils.HEX_E0A537),
+            CardPalette.AMBER,
             3,
             3,
             null,
@@ -184,12 +184,12 @@ final class CourtProfiles {
             false,
             false
     ),
-                    knight(
+                    knightProfile(
             Color.web("#c08a5e"),
             1.00,
             1.03,
             1,
-            Color.web(CardRenderUtils.HEX_E0A537),
+            CardPalette.AMBER,
             2,
             3,
             0,
@@ -198,12 +198,12 @@ final class CourtProfiles {
             0.42,
             true
     ),
-                    queen(
+                    queenProfile(
             Color.web("#c98f62"),
             0.98,
             1.02,
             1,
-            Color.web(CardRenderUtils.HEX_E0A537),
+            CardPalette.AMBER,
             4,
             3,
             Color.web("#c4503f"),
@@ -213,14 +213,14 @@ final class CourtProfiles {
             true,
             2,
             Color.web("#ffb36b"),
-            Color.web(CardRenderUtils.HEX_EMBER)
+            CardPalette.EMBER
     ),
-                    king(
+                    kingProfile(
             Color.web("#b97c52"),
             1.04,
             1.03,
             3,
-            Color.web(CardRenderUtils.HEX_E0A537),
+            CardPalette.AMBER,
             2,
             3,
             Color.web("#a8492a"),
@@ -229,17 +229,17 @@ final class CourtProfiles {
             true,
             false,
             false,
-            Color.web(CardRenderUtils.HEX_EMBER)
+            CardPalette.EMBER
     ),
             },
             {
                     // КУБКИ — мягкие, мечтательные, прохладные сине-бирюзовые тона
-                    page(
+                    pageProfile(
             Color.web("#f4d3c2"),
             0.98,
             0.97,
             1,
-            Color.web(CardRenderUtils.HEX_3FB3AD),
+            CardPalette.SEA_GREEN,
             4,
             1,
             Color.web("#d17f8c"),
@@ -248,12 +248,12 @@ final class CourtProfiles {
             false,
             true
     ),
-                    knight(
+                    knightProfile(
             Color.web("#efd0bd"),
             0.99,
             1.00,
             0,
-            Color.web(CardRenderUtils.HEX_3FB3AD),
+            CardPalette.SEA_GREEN,
             0,
             0,
             4,
@@ -262,12 +262,12 @@ final class CourtProfiles {
             0,
             false
     ),
-                    queen(
+                    queenProfile(
             Color.web("#eed3c7"),
             0.99,
             1.00,
             2,
-            Color.web(CardRenderUtils.HEX_3FB3AD),
+            CardPalette.SEA_GREEN,
             4,
             0,
             Color.web("#cc7187"),
@@ -277,14 +277,14 @@ final class CourtProfiles {
             true,
             4,
             Color.web("#a9f0e8"),
-            Color.web(CardRenderUtils.HEX_TEAL)
+            CardPalette.TEAL
     ),
-                    king(
+                    kingProfile(
             Color.web("#8f5c3f"),
             1.02,
             1.02,
             0,
-            Color.web(CardRenderUtils.HEX_3FB3AD),
+            CardPalette.SEA_GREEN,
             1,
             0,
             Color.web("#23263f"),
@@ -293,17 +293,17 @@ final class CourtProfiles {
             true,
             false,
             false,
-            Color.web(CardRenderUtils.HEX_TEAL)
+            CardPalette.TEAL
     ),
             },
             {
                     // МЕЧИ — холодные, строгие, бледные тона
-                    page(
+                    pageProfile(
             Color.web("#f1dcd2"),
             0.97,
             1.01,
             4,
-            Color.web(CardRenderUtils.HEX_7F9BD6),
+            CardPalette.BLUE_VIOLET,
             1,
             2,
             null,
@@ -312,12 +312,12 @@ final class CourtProfiles {
             false,
             false
     ),
-                    knight(
+                    knightProfile(
             Color.web("#ecd8ce"),
             0.98,
             1.04,
             3,
-            Color.web(CardRenderUtils.HEX_7F9BD6),
+            CardPalette.BLUE_VIOLET,
             2,
             4,
             0,
@@ -326,12 +326,12 @@ final class CourtProfiles {
             0.34,
             true
     ),
-                    queen(
+                    queenProfile(
             Color.web("#e9d6d2"),
             0.97,
             1.02,
             3,
-            Color.web(CardRenderUtils.HEX_7F9BD6),
+            CardPalette.BLUE_VIOLET,
             2,
             2,
             Color.web("#b56a7a"),
@@ -340,15 +340,15 @@ final class CourtProfiles {
             true,
             false,
             3,
-            Color.web(CardRenderUtils.HEX_A9C8FF),
-            Color.web(CardRenderUtils.HEX_A9C8FF)
+            CardPalette.PERIWINKLE,
+            CardPalette.PERIWINKLE
     ),
-                    king(
+                    kingProfile(
             Color.web("#e6d2c8"),
             1.00,
             1.04,
             3,
-            Color.web(CardRenderUtils.HEX_7F9BD6),
+            CardPalette.BLUE_VIOLET,
             2,
             4,
             Color.web("#3d4362"),
@@ -357,7 +357,7 @@ final class CourtProfiles {
             true,
             false,
             false,
-            Color.web(CardRenderUtils.HEX_A9C8FF)
+            CardPalette.PERIWINKLE
     ),
             },
     };
