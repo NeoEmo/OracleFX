@@ -253,7 +253,7 @@ public final class UiSmoke {
 
         runMajorAndQuestionFlow(scene, controller, russian, english, oracleText, outputDirectory, oneCardHeight);
         runNewSpreadCancellationFlow(scene, controller, russian, english, oracleText, outputDirectory);
-        runResetFlow(scene, controller, russian, english, outputDirectory);
+        runResetFlow(scene, controller, russian, english, oracleText, outputDirectory, isolatedLanguagePreferences);
         runTypingSkipFlow(scene, controller, russian, oracleText, outputDirectory);
         runAutoShuffleFlow(scene, controller, russian, oracleText, outputDirectory);
         runShuffleCancellationFlow(isolatedLanguagePreferences, oracleText, outputDirectory);
@@ -961,22 +961,69 @@ public final class UiSmoke {
             TarotController controller,
             Messages russian,
             Messages english,
-            Path outputDirectory
+            OracleText oracleText,
+            Path outputDirectory,
+            InterfaceLanguagePreferences isolatedLanguagePreferences
     ) throws Exception {
-        onFxThread(() -> {
-            findButton(scene, "#resetDeckButton").fire();
-            return null;
-        });
-        Thread.sleep(RESET_DELAY_MS);
-        assertDeckCounter(
+        fireResetAndAssertClean(
                 scene,
-                russian.deckCounter(DeckKind.FULL, FULL_DECK_SIZE, FULL_DECK_SIZE),
-                "сброс колоды восстановил полную колоду"
+                controller,
+                russian,
+                DeckKind.FULL,
+                FULL_DECK_SIZE,
+                "первый полный сброс после завершённого расклада"
+        );
+        waitUntil("печать приветствия после сброса", () -> onFxThread(() -> {
+            String chatText = controller.chat.getText();
+            return !chatText.isEmpty() && chatText.length() < oracleText.welcome().length();
+        }), SCENARIO_TIMEOUT_MS);
+        WritableImage welcomeTypingFrame = snapshot(scene);
+        save(welcomeTypingFrame, outputDirectory.resolve("08-reset-welcome-typing.png"));
+        assertHasContent(welcomeTypingFrame, "приветствие печатается после сброса");
+        assertResetSettlesCleanly(
+                scene,
+                controller,
+                russian,
+                DeckKind.FULL,
+                FULL_DECK_SIZE,
+                oracleText,
+                "первый полный сброс после завершённого расклада"
         );
         assertSelectedLanguage(controller, InterfaceLanguage.RU);
+        assertEquals(
+                InterfaceLanguage.RU,
+                isolatedLanguagePreferences.load(),
+                "сброс сохранил русский язык в настройках"
+        );
         WritableImage resetFrame = snapshot(scene);
         save(resetFrame, outputDirectory.resolve("08-after-reset.png"));
         assertHasContent(resetFrame, "сцена после сброса колоды");
+
+        onFxThread(() -> {
+            Button resetButton = findButton(scene, "#resetDeckButton");
+            resetButton.fire();
+            resetButton.fire();
+            assertResetCleanInFx(scene, controller, russian, "повторный сброс");
+            return null;
+        });
+        assertEquals(0, positionLabels(scene).size(), "повторный сброс оставил сцену без подписей");
+        assertDeckCounter(
+                scene,
+                russian.deckCounter(DeckKind.FULL, FULL_DECK_SIZE, FULL_DECK_SIZE),
+                "повторный сброс сохранил полную колоду"
+        );
+        assertResetSettlesCleanly(
+                scene,
+                controller,
+                russian,
+                DeckKind.FULL,
+                FULL_DECK_SIZE,
+                oracleText,
+                "повторный сброс"
+        );
+        WritableImage repeatedResetFrame = snapshot(scene);
+        save(repeatedResetFrame, outputDirectory.resolve("08a-repeated-reset.png"));
+        assertHasContent(repeatedResetFrame, "сцена после повторного сброса");
 
         onFxThread(() -> {
             findButton(scene, "#majorArcanaOneButton").fire();
@@ -984,52 +1031,432 @@ public final class UiSmoke {
         });
         waitForAwaitingCovered(controller, ONE_CARD_COUNT);
         fireSlotClick(scene, controller, 0);
-        waitUntil(
-                "завершение расклада на старшем аркане после сброса",
-                () -> onFxThread(() -> controller.tarot.phase()) == TarotPhase.COMPLETE,
-                SCENARIO_TIMEOUT_MS
-        );
-        waitUntil(
-                "предсказание старшего аркана после сброса",
-                () -> !onFxThread(() -> controller.prediction.getText()).isBlank(),
-                SCENARIO_TIMEOUT_MS
-        );
+        waitForCompletedSpread(controller, oracleText, "");
+        assertNonBlank(onFxThread(() -> controller.card.getText()), "карта старшего аркана перед сбросом");
+        assertNonBlank(onFxThread(() -> controller.prediction.getText()), "предсказание старшего аркана перед сбросом");
         assertDeckCounter(
                 scene,
                 russian.deckCounter(DeckKind.MAJOR_ARCANA, MAJOR_DECK_SIZE - 1, MAJOR_DECK_SIZE),
-                "счётчик старших арканов перед сбросом"
+                "счётчик старших арканов перед сбросом после завершённого расклада"
         );
-        onFxThread(() -> {
-            findButton(scene, "#resetDeckButton").fire();
-            return null;
-        });
-        Thread.sleep(RESET_DELAY_MS);
-        assertDeckCounter(
+        fireResetAndAssertClean(
                 scene,
-                russian.deckCounter(DeckKind.MAJOR_ARCANA, MAJOR_DECK_SIZE, MAJOR_DECK_SIZE),
-                "сброс сохранил активную колоду старших арканов"
+                controller,
+                russian,
+                DeckKind.MAJOR_ARCANA,
+                MAJOR_DECK_SIZE,
+                "сброс после завершённого расклада"
         );
+        assertResetSettlesCleanly(
+                scene,
+                controller,
+                russian,
+                DeckKind.MAJOR_ARCANA,
+                MAJOR_DECK_SIZE,
+                oracleText,
+                "сброс после завершённого расклада"
+        );
+        assertSelectedLanguage(controller, InterfaceLanguage.RU);
+        WritableImage afterCompletedResetFrame = snapshot(scene);
+        save(afterCompletedResetFrame, outputDirectory.resolve("08b-reset-after-completed-spread.png"));
+        assertHasContent(afterCompletedResetFrame, "сцена после сброса завершённого расклада");
+
         selectLanguage(controller, InterfaceLanguage.EN);
         assertLanguageUi(
                 scene,
                 controller,
                 english,
-                english.questionPrompt(),
+                english.questionPlaceholder(),
                 english.deckCounter(DeckKind.MAJOR_ARCANA, MAJOR_DECK_SIZE, MAJOR_DECK_SIZE),
-                "смена языка сохранила старшие арканы"
+                "английский перед сбросом"
+        );
+        assertEquals(InterfaceLanguage.EN, isolatedLanguagePreferences.load(), "сохранённый английский перед сбросом");
+        fireResetAndAssertClean(
+                scene,
+                controller,
+                english,
+                DeckKind.MAJOR_ARCANA,
+                MAJOR_DECK_SIZE,
+                "сброс на английском"
+        );
+        assertResetSettlesCleanly(
+                scene,
+                controller,
+                english,
+                DeckKind.MAJOR_ARCANA,
+                MAJOR_DECK_SIZE,
+                oracleText,
+                "сброс на английском"
+        );
+        assertSelectedLanguage(controller, InterfaceLanguage.EN);
+        assertLanguageUi(
+                scene,
+                controller,
+                english,
+                english.questionPlaceholder(),
+                english.deckCounter(DeckKind.MAJOR_ARCANA, MAJOR_DECK_SIZE, MAJOR_DECK_SIZE),
+                "английский сохранён после сброса"
+        );
+        assertEquals(
+                InterfaceLanguage.EN,
+                isolatedLanguagePreferences.load(),
+                "сброс сохранил английский язык в настройках"
         );
         selectLanguage(controller, InterfaceLanguage.RU);
         assertLanguageUi(
                 scene,
                 controller,
                 russian,
-                russian.questionPrompt(),
+                russian.questionPlaceholder(),
                 russian.deckCounter(DeckKind.MAJOR_ARCANA, MAJOR_DECK_SIZE, MAJOR_DECK_SIZE),
-                "возврат языка сохранил старшие арканы"
+                "возврат к русскому после сброса"
         );
-        WritableImage finalFrame = snapshot(scene);
-        save(finalFrame, outputDirectory.resolve("09-major-after-reset.png"));
-        assertHasContent(finalFrame, "сцена со старшими арканами после сброса");
+
+        onFxThread(() -> {
+            findButton(scene, "#fullDeckThreeButton").fire();
+            return null;
+        });
+        waitForAwaitingCovered(controller, THREE_CARD_COUNT);
+        fireSlotClick(scene, controller, 0);
+        waitForRevealedAndAwaiting(controller, 0);
+        waitUntil(
+                "парящая подпись перед сбросом незавершённого выбора",
+                () -> positionLabels(scene).size() == 1,
+                SCENARIO_TIMEOUT_MS
+        );
+        assertPositionLabel(scene, controller, oracleText.labelForPosition(SpreadPosition.PAST), 0);
+        assertDeckCounter(
+                scene,
+                russian.deckCounter(DeckKind.FULL, FULL_DECK_SIZE - 1, FULL_DECK_SIZE),
+                "первая карта незавершённого выбора вытянута перед сбросом"
+        );
+        Node selectionCanvasNode = canvasNode(scene);
+        Point2D selectionSlotCenter = onFxThread(() -> controller.tarot.slotCenter(1));
+        movePointerTo(scene, selectionSlotCenter.getX(), selectionSlotCenter.getY());
+        assertEquals(1, onFxThread(controller.tarot::hoveredSlotIndex), "hover перед сбросом выбора");
+        assertInteractiveCursor(selectionCanvasNode, "обложка перед сбросом выбора");
+        fireCanvasMouseEvent(
+                scene,
+                MouseEvent.MOUSE_PRESSED,
+                selectionSlotCenter.getX(),
+                selectionSlotCenter.getY(),
+                MouseButton.PRIMARY,
+                true
+        );
+        assertEquals(1, onFxThread(controller.tarot::pressedSlotIndex), "нажатие перед сбросом выбора");
+        assertEquals(
+                TarotPhase.AWAITING_CHOICE,
+                onFxThread(controller.tarot::phase),
+                "незавершённый выбор перед сбросом"
+        );
+        fireResetAndAssertClean(
+                scene,
+                controller,
+                russian,
+                DeckKind.FULL,
+                FULL_DECK_SIZE,
+                "сброс во время незавершённого выбора"
+        );
+        assertCursor(selectionCanvasNode, Cursor.DEFAULT, "курсор после сброса во время наведения и нажатия");
+        assertResetSettlesCleanly(
+                scene,
+                controller,
+                russian,
+                DeckKind.FULL,
+                FULL_DECK_SIZE,
+                oracleText,
+                "сброс во время незавершённого выбора"
+        );
+        WritableImage selectionResetFrame = snapshot(scene);
+        save(selectionResetFrame, outputDirectory.resolve("08c-reset-during-selection.png"));
+        assertHasContent(selectionResetFrame, "сцена после сброса незавершённого выбора");
+
+        onFxThread(() -> {
+            findButton(scene, "#fullDeckThreeButton").fire();
+            return null;
+        });
+        waitUntil("раздача и частичная печать призыва перед сбросом", () -> onFxThread(() -> {
+            String chatText = controller.chat.getText();
+            return controller.tarot.phase() == TarotPhase.DEALING
+                    && !chatText.isEmpty()
+                    && chatText.length() < oracleText.promptForPosition(SpreadPosition.PAST).length();
+        }), SCENARIO_TIMEOUT_MS);
+        fireResetAndAssertClean(
+                scene,
+                controller,
+                russian,
+                DeckKind.FULL,
+                FULL_DECK_SIZE,
+                "сброс во время раздачи и печати"
+        );
+        assertResetSettlesCleanly(
+                scene,
+                controller,
+                russian,
+                DeckKind.FULL,
+                FULL_DECK_SIZE,
+                oracleText,
+                "сброс во время раздачи и печати"
+        );
+        WritableImage dealingResetFrame = snapshot(scene);
+        save(dealingResetFrame, outputDirectory.resolve("08d-reset-during-deal-typing.png"));
+        assertHasContent(dealingResetFrame, "сцена после сброса во время раздачи и печати");
+
+        onFxThread(() -> {
+            findButton(scene, "#fullDeckThreeButton").fire();
+            return null;
+        });
+        waitForAwaitingCovered(controller, THREE_CARD_COUNT);
+        onFxThread(() -> {
+            fireSlotClickInFx(scene, controller, 0);
+            return null;
+        });
+        waitUntil(
+                "переворот и печать названия перед сбросом",
+                () -> onFxThread(() -> controller.tarot.phase() == TarotPhase.REVEALING
+                && controller.tarot.slotState(0) == SlotRevealState.REVEALING
+                && !controller.card.getText().isEmpty()),
+                SCENARIO_TIMEOUT_MS
+        );
+        assertDeckCounter(
+                scene,
+                russian.deckCounter(DeckKind.FULL, FULL_DECK_SIZE - 1, FULL_DECK_SIZE),
+                "карта вытянута перед сбросом во время переворота"
+        );
+        fireResetAndAssertClean(
+                scene,
+                controller,
+                russian,
+                DeckKind.FULL,
+                FULL_DECK_SIZE,
+                "сброс во время переворота и печати названия"
+        );
+        assertResetSettlesCleanly(
+                scene,
+                controller,
+                russian,
+                DeckKind.FULL,
+                FULL_DECK_SIZE,
+                oracleText,
+                "сброс во время переворота и печати названия"
+        );
+        WritableImage revealResetFrame = snapshot(scene);
+        save(revealResetFrame, outputDirectory.resolve("08e-reset-during-reveal.png"));
+        assertHasContent(revealResetFrame, "сцена после сброса во время переворота");
+
+        onFxThread(() -> {
+            findButton(scene, "#fullDeckOneButton").fire();
+            return null;
+        });
+        waitForAwaitingCovered(controller, ONE_CARD_COUNT);
+        waitUntil(
+                "призыв нового расклада после сброса",
+                () -> onFxThread(() -> controller.chat.getText()).equals(oracleText.drawPrompt()),
+                SCENARIO_TIMEOUT_MS
+        );
+        fireSlotClick(scene, controller, 0);
+        waitForCompletedSpread(controller, oracleText, "");
+        assertNonBlank(onFxThread(() -> controller.card.getText()), "карта следующего расклада после сброса");
+        assertNonBlank(
+                onFxThread(() -> controller.prediction.getText()),
+                "предсказание следующего расклада после сброса"
+        );
+        assertEquals(0, positionLabels(scene).size(), "у следующего расклада на одну карту нет подписей");
+        assertDeckCounter(
+                scene,
+                russian.deckCounter(DeckKind.FULL, FULL_DECK_SIZE - 1, FULL_DECK_SIZE),
+                "счётчик после следующего расклада после сброса"
+        );
+        assertLanguageUi(
+                scene,
+                controller,
+                russian,
+                russian.questionPlaceholder(),
+                russian.deckCounter(DeckKind.FULL, FULL_DECK_SIZE - 1, FULL_DECK_SIZE),
+                "русский интерфейс следующего расклада после сброса"
+        );
+        WritableImage nextReadingFrame = snapshot(scene);
+        save(nextReadingFrame, outputDirectory.resolve("08f-next-reading-after-reset.png"));
+        assertHasContent(nextReadingFrame, "следующий расклад после сброса");
+        fireResetAndAssertClean(
+                scene,
+                controller,
+                russian,
+                DeckKind.FULL,
+                FULL_DECK_SIZE,
+                "финальный сброс после следующего расклада"
+        );
+        assertResetSettlesCleanly(
+                scene,
+                controller,
+                russian,
+                DeckKind.FULL,
+                FULL_DECK_SIZE,
+                oracleText,
+                "финальный сброс после следующего расклада"
+        );
+
+        onFxThread(() -> {
+            controller.questionField.setText(QUESTION);
+            controller.handleQuestion(new ActionEvent());
+            return null;
+        });
+        assertEquals(
+                "",
+                onFxThread(() -> controller.questionField.getText()),
+                "поле вопроса очищено после вопроса после сброса"
+        );
+        waitForAwaitingCovered(controller, ONE_CARD_COUNT);
+        waitUntil(
+                "призыв вопроса после сброса",
+                () -> onFxThread(() -> controller.chat.getText()).equals(oracleText.drawPrompt()),
+                SCENARIO_TIMEOUT_MS
+        );
+        assertDeckCounter(
+                scene,
+                russian.deckCounter(DeckKind.FULL, FULL_DECK_SIZE, FULL_DECK_SIZE),
+                "вопрос после сброса выбрал полную колоду"
+        );
+        fireSlotClick(scene, controller, 0);
+        waitForCompletedSpread(controller, oracleText, "");
+        String nextQuestionPrediction = onFxThread(() -> controller.prediction.getText());
+        if (!nextQuestionPrediction.contains(QUESTION)
+                || !nextQuestionPrediction.startsWith("На вопрос \"" + QUESTION + "\" карты отвечают: ")) {
+            throw new IllegalStateException(
+                    "Вопрос после сброса не сформировал предсказание: " + nextQuestionPrediction
+            );
+        }
+        assertDeckCounter(
+                scene,
+                russian.deckCounter(DeckKind.FULL, FULL_DECK_SIZE - 1, FULL_DECK_SIZE),
+                "счётчик после вопроса после сброса"
+        );
+        WritableImage nextQuestionFrame = snapshot(scene);
+        save(nextQuestionFrame, outputDirectory.resolve("08g-next-question-after-reset.png"));
+        assertHasContent(nextQuestionFrame, "вопрос после сброса");
+        fireResetAndAssertClean(
+                scene,
+                controller,
+                russian,
+                DeckKind.FULL,
+                FULL_DECK_SIZE,
+                "сброс после вопроса после сброса"
+        );
+        assertResetSettlesCleanly(
+                scene,
+                controller,
+                russian,
+                DeckKind.FULL,
+                FULL_DECK_SIZE,
+                oracleText,
+                "сброс после вопроса после сброса"
+        );
+    }
+
+    private static void fireResetAndAssertClean(
+            Scene scene,
+            TarotController controller,
+            Messages messages,
+            DeckKind expectedDeck,
+            int totalDeckSize,
+            String description
+    ) throws Exception {
+        onFxThread(() -> {
+            findButton(scene, "#resetDeckButton").fire();
+            assertResetCleanInFx(scene, controller, messages, description);
+            return null;
+        });
+        assertEquals(0, positionLabels(scene).size(), description + ": подписи позиций удалены");
+        assertDeckCounter(
+                scene,
+                messages.deckCounter(expectedDeck, totalDeckSize, totalDeckSize),
+                description + ": счётчик активной колоды показывает полный размер"
+        );
+    }
+
+    private static void assertResetCleanInFx(
+            Scene scene,
+            TarotController controller,
+            Messages messages,
+            String description
+    ) {
+        assertEquals("", controller.card.getText(), description + ": область карт очищена");
+        assertEquals("", controller.prediction.getText(), description + ": предсказание очищено");
+        assertEquals("", controller.questionField.getText(), description + ": поле вопроса очищено");
+        assertEquals(
+                messages.questionPlaceholder(),
+                controller.questionField.getPromptText(),
+                description + ": подсказка поля вопроса"
+        );
+        assertEquals(TarotPhase.EMPTY, controller.tarot.phase(), description + ": фаза сцены карт");
+        assertEquals(0, controller.tarot.slotCount(), description + ": сцена карт пуста");
+        assertEquals(-1, controller.tarot.hoveredSlotIndex(), description + ": hover сброшен");
+        assertEquals(-1, controller.tarot.pressedSlotIndex(), description + ": нажатие сброшено");
+        Node canvas = scene.lookup("#" + TarotView.CANVAS_ID);
+        if (canvas != null) {
+            assertEquals(Cursor.DEFAULT, canvas.getCursor(), description + ": курсор обычный");
+        }
+        assertEquals(true, controller.oracle.isCalm(), description + ": Оракул спокоен сразу после сброса");
+    }
+
+    private static void assertResetSettlesCleanly(
+            Scene scene,
+            TarotController controller,
+            Messages messages,
+            DeckKind expectedDeck,
+            int totalDeckSize,
+            OracleText oracleText,
+            String description
+    ) throws Exception {
+        waitUntil(
+                description + ": приветствие снова напечатано",
+                () -> onFxThread(() -> controller.chat.getText()).equals(oracleText.welcome()),
+                SCENARIO_TIMEOUT_MS
+        );
+        waitUntil(
+                description + ": Оракул вернулся в спокойное состояние",
+                () -> onFxThread(controller.oracle::isCalm),
+                SCENARIO_TIMEOUT_MS
+        );
+        String settledChat = onFxThread(() -> controller.chat.getText());
+        Thread.sleep(CANCEL_STALE_CALLBACK_DELAY_MS);
+        checkUncaughtError();
+        assertEquals(
+                settledChat,
+                onFxThread(() -> controller.chat.getText()),
+                description + ": запоздавший колбэк не изменил чат"
+        );
+        assertEquals(
+                "",
+                onFxThread(() -> controller.card.getText()),
+                description + ": запоздавший колбэк не добавил карту"
+        );
+        assertEquals(
+                "",
+                onFxThread(() -> controller.prediction.getText()),
+                description + ": запоздавший колбэк не добавил предсказание"
+        );
+        assertEquals(
+                TarotPhase.EMPTY,
+                onFxThread(() -> controller.tarot.phase()),
+                description + ": фаза сцены карт осталась пустой"
+        );
+        assertEquals(
+                0,
+                onFxThread(() -> controller.tarot.slotCount()),
+                description + ": запоздавший колбэк не раздал карты"
+        );
+        assertEquals(0, positionLabels(scene).size(), description + ": запоздавшие подписи не появились");
+        assertEquals(
+                true,
+                onFxThread(controller.oracle::isCalm),
+                description + ": Оракул остался спокоен после ожидания"
+        );
+        assertDeckCounter(
+                scene,
+                messages.deckCounter(expectedDeck, totalDeckSize, totalDeckSize),
+                description + ": счётчик не изменился после ожидания"
+        );
     }
 
     private static void runTypingSkipFlow(
@@ -1574,8 +2001,10 @@ public final class UiSmoke {
                     ),
                     "счётчик старших арканов в перемешивании перед сбросом"
             );
+            Messages russian = new Messages(InterfaceLanguage.RU);
             onFxThread(() -> {
                 findButton(shuffleScene, "#resetDeckButton").fire();
+                assertResetCleanInFx(shuffleScene, shuffleController, russian, "сброс во время перемешивания");
                 return null;
             });
             assertEquals(
@@ -1583,22 +2012,19 @@ public final class UiSmoke {
                     onFxThread(() -> shuffleController.tarot.phase()) == TarotPhase.SHUFFLING,
                     "сброс во время перемешивания отменил анимацию"
             );
-            Thread.sleep(SHUFFLE_CANCEL_SETTLE_DELAY_MS);
-            assertEquals(
-                    0,
-                    onFxThread(() -> shuffleController.tarot.slotCount()),
-                    "запоздавший колбэк отменённого перемешивания не раздал карты после сброса"
+            assertSelectedLanguage(shuffleController, InterfaceLanguage.RU);
+            assertResetSettlesCleanly(
+                    shuffleScene,
+                    shuffleController,
+                    russian,
+                    DeckKind.MAJOR_ARCANA,
+                    MAJOR_DECK_SIZE,
+                    oracleText,
+                    "сброс во время перемешивания"
             );
-            assertEquals(
-                    false,
-                    onFxThread(() -> shuffleController.tarot.phase()) == TarotPhase.DEALING
-                    || onFxThread(() -> shuffleController.tarot.phase()) == TarotPhase.AWAITING_CHOICE
-                    || onFxThread(() -> shuffleController.tarot.phase()) == TarotPhase.COMPLETE,
-                    "после сброса во время перемешивания сцена остаётся пустой"
-            );
-            if (onFxThread(() -> shuffleController.chat.getText()).contains(oracleText.reshufflePhrase())) {
-                throw new IllegalStateException("Отменённое перемешивание после сброса запустило призыв");
-            }
+            WritableImage resetDuringShuffleFrame = snapshot(shuffleScene);
+            save(resetDuringShuffleFrame, outputDirectory.resolve("13-reset-during-shuffle.png"));
+            assertHasContent(resetDuringShuffleFrame, "сцена после сброса во время перемешивания");
 
             depleteMajorDeck(shuffleService);
             onFxThread(() -> {
