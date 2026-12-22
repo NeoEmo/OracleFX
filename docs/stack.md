@@ -19,6 +19,11 @@
   (`ui`, `launcher`, `controller`), `sonar.cpd.exclusions` исключает `ui`.
 - **mise + Makefile** — фасад команд: `format`, `check`, `test`, `package`,
   `clean`.
+- **Версии и релизы** — SemVer в `pom.xml` (базовая `0.4.0`), релизные PR и
+  `CHANGELOG.md` создаёт release-please; версия установщика берётся из версии
+  проекта.
+- **Зависимости** — Dependabot для Maven и GitHub Actions с conventional-префиксами
+  `build(deps)` и `ci(deps)`.
 
 ## Раскладка ресурсов
 

@@ -6,7 +6,7 @@
 
     <groupId>org.FXStudy</groupId>
     <artifactId>OracleFX</artifactId>
-    <version>0.4-RELEASE</version>
+    <version>0.4.0</version>
     <name>OracleFX</name>
 
     <properties>
@@ -54,7 +54,7 @@
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-compiler-plugin</artifactId>
-                <version>3.13.0</version>
+                <version>3.16.0</version>
                 <configuration>
                     <release>25</release>
                 </configuration>
@@ -210,12 +210,12 @@
                         <configuration>
                             <type>APP_IMAGE</type>
                             <name>OracleFX</name>
-                            <appVersion>0.4</appVersion>
+                            <appVersion>${project.version}</appVersion>
                             <module>org.fxstudy.oraclefx/org.fxstudy.oraclefx.launcher.TarotApplication</module>
                             <runtimeImage>${project.build.directory}/OracleFX</runtimeImage>
                             <destination>${project.build.directory}/installer</destination>
                             <removeDestination>true</removeDestination>
-                            <vendor>YourVendor</vendor>
+                            <vendor>NeoEmo</vendor>
                             <copyright>2026</copyright>
                             <winConsole>false</winConsole>
                         </configuration>
