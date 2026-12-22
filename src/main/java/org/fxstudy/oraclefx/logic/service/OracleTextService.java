@@ -1,5 +1,6 @@
 package org.fxstudy.oraclefx.logic.service;
 
+import java.util.Objects;
 import java.util.function.Supplier;
 import org.fxstudy.oraclefx.logic.model.prediction.OracleText;
 
@@ -10,19 +11,21 @@ public final class OracleTextService {
     private OracleTextService() {
     }
 
-    public static OracleText load() {
-        return loadFrom(TarotContentLoader::loadOracleText);
+    public static OracleText load(Messages messages) {
+        Objects.requireNonNull(messages, "messages");
+        return loadFrom(TarotContentLoader::loadOracleText, messages);
     }
 
-    static OracleText loadFrom(Supplier<OracleText> source) {
+    static OracleText loadFrom(Supplier<OracleText> source, Messages messages) {
+        Objects.requireNonNull(messages, "messages");
         try {
             return source.get();
         } catch (IllegalStateException exception) {
-            return fallback();
+            return fallback(messages);
         }
     }
 
-    static OracleText fallback() {
-        return new OracleText(Messages.oracleError(), Messages.oracleErrorHint());
+    static OracleText fallback(Messages messages) {
+        return new OracleText(messages.oracleError(), messages.oracleErrorHint());
     }
 }

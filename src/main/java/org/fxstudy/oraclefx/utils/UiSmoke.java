@@ -19,6 +19,8 @@ import javafx.scene.image.WritableImage;
 import javafx.stage.Stage;
 import org.fxstudy.oraclefx.controller.TarotController;
 import org.fxstudy.oraclefx.logic.model.prediction.OracleText;
+import org.fxstudy.oraclefx.logic.service.InterfaceLanguage;
+import org.fxstudy.oraclefx.logic.service.Messages;
 import org.fxstudy.oraclefx.logic.service.OracleTextService;
 
 /**
@@ -112,7 +114,7 @@ public final class UiSmoke {
     }
 
     private static void runScenario(Path outputDirectory, Scene scene, TarotController controller) throws Exception {
-        OracleText oracleText = OracleTextService.load();
+        OracleText oracleText = OracleTextService.load(new Messages(InterfaceLanguage.RU));
         waitUntil(
                 "приветствие в chat",
                 () -> onFxThread(() -> controller.chat.getText()).equals(oracleText.welcome()),

@@ -62,12 +62,13 @@ public final class TarotService {
     }
 
     /**
-     * Отвечает на вопрос одной картой полной колоды.
+     * Отвечает на вопрос одной картой полной колоды на языке, активном в момент запуска вопроса.
      */
-    public Reading ask(String questionText) {
+    public Reading ask(String questionText, Messages messages) {
+        Objects.requireNonNull(messages, "messages");
         Card card = decks.get(DeckKind.FULL).draw();
         String normalizedQuestion = questionText == null ? "" : questionText;
-        String prediction = Messages.questionAnswer(normalizedQuestion, catalog.userPrediction(card.id()));
+        String prediction = messages.questionAnswer(normalizedQuestion, catalog.userPrediction(card.id()));
         return new Reading(List.of(card), catalog.cardName(card.id()), prediction);
     }
 

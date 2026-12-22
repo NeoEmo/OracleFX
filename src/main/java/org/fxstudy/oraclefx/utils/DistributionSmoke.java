@@ -28,6 +28,7 @@ public final class DistributionSmoke {
             "org/fxstudy/oraclefx/fixtures/predictions/three-card.json",
             "org/fxstudy/oraclefx/fixtures/text/oracle.json",
             "org/fxstudy/oraclefx/messages.properties",
+            "org/fxstudy/oraclefx/messages_en.properties",
             "org/fxstudy/oraclefx/fonts/PT_Serif-Web-Regular.ttf",
             "org/fxstudy/oraclefx/fonts/PT_Serif-Web-Bold.ttf",
             "org/fxstudy/oraclefx/fonts/PT_Serif-Web-Italic.ttf",
