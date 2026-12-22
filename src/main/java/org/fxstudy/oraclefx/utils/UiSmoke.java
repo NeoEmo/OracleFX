@@ -14,14 +14,20 @@ import java.util.prefs.Preferences;
 import javafx.application.Platform;
 import javafx.event.ActionEvent;
 import javafx.fxml.FXMLLoader;
+import javafx.geometry.Orientation;
 import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
 import javafx.scene.control.MenuItem;
 import javafx.scene.control.RadioMenuItem;
+import javafx.scene.control.ScrollBar;
+import javafx.scene.control.ScrollPane;
+import javafx.scene.control.ScrollPane.ScrollBarPolicy;
+import javafx.scene.control.TextArea;
 import javafx.scene.image.PixelReader;
 import javafx.scene.image.WritableImage;
+import javafx.scene.layout.Region;
 import javafx.stage.Stage;
 import org.fxstudy.oraclefx.controller.TarotController;
 import org.fxstudy.oraclefx.logic.model.prediction.OracleText;
@@ -50,6 +56,7 @@ public final class UiSmoke {
     private static final int DEAL_ANIMATION_START_DELAY_MS = 80;
     private static final int DEAL_ANIMATION_STEP_DELAY_MS = 350;
     private static final int RESET_DELAY_MS = 150;
+    private static final double FIT_TOLERANCE_PIXELS = 0.5;
 
     private UiSmoke() {
     }
@@ -198,6 +205,7 @@ public final class UiSmoke {
         );
         assertNonBlank(onFxThread(() -> controller.card.getText()), "название карты после расклада на одну карту");
         assertNonBlank(onFxThread(() -> controller.prediction.getText()), "предсказание после расклада на одну карту");
+        double oneCardHeight = onFxThread(() -> controller.card.getHeight());
         WritableImage oneCardFrame = snapshot(scene);
         save(oneCardFrame, outputDirectory.resolve("03-one-card.png"));
         assertHasContent(oneCardFrame, "расклад на одну карту");
@@ -266,9 +274,62 @@ public final class UiSmoke {
         String threeCardsText = onFxThread(() -> controller.card.getText());
         assertEquals(3, threeCardsText.split("\n\n").length, "количество карт в раскладе на три карты");
         assertNonBlank(onFxThread(() -> controller.prediction.getText()), "предсказание расклада на три карты");
+        double threeCardHeight = onFxThread(() -> controller.card.getHeight());
+        if (threeCardHeight <= oneCardHeight) {
+            throw new IllegalStateException(
+                    "Высота области карт не выросла после трёх карт: " + oneCardHeight + " -> " + threeCardHeight
+            );
+        }
+        assertCardTextFitsWithoutVerticalScrollBar(controller, "расклад на три карты");
+        assertPredictionRemainsScrollable(controller);
         WritableImage threeCardsFrame = snapshot(scene);
         save(threeCardsFrame, outputDirectory.resolve("04-three-cards.png"));
         assertHasContent(threeCardsFrame, "расклад на три карты");
+
+        onFxThread(() -> {
+            controller.card.clear();
+            return null;
+        });
+        forceLayout(scene);
+        double clearedCardHeight = onFxThread(() -> controller.card.getHeight());
+        if (clearedCardHeight >= threeCardHeight) {
+            throw new IllegalStateException(
+                    "Высота области карт не уменьшилась после очистки: " + threeCardHeight + " -> " + clearedCardHeight
+            );
+        }
+        onFxThread(() -> {
+            controller.card.setText(threeCardsText);
+            return null;
+        });
+        forceLayout(scene);
+        assertCardTextFitsWithoutVerticalScrollBar(controller, "расклад на три карты после восстановления текста");
+
+        double fullWidthHeight = onFxThread(() -> controller.card.getHeight());
+        double originalMinWidth = onFxThread(() -> controller.card.getMinWidth());
+        double originalMaxWidth = onFxThread(() -> controller.card.getMaxWidth());
+        double originalPrefWidth = onFxThread(() -> controller.card.getPrefWidth());
+        onFxThread(() -> {
+            controller.card.setMinWidth(0.0);
+            controller.card.setMaxWidth(100.0);
+            controller.card.setPrefWidth(100.0);
+            return null;
+        });
+        forceLayout(scene);
+        double narrowCardHeight = onFxThread(() -> controller.card.getHeight());
+        if (narrowCardHeight <= fullWidthHeight) {
+            throw new IllegalStateException(
+                    "Высота области карт не пересчиталась при уменьшении ширины: " + fullWidthHeight + " -> " + narrowCardHeight
+            );
+        }
+        assertCardTextFitsWithoutVerticalScrollBar(controller, "расклад на три карты при узкой области");
+        onFxThread(() -> {
+            controller.card.setMinWidth(originalMinWidth);
+            controller.card.setMaxWidth(originalMaxWidth);
+            controller.card.setPrefWidth(originalPrefWidth);
+            return null;
+        });
+        forceLayout(scene);
+        assertCardTextFitsWithoutVerticalScrollBar(controller, "расклад на три карты после восстановления ширины");
 
         previousCardText = onFxThread(() -> controller.card.getText());
         previousPredictionText = onFxThread(() -> controller.prediction.getText());
@@ -334,6 +395,65 @@ public final class UiSmoke {
         save(resetFrame, outputDirectory.resolve("06-after-reset.png"));
         assertHasContent(resetFrame, "сцена после сброса колоды");
         LOGGER.log(System.Logger.Level.INFO, "UI smoke OK; кадры сохранены в {0}", outputDirectory.toAbsolutePath());
+    }
+
+    private static void assertPredictionRemainsScrollable(TarotController controller) throws Exception {
+        onFxThread(() -> {
+            Node scrollPaneNode = controller.prediction.lookup(".scroll-pane");
+            if (!(scrollPaneNode instanceof ScrollPane scrollPane)
+                    || scrollPane.getVbarPolicy() == ScrollBarPolicy.NEVER) {
+                throw new IllegalStateException("Область предсказания перестала быть прокручиваемой");
+            }
+            return null;
+        });
+    }
+
+    private static void forceLayout(Scene scene) throws Exception {
+        onFxThread(() -> {
+            scene.getRoot().applyCss();
+            scene.getRoot().layout();
+            scene.getRoot().layout();
+            return null;
+        });
+    }
+
+    private static void assertCardTextFitsWithoutVerticalScrollBar(TarotController controller, String description)
+            throws Exception {
+        onFxThread(() -> {
+            TextArea card = controller.card;
+            for (Node node : card.lookupAll(".scroll-bar")) {
+                if (node instanceof ScrollBar scrollBar && scrollBar.getOrientation() == Orientation.VERTICAL) {
+                    boolean isVisible = scrollBar.isVisible()
+                            && scrollBar.getOpacity() > 0.0
+                            && scrollBar.getWidth() > 0.0
+                            && scrollBar.getHeight() > 0.0;
+                    if (isVisible) {
+                        throw new IllegalStateException("В области карт виден вертикальный скроллбар: " + description);
+                    }
+                }
+            }
+            Node contentNode = card.lookup(".content");
+            Node viewportNode = card.lookup(".scroll-pane .viewport");
+            if (!(contentNode instanceof Region content) || !(viewportNode instanceof Region viewport)) {
+                throw new IllegalStateException("Не найдены узлы содержимого области карт: " + description);
+            }
+            double contentHeight = content.getLayoutBounds().getHeight();
+            double viewportHeight = viewport.getLayoutBounds().getHeight();
+            if (contentHeight > viewportHeight + FIT_TOLERANCE_PIXELS) {
+                throw new IllegalStateException(
+                        "Текст области карт обрезан ("
+                        + description
+                        + "): содержимое "
+                        + contentHeight
+                        + " больше видимой области "
+                        + viewportHeight
+                );
+            }
+            if (card.getScrollTop() != 0.0) {
+                throw new IllegalStateException("Область карт прокручена вниз: " + description);
+            }
+            return null;
+        });
     }
 
     private static Button findButton(Scene scene, String buttonText) {
