@@ -14,7 +14,7 @@ JavaFX (`javafx-controls`, `javafx-fxml`) относится к платформ
 
 ## Библиотеки тестирования
 
-- **JUnit Jupiter 5.12.1** (`junit-jupiter-api`, `junit-jupiter-engine`) —
+- **JUnit Jupiter 6.1.3** (`junit-jupiter-api`, `junit-jupiter-engine`) —
   модульные тесты в `src/test/java`.
 
 ## Сборочные плагины и анализаторы
@@ -22,8 +22,8 @@ JavaFX (`javafx-controls`, `javafx-fxml`) относится к платформ
 - **Maven Compiler Plugin 3.16.0** — компиляция с `--release 25`.
 - **JavaFX Maven Plugin 0.0.8** — запуск приложения (`javafx:run`) и сборка
   минимального runtime-образа через `jlink`.
-- **jpackage Maven Plugin 1.7.4** — сборка установочного образа приложения.
-- **Maven Surefire Plugin 3.5.4** — запуск тестов.
-- **JaCoCo 0.8.13** — измерение покрытия и проверка порогов 80/80.
+- **jpackage Maven Plugin 1.9.0** — сборка установочного образа приложения.
+- **Maven Surefire Plugin 3.7.0** — запуск тестов.
+- **JaCoCo 0.8.16** — измерение покрытия и проверка порогов 80/80.
 - **Spotless 3.12.0** — автоматическое форматирование Java-кода.
 - **Sonar Maven Plugin 5.9.0.7382** — анализ кода в SonarCloud.
