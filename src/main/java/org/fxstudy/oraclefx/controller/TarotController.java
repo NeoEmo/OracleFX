@@ -32,7 +32,6 @@ import org.fxstudy.oraclefx.logic.service.TarotService;
 import org.fxstudy.oraclefx.ui.OracleView;
 import org.fxstudy.oraclefx.ui.TarotView;
 import org.fxstudy.oraclefx.ui.internal.AutoHeightTextArea;
-import org.fxstudy.oraclefx.ui.internal.TarotPhase;
 import org.fxstudy.oraclefx.ui.internal.Typewriter;
 
 public class TarotController {
@@ -229,12 +228,35 @@ public class TarotController {
 
     @FXML
     protected void pressResetDeck() {
-        if (tarot != null && tarot.phase() == TarotPhase.SHUFFLING) {
-            beginNewInteraction();
-            tarot.cancelShuffle();
+        interactionGeneration++;
+        currentSession = null;
+        isQuestionPromptAccepted = false;
+        if (tarot != null) {
+            tarot.clear();
         }
+        clearTypewriters();
+        if (questionField != null) {
+            questionField.clear();
+        }
+        refreshQuestionPrompt();
         tarotService.resetDecks();
         refreshDeckCounter();
+        welcome();
+        if (oracle != null) {
+            oracle.reset();
+        }
+    }
+
+    private void clearTypewriters() {
+        if (chatTypewriter != null) {
+            chatTypewriter.clear();
+        }
+        if (cardTypewriter != null) {
+            cardTypewriter.clear();
+        }
+        if (predictionTypewriter != null) {
+            predictionTypewriter.clear();
+        }
     }
 
     @FXML
@@ -385,7 +407,7 @@ public class TarotController {
 
         if (tarot != null) {
             tarot.revealCard(slotIndex, card, () -> {
-                if (sessionGeneration != interactionGeneration) {
+                if (sessionGeneration != interactionGeneration || currentSession != session) {
                     return;
                 }
                 isFlipFinished[0] = true;
@@ -397,7 +419,7 @@ public class TarotController {
         String cardName = tarotService.cardName(card);
         String namePrefix = positionIndex == SpreadPosition.PAST.index() ? "" : CARDS_TEXT_SEPARATOR;
         cardTypewriter.append(namePrefix + cardName, () -> {
-            if (sessionGeneration != interactionGeneration) {
+            if (sessionGeneration != interactionGeneration || currentSession != session) {
                 return;
             }
             isNameFinished[0] = true;

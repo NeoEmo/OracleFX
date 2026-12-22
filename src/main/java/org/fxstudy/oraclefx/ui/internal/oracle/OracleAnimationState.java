@@ -30,6 +30,16 @@ public final class OracleAnimationState {
         visionStartedAtSeconds = elapsedSeconds;
     }
 
+    /**
+     * Возвращает Оракула в спокойное состояние: останавливает речь, видение и моргание.
+     */
+    public void reset(double elapsedSeconds) {
+        talkingUntilSeconds = -1.0;
+        visionStartedAtSeconds = -1.0;
+        blinkStartedAtSeconds = -1.0;
+        nextBlinkAtSeconds = elapsedSeconds + INITIAL_BLINK_DELAY_SECONDS;
+    }
+
     public OraclePose poseAt(double elapsedSeconds) {
         double blinkAmount = blinkAmountAt(elapsedSeconds);
         double visionElapsed = visionElapsedAt(elapsedSeconds);
