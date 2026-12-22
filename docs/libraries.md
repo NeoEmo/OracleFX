@@ -1,0 +1,29 @@
+# Библиотеки и инструменты
+
+Сторонние библиотеки проекта отдельно от платформы и правил из
+[docs/stack.md](stack.md).
+
+## Runtime-библиотеки
+
+- **Gson 2.15.0** (`com.google.code.gson:gson`) — чтение JSON-фикстур
+  (`cards.json`, `predictions/*`, `text/oracle.json`) и проверка данных
+  каталога. Единственная сторонняя runtime-библиотека приложения.
+
+JavaFX (`javafx-controls`, `javafx-fxml`) относится к платформе и описан в
+[docs/stack.md](stack.md).
+
+## Библиотеки тестирования
+
+- **JUnit Jupiter 5.12.1** (`junit-jupiter-api`, `junit-jupiter-engine`) —
+  модульные тесты в `src/test/java`.
+
+## Сборочные плагины и анализаторы
+
+- **Maven Compiler Plugin 3.16.0** — компиляция с `--release 25`.
+- **JavaFX Maven Plugin 0.0.8** — запуск приложения (`javafx:run`) и сборка
+  минимального runtime-образа через `jlink`.
+- **jpackage Maven Plugin 1.7.4** — сборка установочного образа приложения.
+- **Maven Surefire Plugin 3.5.4** — запуск тестов.
+- **JaCoCo 0.8.13** — измерение покрытия и проверка порогов 80/80.
+- **Spotless 3.12.0** — автоматическое форматирование Java-кода.
+- **Sonar Maven Plugin 5.9.0.7382** — анализ кода в SonarCloud.
