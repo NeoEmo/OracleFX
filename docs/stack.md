@@ -57,9 +57,11 @@
 - `org.fxstudy.oraclefx.logic.service` — загрузка контента, каталог и сервисы.
 - `org.fxstudy.oraclefx.controller` — связка UI и логики.
 - `org.fxstudy.oraclefx.ui` — публичные JavaFX-компоненты.
-- `org.fxstudy.oraclefx.ui.internal.art` — отрисовка карт: фасад, лицо,
-  обложка и общие примитивы; `art.major` и `art.minor` — отдельные
-  иллюстрации старших и младших арканов.
+- `org.fxstudy.oraclefx.ui.internal.art` — отрисовка карт: фасад
+  `TarotCardRenderer`, `CardFaceRenderer`, `CardBackRenderer`, палитра
+  `CardPalette`, шрифты `CardFonts`, геометрия `CardGeometry`, визуальные
+  метаданные `CardVisuals` и примитивы `CardDrawingPrimitives`; `art.major`
+  и `art.minor` — отдельные иллюстрации старших и младших арканов.
 - `org.fxstudy.oraclefx.ui.internal.oracle` — палитра, метрики и помощники
   отрисовки сцены Оракула.
 - `org.fxstudy.oraclefx.utils` — генерация превью и smoke-проверки; не
@@ -76,3 +78,5 @@
 - Шрифты бандлим в `fonts` и подключаем через CSS, не системными именами.
 - Production-код не должен зависеть от `java.desktop` (AWT/ImageIO);
   изображения и превью рисуются средствами JavaFX и кодируются без AWT.
+- Именование, уровни абстракции и магические числа — по
+  [ADR 0004](adr/0004-mental-programming-and-naming.md).
