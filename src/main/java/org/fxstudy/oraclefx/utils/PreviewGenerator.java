@@ -118,7 +118,7 @@ public final class PreviewGenerator {
             text.setFont(captionFont);
             double textWidth = text.getLayoutBounds().getWidth();
             double textX = column * cellWidth + (cellWidth - textWidth) / 2;
-            double textY = cardY + CARD_HEIGHT + 30;
+            double textY = cardY + CARD_HEIGHT + 30.0;
             graphics.setFill(CAPTION_COLOR);
             graphics.fillText(caption, textX, textY);
         }

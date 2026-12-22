@@ -235,7 +235,7 @@ public final class CardRenderUtils {
             graphics.strokeOval(cx - r * 0.8, cy - r * 0.8, r * 1.6, r * 1.6);
             star(graphics, cx, cy, 5, r * 0.68, r * 0.28, -90, Color.rgb(92, 62, 18, 0.9));
             for (int i = 0; i < 5; i++) {
-                double a = Math.toRadians(i * 72 - 90);
+                double a = Math.toRadians(i * 72.0 - 90.0);
                 dot(
                         graphics,
                         cx + Math.cos(a) * r * 0.76,
@@ -576,7 +576,7 @@ public final class CardRenderUtils {
 
     public static void lotus(GraphicsContext graphics, double cx, double cy, double s, Color petal, Color center) {
         for (int i = 0; i < 7; i++) {
-            double a = -150 + i * 20;
+            double a = -150.0 + i * 20.0;
             graphics.save();
             graphics.translate(cx, cy);
             graphics.rotate(a + 90);

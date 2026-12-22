@@ -56,8 +56,8 @@ final class CardBackRenderer {
         graphics.fillRect(0, 0, CardRenderUtils.CARD_WIDTH, CardRenderUtils.CARD_HEIGHT);
         // Узор из звёзд и ромбов
         for (int i = 0; i < 40; i++) {
-            double x = 18 + (i * 131 % 264);
-            double y = 16 + (i * 71 % 488);
+            double x = 18.0 + (i * 131 % 264);
+            double y = 16.0 + (i * 71 % 488);
             if (i % 4 == 0) {
                 CardRenderUtils.diamond(graphics, x, y, 4, 7, CardRenderUtils.gold(0.28));
             } else {

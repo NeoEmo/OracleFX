@@ -140,7 +140,7 @@ public final class OraclePropsRenderer {
         // Искры, вращающиеся внутри
         for (int i = 0; i < 6; i++) {
             double angle = time * 0.9 + i * Math.PI / 3.0;
-            double sparkRadius = 18 + (i % 3) * 12;
+            double sparkRadius = 18.0 + (i % 3) * 12.0;
             double sx = centerX + Math.cos(angle) * sparkRadius;
             double sy = centerY + Math.sin(angle) * sparkRadius * 0.75;
             double sparkAlpha = 0.35 + 0.35 * Math.sin(time * 3.0 + i);

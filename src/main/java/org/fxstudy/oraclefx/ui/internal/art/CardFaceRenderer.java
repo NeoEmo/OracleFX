@@ -84,8 +84,8 @@ final class CardFaceRenderer {
         graphics.fillRect(0, 0, CardRenderUtils.CARD_WIDTH, CardRenderUtils.CARD_HEIGHT);
         // Лёгкая звёздная пыль
         for (int i = 0; i < 26; i++) {
-            double x = 16 + (i * 97 % 268);
-            double y = 18 + (i * 53 % 484);
+            double x = 16.0 + (i * 97 % 268);
+            double y = 18.0 + (i * 53 % 484);
             CardRenderUtils.dot(
                     graphics,
                     x,
