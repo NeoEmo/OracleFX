@@ -173,6 +173,27 @@ class TarotServiceTest {
     }
 
     @Test
+    void fullDeckThreeCardSpreadAutoReshufflesOnlyFullDeckWhenShortOfCards() {
+        TarotService service = service(43L);
+        for (int spreadIndex = 0; spreadIndex < 25; spreadIndex++) {
+            drawAndComplete(service, DeckKind.FULL, SpreadSize.THREE);
+        }
+        drawAndComplete(service, DeckKind.FULL, SpreadSize.ONE);
+        drawAndComplete(service, DeckKind.MAJOR_ARCANA, SpreadSize.ONE);
+        Assertions.assertEquals(2, service.remainingCardCount(DeckKind.FULL));
+        Assertions.assertEquals(21, service.remainingCardCount(DeckKind.MAJOR_ARCANA));
+
+        SpreadSession session = service.startSpread(DeckKind.FULL, SpreadSize.THREE);
+
+        Assertions.assertTrue(session.hasAutoShuffled());
+        Assertions.assertEquals(78, service.remainingCardCount(DeckKind.FULL));
+        Assertions.assertEquals(21, service.remainingCardCount(DeckKind.MAJOR_ARCANA));
+        List<Card> cards = drawAll(session);
+        Assertions.assertEquals(3, new HashSet<>(cards).size());
+        Assertions.assertEquals(75, service.remainingCardCount(DeckKind.FULL));
+    }
+
+    @Test
     void resetDecksRestoresBothDecksAndClearsDiscards() {
         TarotService service = service(11L);
         drawAndComplete(service, DeckKind.FULL, SpreadSize.THREE);

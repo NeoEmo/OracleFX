@@ -46,6 +46,7 @@ import org.fxstudy.oraclefx.logic.model.deck.DeckKind;
 import org.fxstudy.oraclefx.logic.model.prediction.OracleText;
 import org.fxstudy.oraclefx.logic.model.prediction.QuestionText;
 import org.fxstudy.oraclefx.logic.model.prediction.SpreadPosition;
+import org.fxstudy.oraclefx.logic.model.prediction.SpreadSize;
 import org.fxstudy.oraclefx.logic.service.InterfaceLanguage;
 import org.fxstudy.oraclefx.logic.service.InterfaceLanguagePreferences;
 import org.fxstudy.oraclefx.logic.service.Messages;
@@ -93,6 +94,9 @@ public final class UiSmoke {
     private static final long SLOW_TYPING_FRAME_MILLIS = 200L;
     private static final long SLOW_REVEAL_SETTLE_DELAY_MS = 800L;
     private static final long SLOW_SKIP_STABILITY_DELAY_MS = 350L;
+    private static final long SHUFFLE_MID_DELAY_MS = 220L;
+    private static final long SHUFFLE_CANCEL_SETTLE_DELAY_MS = 1400L;
+    private static final String RESHUFFLE_PROMPT_SEPARATOR = " ";
 
     private UiSmoke() {
     }
@@ -244,6 +248,8 @@ public final class UiSmoke {
         runNewSpreadCancellationFlow(scene, controller, russian, english, oracleText, outputDirectory);
         runResetFlow(scene, controller, russian, english, outputDirectory);
         runTypingSkipFlow(scene, controller, russian, oracleText, outputDirectory);
+        runAutoShuffleFlow(scene, controller, russian, oracleText, outputDirectory);
+        runShuffleCancellationFlow(isolatedLanguagePreferences, oracleText, outputDirectory);
         runChainedSkipFlow(isolatedLanguagePreferences, oracleText, outputDirectory);
         LOGGER.log(System.Logger.Level.INFO, "UI smoke OK; кадры сохранены в {0}", outputDirectory.toAbsolutePath());
     }
@@ -1268,6 +1274,278 @@ public final class UiSmoke {
                 slowStage.close();
                 return null;
             });
+        }
+    }
+
+    private static void runAutoShuffleFlow(
+            Scene scene,
+            TarotController controller,
+            Messages russian,
+            OracleText oracleText,
+            Path outputDirectory
+    ) throws Exception {
+        for (int spreadIndex = 0; spreadIndex < MAJOR_DECK_SIZE; spreadIndex++) {
+            onFxThread(() -> {
+                findButton(scene, "#majorArcanaOneButton").fire();
+                return null;
+            });
+            waitForAwaitingCovered(controller, ONE_CARD_COUNT);
+            fireSlotClick(scene, controller, 0);
+        }
+        assertDeckCounter(
+                scene,
+                russian.deckCounter(DeckKind.MAJOR_ARCANA, 0, MAJOR_DECK_SIZE),
+                "колода старших арканов исчерпана перед автоматическим перемешиванием"
+        );
+        onFxThread(() -> {
+            findButton(scene, "#majorArcanaOneButton").fire();
+            return null;
+        });
+        waitUntil(
+                "фаза перемешивания колоды",
+                () -> onFxThread(() -> controller.tarot.phase()) == TarotPhase.SHUFFLING,
+                SCENARIO_TIMEOUT_MS
+        );
+        assertDeckCounter(
+                scene,
+                russian.deckCounter(DeckKind.MAJOR_ARCANA, MAJOR_DECK_SIZE, MAJOR_DECK_SIZE),
+                "счётчик показывает полную колоду во время перемешивания"
+        );
+        assertEquals(0, onFxThread(() -> controller.tarot.slotCount()), "во время перемешивания карты не разданы");
+        assertEquals("", onFxThread(() -> controller.chat.getText()), "призыв не начат до конца перемешивания");
+        WritableImage shuffleStartFrame = snapshot(scene);
+        save(shuffleStartFrame, outputDirectory.resolve("12-auto-shuffle-start.png"));
+        assertHasContent(shuffleStartFrame, "начало анимации перемешивания");
+        Thread.sleep(SHUFFLE_MID_DELAY_MS);
+        WritableImage shuffleMidFrame = snapshot(scene);
+        save(shuffleMidFrame, outputDirectory.resolve("12-auto-shuffle-mid.png"));
+        assertHasContent(shuffleMidFrame, "середина анимации перемешивания");
+        assertFramesDiffer(shuffleStartFrame, shuffleMidFrame, "анимация перемешивания колоды");
+        onFxThread(() -> {
+            String chatBeforeClick = controller.chat.getText();
+            Event.fireEvent(
+                    controller.oracle,
+                    createMouseClick(controller.oracle, FREE_SPACE_POINT_INSET_PIXELS, FREE_SPACE_POINT_INSET_PIXELS)
+            );
+            assertEquals(
+                    TarotPhase.SHUFFLING,
+                    controller.tarot.phase(),
+                    "пропуск печати по свободному месту не ускорил перемешивание"
+            );
+            assertEquals(0, controller.tarot.slotCount(), "клики не раздали карты во время перемешивания");
+            assertEquals(
+                    chatBeforeClick,
+                    controller.chat.getText(),
+                    "пропуск не запустил призыв во время перемешивания"
+            );
+            Node canvasNode = scene.lookup("#" + TarotView.CANVAS_ID);
+            Event.fireEvent(
+                    canvasNode,
+                    createMouseClick(canvasNode, FREE_SPACE_POINT_INSET_PIXELS, FREE_SPACE_POINT_INSET_PIXELS)
+            );
+            assertEquals(
+                    TarotPhase.SHUFFLING,
+                    controller.tarot.phase(),
+                    "клик по пустому Canvas не ускорил перемешивание"
+            );
+            assertEquals(0, controller.tarot.slotCount(), "клик по Canvas не раздал карты во время перемешивания");
+            return null;
+        });
+        waitForAwaitingCovered(controller, ONE_CARD_COUNT);
+        String expectedPrompt = oracleText.reshufflePhrase() + RESHUFFLE_PROMPT_SEPARATOR + oracleText.drawPrompt();
+        waitUntil(
+                "призыв с фразой о перемешивании",
+                () -> onFxThread(() -> controller.chat.getText()).equals(expectedPrompt),
+                SCENARIO_TIMEOUT_MS
+        );
+        WritableImage autoShuffleFaceDownFrame = snapshot(scene);
+        save(autoShuffleFaceDownFrame, outputDirectory.resolve("12-auto-shuffle-face-down.png"));
+        assertHasContent(autoShuffleFaceDownFrame, "обложка после перемешивания");
+        fireSlotClick(scene, controller, 0);
+        waitForCompletedSpread(controller, oracleText, "");
+        assertNonBlank(onFxThread(() -> controller.card.getText()), "карта после автоматического перемешивания");
+        assertNonBlank(onFxThread(() -> controller.prediction.getText()), "предсказание после перемешивания");
+        assertDeckCounter(
+                scene,
+                russian.deckCounter(DeckKind.MAJOR_ARCANA, MAJOR_DECK_SIZE - 1, MAJOR_DECK_SIZE),
+                "счётчик после вытягивания карты из перемешанной колоды"
+        );
+        WritableImage autoShuffleCompleteFrame = snapshot(scene);
+        save(autoShuffleCompleteFrame, outputDirectory.resolve("12-auto-shuffle-complete.png"));
+        assertHasContent(autoShuffleCompleteFrame, "расклад после автоматического перемешивания");
+        onFxThread(() -> {
+            findButton(scene, "#resetDeckButton").fire();
+            return null;
+        });
+        assertEquals(
+                false,
+                onFxThread(() -> controller.tarot.phase()) == TarotPhase.SHUFFLING,
+                "ручной сброс колоды не запускает анимацию перемешивания"
+        );
+        assertDeckCounter(
+                scene,
+                russian.deckCounter(DeckKind.MAJOR_ARCANA, MAJOR_DECK_SIZE, MAJOR_DECK_SIZE),
+                "ручной сброс восстановил полную колоду"
+        );
+        Thread.sleep(RESET_DELAY_MS);
+        assertEquals(
+                false,
+                onFxThread(() -> controller.tarot.phase()) == TarotPhase.SHUFFLING
+                || onFxThread(() -> controller.tarot.phase()) == TarotPhase.DEALING,
+                "после ручного сброса перемешивание и раздача не запускаются"
+        );
+        WritableImage manualResetFrame = snapshot(scene);
+        save(manualResetFrame, outputDirectory.resolve("12-manual-reset-after-shuffle.png"));
+        assertHasContent(manualResetFrame, "сцена после ручного сброса");
+    }
+
+    private static void runShuffleCancellationFlow(
+            InterfaceLanguagePreferences isolatedLanguagePreferences,
+            OracleText oracleText,
+            Path outputDirectory
+    ) throws Exception {
+        AtomicReference<TarotService> shuffleServiceReference = new AtomicReference<>();
+        AtomicReference<Scene> shuffleSceneReference = new AtomicReference<>();
+        AtomicReference<TarotController> shuffleControllerReference = new AtomicReference<>();
+        Stage shuffleStage = onFxThread(() -> {
+            FXMLLoader loader = new FXMLLoader(UiSmoke.class.getResource("/org/fxstudy/oraclefx/hello-view.fxml"));
+            loader.setControllerFactory(controllerType -> {
+                if (controllerType == TarotController.class) {
+                    TarotService tarotService = new TarotService(TarotCatalog.standard(), new Random(RANDOM_SEED));
+                    shuffleServiceReference.set(tarotService);
+                    return new TarotController(isolatedLanguagePreferences, tarotService, TYPING_FRAME_MILLIS);
+                }
+                throw new IllegalStateException("Неожиданный контроллер FXML: " + controllerType.getName());
+            });
+            Parent root = loader.load();
+            TarotController shuffleController = loader.getController();
+            Scene shuffleScene = new Scene(root, SCENE_WIDTH, SCENE_HEIGHT);
+            shuffleScene
+                .getStylesheets()
+                .add(UiSmoke.class.getResource("/org/fxstudy/oraclefx/styles/Styles.css").toExternalForm());
+            shuffleScene
+                .getStylesheets()
+                .add(UiSmoke.class.getResource("/org/fxstudy/oraclefx/styles/Theme.css").toExternalForm());
+            Stage stage = new Stage();
+            stage.setTitle("OracleFX UI smoke — отмена перемешивания");
+            stage.setScene(shuffleScene);
+            stage.show();
+            shuffleSceneReference.set(shuffleScene);
+            shuffleControllerReference.set(shuffleController);
+            return stage;
+        });
+        try {
+            Scene shuffleScene = shuffleSceneReference.get();
+            TarotController shuffleController = shuffleControllerReference.get();
+            TarotService shuffleService = shuffleServiceReference.get();
+            depleteMajorDeck(shuffleService);
+            onFxThread(() -> {
+                findButton(shuffleScene, "#majorArcanaOneButton").fire();
+                return null;
+            });
+            waitUntil(
+                    "перемешивание перед сбросом",
+                    () -> onFxThread(() -> shuffleController.tarot.phase()) == TarotPhase.SHUFFLING,
+                    SCENARIO_TIMEOUT_MS
+            );
+            assertDeckCounter(
+                    shuffleScene,
+                    new Messages(InterfaceLanguage.RU).deckCounter(
+                            DeckKind.MAJOR_ARCANA,
+                            MAJOR_DECK_SIZE,
+                            MAJOR_DECK_SIZE
+                    ),
+                    "счётчик старших арканов в перемешивании перед сбросом"
+            );
+            onFxThread(() -> {
+                findButton(shuffleScene, "#resetDeckButton").fire();
+                return null;
+            });
+            assertEquals(
+                    false,
+                    onFxThread(() -> shuffleController.tarot.phase()) == TarotPhase.SHUFFLING,
+                    "сброс во время перемешивания отменил анимацию"
+            );
+            Thread.sleep(SHUFFLE_CANCEL_SETTLE_DELAY_MS);
+            assertEquals(
+                    0,
+                    onFxThread(() -> shuffleController.tarot.slotCount()),
+                    "запоздавший колбэк отменённого перемешивания не раздал карты после сброса"
+            );
+            assertEquals(
+                    false,
+                    onFxThread(() -> shuffleController.tarot.phase()) == TarotPhase.DEALING
+                    || onFxThread(() -> shuffleController.tarot.phase()) == TarotPhase.AWAITING_CHOICE
+                    || onFxThread(() -> shuffleController.tarot.phase()) == TarotPhase.COMPLETE,
+                    "после сброса во время перемешивания сцена остаётся пустой"
+            );
+            if (onFxThread(() -> shuffleController.chat.getText()).contains(oracleText.reshufflePhrase())) {
+                throw new IllegalStateException("Отменённое перемешивание после сброса запустило призыв");
+            }
+
+            depleteMajorDeck(shuffleService);
+            onFxThread(() -> {
+                findButton(shuffleScene, "#majorArcanaOneButton").fire();
+                return null;
+            });
+            waitUntil(
+                    "перемешивание перед новым раскладом",
+                    () -> onFxThread(() -> shuffleController.tarot.phase()) == TarotPhase.SHUFFLING,
+                    SCENARIO_TIMEOUT_MS
+            );
+            onFxThread(() -> {
+                findButton(shuffleScene, "#fullDeckOneButton").fire();
+                return null;
+            });
+            waitForAwaitingCovered(shuffleController, ONE_CARD_COUNT);
+            waitUntil(
+                    "призыв нового расклада после отмены перемешивания",
+                    () -> onFxThread(() -> shuffleController.chat.getText()).equals(oracleText.drawPrompt()),
+                    SCENARIO_TIMEOUT_MS
+            );
+            Thread.sleep(SHUFFLE_CANCEL_SETTLE_DELAY_MS);
+            assertEquals(
+                    TarotPhase.AWAITING_CHOICE,
+                    onFxThread(() -> shuffleController.tarot.phase()),
+                    "запоздавший колбэк отменённого перемешивания не изменил новую сцену"
+            );
+            assertEquals(
+                    1,
+                    onFxThread(() -> shuffleController.tarot.slotCount()),
+                    "новый расклад сохранил единственную карту после отмены перемешивания"
+            );
+            assertEquals(
+                    oracleText.drawPrompt(),
+                    onFxThread(() -> shuffleController.chat.getText()),
+                    "отменённое перемешивание не добавило фразу в новый расклад"
+            );
+            assertDeckCounter(
+                    shuffleScene,
+                    new Messages(InterfaceLanguage.RU).deckCounter(DeckKind.FULL, FULL_DECK_SIZE, FULL_DECK_SIZE),
+                    "счётчик полной колоды после отмены перемешивания"
+            );
+            WritableImage canceledShuffleFrame = snapshot(shuffleScene);
+            save(canceledShuffleFrame, outputDirectory.resolve("13-cancel-shuffle-new-spread.png"));
+            assertHasContent(canceledShuffleFrame, "новый расклад после отмены перемешивания");
+            fireSlotClick(shuffleScene, shuffleController, 0);
+            waitForCompletedSpread(shuffleController, oracleText, "");
+            assertDeckCounter(
+                    shuffleScene,
+                    new Messages(InterfaceLanguage.RU).deckCounter(DeckKind.FULL, FULL_DECK_SIZE - 1, FULL_DECK_SIZE),
+                    "счётчик полной колоды после завершения нового расклада"
+            );
+        } finally {
+            onFxThread(() -> {
+                shuffleStage.setScene(null);
+                shuffleStage.close();
+                return null;
+            });
+        }
+    }
+
+    private static void depleteMajorDeck(TarotService service) {
+        for (int cardIndex = 0; cardIndex < MAJOR_DECK_SIZE; cardIndex++) {
+            service.startSpread(DeckKind.MAJOR_ARCANA, SpreadSize.ONE).drawNext();
         }
     }
 
