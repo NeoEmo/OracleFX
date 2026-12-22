@@ -1,0 +1,90 @@
+$ErrorActionPreference = "Stop"
+
+$root = Split-Path -Parent $PSScriptRoot
+Set-Location $root
+
+$jar = Get-ChildItem target -Filter "OracleFX-*.jar" |
+    Where-Object { $_.Name -notlike "original-*" } |
+    Sort-Object LastWriteTime -Descending |
+    Select-Object -First 1
+if (-not $jar) {
+    throw "JAR не найден в target; сначала выполните make check"
+}
+
+$moduleDescription = (& jar --describe-module --file $jar.FullName 2>&1) -join "`n"
+if ($LASTEXITCODE -ne 0) {
+    throw "jar --describe-module завершился с ошибкой:`n$moduleDescription"
+}
+if ($moduleDescription -notmatch "org\.fxstudy\.oraclefx" -or $moduleDescription -notmatch "com\.google\.gson") {
+    throw "Дескриптор модуля не содержит ожидаемых зависимостей:`n$moduleDescription"
+}
+if ($moduleDescription -match "requires java\.desktop") {
+    throw "Дескриптор модуля не должен требовать java.desktop:`n$moduleDescription"
+}
+
+$entries = & jar tf $jar.FullName
+$required = @(
+    "module-info.class",
+    "org/fxstudy/oraclefx/fixtures/cards.json",
+    "org/fxstudy/oraclefx/fixtures/predictions/question.json",
+    "org/fxstudy/oraclefx/fixtures/predictions/full-one.json",
+    "org/fxstudy/oraclefx/fixtures/predictions/major-one.json",
+    "org/fxstudy/oraclefx/fixtures/predictions/three-card.json",
+    "org/fxstudy/oraclefx/fixtures/text/oracle.json",
+    "org/fxstudy/oraclefx/messages.properties",
+    "org/fxstudy/oraclefx/fonts/PT_Serif-Web-Regular.ttf",
+    "org/fxstudy/oraclefx/fonts/PT_Serif-Web-Bold.ttf",
+    "org/fxstudy/oraclefx/fonts/PT_Serif-Web-Italic.ttf",
+    "org/fxstudy/oraclefx/fonts/PT_Serif-Web-BoldItalic.ttf",
+    "org/fxstudy/oraclefx/fonts/OFL.txt",
+    "org/fxstudy/oraclefx/hello-view.fxml",
+    "org/fxstudy/oraclefx/styles/Styles.css",
+    "org/fxstudy/oraclefx/styles/Theme.css"
+)
+foreach ($entry in $required) {
+    if ($entries -notcontains $entry) {
+        throw "В JAR отсутствует $entry"
+    }
+}
+
+$jlinkJava = "target\OracleFX\bin\java.exe"
+if (-not (Test-Path $jlinkJava)) {
+    throw "Не найден jlink-образ: $jlinkJava"
+}
+$modules = & $jlinkJava --list-modules
+if ($LASTEXITCODE -ne 0 -or -not ($modules -match "com\.google\.gson")) {
+    throw "В jlink-образе нет модуля com.google.gson"
+}
+
+$gson = Get-ChildItem "$env:USERPROFILE\.m2\repository\com\google\code\gson\gson" -Recurse -Filter "gson-*.jar" |
+    Where-Object { $_.Name -notlike "*-sources.jar" -and $_.Name -notlike "*-javadoc.jar" } |
+    Sort-Object { [version]($_.BaseName -replace "^gson-", "") } |
+    Select-Object -Last 1
+if (-not $gson) {
+    throw "Не найден Gson в локальном Maven-репозитории"
+}
+& java -cp "$($jar.FullName);$($gson.FullName)" org.fxstudy.oraclefx.utils.DistributionSmoke
+if ($LASTEXITCODE -ne 0) {
+    throw "DistributionSmoke завершился с ошибкой"
+}
+
+$exe = "target\installer\OracleFX\OracleFX.exe"
+if (-not (Test-Path $exe)) {
+    throw "Не найден упакованный образ: $exe"
+}
+New-Item -ItemType Directory -Force -Path "target\dist-check" | Out-Null
+$outLog = (Join-Path $root "target\dist-check\app-out.log")
+$errLog = (Join-Path $root "target\dist-check\app-err.log")
+$process = Start-Process -FilePath $exe -PassThru -WindowStyle Hidden -RedirectStandardOutput $outLog -RedirectStandardError $errLog
+Start-Sleep -Seconds 8
+if ($process.HasExited) {
+    $errText = if (Test-Path $errLog) { Get-Content $errLog -Raw } else { "" }
+    throw "Упакованное приложение завершилось сразу (exit $($process.ExitCode)):`n$errText"
+}
+Stop-Process -Id $process.Id -Force
+$errText = if (Test-Path $errLog) { Get-Content $errLog -Raw } else { "" }
+if ($errText -match "Exception in thread|Caused by:|java\.lang\.[A-Za-z]+Exception") {
+    throw "В stderr упакованного приложения есть ошибки:`n$errText"
+}
+
+Write-Host "Distribution smoke OK: $($jar.Name), jlink и упакованное приложение"

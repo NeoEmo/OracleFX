@@ -6,7 +6,7 @@
 
 ## Распространение: 
 
-JAR для больших систем (Linux\Windows) путём создания в JAR уже минимальной JRE
+JAR и минимальный runtime-образ (jlink/jpackage) для больших систем (Linux\Windows)
 .apk Для малых систем (Android only) (В разработке)
 
 ## Стек:
@@ -19,7 +19,7 @@ Java + JavaFX (В дальнейшем возможно добавление kot
 - `src/main/resources` путь до файлов JavaFX, CSS и фикстур
 - `tarot-preview` путь перевью ui (Обновлять, когда происходят там добавление (изменение карт, например))
 - В [`ROADMAP.md`](ROADMAP.md) Будут указаны ближайшие шаги того, что мы будем делать.
-- Стек и правила по библиотекам: [docs/stack.md](docs/stack.md)
+- Стек и правила: [docs/stack.md](docs/stack.md), библиотеки: [docs/libraries.md](docs/libraries.md), ADR: [docs/adr/](docs/adr/)
 
 ## Как мы работаем:
 

@@ -4,7 +4,13 @@ else
 MVNW := ./mvnw
 endif
 
-.PHONY: format check test package clean
+ifeq ($(OS),Windows_NT)
+DIST_CHECK := powershell -NoProfile -ExecutionPolicy Bypass -File scripts/verify-distribution.ps1
+else
+DIST_CHECK := bash scripts/verify-distribution.sh
+endif
+
+.PHONY: format check test package clean preview ui-smoke distribution-check
 
 format:
 	$(MVNW) -B spotless:apply
@@ -20,3 +26,12 @@ package:
 
 clean:
 	$(MVNW) -B clean
+
+preview:
+	$(MVNW) -B javafx:run -Djavafx.mainClass=org.fxstudy.oraclefx.utils.PreviewGenerator
+
+ui-smoke:
+	$(MVNW) -B javafx:run -Djavafx.mainClass=org.fxstudy.oraclefx.utils.UiSmoke
+
+distribution-check:
+	$(DIST_CHECK)
