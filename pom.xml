@@ -181,9 +181,9 @@
                         </cleanthat>
                         <princeOfSpace>
                             <version>2.3.1</version>
-                            <indentStyle>TABS</indentStyle>
-                            <indentSize>1</indentSize>
-                            <lineLength>105</lineLength>
+                            <indentStyle>SPACES</indentStyle>
+                            <indentSize>4</indentSize>
+                            <lineLength>120</lineLength>
                             <wrapStyle>BALANCED</wrapStyle>
                             <closingParenOnNewLine>true</closingParenOnNewLine>
                             <trailingCommas>true</trailingCommas>

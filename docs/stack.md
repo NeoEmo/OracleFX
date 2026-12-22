@@ -6,7 +6,7 @@
 - **JavaFX 25.0.5.1 (LTS)** — `javafx-controls`, `javafx-fxml`.
 - **Maven + обёртка** (`mvnw` / `mvnw.cmd`).
 - **Spotless** (`com.diffplug.spotless:spotless-maven-plugin`) — конфигурация
-  princeOfSpace: табы, размер отступа 1, длина строки 105, `BALANCED`,
+  princeOfSpace: пробелы, размер отступа 4, длина строки 120, `BALANCED`,
   `closingParenOnNewLine`, `trailingCommas`, `javaLanguageLevel 25`,
   `importOrder`, `removeUnusedImports`, `expandWildcardImports`,
   `forbidModuleImports`, `shortenFullyQualifiedTypes`, `replaceStaticImports`,
