@@ -12,14 +12,14 @@ public final class Slot {
     private final Card card;
     private final int order;
     private final Color accent;
-    private Image face;
-    private double cx;
-    private double cy;
-    private double w;
-    private double h;
-    private double rot;
-    private double delay;
-    private int z;
+    private Image faceImage;
+    private double centerX;
+    private double centerY;
+    private double width;
+    private double height;
+    private double rotationDegrees;
+    private double delaySeconds;
+    private int zOrder;
 
     public Slot(Card card, int order, Color accent) {
         this.card = Objects.requireNonNull(card, "card");
@@ -39,49 +39,57 @@ public final class Slot {
         return accent;
     }
 
-    public Image face() {
-        return face;
+    public Image faceImage() {
+        return faceImage;
     }
 
-    public void face(Image face) {
-        this.face = face;
+    public void faceImage(Image faceImage) {
+        this.faceImage = faceImage;
     }
 
-    public double cx() {
-        return cx;
+    public double centerX() {
+        return centerX;
     }
 
-    public double cy() {
-        return cy;
+    public double centerY() {
+        return centerY;
     }
 
-    public double w() {
-        return w;
+    public double width() {
+        return width;
     }
 
-    public double h() {
-        return h;
+    public double height() {
+        return height;
     }
 
-    public double rot() {
-        return rot;
+    public double rotationDegrees() {
+        return rotationDegrees;
     }
 
-    public double delay() {
-        return delay;
+    public double delaySeconds() {
+        return delaySeconds;
     }
 
-    public int z() {
-        return z;
+    public int zOrder() {
+        return zOrder;
     }
 
-    public void place(double cx, double cy, double w, double h, double rot, int z, double delay) {
-        this.cx = cx;
-        this.cy = cy;
-        this.w = w;
-        this.h = h;
-        this.rot = rot;
-        this.z = z;
-        this.delay = delay;
+    public void place(
+            double centerX,
+            double centerY,
+            double width,
+            double height,
+            double rotationDegrees,
+            int zOrder,
+            double delaySeconds
+    ) {
+        this.centerX = centerX;
+        this.centerY = centerY;
+        this.width = width;
+        this.height = height;
+        this.rotationDegrees = rotationDegrees;
+        this.zOrder = zOrder;
+        this.delaySeconds = delaySeconds;
     }
 }
