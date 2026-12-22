@@ -40,13 +40,30 @@ public final class TarotContentLoader {
      */
     public static OracleText loadOracleText() {
         OracleText oracleText = readObject("text/oracle.json", OracleText.class);
-        if (oracleText.welcome() == null
-                || oracleText.welcome().isBlank()
-                || oracleText.intro() == null
-                || oracleText.intro().isBlank()) {
-            throw new IllegalStateException("Пустой текст Оракула в text/oracle.json");
-        }
+        validateOracleText(oracleText);
         return oracleText;
+    }
+
+    static void validateOracleText(OracleText oracleText) {
+        if (oracleText == null) {
+            throw new IllegalStateException("Текст Оракула отсутствует");
+        }
+        requireNonBlank(oracleText.welcome(), "welcome");
+        requireNonBlank(oracleText.intro(), "intro");
+        requireNonBlank(oracleText.drawPrompt(), "drawPrompt");
+        requireNonBlank(oracleText.pastPrompt(), "pastPrompt");
+        requireNonBlank(oracleText.presentPrompt(), "presentPrompt");
+        requireNonBlank(oracleText.futurePrompt(), "futurePrompt");
+        requireNonBlank(oracleText.pastLabel(), "pastLabel");
+        requireNonBlank(oracleText.presentLabel(), "presentLabel");
+        requireNonBlank(oracleText.futureLabel(), "futureLabel");
+        requireNonBlank(oracleText.reshufflePhrase(), "reshufflePhrase");
+    }
+
+    private static void requireNonBlank(String value, String fieldName) {
+        if (value == null || value.isBlank()) {
+            throw new IllegalStateException("Пустое поле текста Оракула: " + fieldName);
+        }
     }
 
     private static <T> List<T> readList(String relativePath, Class<T> elementType) {

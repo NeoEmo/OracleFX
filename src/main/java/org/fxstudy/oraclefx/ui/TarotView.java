@@ -2,28 +2,36 @@ package org.fxstudy.oraclefx.ui;
 
 import java.util.ArrayList;
 import java.util.Comparator;
-import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.function.IntConsumer;
 import javafx.animation.AnimationTimer;
+import javafx.geometry.Point2D;
 import javafx.scene.canvas.Canvas;
 import javafx.scene.canvas.GraphicsContext;
+import javafx.scene.control.Label;
 import javafx.scene.image.Image;
+import javafx.scene.input.MouseButton;
+import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.Region;
 import javafx.scene.paint.Color;
 import javafx.scene.paint.CycleMethod;
 import javafx.scene.paint.RadialGradient;
 import javafx.scene.paint.Stop;
 import org.fxstudy.oraclefx.logic.model.card.Card;
+import org.fxstudy.oraclefx.ui.internal.CardHitTester;
+import org.fxstudy.oraclefx.ui.internal.PositionLabel;
 import org.fxstudy.oraclefx.ui.internal.Slot;
+import org.fxstudy.oraclefx.ui.internal.SlotRevealState;
+import org.fxstudy.oraclefx.ui.internal.TarotPhase;
 import org.fxstudy.oraclefx.ui.internal.art.TarotCardRenderer;
 
 /**
- * Сцена с картами Таро в центре окна: рисует одну или три карты (веером)
- * в области справа от Оракула. Карты выезжают из колоды с переворотом и
- * мягким свечением; в покое остаётся только лёгкое «дыхание» ауры (12 к/с).
+ * Интерактивная сцена карт: обложки появляются из колоды без переворота,
+ * клик по любой обложке раскрывает выбранный слот, а над раскрытыми картами
+ * появляются парящие подписи позиций.
  */
 public class TarotView extends Region {
     private static final double CARD_ASPECT_RATIO = TarotCardRenderer.CARD_ASPECT_RATIO;
@@ -31,14 +39,24 @@ public class TarotView extends Region {
     private static final double DEAL_DURATION_SECONDS = 0.62;
     private static final double DEAL_STAGGER_SECONDS = 0.11;
     private static final double DEAL_FINISH_PADDING_SECONDS = 0.12;
+    private static final double REVEAL_DURATION_SECONDS = 0.55;
     private static final double AURA_STEP_SECONDS = 0.085;
     // ~12 к/с
     private static final long AURA_INTERVAL_NANOS = 80_000_000L;
     private static final int MAX_CARD_COUNT = 3;
     private static final int IMAGE_CACHE_LIMIT = 12;
+    private static final double DEAL_START_OFFSET_Y = 120.0;
+    private static final double DEAL_START_ROTATION_OFFSET_DEGREES = 16.0;
+    private static final double DEAL_START_SCALE = 0.66;
+    private static final double FLIP_MIN_SCALE = 0.045;
+    private static final double REVEAL_POP_SCALE_AMOUNT = 0.04;
+    private static final double POSITION_LABEL_GAP_PIXELS = 10.0;
+    private static final Color COVER_ACCENT = Color.web("#9b7bff");
+    public static final String CANVAS_ID = "tarotCanvas";
     private final Canvas canvas = new Canvas(900, 700);
     private final AnimationTimer timer;
     private final List<Slot> slots = new ArrayList<>();
+    private final Map<Integer, PositionLabel> positionLabels = new LinkedHashMap<>();
     private final Map<Long, Image> imageCache = new LinkedHashMap<>(16, 0.75f, true) {
         @Override
         protected boolean removeEldestEntry(Map.Entry<Long, Image> eldest) {
@@ -47,48 +65,63 @@ public class TarotView extends Region {
     };
     private long backImageKey = -1L;
     private Image backImage;
-    private boolean isDealing = false;
-    private boolean isRunning = false;
-    private long dealStartNanos = 0L;
-    private long lastPaintNanos = 0L;
-    private double dealEndSeconds = 0.0;
-    private double auraSeconds = 0.0;
+    private TarotPhase phase = TarotPhase.EMPTY;
+    private IntConsumer onCardClicked;
+    private long generation;
+    private long dealStartNanos;
+    private long revealStartNanos;
+    private long lastPaintNanos;
+    private double dealElapsedSeconds;
+    private double revealElapsedSeconds;
+    private double auraSeconds;
+    private double dealEndSeconds;
+    private int revealingSlotIndex = -1;
+    private Runnable flipCompletion;
+    private boolean isFlipCallbackNotified = true;
+    private boolean isRunning;
 
     public TarotView() {
-        // Слой декоративный: не перехватывает клики/фокус и растягивается на всю ячейку
         setMinSize(0, 0);
         setPrefSize(0, 0);
         setMaxSize(Double.MAX_VALUE, Double.MAX_VALUE);
         setFocusTraversable(false);
-        setMouseTransparent(true);
-        canvas.setMouseTransparent(true);
+        setMouseTransparent(false);
+        setPickOnBounds(false);
+        canvas.setMouseTransparent(false);
+        canvas.setId(CANVAS_ID);
+        canvas.setOnMouseClicked(this::handleMouseClicked);
         getChildren().add(canvas);
 
         timer = new AnimationTimer() {
             @Override
             public void handle(long now) {
-                if (isDealing) {
+                if (phase == TarotPhase.DEALING) {
                     if (dealStartNanos == 0L) {
                         dealStartNanos = now;
                     }
-                    double elapsedSeconds = (now - dealStartNanos) / 1_000_000_000.0;
-                    paint(elapsedSeconds, false);
+                    dealElapsedSeconds = (now - dealStartNanos) / 1_000_000_000.0;
+                    paintFrame();
                     lastPaintNanos = now;
-                    if (elapsedSeconds >= dealEndSeconds) {
-                        isDealing = false;
+                    if (dealElapsedSeconds >= dealEndSeconds) {
+                        phase = TarotPhase.AWAITING_CHOICE;
                         auraSeconds = 0.0;
-                        paint(auraSeconds, true);
+                        dealElapsedSeconds = 0.0;
+                        paintFrame();
                     }
                     return;
                 }
-                if (slots.isEmpty()) {
+                if (phase == TarotPhase.REVEALING) {
+                    handleRevealingFrame(now);
+                    return;
+                }
+                if (phase == TarotPhase.EMPTY) {
                     updateTimer();
                     return;
                 }
                 if (lastPaintNanos == 0L || now - lastPaintNanos >= AURA_INTERVAL_NANOS) {
                     lastPaintNanos = now;
                     auraSeconds += AURA_STEP_SECONDS;
-                    paint(auraSeconds, true);
+                    paintFrame();
                 }
             }
         };
@@ -98,55 +131,207 @@ public class TarotView extends Region {
     // =====================================================================
     //  Публичный API
     // =====================================================================
+    public void setOnCardClicked(IntConsumer onCardClicked) {
+        this.onCardClicked = onCardClicked;
+    }
+
+    public TarotPhase phase() {
+        return phase;
+    }
+
+    public int slotCount() {
+        return slots.size();
+    }
+
+    public boolean isSlotRevealed(int slotIndex) {
+        return slot(slotIndex).isRevealed();
+    }
+
+    public SlotRevealState slotState(int slotIndex) {
+        return slot(slotIndex).revealState();
+    }
+
+    public Point2D slotCenter(int slotIndex) {
+        Slot slot = slot(slotIndex);
+        return new Point2D(slot.centerX(), slot.centerY());
+    }
+
+    public int hitTest(double pointX, double pointY) {
+        List<Slot> orderedSlots = new ArrayList<>(slots);
+        orderedSlots.sort(Comparator.comparingInt(Slot::zOrder).thenComparingInt(Slot::slotIndex).reversed());
+        for (Slot slot : orderedSlots) {
+            if (CardHitTester.contains(slot, pointX, pointY)) {
+                return slot.slotIndex();
+            }
+        }
+        return -1;
+    }
+
     /**
-     * Показывает 1–3 карты; пустой список — очистить сцену.
+     * Раскладывает 1–3 карты обложкой вверх; клики доступны после окончания раздачи.
      */
-    public void show(List<Card> cards) {
-        Objects.requireNonNull(cards, "cards");
-        List<Card> validCards = List.copyOf(cards);
-        if (validCards.size() > MAX_CARD_COUNT) {
-            throw new IllegalArgumentException("В раскладе не может быть больше " + MAX_CARD_COUNT + " карт");
+    public void dealFaceDown(int cardCount) {
+        if (cardCount < 1 || cardCount > MAX_CARD_COUNT) {
+            throw new IllegalArgumentException("В раскладе должно быть от 1 до " + MAX_CARD_COUNT + " карт");
         }
-        if (new HashSet<>(validCards).size() != validCards.size()) {
-            throw new IllegalArgumentException("Карты в раскладе не должны повторяться");
-        }
-        if (validCards.isEmpty()) {
-            clear();
-            return;
-        }
+        generation++;
+        clearPositionLabels();
         slots.clear();
-        for (int index = 0; index < validCards.size(); index++) {
-            Card card = validCards.get(index);
-            slots.add(new Slot(card, index, TarotCardRenderer.accentColor(card)));
+        for (int slotIndex = 0; slotIndex < cardCount; slotIndex++) {
+            slots.add(new Slot(slotIndex, COVER_ACCENT));
         }
         layoutSlots();
         ensureImages();
 
-        isDealing = true;
+        phase = TarotPhase.DEALING;
         dealStartNanos = 0L;
+        revealStartNanos = 0L;
         lastPaintNanos = 0L;
+        dealElapsedSeconds = 0.0;
+        revealElapsedSeconds = 0.0;
         auraSeconds = 0.0;
         dealEndSeconds = DEAL_STAGGER_SECONDS * (slots.size() - 1)
                 + DEAL_DURATION_SECONDS
                 + DEAL_FINISH_PADDING_SECONDS;
+        revealingSlotIndex = -1;
+        flipCompletion = null;
+        isFlipCallbackNotified = true;
 
-        paint(0.0, false);
+        paintFrame();
         updateTimer();
     }
 
     /**
-     * Убирает карты и возвращает на сцену закрытую колоду.
+     * Назначает выбранному слоту карту и запускает её переворот с лица на обложку и обратно.
      */
-    public void clear() {
-        if (slots.isEmpty() && !isDealing) {
-            paint(auraSeconds, true);
+    public void revealCard(int slotIndex, Card card, Runnable onFlipFinished) {
+        Objects.requireNonNull(card, "card");
+        if (phase != TarotPhase.REVEALING || slotIndex != revealingSlotIndex) {
+            throw new IllegalStateException("Слот " + slotIndex + " не ожидает переворота");
+        }
+        Slot slot = slot(slotIndex);
+        slot.assignCard(card, TarotCardRenderer.accentColor(card));
+        ensureImages();
+        revealStartNanos = 0L;
+        revealElapsedSeconds = 0.0;
+        flipCompletion = onFlipFinished;
+        isFlipCallbackNotified = false;
+        paintFrame();
+        updateTimer();
+    }
+
+    /**
+     * Завершает раскрытие текущего слота и снова разрешает выбор обложек, если они остались.
+     */
+    public void finishReveal() {
+        if (phase != TarotPhase.REVEALING || revealingSlotIndex < 0) {
             return;
         }
-        slots.clear();
-        isDealing = false;
+        Slot slot = slot(revealingSlotIndex);
+        slot.markRevealed();
+        revealingSlotIndex = -1;
+        flipCompletion = null;
+        isFlipCallbackNotified = true;
+        boolean isAllRevealed = slots.stream().allMatch(Slot::isRevealed);
+        phase = isAllRevealed ? TarotPhase.COMPLETE : TarotPhase.AWAITING_CHOICE;
         auraSeconds = 0.0;
+        paintFrame();
         updateTimer();
-        paint(auraSeconds, true);
+    }
+
+    /**
+     * Добавляет парящую подпись позиции над раскрытой картой до нового расклада или очистки.
+     */
+    public void showPositionLabel(int slotIndex, String text) {
+        Objects.requireNonNull(text, "text");
+        Slot slot = slot(slotIndex);
+        PositionLabel previousLabel = positionLabels.remove(slotIndex);
+        if (previousLabel != null) {
+            removePositionLabel(previousLabel);
+        }
+        PositionLabel positionLabel = new PositionLabel(text);
+        positionLabels.put(slotIndex, positionLabel);
+        getChildren().add(positionLabel.node());
+        positionLabel.play();
+        positionPositionLabel(positionLabel, slot);
+    }
+
+    /**
+     * Убирает карты и подписи, возвращая на сцену закрытую колоду.
+     */
+    public void clear() {
+        generation++;
+        clearPositionLabels();
+        slots.clear();
+        phase = TarotPhase.EMPTY;
+        revealingSlotIndex = -1;
+        flipCompletion = null;
+        isFlipCallbackNotified = true;
+        dealStartNanos = 0L;
+        revealStartNanos = 0L;
+        lastPaintNanos = 0L;
+        dealElapsedSeconds = 0.0;
+        revealElapsedSeconds = 0.0;
+        auraSeconds = 0.0;
+        paintFrame();
+        updateTimer();
+    }
+
+    // =====================================================================
+    //  Взаимодействие с мышью
+    // =====================================================================
+    private void handleMouseClicked(MouseEvent event) {
+        if (event.getButton() != MouseButton.PRIMARY) {
+            return;
+        }
+        int hitIndex = hitTest(event.getX(), event.getY());
+        if (hitIndex < 0) {
+            return;
+        }
+        event.consume();
+        if (phase != TarotPhase.AWAITING_CHOICE) {
+            return;
+        }
+        Slot slot = slots.get(hitIndex);
+        if (!slot.isCovered()) {
+            return;
+        }
+        phase = TarotPhase.REVEALING;
+        revealingSlotIndex = hitIndex;
+        revealStartNanos = 0L;
+        revealElapsedSeconds = 0.0;
+        flipCompletion = null;
+        isFlipCallbackNotified = true;
+        updateTimer();
+        if (onCardClicked != null) {
+            onCardClicked.accept(hitIndex);
+        }
+    }
+
+    private void handleRevealingFrame(long now) {
+        if (revealingSlotIndex < 0) {
+            return;
+        }
+        if (revealStartNanos == 0L) {
+            revealStartNanos = now;
+        }
+        revealElapsedSeconds = (now - revealStartNanos) / 1_000_000_000.0;
+        if (revealElapsedSeconds < REVEAL_DURATION_SECONDS || !isFlipCallbackNotified) {
+            paintFrame();
+            lastPaintNanos = now;
+        } else if (lastPaintNanos == 0L || now - lastPaintNanos >= AURA_INTERVAL_NANOS) {
+            lastPaintNanos = now;
+            auraSeconds += AURA_STEP_SECONDS;
+            paintFrame();
+        }
+        if (revealElapsedSeconds >= REVEAL_DURATION_SECONDS && !isFlipCallbackNotified) {
+            isFlipCallbackNotified = true;
+            Runnable callback = flipCompletion;
+            flipCompletion = null;
+            if (callback != null) {
+                callback.run();
+            }
+        }
     }
 
     // =====================================================================
@@ -164,14 +349,14 @@ public class TarotView extends Region {
         if (!slots.isEmpty()) {
             layoutSlots();
             ensureImages();
+            layoutPositionLabels();
         }
-        if (isDealing) {
-            // Анимация сама перерисует кадр на следующем тике
+        if (phase == TarotPhase.DEALING || phase == TarotPhase.REVEALING) {
             if (!isRunning) {
                 updateTimer();
             }
         } else {
-            paint(auraSeconds, true);
+            paintFrame();
         }
     }
 
@@ -201,17 +386,17 @@ public class TarotView extends Region {
             double cardStep = cardWidth * 0.56;
             double[] offsetsX = {-cardStep, cardStep};
             double[] rotations = {-4.5, 4.5};
-            for (int index = 0; index < 2; index++) {
+            for (int slotIndex = 0; slotIndex < 2; slotIndex++) {
                 slots
-                    .get(index)
+                    .get(slotIndex)
                     .place(
-                            zoneCenterX + offsetsX[index],
+                            zoneCenterX + offsetsX[slotIndex],
                             centerY + 6.0,
                             cardWidth,
                             cardHeight,
-                            rotations[index],
-                            index + 1,
-                            index * DEAL_STAGGER_SECONDS
+                            rotations[slotIndex],
+                            slotIndex + 1,
+                            slotIndex * DEAL_STAGGER_SECONDS
                     );
             }
         } else {
@@ -223,17 +408,17 @@ public class TarotView extends Region {
             double[] offsetsY = {14.0, -10.0, 14.0};
             double[] rotations = {-7.0, 0.0, 7.0};
             int[] zOrders = {1, 3, 2};
-            for (int index = 0; index < 3; index++) {
+            for (int slotIndex = 0; slotIndex < 3; slotIndex++) {
                 slots
-                    .get(index)
+                    .get(slotIndex)
                     .place(
-                            zoneCenterX + offsetsX[index],
-                            centerY + offsetsY[index],
+                            zoneCenterX + offsetsX[slotIndex],
+                            centerY + offsetsY[slotIndex],
                             cardWidth,
                             cardHeight,
-                            rotations[index],
-                            zOrders[index],
-                            index * DEAL_STAGGER_SECONDS
+                            rotations[slotIndex],
+                            zOrders[slotIndex],
+                            slotIndex * DEAL_STAGGER_SECONDS
                     );
             }
         }
@@ -241,6 +426,9 @@ public class TarotView extends Region {
 
     private void ensureImages() {
         for (Slot slot : slots) {
+            if (!slot.hasCard()) {
+                continue;
+            }
             int pixelWidth = Math.max(8, (int) Math.round(slot.width() * SUPERSAMPLE_FACTOR));
             int pixelHeight = Math.max(8, (int) Math.round(slot.height() * SUPERSAMPLE_FACTOR));
             long imageKey = ((long) slot.card().id() << 42) | ((long) pixelWidth << 21) | pixelHeight;
@@ -269,10 +457,55 @@ public class TarotView extends Region {
         return Math.max(84.0, Math.min(cardWidth, 230.0));
     }
 
+    private void layoutPositionLabels() {
+        for (Map.Entry<Integer, PositionLabel> entry : positionLabels.entrySet()) {
+            Slot slot = slots.get(entry.getKey());
+            positionPositionLabel(entry.getValue(), slot);
+        }
+    }
+
+    private void positionPositionLabel(PositionLabel positionLabel, Slot slot) {
+        Label node = positionLabel.node();
+        double rotationRadians = Math.toRadians(slot.rotationDegrees());
+        double halfHeight = slot.height() * 0.5;
+        double topCenterX = slot.centerX() + halfHeight * Math.sin(rotationRadians);
+        double topCenterY = slot.centerY() - halfHeight * Math.cos(rotationRadians);
+        node.applyCss();
+        double labelWidth = node.prefWidth(-1);
+        double labelHeight = node.prefHeight(labelWidth);
+        if (labelWidth <= 0.0) {
+            labelWidth = node.getWidth();
+        }
+        if (labelHeight <= 0.0) {
+            labelHeight = node.getHeight();
+        }
+        node.setLayoutX(topCenterX - labelWidth * 0.5);
+        node.setLayoutY(topCenterY - POSITION_LABEL_GAP_PIXELS - labelHeight);
+    }
+
+    private void clearPositionLabels() {
+        for (PositionLabel positionLabel : positionLabels.values()) {
+            removePositionLabel(positionLabel);
+        }
+        positionLabels.clear();
+    }
+
+    private void removePositionLabel(PositionLabel positionLabel) {
+        positionLabel.dispose();
+        getChildren().remove(positionLabel.node());
+    }
+
+    private Slot slot(int slotIndex) {
+        if (slotIndex < 0 || slotIndex >= slots.size()) {
+            throw new IndexOutOfBoundsException("Нет слота с индексом " + slotIndex);
+        }
+        return slots.get(slotIndex);
+    }
+
     // =====================================================================
     //  Отрисовка
     // =====================================================================
-    private void paint(double seconds, boolean isSettled) {
+    private void paintFrame() {
         double width = canvas.getWidth();
         double height = canvas.getHeight();
         if (width <= 1.0 || height <= 1.0) {
@@ -285,21 +518,25 @@ public class TarotView extends Region {
         double zoneWidth = Math.max(80.0, width - leftInset - 10.0);
         double centerX = leftInset + zoneWidth * 0.5;
         double centerY = height * 0.47;
-        double pulse = isSettled ? 0.72 + 0.28 * Math.sin(auraSeconds * 0.55) : Math.min(1.0, 0.35 + seconds * 1.2);
-        drawAura(
-                graphics,
-                centerX,
-                centerY,
-                Math.max(zoneWidth * 0.62, height * 0.42),
-                Math.min(1.0, pulse),
-                isSettled ? 0.16 : 0.20
-        );
+        double pulse;
+        double auraAlpha;
+        if (phase == TarotPhase.DEALING) {
+            pulse = Math.min(1.0, 0.35 + dealElapsedSeconds * 1.2);
+            auraAlpha = 0.20;
+        } else if (phase == TarotPhase.REVEALING) {
+            pulse = 1.0;
+            auraAlpha = 0.20;
+        } else {
+            pulse = 0.72 + 0.28 * Math.sin(auraSeconds * 0.55);
+            auraAlpha = 0.16;
+        }
+        drawAura(graphics, centerX, centerY, Math.max(zoneWidth * 0.62, height * 0.42), Math.min(1.0, pulse), auraAlpha);
 
         if (slots.isEmpty()) {
             drawDeck(graphics, centerX, centerY, defaultDeckWidth(), -3.0, 0.62, 0.5);
             return;
         }
-        if (isDealing && !isSettled) {
+        if (phase == TarotPhase.DEALING) {
             drawDeck(
                     graphics,
                     centerX,
@@ -307,86 +544,140 @@ public class TarotView extends Region {
                     defaultDeckWidth(),
                     -3.0,
                     0.8,
-                    0.38 * Math.max(0.0, 1.0 - seconds / 0.35)
+                    0.38 * Math.max(0.0, 1.0 - dealElapsedSeconds / 0.35)
             );
         }
 
         List<Slot> orderedSlots = new ArrayList<>(slots);
-        orderedSlots.sort(Comparator.comparingInt(Slot::zOrder));
-
+        orderedSlots.sort(Comparator.comparingInt(Slot::zOrder).thenComparingInt(Slot::slotIndex));
         for (Slot slot : orderedSlots) {
-            double progress = isSettled ? 1.0 : clamp((seconds - slot.delaySeconds()) / DEAL_DURATION_SECONDS);
-            if (progress <= 0.0) {
-                continue;
-            }
-            double eased = 1.0 - Math.pow(1.0 - progress, 3.0);
-            double startCenterX = centerX;
-            double startCenterY = centerY + 120.0;
-            double startRotation = slot.rotationDegrees() - 16.0;
-            double startScale = 0.66;
-
-            double cardCenterX = startCenterX + (slot.centerX() - startCenterX) * eased;
-            double cardCenterY = startCenterY + (slot.centerY() - startCenterY) * eased;
-            double cardRotation = startRotation + (slot.rotationDegrees() - startRotation) * eased;
-            double cardScale = startScale + (1.0 - startScale) * eased;
-            // Переворот: 0..pi. До середины видна обложка, после — лицо.
-            double flipAngle = Math.PI * clamp((progress - 0.30) / 0.46);
-            boolean isFaceUp = flipAngle > Math.PI * 0.5;
-            double flipScale = Math.max(0.045, Math.abs(Math.cos(flipAngle)));
-            // Свечение: разгорается при появлении, вспыхивает на перевороте, гаснет в покое до мягкой ауры
-            double twinkle = isSettled ? 0.55 + 0.35 * Math.sin(auraSeconds * 0.8 + slot.dealOrder() * 1.7) : 1.0;
-            double glowStrength;
-            if (isSettled) {
-                glowStrength = twinkle;
+            if (phase == TarotPhase.DEALING) {
+                drawDealingSlot(graphics, slot, centerX, centerY);
+            } else if (phase == TarotPhase.REVEALING && slot.slotIndex() == revealingSlotIndex) {
+                drawRevealingSlot(graphics, slot);
             } else {
-                double appear = Math.min(1.0, progress / 0.25);
-                double burst = Math.exp(-Math.pow((progress - 0.55) / 0.16, 2.0));
-                double glowFade = 1.0 - 0.45 * clamp((progress - 0.80) / 0.20);
-                glowStrength = Math.min(1.3, (appear * 0.55 + burst * 0.9) * glowFade);
-            }
-
-            drawCardShadow(
-                    graphics,
-                    cardCenterX,
-                    cardCenterY,
-                    slot.width() * cardScale,
-                    slot.height() * cardScale,
-                    Math.min(1.0, progress * 1.4)
-            );
-            drawCardGlow(
-                    graphics,
-                    cardCenterX,
-                    cardCenterY,
-                    slot.width() * cardScale,
-                    slot.height() * cardScale,
-                    slot.accent(),
-                    glowStrength
-            );
-
-            Image cardImage = isFaceUp ? slot.faceImage() : backImage;
-            if (cardImage == null) {
-                continue;
-            }
-            graphics.save();
-            graphics.translate(cardCenterX, cardCenterY);
-            graphics.rotate(cardRotation);
-            graphics.scale(cardScale * flipScale, cardScale);
-            graphics.drawImage(cardImage, -slot.width() * 0.5, -slot.height() * 0.5, slot.width(), slot.height());
-            graphics.restore();
-            // Искры в момент переворота
-            if (!isSettled && progress > 0.48 && progress < 0.92) {
-                drawSparkles(
-                        graphics,
-                        cardCenterX,
-                        cardCenterY,
-                        slot.width() * cardScale,
-                        slot.height() * cardScale,
-                        slot.accent(),
-                        (progress - 0.48) / 0.44,
-                        slot.dealOrder()
-                );
+                drawSettledSlot(graphics, slot);
             }
         }
+    }
+
+    private void drawDealingSlot(GraphicsContext graphics, Slot slot, double deckCenterX, double deckCenterY) {
+        double progress = clamp((dealElapsedSeconds - slot.delaySeconds()) / DEAL_DURATION_SECONDS);
+        if (progress <= 0.0) {
+            return;
+        }
+        double eased = 1.0 - Math.pow(1.0 - progress, 3.0);
+        double startCenterX = deckCenterX;
+        double startCenterY = deckCenterY + DEAL_START_OFFSET_Y;
+        double startRotation = slot.rotationDegrees() - DEAL_START_ROTATION_OFFSET_DEGREES;
+
+        double cardCenterX = startCenterX + (slot.centerX() - startCenterX) * eased;
+        double cardCenterY = startCenterY + (slot.centerY() - startCenterY) * eased;
+        double cardRotation = startRotation + (slot.rotationDegrees() - startRotation) * eased;
+        double cardScale = DEAL_START_SCALE + (1.0 - DEAL_START_SCALE) * eased;
+        double glowStrength = Math.min(1.0, (0.35 + progress * 0.65) * (1.0 - 0.35 * clamp((progress - 0.80) / 0.20)));
+
+        drawCardShadow(
+                graphics,
+                cardCenterX,
+                cardCenterY,
+                slot.width() * cardScale,
+                slot.height() * cardScale,
+                Math.min(1.0, progress * 1.4)
+        );
+        drawCardGlow(
+                graphics,
+                cardCenterX,
+                cardCenterY,
+                slot.width() * cardScale,
+                slot.height() * cardScale,
+                slot.accent(),
+                glowStrength
+        );
+        drawCardImage(graphics, cardCenterX, cardCenterY, cardRotation, cardScale, cardScale, slot, backImage);
+    }
+
+    private void drawRevealingSlot(GraphicsContext graphics, Slot slot) {
+        double progress = clamp(revealElapsedSeconds / REVEAL_DURATION_SECONDS);
+        double flipAngle = Math.PI * progress;
+        boolean isFaceUp = flipAngle > Math.PI * 0.5;
+        double flipScale = Math.max(FLIP_MIN_SCALE, Math.abs(Math.cos(flipAngle)));
+        double popScale = 1.0 + REVEAL_POP_SCALE_AMOUNT * Math.sin(Math.PI * progress);
+        double burst = Math.exp(-Math.pow((progress - 0.5) / 0.18, 2.0));
+        double glowStrength = Math.min(1.3, 0.55 + 0.75 * burst);
+        double cardCenterX = slot.centerX();
+        double cardCenterY = slot.centerY();
+
+        drawCardShadow(
+                graphics,
+                cardCenterX,
+                cardCenterY,
+                slot.width() * popScale,
+                slot.height() * popScale,
+                Math.min(1.0, 0.4 + progress * 0.6)
+        );
+        drawCardGlow(
+                graphics,
+                cardCenterX,
+                cardCenterY,
+                slot.width() * popScale,
+                slot.height() * popScale,
+                slot.accent(),
+                glowStrength
+        );
+        Image cardImage = isFaceUp ? slot.faceImage() : backImage;
+        drawCardImage(
+                graphics,
+                cardCenterX,
+                cardCenterY,
+                slot.rotationDegrees(),
+                flipScale * popScale,
+                popScale,
+                slot,
+                cardImage
+        );
+        if (progress > 0.45 && progress < 0.95) {
+            drawSparkles(
+                    graphics,
+                    cardCenterX,
+                    cardCenterY,
+                    slot.width() * popScale,
+                    slot.height() * popScale,
+                    slot.accent(),
+                    (progress - 0.45) / 0.5,
+                    slot.slotIndex()
+            );
+        }
+    }
+
+    private void drawSettledSlot(GraphicsContext graphics, Slot slot) {
+        boolean isRevealed = slot.isRevealed();
+        Image cardImage = isRevealed ? slot.faceImage() : backImage;
+        double twinkle = 0.55 + 0.35 * Math.sin(auraSeconds * 0.8 + slot.dealOrder() * 1.7);
+        drawCardShadow(graphics, slot.centerX(), slot.centerY(), slot.width(), slot.height(), 1.0);
+        drawCardGlow(graphics, slot.centerX(), slot.centerY(), slot.width(), slot.height(), slot.accent(), twinkle);
+        drawCardImage(graphics, slot.centerX(), slot.centerY(), slot.rotationDegrees(), 1.0, 1.0, slot, cardImage);
+    }
+
+    private void drawCardImage(
+            GraphicsContext graphics,
+            double centerX,
+            double centerY,
+            double rotationDegrees,
+            double scaleX,
+            double scaleY,
+            Slot slot,
+            Image image
+    ) {
+        if (image == null) {
+            return;
+        }
+        graphics.save();
+        graphics.translate(centerX, centerY);
+        graphics.rotate(rotationDegrees);
+        graphics.scale(scaleX, scaleY);
+        graphics.drawImage(image, -slot.width() * 0.5, -slot.height() * 0.5, slot.width(), slot.height());
+        graphics.restore();
     }
 
     private void drawAura(
@@ -425,7 +716,6 @@ public class TarotView extends Region {
             double glowAlpha
     ) {
         if (backImage == null) {
-            // Картинка обложки ещё не готова — подготовим по текущему размеру
             int pixelWidth = Math.max(8, (int) Math.round(defaultDeckWidth() * SUPERSAMPLE_FACTOR));
             int pixelHeight =
                     Math.max(8, (int) Math.round(defaultDeckWidth() / CARD_ASPECT_RATIO * SUPERSAMPLE_FACTOR));
@@ -434,16 +724,15 @@ public class TarotView extends Region {
         }
         double cardHeight = cardWidth / CARD_ASPECT_RATIO;
         double previousAlpha = graphics.getGlobalAlpha();
-        // Стопка из трёх рубашек
-        for (int index = 2; index >= 0; index--) {
-            double offset = index * 5.0;
-            double layerAlpha = alpha * (index == 0 ? 1.0 : 0.55);
+        for (int layerIndex = 2; layerIndex >= 0; layerIndex--) {
+            double offset = layerIndex * 5.0;
+            double layerAlpha = alpha * (layerIndex == 0 ? 1.0 : 0.55);
             graphics.save();
             graphics.setGlobalAlpha(layerAlpha);
             graphics.translate(centerX + offset * 0.9, centerY + offset * 0.6);
-            graphics.rotate(rotationDegrees + index * 1.2);
-            if (index == 0) {
-                drawCardGlow(graphics, 0, 0, cardWidth, cardHeight, Color.web("#9b7bff"), glowAlpha);
+            graphics.rotate(rotationDegrees + layerIndex * 1.2);
+            if (layerIndex == 0) {
+                drawCardGlow(graphics, 0, 0, cardWidth, cardHeight, COVER_ACCENT, glowAlpha);
             }
             graphics.drawImage(backImage, -cardWidth * 0.5, -cardHeight * 0.5, cardWidth, cardHeight);
             graphics.restore();
@@ -509,16 +798,17 @@ public class TarotView extends Region {
             return;
         }
         int sparkleCount = 7;
-        for (int index = 0; index < sparkleCount; index++) {
-            double angle = (index * 51.4 + cardOrder * 37.0) * Math.PI / 180.0;
+        for (int sparkleIndex = 0; sparkleIndex < sparkleCount; sparkleIndex++) {
+            double angle = (sparkleIndex * 51.4 + cardOrder * 37.0) * Math.PI / 180.0;
             double distance =
-                    (0.58 + 0.18 * ((index * 7 + cardOrder) % 3)) * Math.max(width, height) * (0.72 + 0.28 * progress);
+                    (0.58 + 0.18 * ((sparkleIndex * 7 + cardOrder) % 3)) * Math.max(width, height) * (0.72
+                    + 0.28 * progress);
             double sparkX = centerX + Math.cos(angle) * distance * 0.82;
             double sparkY = centerY + Math.sin(angle) * distance;
-            double sparkRadius = (2.0 + (index % 3) * 1.3) * (0.6 + 0.6 * sparkleFade);
+            double sparkRadius = (2.0 + (sparkleIndex % 3) * 1.3) * (0.6 + 0.6 * sparkleFade);
             graphics.setFill(alpha(accent, 0.85 * sparkleFade));
             graphics.fillOval(sparkX - sparkRadius, sparkY - sparkRadius, sparkRadius * 2, sparkRadius * 2);
-            if (index % 2 == 0) {
+            if (sparkleIndex % 2 == 0) {
                 graphics.setStroke(alpha(Color.web("#fff3d6"), 0.75 * sparkleFade));
                 graphics.setLineWidth(1.2);
                 double rayLength = sparkRadius * 3.0;
@@ -532,7 +822,6 @@ public class TarotView extends Region {
         boolean shouldRun = getScene() != null && !slots.isEmpty();
         if (shouldRun && !isRunning) {
             isRunning = true;
-            dealStartNanos = 0L;
             lastPaintNanos = 0L;
             timer.start();
         } else if (!shouldRun && isRunning) {

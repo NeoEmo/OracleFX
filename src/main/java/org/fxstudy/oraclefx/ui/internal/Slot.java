@@ -6,13 +6,15 @@ import javafx.scene.paint.Color;
 import org.fxstudy.oraclefx.logic.model.card.Card;
 
 /**
- * Слот одной карты на сцене расклада: положение, размер, поворот и изображение лицевой стороны.
+ * Слот одной карты на сцене расклада: положение, размер, поворот, состояние
+ * раскрытия и изображение лица после назначения карты.
  */
 public final class Slot {
-    private final Card card;
-    private final int dealOrder;
-    private final Color accent;
+    private final int slotIndex;
+    private Card card;
+    private Color accent;
     private Image faceImage;
+    private SlotRevealState revealState = SlotRevealState.COVERED;
     private double centerX;
     private double centerY;
     private double width;
@@ -21,18 +23,59 @@ public final class Slot {
     private double delaySeconds;
     private int zOrder;
 
-    public Slot(Card card, int dealOrder, Color accent) {
-        this.card = Objects.requireNonNull(card, "card");
-        this.dealOrder = dealOrder;
+    public Slot(int slotIndex, Color accent) {
+        if (slotIndex < 0) {
+            throw new IllegalArgumentException("Индекс слота не может быть отрицательным: " + slotIndex);
+        }
+        this.slotIndex = slotIndex;
         this.accent = Objects.requireNonNull(accent, "accent");
     }
 
-    public Card card() {
-        return card;
+    public int slotIndex() {
+        return slotIndex;
     }
 
     public int dealOrder() {
-        return dealOrder;
+        return slotIndex;
+    }
+
+    public boolean hasCard() {
+        return card != null;
+    }
+
+    public Card card() {
+        if (card == null) {
+            throw new IllegalStateException("Слот " + slotIndex + " ещё не содержит карту");
+        }
+        return card;
+    }
+
+    /**
+     * Назначает вытянутую карту слоту и переводит его в состояние переворота.
+     */
+    public void assignCard(Card card, Color accent) {
+        this.card = Objects.requireNonNull(card, "card");
+        this.accent = Objects.requireNonNull(accent, "accent");
+        this.revealState = SlotRevealState.REVEALING;
+    }
+
+    public void markRevealed() {
+        if (revealState != SlotRevealState.REVEALING) {
+            throw new IllegalStateException("Слот " + slotIndex + " не находится в перевороте");
+        }
+        revealState = SlotRevealState.REVEALED;
+    }
+
+    public SlotRevealState revealState() {
+        return revealState;
+    }
+
+    public boolean isCovered() {
+        return revealState == SlotRevealState.COVERED;
+    }
+
+    public boolean isRevealed() {
+        return revealState == SlotRevealState.REVEALED;
     }
 
     public Color accent() {
