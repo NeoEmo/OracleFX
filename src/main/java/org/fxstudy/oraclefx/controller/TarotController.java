@@ -3,9 +3,6 @@ package org.fxstudy.oraclefx.controller;
 import java.util.EnumMap;
 import java.util.Map;
 import java.util.Objects;
-import java.util.function.Supplier;
-import javafx.animation.KeyFrame;
-import javafx.animation.Timeline;
 import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
 import javafx.scene.control.Button;
@@ -15,12 +12,14 @@ import javafx.scene.control.RadioMenuItem;
 import javafx.scene.control.TextArea;
 import javafx.scene.control.TextField;
 import javafx.scene.control.ToggleGroup;
-import javafx.util.Duration;
+import org.fxstudy.oraclefx.logic.model.card.Card;
 import org.fxstudy.oraclefx.logic.model.deck.DeckKind;
 import org.fxstudy.oraclefx.logic.model.prediction.OracleText;
 import org.fxstudy.oraclefx.logic.model.prediction.QuestionText;
 import org.fxstudy.oraclefx.logic.model.prediction.Reading;
+import org.fxstudy.oraclefx.logic.model.prediction.SpreadPosition;
 import org.fxstudy.oraclefx.logic.model.prediction.SpreadSize;
+import org.fxstudy.oraclefx.logic.model.spread.SpreadSession;
 import org.fxstudy.oraclefx.logic.service.InterfaceLanguage;
 import org.fxstudy.oraclefx.logic.service.InterfaceLanguagePreferences;
 import org.fxstudy.oraclefx.logic.service.Messages;
@@ -29,10 +28,12 @@ import org.fxstudy.oraclefx.logic.service.TarotService;
 import org.fxstudy.oraclefx.ui.OracleView;
 import org.fxstudy.oraclefx.ui.TarotView;
 import org.fxstudy.oraclefx.ui.internal.AutoHeightTextArea;
+import org.fxstudy.oraclefx.ui.internal.Typewriter;
 
 public class TarotController {
-    private static final int TYPING_FRAME_MILLIS = 50;
+    private static final long TYPING_FRAME_MILLIS = 50L;
     private static final String LANGUAGE_ITEM_ID_PREFIX = "language-";
+    private static final String CARDS_TEXT_SEPARATOR = "\n\n";
     public TextArea chat;
     public TextArea prediction;
     public TextArea card;
@@ -55,16 +56,21 @@ public class TarotController {
     public OracleView oracle;
     @FXML
     public TarotView tarot;
-    private final TarotService tarotService = new TarotService();
+    private final TarotService tarotService;
+    private final long typingFrameMillis;
     private final InterfaceLanguagePreferences languagePreferences;
     private final Map<InterfaceLanguage, RadioMenuItem> languageItems = new EnumMap<>(InterfaceLanguage.class);
     private final ToggleGroup languageToggleGroup = new ToggleGroup();
     private InterfaceLanguage language;
     private Messages messages;
     private OracleText oracleText;
-    private Timeline activeTimeline;
     private AutoHeightTextArea cardAutoHeight;
+    private Typewriter chatTypewriter;
+    private Typewriter cardTypewriter;
+    private Typewriter predictionTypewriter;
     private DeckKind activeDeck = DeckKind.FULL;
+    private SpreadSession currentSession;
+    private long interactionGeneration;
     private boolean isQuestionPromptAccepted;
 
     public TarotController() {
@@ -72,7 +78,17 @@ public class TarotController {
     }
 
     public TarotController(InterfaceLanguagePreferences languagePreferences) {
+        this(languagePreferences, new TarotService(), TYPING_FRAME_MILLIS);
+    }
+
+    public TarotController(
+            InterfaceLanguagePreferences languagePreferences,
+            TarotService tarotService,
+            long typingFrameMillis
+    ) {
         this.languagePreferences = Objects.requireNonNull(languagePreferences, "languagePreferences");
+        this.tarotService = Objects.requireNonNull(tarotService, "tarotService");
+        this.typingFrameMillis = typingFrameMillis;
     }
 
     public void initialize() {
@@ -84,6 +100,13 @@ public class TarotController {
         refreshInterfaceTexts();
         cardAutoHeight = new AutoHeightTextArea(card);
         cardAutoHeight.install();
+        Runnable typingTick = oracle == null ? null : oracle::speak;
+        chatTypewriter = new Typewriter(chat, typingTick, typingFrameMillis);
+        cardTypewriter = new Typewriter(card, typingTick, typingFrameMillis);
+        predictionTypewriter = new Typewriter(prediction, typingTick, typingFrameMillis);
+        if (tarot != null) {
+            tarot.setOnCardClicked(this::handleCardClicked);
+        }
         welcome();
     }
 
@@ -159,57 +182,10 @@ public class TarotController {
         );
     }
 
-    private void animateText(TextArea targetTextArea, String fullText, Runnable onComplete) {
-        if (activeTimeline != null) {
-            activeTimeline.stop();
-        }
-        targetTextArea.clear();
-        StringBuilder typedText = new StringBuilder();
-        int[] characterIndex = {0};
-
-        Timeline typingTimeline = new Timeline();
-        KeyFrame typingFrame = new KeyFrame(Duration.millis(TYPING_FRAME_MILLIS), ignoredEvent -> {
-            if (characterIndex[0] < fullText.length()) {
-                typedText.append(fullText.charAt(characterIndex[0]++));
-                targetTextArea.setText(typedText.toString());
-                if (oracle != null) {
-                    oracle.speak();
-                }
-                targetTextArea.setScrollTop(Double.MAX_VALUE);
-            } else {
-                typingTimeline.stop();
-                if (onComplete != null) {
-                    onComplete.run();
-                }
-            }
-        });
-        typingTimeline.getKeyFrames().add(typingFrame);
-        typingTimeline.setCycleCount(Timeline.INDEFINITE);
-        activeTimeline = typingTimeline;
-        typingTimeline.play();
-    }
-
-    private void animateIntro(Runnable onComplete) {
-        animateText(chat, oracleText.intro(), onComplete);
-    }
-
     @FXML
     protected void welcome() {
         chat.setEditable(false);
-        animateText(chat, oracleText.welcome(), null);
-    }
-
-    private void presentReading(Supplier<Reading> readingSupplier) {
-        animateIntro(() -> {
-            Reading reading = readingSupplier.get();
-            if (tarot != null) {
-                tarot.show(reading.cards());
-            }
-            if (oracle != null) {
-                oracle.vision();
-            }
-            animateText(card, reading.cardsText(), () -> animateText(prediction, reading.prediction(), null));
-        });
+        chatTypewriter.type(oracleText.welcome(), null);
     }
 
     @FXML
@@ -234,11 +210,18 @@ public class TarotController {
 
     private void launchSpread(DeckKind deckKind, SpreadSize spreadSize) {
         selectActiveDeck(deckKind);
-        presentReading(() -> {
-            Reading reading = tarotService.spread(deckKind, spreadSize);
-            refreshDeckCounter();
-            return reading;
-        });
+        beginNewInteraction();
+        SpreadSession session = tarotService.startSpread(deckKind, spreadSize);
+        currentSession = session;
+        refreshDeckCounter();
+        if (tarot != null) {
+            tarot.dealFaceDown(spreadSize.count());
+        }
+        String firstPrompt =
+                spreadSize == SpreadSize.THREE
+                ? oracleText.promptForPosition(SpreadPosition.PAST)
+                : oracleText.drawPrompt();
+        chatTypewriter.type(firstPrompt, null);
     }
 
     @FXML
@@ -258,10 +241,95 @@ public class TarotController {
         isQuestionPromptAccepted = true;
         questionField.setPromptText(messages.questionPrompt());
         Messages launchMessages = messages;
-        presentReading(() -> {
-            Reading reading = tarotService.ask(question.text(), launchMessages);
-            refreshDeckCounter();
-            return reading;
+        beginNewInteraction();
+        SpreadSession session = tarotService.startQuestion(question.text(), launchMessages);
+        currentSession = session;
+        refreshDeckCounter();
+        if (tarot != null) {
+            tarot.dealFaceDown(SpreadSize.ONE.count());
+        }
+        chatTypewriter.type(oracleText.drawPrompt(), null);
+    }
+
+    private void beginNewInteraction() {
+        interactionGeneration++;
+        currentSession = null;
+        if (chatTypewriter != null) {
+            chatTypewriter.cancel();
+        }
+        if (cardTypewriter != null) {
+            cardTypewriter.clear();
+        }
+        if (predictionTypewriter != null) {
+            predictionTypewriter.clear();
+        }
+    }
+
+    private void handleCardClicked(int slotIndex) {
+        SpreadSession session = currentSession;
+        if (session == null || session.isComplete()) {
+            return;
+        }
+        long sessionGeneration = interactionGeneration;
+        int positionIndex = session.nextPositionIndex();
+        Card card = session.drawNext();
+        refreshDeckCounter();
+
+        chatTypewriter.cancel();
+        if (session.isComplete()) {
+            chatTypewriter.clear();
+        } else {
+            SpreadPosition nextPosition = SpreadPosition.at(session.nextPositionIndex());
+            chatTypewriter.type(oracleText.promptForPosition(nextPosition), null);
+        }
+
+        boolean[] isFlipFinished = {false};
+        boolean[] isNameFinished = {false};
+        boolean[] isRevealHandled = {false};
+        Runnable completeReveal =
+                () -> {
+            if (sessionGeneration != interactionGeneration || currentSession != session) {
+                return;
+            }
+            if (!isFlipFinished[0] || !isNameFinished[0] || isRevealHandled[0]) {
+                return;
+            }
+            isRevealHandled[0] = true;
+            if (tarot != null) {
+                tarot.finishReveal();
+                if (session.totalPositions() == SpreadSize.THREE.count()) {
+                    tarot.showPositionLabel(slotIndex, oracleText.labelForPosition(SpreadPosition.at(positionIndex)));
+                }
+            }
+            if (session.isComplete()) {
+                Reading reading = session.complete();
+                if (oracle != null) {
+                    oracle.vision();
+                }
+                chatTypewriter.type(oracleText.intro(), null);
+                predictionTypewriter.type(reading.prediction(), null);
+            }
+        };
+
+        if (tarot != null) {
+            tarot.revealCard(slotIndex, card, () -> {
+                if (sessionGeneration != interactionGeneration) {
+                    return;
+                }
+                isFlipFinished[0] = true;
+                completeReveal.run();
+            });
+        } else {
+            isFlipFinished[0] = true;
+        }
+        String cardName = tarotService.cardName(card);
+        String namePrefix = positionIndex == SpreadPosition.PAST.index() ? "" : CARDS_TEXT_SEPARATOR;
+        cardTypewriter.append(namePrefix + cardName, () -> {
+            if (sessionGeneration != interactionGeneration) {
+                return;
+            }
+            isNameFinished[0] = true;
+            completeReveal.run();
         });
     }
 }

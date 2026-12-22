@@ -3,7 +3,10 @@ package org.fxstudy.oraclefx.utils;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Objects;
+import java.util.Random;
 import java.util.UUID;
 import java.util.concurrent.Callable;
 import java.util.concurrent.CountDownLatch;
@@ -13,11 +16,14 @@ import java.util.prefs.BackingStoreException;
 import java.util.prefs.Preferences;
 import javafx.application.Platform;
 import javafx.event.ActionEvent;
+import javafx.event.Event;
 import javafx.fxml.FXMLLoader;
 import javafx.geometry.Orientation;
+import javafx.geometry.Point2D;
 import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
+import javafx.scene.canvas.Canvas;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.MenuItem;
@@ -28,23 +34,34 @@ import javafx.scene.control.ScrollPane.ScrollBarPolicy;
 import javafx.scene.control.TextArea;
 import javafx.scene.image.PixelReader;
 import javafx.scene.image.WritableImage;
+import javafx.scene.input.MouseButton;
+import javafx.scene.input.MouseEvent;
+import javafx.scene.input.PickResult;
 import javafx.scene.layout.Region;
 import javafx.stage.Stage;
 import org.fxstudy.oraclefx.controller.TarotController;
 import org.fxstudy.oraclefx.logic.model.deck.DeckKind;
 import org.fxstudy.oraclefx.logic.model.prediction.OracleText;
 import org.fxstudy.oraclefx.logic.model.prediction.QuestionText;
+import org.fxstudy.oraclefx.logic.model.prediction.SpreadPosition;
 import org.fxstudy.oraclefx.logic.service.InterfaceLanguage;
 import org.fxstudy.oraclefx.logic.service.InterfaceLanguagePreferences;
 import org.fxstudy.oraclefx.logic.service.Messages;
 import org.fxstudy.oraclefx.logic.service.OracleTextService;
+import org.fxstudy.oraclefx.logic.service.TarotCatalog;
+import org.fxstudy.oraclefx.logic.service.TarotService;
+import org.fxstudy.oraclefx.ui.TarotView;
+import org.fxstudy.oraclefx.ui.internal.SlotRevealState;
+import org.fxstudy.oraclefx.ui.internal.TarotPhase;
 
 /**
- * Прогоняет основные сценарии интерфейса и сохраняет контрольные кадры.
+ * Прогоняет основные интерактивные сценарии интерфейса и сохраняет контрольные кадры.
  */
 public final class UiSmoke {
     private static final int SCENE_WIDTH = 1400;
     private static final int SCENE_HEIGHT = 800;
+    private static final long RANDOM_SEED = 42L;
+    private static final long TYPING_FRAME_MILLIS = 8L;
     private static final String QUESTION = "Будет ли успех?";
     private static final String EMPTY_QUESTION_INPUT = "      ";
     private static final int EMPTY_QUESTION_SETTLE_DELAY_MS = 180;
@@ -54,14 +71,20 @@ public final class UiSmoke {
     private static final int MIN_DISTINCT_PIXEL_COUNT = 200;
     private static final int MIN_CHANGED_PIXEL_COUNT = 20;
     private static final long STARTUP_TIMEOUT_MS = 15_000L;
-    private static final long SCENARIO_TIMEOUT_MS = 30_000L;
-    private static final long POLL_INTERVAL_MS = 50L;
-    private static final long TEXT_STABLE_DURATION_MS = 600L;
+    private static final long SCENARIO_TIMEOUT_MS = 60_000L;
+    private static final long POLL_INTERVAL_MS = 25L;
+    private static final long TEXT_STABLE_DURATION_MS = 250L;
     private static final int INITIAL_ANIMATION_DELAY_MS = 250;
     private static final int DEAL_ANIMATION_START_DELAY_MS = 80;
-    private static final int DEAL_ANIMATION_STEP_DELAY_MS = 350;
+    private static final int DEAL_ANIMATION_STEP_DELAY_MS = 250;
     private static final int RESET_DELAY_MS = 150;
+    private static final int CANCEL_STALE_CALLBACK_DELAY_MS = 700;
     private static final double FIT_TOLERANCE_PIXELS = 0.5;
+    private static final int ONE_CARD_COUNT = 1;
+    private static final int THREE_CARD_COUNT = 3;
+    private static final int FULL_DECK_SIZE = 78;
+    private static final int MAJOR_DECK_SIZE = 22;
+    private static final double LABEL_OVER_SLOT_TOLERANCE_PIXELS = 80.0;
 
     private UiSmoke() {
     }
@@ -90,7 +113,8 @@ public final class UiSmoke {
                 FXMLLoader loader = new FXMLLoader(UiSmoke.class.getResource("/org/fxstudy/oraclefx/hello-view.fxml"));
                 loader.setControllerFactory(controllerType -> {
                     if (controllerType == TarotController.class) {
-                        return new TarotController(languagePreferences);
+                        TarotService tarotService = new TarotService(TarotCatalog.standard(), new Random(RANDOM_SEED));
+                        return new TarotController(languagePreferences, tarotService, TYPING_FRAME_MILLIS);
                     }
                     throw new IllegalStateException("Неожиданный контроллер FXML: " + controllerType.getName());
                 });
@@ -164,6 +188,7 @@ public final class UiSmoke {
         String realPreferenceBefore = Preferences
             .userNodeForPackage(InterfaceLanguagePreferences.class)
             .get(InterfaceLanguagePreferences.LANGUAGE_KEY, null);
+
         waitUntil(
                 "приветствие в chat",
                 () -> onFxThread(() -> controller.chat.getText()).equals(oracleText.welcome()),
@@ -174,7 +199,7 @@ public final class UiSmoke {
                 controller,
                 russian,
                 russian.questionPlaceholder(),
-                russian.deckCounter(DeckKind.FULL, 78, 78),
+                russian.deckCounter(DeckKind.FULL, FULL_DECK_SIZE, FULL_DECK_SIZE),
                 "стартовый русский интерфейс"
         );
         assertSelectedLanguage(controller, InterfaceLanguage.RU);
@@ -191,16 +216,57 @@ public final class UiSmoke {
         assertHasContent(initialFrame, "стартовая сцена");
         assertFramesDiffer(initialFrame, initialFrameLater, "анимация стартовой сцены");
 
-        String previousCardText = onFxThread(() -> controller.card.getText());
-        String previousPredictionText = onFxThread(() -> controller.prediction.getText());
+        runOneCardFlow(
+                scene,
+                controller,
+                russian,
+                english,
+                oracleText,
+                outputDirectory,
+                isolatedLanguagePreferences,
+                realPreferenceBefore
+        );
+        double oneCardHeight = onFxThread(() -> controller.card.getHeight());
+
+        double threeCardHeight =
+                runThreeCardFlow(scene, controller, russian, oracleText, outputDirectory, oneCardHeight);
+        assertCardTextLayout(scene, controller, threeCardHeight);
+
+        runMajorAndQuestionFlow(scene, controller, russian, english, oracleText, outputDirectory, oneCardHeight);
+        runNewSpreadCancellationFlow(scene, controller, russian, english, oracleText, outputDirectory);
+        runResetFlow(scene, controller, russian, english, outputDirectory);
+        LOGGER.log(System.Logger.Level.INFO, "UI smoke OK; кадры сохранены в {0}", outputDirectory.toAbsolutePath());
+    }
+
+    private static void runOneCardFlow(
+            Scene scene,
+            TarotController controller,
+            Messages russian,
+            Messages english,
+            OracleText oracleText,
+            Path outputDirectory,
+            InterfaceLanguagePreferences isolatedLanguagePreferences,
+            String realPreferenceBefore
+    ) throws Exception {
         onFxThread(() -> {
-            findButton(scene, "Полная колода").fire();
+            findButton(scene, "#fullDeckOneButton").fire();
             return null;
         });
         waitUntil(
-                "вступление перед одной картой",
-                () -> onFxThread(() -> controller.chat.getText()).equals(oracleText.intro()),
+                "раздача одной карты обложкой вверх",
+                () -> onFxThread(() -> controller.tarot.phase()) == TarotPhase.DEALING,
                 STARTUP_TIMEOUT_MS
+        );
+        assertDeckCounter(
+                scene,
+                russian.deckCounter(DeckKind.FULL, FULL_DECK_SIZE, FULL_DECK_SIZE),
+                "счётчик до вытягивания карты"
+        );
+        fireSlotClick(scene, controller, 0);
+        assertDeckCounter(
+                scene,
+                russian.deckCounter(DeckKind.FULL, FULL_DECK_SIZE, FULL_DECK_SIZE),
+                "клик во время раздачи игнорируется"
         );
         Thread.sleep(DEAL_ANIMATION_START_DELAY_MS);
         WritableImage firstDealFrame = snapshot(scene);
@@ -208,23 +274,42 @@ public final class UiSmoke {
         Thread.sleep(DEAL_ANIMATION_STEP_DELAY_MS);
         WritableImage secondDealFrame = snapshot(scene);
         save(secondDealFrame, outputDirectory.resolve("02-deal-mid.png"));
-        assertFramesDiffer(firstDealFrame, secondDealFrame, "анимация раздачи карты");
-        waitUntilAllTextAreasNonBlank(controller, previousCardText, previousPredictionText, SCENARIO_TIMEOUT_MS);
-        waitUntilTextStable(
-                controller,
-                tarotController -> tarotController.prediction.getText(),
-                previousPredictionText,
+        assertFramesDiffer(firstDealFrame, secondDealFrame, "анимация раздачи обложкой");
+        waitForAwaitingCovered(controller, ONE_CARD_COUNT);
+        waitUntil(
+                "общий призыв вытянуть карту",
+                () -> onFxThread(() -> controller.chat.getText()).equals(oracleText.drawPrompt()),
                 SCENARIO_TIMEOUT_MS
         );
+        assertEquals("", onFxThread(() -> controller.card.getText()), "область карт пуста до клика");
+        assertEquals("", onFxThread(() -> controller.prediction.getText()), "предсказание пусто до клика");
+        assertEquals(0, positionLabels(scene).size(), "для одной карты нет подписей позиций");
+        WritableImage oneCardFaceDown = snapshot(scene);
+        save(oneCardFaceDown, outputDirectory.resolve("03-one-card-face-down.png"));
+        assertHasContent(oneCardFaceDown, "одна карта обложкой вверх");
+
+        fireSlotClick(scene, controller, 0);
+        assertDeckCounter(
+                scene,
+                russian.deckCounter(DeckKind.FULL, FULL_DECK_SIZE - 1, FULL_DECK_SIZE),
+                "счётчик уменьшился на 1 после клика"
+        );
+        waitUntil(
+                "переворот выбранной карты",
+                () -> onFxThread(() -> controller.tarot.slotState(0)) == SlotRevealState.REVEALING
+                || onFxThread(() -> controller.tarot.phase()) == TarotPhase.COMPLETE,
+                SCENARIO_TIMEOUT_MS
+        );
+        waitForCompletedSpread(controller, oracleText, "");
         assertNonBlank(onFxThread(() -> controller.card.getText()), "название карты после расклада на одну карту");
         assertNonBlank(onFxThread(() -> controller.prediction.getText()), "предсказание после расклада на одну карту");
-        double oneCardHeight = onFxThread(() -> controller.card.getHeight());
+        assertEquals(0, positionLabels(scene).size(), "после одной карты подписей позиций нет");
         WritableImage oneCardFrame = snapshot(scene);
         save(oneCardFrame, outputDirectory.resolve("03-one-card.png"));
         assertHasContent(oneCardFrame, "расклад на одну карту");
         assertDeckCounter(
                 scene,
-                russian.deckCounter(DeckKind.FULL, 77, 78),
+                russian.deckCounter(DeckKind.FULL, FULL_DECK_SIZE - 1, FULL_DECK_SIZE),
                 "счётчик после расклада на одну карту полной колоды"
         );
 
@@ -237,7 +322,7 @@ public final class UiSmoke {
                 controller,
                 english,
                 english.questionPlaceholder(),
-                english.deckCounter(DeckKind.FULL, 77, 78),
+                english.deckCounter(DeckKind.FULL, FULL_DECK_SIZE - 1, FULL_DECK_SIZE),
                 "английский интерфейс"
         );
         assertSelectedLanguage(controller, InterfaceLanguage.EN);
@@ -269,7 +354,7 @@ public final class UiSmoke {
                 controller,
                 russian,
                 russian.questionPlaceholder(),
-                russian.deckCounter(DeckKind.FULL, 77, 78),
+                russian.deckCounter(DeckKind.FULL, FULL_DECK_SIZE - 1, FULL_DECK_SIZE),
                 "возврат к русскому интерфейсу"
         );
         assertSelectedLanguage(controller, InterfaceLanguage.RU);
@@ -284,49 +369,143 @@ public final class UiSmoke {
                 onFxThread(() -> controller.prediction.getText()),
                 "предсказание сохранено после возврата языка"
         );
+    }
 
-        previousCardText = onFxThread(() -> controller.card.getText());
-        previousPredictionText = onFxThread(() -> controller.prediction.getText());
+    private static double runThreeCardFlow(
+            Scene scene,
+            TarotController controller,
+            Messages russian,
+            OracleText oracleText,
+            Path outputDirectory,
+            double oneCardHeight
+    ) throws Exception {
         onFxThread(() -> {
-            findButton(scene, "Полная · 3 карты").fire();
+            findButton(scene, "#fullDeckThreeButton").fire();
             return null;
         });
+        assertEquals("", onFxThread(() -> controller.card.getText()), "область карт очищена новым раскладом");
+        assertEquals("", onFxThread(() -> controller.prediction.getText()), "предсказание очищено новым раскладом");
+        waitForAwaitingCovered(controller, THREE_CARD_COUNT);
         waitUntil(
-                "вступление перед тремя картами",
-                () -> onFxThread(() -> controller.chat.getText()).equals(oracleText.intro()),
-                STARTUP_TIMEOUT_MS
-        );
-        waitUntilAllTextAreasNonBlank(controller, previousCardText, previousPredictionText, SCENARIO_TIMEOUT_MS);
-        waitUntilTextStable(
-                controller,
-                tarotController -> tarotController.prediction.getText(),
-                previousPredictionText,
+                "призыв выбрать карту прошлого",
+                () -> onFxThread(() -> controller.chat.getText())
+                    .equals(oracleText.promptForPosition(SpreadPosition.PAST)),
                 SCENARIO_TIMEOUT_MS
         );
+        assertEquals(0, positionLabels(scene).size(), "до выбора карт подписей нет");
+        assertDeckCounter(
+                scene,
+                russian.deckCounter(DeckKind.FULL, FULL_DECK_SIZE - 1, FULL_DECK_SIZE),
+                "счётчик до кликов по трём картам"
+        );
+        WritableImage threeFaceDown = snapshot(scene);
+        save(threeFaceDown, outputDirectory.resolve("04-three-face-down.png"));
+        assertHasContent(threeFaceDown, "три карты обложкой вверх");
+        // Первый клик — правый слот (2), сразу же пробуем кликнуть по другому слоту во время переворота.
+        onFxThread(() -> {
+            fireSlotClickInFx(scene, controller, 2);
+            fireSlotClickInFx(scene, controller, 0);
+            return null;
+        });
+        assertDeckCounter(
+                scene,
+                russian.deckCounter(DeckKind.FULL, FULL_DECK_SIZE - 2, FULL_DECK_SIZE),
+                "первый клик вытянул одну карту, второй во время переворота заблокирован"
+        );
+        waitForRevealedAndAwaiting(controller, 2);
+        waitUntil(
+                "призыв выбрать карту настоящего",
+                () -> onFxThread(() -> controller.chat.getText())
+                    .equals(oracleText.promptForPosition(SpreadPosition.PRESENT)),
+                SCENARIO_TIMEOUT_MS
+        );
+        String firstCardName = onFxThread(() -> controller.card.getText());
+        assertNonBlank(firstCardName, "имя первой выбранной карты");
+        assertEquals(1, positionLabels(scene).size(), "одна подпись после первой карты");
+        assertPositionLabel(scene, controller, oracleText.labelForPosition(SpreadPosition.PAST), 2);
+        WritableImage afterFirstLabelFrame = snapshot(scene);
+        save(afterFirstLabelFrame, outputDirectory.resolve("04a-three-after-first.png"));
+        assertHasContent(afterFirstLabelFrame, "подпись «Прошлое» над выбранной картой");
+        // Второй клик — левый слот (0), ещё один клик по оставшейся обложке во время переворота.
+        onFxThread(() -> {
+            fireSlotClickInFx(scene, controller, 0);
+            fireSlotClickInFx(scene, controller, 1);
+            return null;
+        });
+        assertDeckCounter(
+                scene,
+                russian.deckCounter(DeckKind.FULL, FULL_DECK_SIZE - 3, FULL_DECK_SIZE),
+                "второй клик вытянул одну карту, третий во время переворота заблокирован"
+        );
+        waitForRevealedAndAwaiting(controller, 0);
+        waitUntil(
+                "призыв выбрать карту будущего",
+                () -> onFxThread(() -> controller.chat.getText())
+                    .equals(oracleText.promptForPosition(SpreadPosition.FUTURE)),
+                SCENARIO_TIMEOUT_MS
+        );
+        String twoCardsText = onFxThread(() -> controller.card.getText());
+        assertEquals(
+                firstCardName + "\n\n",
+                twoCardsText.substring(0, Math.min(firstCardName.length() + 2, twoCardsText.length())),
+                "имена карт накапливаются в порядке кликов"
+        );
+        assertEquals(2, twoCardsText.split("\n\n").length, "две карты в области карт");
+        assertEquals(2, positionLabels(scene).size(), "две подписи после второй карты");
+        assertPositionLabel(scene, controller, oracleText.labelForPosition(SpreadPosition.PRESENT), 0);
+        // Третий клик — центральный слот (1).
+        onFxThread(() -> {
+            fireSlotClickInFx(scene, controller, 1);
+            return null;
+        });
+        assertDeckCounter(
+                scene,
+                russian.deckCounter(DeckKind.FULL, FULL_DECK_SIZE - 4, FULL_DECK_SIZE),
+                "третий клик уменьшил счётчик ещё на 1"
+        );
+        waitUntil(
+                "завершение выбора третьей карты",
+                () -> onFxThread(() -> controller.tarot.phase()) == TarotPhase.COMPLETE,
+                SCENARIO_TIMEOUT_MS
+        );
+        waitForSimultaneousIntroAndPrediction(controller, oracleText);
         String threeCardsText = onFxThread(() -> controller.card.getText());
-        assertEquals(3, threeCardsText.split("\n\n").length, "количество карт в раскладе на три карты");
+        assertEquals(3, threeCardsText.split("\n\n").length, "три карты в области карт");
+        assertEquals(3, positionLabels(scene).size(), "три подписи после третьей карты");
+        assertPositionLabel(scene, controller, oracleText.labelForPosition(SpreadPosition.PAST), 2);
+        assertPositionLabel(scene, controller, oracleText.labelForPosition(SpreadPosition.PRESENT), 0);
+        assertPositionLabel(scene, controller, oracleText.labelForPosition(SpreadPosition.FUTURE), 1);
+        waitForCompletedSpread(controller, oracleText, "");
+        assertEquals(threeCardsText, onFxThread(() -> controller.card.getText()), "область карт сохраняет три названия");
+        assertEquals(3, positionLabels(scene).size(), "подписи позиций остаются после завершения");
         assertNonBlank(onFxThread(() -> controller.prediction.getText()), "предсказание расклада на три карты");
+        assertCardTextFitsWithoutVerticalScrollBar(controller, "расклад на три карты");
+        assertPredictionRemainsScrollable(controller);
         double threeCardHeight = onFxThread(() -> controller.card.getHeight());
         if (threeCardHeight <= oneCardHeight) {
             throw new IllegalStateException(
                     "Высота области карт не выросла после трёх карт: " + oneCardHeight + " -> " + threeCardHeight
             );
         }
-        assertCardTextFitsWithoutVerticalScrollBar(controller, "расклад на три карты");
-        assertPredictionRemainsScrollable(controller);
         WritableImage threeCardsFrame = snapshot(scene);
-        save(threeCardsFrame, outputDirectory.resolve("04-three-cards.png"));
+        save(threeCardsFrame, outputDirectory.resolve("05-three-cards.png"));
         assertHasContent(threeCardsFrame, "расклад на три карты");
         assertDeckCounter(
                 scene,
-                russian.deckCounter(DeckKind.FULL, 74, 78),
+                russian.deckCounter(DeckKind.FULL, FULL_DECK_SIZE - 4, FULL_DECK_SIZE),
                 "счётчик после расклада на три карты полной колоды"
         );
+        return threeCardHeight;
+    }
 
+    private static void assertCardTextLayout(Scene scene, TarotController controller, double threeCardHeight)
+            throws Exception {
+        String threeCardsText = onFxThread(() -> controller.card.getText());
         onFxThread(() -> {
             controller.card.clear();
             return null;
         });
+        Thread.sleep(POLL_INTERVAL_MS * 2);
         forceLayout(scene);
         double clearedCardHeight = onFxThread(() -> controller.card.getHeight());
         if (clearedCardHeight >= threeCardHeight) {
@@ -338,6 +517,7 @@ public final class UiSmoke {
             controller.card.setText(threeCardsText);
             return null;
         });
+        Thread.sleep(POLL_INTERVAL_MS * 2);
         forceLayout(scene);
         assertCardTextFitsWithoutVerticalScrollBar(controller, "расклад на три карты после восстановления текста");
 
@@ -367,40 +547,52 @@ public final class UiSmoke {
         });
         forceLayout(scene);
         assertCardTextFitsWithoutVerticalScrollBar(controller, "расклад на три карты после восстановления ширины");
+    }
 
-        String majorCardTextBefore = onFxThread(() -> controller.card.getText());
-        String majorPredictionTextBefore = onFxThread(() -> controller.prediction.getText());
+    private static void runMajorAndQuestionFlow(
+            Scene scene,
+            TarotController controller,
+            Messages russian,
+            Messages english,
+            OracleText oracleText,
+            Path outputDirectory,
+            double oneCardHeight
+    ) throws Exception {
         onFxThread(() -> {
-            findButton(scene, "Старшие арканы").fire();
+            findButton(scene, "#majorArcanaOneButton").fire();
             return null;
         });
+        waitForAwaitingCovered(controller, ONE_CARD_COUNT);
         waitUntil(
-                "вступление перед старшими арканами",
-                () -> onFxThread(() -> controller.chat.getText()).equals(oracleText.intro()),
-                STARTUP_TIMEOUT_MS
-        );
-        waitUntilAllTextAreasNonBlank(controller, majorCardTextBefore, majorPredictionTextBefore, SCENARIO_TIMEOUT_MS);
-        waitUntilTextStable(
-                controller,
-                tarotController -> tarotController.prediction.getText(),
-                majorPredictionTextBefore,
+                "общий призыв для старшего аркана",
+                () -> onFxThread(() -> controller.chat.getText()).equals(oracleText.drawPrompt()),
                 SCENARIO_TIMEOUT_MS
         );
         assertDeckCounter(
                 scene,
-                russian.deckCounter(DeckKind.MAJOR_ARCANA, 21, 22),
-                "счётчик после выбора старших арканов"
+                russian.deckCounter(DeckKind.MAJOR_ARCANA, MAJOR_DECK_SIZE, MAJOR_DECK_SIZE),
+                "счётчик старших арканов до вытягивания"
         );
+        fireSlotClick(scene, controller, 0);
+        waitForCompletedSpread(controller, oracleText, "");
+        assertNonBlank(onFxThread(() -> controller.card.getText()), "карта старшего аркана");
+        assertNonBlank(onFxThread(() -> controller.prediction.getText()), "предсказание старшего аркана");
+        assertDeckCounter(
+                scene,
+                russian.deckCounter(DeckKind.MAJOR_ARCANA, MAJOR_DECK_SIZE - 1, MAJOR_DECK_SIZE),
+                "счётчик после расклада на старших арканах"
+        );
+        if (onFxThread(() -> controller.card.getHeight()) > oneCardHeight + FIT_TOLERANCE_PIXELS) {
+            throw new IllegalStateException("Высота области карт одной карты неожиданно выросла");
+        }
 
-        previousCardText = onFxThread(() -> controller.card.getText());
-        previousPredictionText = onFxThread(() -> controller.prediction.getText());
         selectLanguage(controller, InterfaceLanguage.EN);
         assertLanguageUi(
                 scene,
                 controller,
                 english,
                 english.questionPlaceholder(),
-                english.deckCounter(DeckKind.MAJOR_ARCANA, 21, 22),
+                english.deckCounter(DeckKind.MAJOR_ARCANA, MAJOR_DECK_SIZE - 1, MAJOR_DECK_SIZE),
                 "английский перед вопросом"
         );
         String questionCardTextBefore = onFxThread(() -> controller.card.getText());
@@ -436,7 +628,7 @@ public final class UiSmoke {
         );
         assertDeckCounter(
                 scene,
-                english.deckCounter(DeckKind.MAJOR_ARCANA, 21, 22),
+                english.deckCounter(DeckKind.MAJOR_ARCANA, MAJOR_DECK_SIZE - 1, MAJOR_DECK_SIZE),
                 "пустой вопрос не меняет активную колоду"
         );
         onFxThread(() -> {
@@ -453,18 +645,20 @@ public final class UiSmoke {
             controller.handleQuestion(new ActionEvent());
             return null;
         });
+        assertEquals("", onFxThread(() -> controller.questionField.getText()), "поле вопроса очищено после запуска");
+        waitForAwaitingCovered(controller, ONE_CARD_COUNT);
         waitUntil(
-                "вступление перед предсказанием на вопрос",
-                () -> onFxThread(() -> controller.chat.getText()).equals(oracleText.intro()),
-                STARTUP_TIMEOUT_MS
-        );
-        waitUntilAllTextAreasNonBlank(controller, previousCardText, previousPredictionText, SCENARIO_TIMEOUT_MS);
-        waitUntilTextStable(
-                controller,
-                tarotController -> tarotController.prediction.getText(),
-                previousPredictionText,
+                "общий призыв вытянуть карту для вопроса",
+                () -> onFxThread(() -> controller.chat.getText()).equals(oracleText.drawPrompt()),
                 SCENARIO_TIMEOUT_MS
         );
+        assertDeckCounter(
+                scene,
+                english.deckCounter(DeckKind.FULL, FULL_DECK_SIZE - 4, FULL_DECK_SIZE),
+                "вопрос выбрал полную колоду"
+        );
+        fireSlotClick(scene, controller, 0);
+        waitForCompletedSpread(controller, oracleText, "");
         String questionPrediction = onFxThread(() -> controller.prediction.getText());
         if (!questionPrediction.contains(QUESTION)) {
             throw new IllegalStateException("Текст предсказания не содержит заданный вопрос: " + questionPrediction);
@@ -478,11 +672,11 @@ public final class UiSmoke {
                 controller,
                 english,
                 english.questionPrompt(),
-                english.deckCounter(DeckKind.FULL, 73, 78),
+                english.deckCounter(DeckKind.FULL, FULL_DECK_SIZE - 5, FULL_DECK_SIZE),
                 "английский после вопроса"
         );
-        assertEquals("", onFxThread(() -> controller.questionField.getText()), "поле вопроса очищено после запуска");
         assertNonBlank(onFxThread(() -> controller.card.getText()), "карта для предсказания на вопрос");
+        assertEquals(0, positionLabels(scene).size(), "для вопроса подписей позиций нет");
 
         String questionChatText = onFxThread(() -> controller.chat.getText());
         String questionCardText = onFxThread(() -> controller.card.getText());
@@ -492,7 +686,7 @@ public final class UiSmoke {
                 controller,
                 russian,
                 russian.questionPrompt(),
-                russian.deckCounter(DeckKind.FULL, 73, 78),
+                russian.deckCounter(DeckKind.FULL, FULL_DECK_SIZE - 5, FULL_DECK_SIZE),
                 "русский после вопроса"
         );
         assertEquals(
@@ -511,36 +705,179 @@ public final class UiSmoke {
                 "предсказание сохранено при смене языка после вопроса"
         );
         WritableImage questionFrame = snapshot(scene);
-        save(questionFrame, outputDirectory.resolve("05-question.png"));
+        save(questionFrame, outputDirectory.resolve("06-question.png"));
         assertHasContent(questionFrame, "предсказание на вопрос");
+    }
 
+    private static void runNewSpreadCancellationFlow(
+            Scene scene,
+            TarotController controller,
+            Messages russian,
+            Messages english,
+            OracleText oracleText,
+            Path outputDirectory
+    ) throws Exception {
+        // Отмена во время переворота и печати названия первой карты.
         onFxThread(() -> {
-            findButton(scene, "Сброс колоды").fire();
+            findButton(scene, "#fullDeckThreeButton").fire();
             return null;
         });
-        Thread.sleep(RESET_DELAY_MS);
-        assertDeckCounter(scene, russian.deckCounter(DeckKind.FULL, 78, 78), "счётчик после сброса колоды");
-        WritableImage resetFrame = snapshot(scene);
-        save(resetFrame, outputDirectory.resolve("06-after-reset.png"));
-        assertHasContent(resetFrame, "сцена после сброса колоды");
-
+        waitForAwaitingCovered(controller, THREE_CARD_COUNT);
         onFxThread(() -> {
-            findButton(scene, "Старшие арканы").fire();
+            fireSlotClickInFx(scene, controller, 1);
+            findButton(scene, "#fullDeckOneButton").fire();
             return null;
         });
+        waitForAwaitingCovered(controller, ONE_CARD_COUNT);
         waitUntil(
-                "счётчик старших арканов после сброса обеих колод",
-                () -> deckCounterText(scene).equals(russian.deckCounter(DeckKind.MAJOR_ARCANA, 21, 22)),
+                "призыв нового расклада после отмены",
+                () -> onFxThread(() -> controller.chat.getText()).equals(oracleText.drawPrompt()),
                 SCENARIO_TIMEOUT_MS
         );
+        Thread.sleep(CANCEL_STALE_CALLBACK_DELAY_MS);
+        assertEquals(
+                "",
+                onFxThread(() -> controller.card.getText()),
+                "отменённая печать названия не попала в новый расклад"
+        );
+        assertEquals(
+                "",
+                onFxThread(() -> controller.prediction.getText()),
+                "отменённое предсказание не попало в новый расклад"
+        );
+        assertEquals(0, positionLabels(scene).size(), "подписи отменённого расклада удалены");
+        assertDeckCounter(
+                scene,
+                russian.deckCounter(DeckKind.FULL, FULL_DECK_SIZE - 6, FULL_DECK_SIZE),
+                "уже вытянутая карта отменённого расклада осталась израсходованной"
+        );
+        WritableImage cancelDuringRevealFrame = snapshot(scene);
+        save(cancelDuringRevealFrame, outputDirectory.resolve("07-cancel-during-reveal.png"));
+        assertHasContent(cancelDuringRevealFrame, "новый расклад после отмены переворота");
+        fireSlotClick(scene, controller, 0);
+        waitForCompletedSpread(controller, oracleText, "");
+        String cancelledNewCardText = onFxThread(() -> controller.card.getText());
+        if (cancelledNewCardText.contains("\n\n")) {
+            throw new IllegalStateException(
+                    "После отмены новый расклад должен содержать одну карту: " + cancelledNewCardText
+            );
+        }
+        assertNonBlank(cancelledNewCardText, "карта после отменённого расклада");
+        assertDeckCounter(
+                scene,
+                russian.deckCounter(DeckKind.FULL, FULL_DECK_SIZE - 7, FULL_DECK_SIZE),
+                "счётчик после завершения нового расклада"
+        );
+        // Отмена после раскрытой карты с подписью позиции.
         onFxThread(() -> {
-            findButton(scene, "Сброс колоды").fire();
+            findButton(scene, "#fullDeckThreeButton").fire();
+            return null;
+        });
+        waitForAwaitingCovered(controller, THREE_CARD_COUNT);
+        fireSlotClick(scene, controller, 0);
+        waitForRevealedAndAwaiting(controller, 0);
+        waitUntil(
+                "подпись первой карты отменяемого расклада",
+                () -> positionLabels(scene).size() == 1,
+                SCENARIO_TIMEOUT_MS
+        );
+        assertDeckCounter(
+                scene,
+                russian.deckCounter(DeckKind.FULL, FULL_DECK_SIZE - 8, FULL_DECK_SIZE),
+                "счётчик отменяемого расклада после одного клика"
+        );
+        onFxThread(() -> {
+            findButton(scene, "#fullDeckOneButton").fire();
+            return null;
+        });
+        waitForAwaitingCovered(controller, ONE_CARD_COUNT);
+        assertEquals(0, positionLabels(scene).size(), "новый расклад убрал старые подписи");
+        assertEquals("", onFxThread(() -> controller.card.getText()), "новый расклад очистил область карт");
+        assertEquals("", onFxThread(() -> controller.prediction.getText()), "новый расклад очистил предсказание");
+        assertDeckCounter(
+                scene,
+                russian.deckCounter(DeckKind.FULL, FULL_DECK_SIZE - 8, FULL_DECK_SIZE),
+                "счётчик сохранил израсходованную карту отменённого расклада"
+        );
+        fireSlotClick(scene, controller, 0);
+        waitForCompletedSpread(controller, oracleText, "");
+        assertNonBlank(onFxThread(() -> controller.card.getText()), "карта после отмены расклада с подписью");
+        assertDeckCounter(
+                scene,
+                russian.deckCounter(DeckKind.FULL, FULL_DECK_SIZE - 9, FULL_DECK_SIZE),
+                "счётчик после завершения расклада отмены с подписью"
+        );
+        selectLanguage(controller, InterfaceLanguage.EN);
+        assertLanguageUi(
+                scene,
+                controller,
+                english,
+                english.questionPrompt(),
+                english.deckCounter(DeckKind.FULL, FULL_DECK_SIZE - 9, FULL_DECK_SIZE),
+                "английский после отмены раскладов"
+        );
+        selectLanguage(controller, InterfaceLanguage.RU);
+        assertLanguageUi(
+                scene,
+                controller,
+                russian,
+                russian.questionPrompt(),
+                russian.deckCounter(DeckKind.FULL, FULL_DECK_SIZE - 9, FULL_DECK_SIZE),
+                "русский после отмены раскладов"
+        );
+    }
+
+    private static void runResetFlow(
+            Scene scene,
+            TarotController controller,
+            Messages russian,
+            Messages english,
+            Path outputDirectory
+    ) throws Exception {
+        onFxThread(() -> {
+            findButton(scene, "#resetDeckButton").fire();
             return null;
         });
         Thread.sleep(RESET_DELAY_MS);
         assertDeckCounter(
                 scene,
-                russian.deckCounter(DeckKind.MAJOR_ARCANA, 22, 22),
+                russian.deckCounter(DeckKind.FULL, FULL_DECK_SIZE, FULL_DECK_SIZE),
+                "сброс колоды восстановил полную колоду"
+        );
+        assertSelectedLanguage(controller, InterfaceLanguage.RU);
+        WritableImage resetFrame = snapshot(scene);
+        save(resetFrame, outputDirectory.resolve("08-after-reset.png"));
+        assertHasContent(resetFrame, "сцена после сброса колоды");
+
+        onFxThread(() -> {
+            findButton(scene, "#majorArcanaOneButton").fire();
+            return null;
+        });
+        waitForAwaitingCovered(controller, ONE_CARD_COUNT);
+        fireSlotClick(scene, controller, 0);
+        waitUntil(
+                "завершение расклада на старшем аркане после сброса",
+                () -> onFxThread(() -> controller.tarot.phase()) == TarotPhase.COMPLETE,
+                SCENARIO_TIMEOUT_MS
+        );
+        waitUntil(
+                "предсказание старшего аркана после сброса",
+                () -> !onFxThread(() -> controller.prediction.getText()).isBlank(),
+                SCENARIO_TIMEOUT_MS
+        );
+        assertDeckCounter(
+                scene,
+                russian.deckCounter(DeckKind.MAJOR_ARCANA, MAJOR_DECK_SIZE - 1, MAJOR_DECK_SIZE),
+                "счётчик старших арканов перед сбросом"
+        );
+        onFxThread(() -> {
+            findButton(scene, "#resetDeckButton").fire();
+            return null;
+        });
+        Thread.sleep(RESET_DELAY_MS);
+        assertDeckCounter(
+                scene,
+                russian.deckCounter(DeckKind.MAJOR_ARCANA, MAJOR_DECK_SIZE, MAJOR_DECK_SIZE),
                 "сброс сохранил активную колоду старших арканов"
         );
         selectLanguage(controller, InterfaceLanguage.EN);
@@ -549,7 +886,7 @@ public final class UiSmoke {
                 controller,
                 english,
                 english.questionPrompt(),
-                english.deckCounter(DeckKind.MAJOR_ARCANA, 22, 22),
+                english.deckCounter(DeckKind.MAJOR_ARCANA, MAJOR_DECK_SIZE, MAJOR_DECK_SIZE),
                 "смена языка сохранила старшие арканы"
         );
         selectLanguage(controller, InterfaceLanguage.RU);
@@ -558,13 +895,164 @@ public final class UiSmoke {
                 controller,
                 russian,
                 russian.questionPrompt(),
-                russian.deckCounter(DeckKind.MAJOR_ARCANA, 22, 22),
+                russian.deckCounter(DeckKind.MAJOR_ARCANA, MAJOR_DECK_SIZE, MAJOR_DECK_SIZE),
                 "возврат языка сохранил старшие арканы"
         );
         WritableImage finalFrame = snapshot(scene);
-        save(finalFrame, outputDirectory.resolve("07-major-after-reset.png"));
+        save(finalFrame, outputDirectory.resolve("09-major-after-reset.png"));
         assertHasContent(finalFrame, "сцена со старшими арканами после сброса");
-        LOGGER.log(System.Logger.Level.INFO, "UI smoke OK; кадры сохранены в {0}", outputDirectory.toAbsolutePath());
+    }
+
+    private static void waitForAwaitingCovered(TarotController controller, int expectedSlotCount) throws Exception {
+        waitUntil("ожидание выбора обложек: " + expectedSlotCount, () -> onFxThread(() -> {
+            if (controller.tarot.phase() != TarotPhase.AWAITING_CHOICE
+                    || controller.tarot.slotCount() != expectedSlotCount) {
+                return false;
+            }
+            for (int slotIndex = 0; slotIndex < expectedSlotCount; slotIndex++) {
+                if (controller.tarot.slotState(slotIndex) != SlotRevealState.COVERED) {
+                    return false;
+                }
+            }
+            return true;
+        }), SCENARIO_TIMEOUT_MS);
+    }
+
+    private static void waitForRevealedAndAwaiting(TarotController controller, int revealedSlotIndex) throws Exception {
+        waitUntil("раскрытие слота " + revealedSlotIndex, () -> onFxThread(() -> {
+            if (controller.tarot.phase() != TarotPhase.AWAITING_CHOICE) {
+                return false;
+            }
+            return controller.tarot.slotState(revealedSlotIndex) == SlotRevealState.REVEALED;
+        }), SCENARIO_TIMEOUT_MS);
+    }
+
+    private static void waitForCompletedSpread(
+            TarotController controller,
+            OracleText oracleText,
+            String previousPredictionText
+    ) throws Exception {
+        waitUntil(
+                "завершение расклада",
+                () -> onFxThread(() -> controller.tarot.phase()) == TarotPhase.COMPLETE,
+                SCENARIO_TIMEOUT_MS
+        );
+        waitUntil(
+                "вступление Оракула после расклада",
+                () -> onFxThread(() -> controller.chat.getText()).equals(oracleText.intro()),
+                SCENARIO_TIMEOUT_MS
+        );
+        waitUntilTextStable(
+                controller,
+                tarotController -> tarotController.prediction.getText(),
+                previousPredictionText,
+                SCENARIO_TIMEOUT_MS
+        );
+    }
+
+    private static void waitForSimultaneousIntroAndPrediction(TarotController controller, OracleText oracleText)
+            throws Exception {
+        waitUntil("одновременный запуск вступления и предсказания", () -> onFxThread(() -> {
+            String chatText = controller.chat.getText();
+            String predictionText = controller.prediction.getText();
+            return !chatText.isBlank()
+                    && !predictionText.isBlank()
+                    && chatText.length() < oracleText.intro().length();
+        }), SCENARIO_TIMEOUT_MS);
+    }
+
+    private static void assertPositionLabel(Scene scene, TarotController controller, String expectedText, int slotIndex)
+            throws Exception {
+        List<Label> labels = positionLabels(scene);
+        Label foundLabel = null;
+        for (Label label : labels) {
+            if (label.isMouseTransparent()
+                    && !label.isFocusTraversable()
+                    && !label.isPickOnBounds()
+                    && expectedText.equals(label.getText())) {
+                foundLabel = label;
+                break;
+            }
+        }
+        if (foundLabel == null) {
+            throw new IllegalStateException("Не найдена парящая подпись позиции: " + expectedText);
+        }
+        final Label positionLabel = foundLabel;
+        double labelCenterX = onFxThread(() -> positionLabel.getLayoutX() + positionLabel.prefWidth(-1) * 0.5);
+        int closestSlot = -1;
+        double closestDistance = Double.MAX_VALUE;
+        int slotCount = onFxThread(() -> controller.tarot.slotCount());
+        for (int candidateIndex = 0; candidateIndex < slotCount; candidateIndex++) {
+            int candidateSlotIndex = candidateIndex;
+            Point2D candidateCenter = onFxThread(() -> controller.tarot.slotCenter(candidateSlotIndex));
+            double distance = Math.abs(candidateCenter.getX() - labelCenterX);
+            if (distance < closestDistance) {
+                closestDistance = distance;
+                closestSlot = candidateIndex;
+            }
+        }
+        if (closestSlot != slotIndex || closestDistance > LABEL_OVER_SLOT_TOLERANCE_PIXELS) {
+            throw new IllegalStateException(
+                    "Подпись «"
+                    + expectedText
+                    + "» не над выбранным слотом "
+                    + slotIndex
+                    + ": ближайший слот "
+                    + closestSlot
+                    + ", расстояние "
+                    + closestDistance
+            );
+        }
+    }
+
+    private static List<Label> positionLabels(Scene scene) throws Exception {
+        return onFxThread(() -> {
+            List<Label> labels = new ArrayList<>();
+            for (Node node : scene.getRoot().lookupAll(".position-label")) {
+                if (node instanceof Label label) {
+                    labels.add(label);
+                }
+            }
+            return labels;
+        });
+    }
+
+    private static void fireSlotClick(Scene scene, TarotController controller, int slotIndex) throws Exception {
+        onFxThread(() -> {
+            fireSlotClickInFx(scene, controller, slotIndex);
+            return null;
+        });
+    }
+
+    private static void fireSlotClickInFx(Scene scene, TarotController controller, int slotIndex) {
+        Node canvasNode = scene.lookup("#" + TarotView.CANVAS_ID);
+        if (!(canvasNode instanceof Canvas canvas)) {
+            throw new IllegalStateException("Не найдено полотно сцены карт #" + TarotView.CANVAS_ID);
+        }
+        Point2D center = controller.tarot.slotCenter(slotIndex);
+        MouseEvent event = new MouseEvent(
+                MouseEvent.MOUSE_CLICKED,
+                center.getX(),
+                center.getY(),
+                center.getX(),
+                center.getY(),
+                MouseButton.PRIMARY,
+                1,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                new PickResult(canvas, center.getX(), center.getY())
+        );
+        Event.fireEvent(canvas, event);
     }
 
     private static void assertQuestionFieldKeepsFocus(Scene scene, TarotController controller) throws Exception {
@@ -655,13 +1143,12 @@ public final class UiSmoke {
         });
     }
 
-    private static Button findButton(Scene scene, String buttonText) {
-        for (Node node : scene.getRoot().lookupAll(".button")) {
-            if (node instanceof Button button && buttonText.equals(button.getText())) {
-                return button;
-            }
+    private static Button findButton(Scene scene, String selector) {
+        Node node = scene.lookup(selector);
+        if (!(node instanceof Button button)) {
+            throw new IllegalStateException("Не найдена кнопка: " + selector);
         }
-        throw new IllegalStateException("Не найдена кнопка: " + buttonText);
+        return button;
     }
 
     private static void assertLanguageUi(
@@ -743,24 +1230,6 @@ public final class UiSmoke {
         });
     }
 
-    private static void waitUntilAllTextAreasNonBlank(
-            TarotController controller,
-            String previousCardText,
-            String previousPredictionText,
-            long timeoutMs
-    ) throws Exception {
-        waitUntil("непустой текст во всех трёх TextArea", () -> {
-            String chatText = onFxThread(() -> controller.chat.getText());
-            String cardText = onFxThread(() -> controller.card.getText());
-            String predictionText = onFxThread(() -> controller.prediction.getText());
-            return !chatText.isBlank()
-                    && !cardText.isBlank()
-                    && !cardText.equals(previousCardText)
-                    && !predictionText.isBlank()
-                    && !predictionText.equals(previousPredictionText);
-        }, timeoutMs);
-    }
-
     private static void waitUntilTextStable(
             TarotController controller,
             Function<TarotController, String> textGetter,
@@ -783,7 +1252,7 @@ public final class UiSmoke {
             }
             Thread.sleep(POLL_INTERVAL_MS);
         }
-        throw new IllegalStateException("????? ?? ???????????????? ?? " + timeoutMs + " ??");
+        throw new IllegalStateException("Текст не стабилизировался за " + timeoutMs + " мс");
     }
 
     private static void waitUntil(String description, Callable<Boolean> condition, long timeoutMs) throws Exception {
@@ -795,13 +1264,13 @@ public final class UiSmoke {
             }
             Thread.sleep(POLL_INTERVAL_MS);
         }
-        throw new IllegalStateException("?? ?????????: " + description);
+        throw new IllegalStateException("Не дождались: " + description);
     }
 
     private static void checkUncaughtError() {
         Throwable uncaughtError = UNCAUGHT_ERROR.get();
         if (uncaughtError != null) {
-            throw new IllegalStateException("?????????????? ?????????? FX", uncaughtError);
+            throw new IllegalStateException("Необработанное исключение FX", uncaughtError);
         }
     }
 
@@ -840,8 +1309,8 @@ public final class UiSmoke {
         int referencePixel = pixelReader.getArgb(0, 0);
         int distinctPixelCount = 0;
         for (int rowIndex = 0; rowIndex < height; rowIndex += PIXEL_SAMPLE_STEP) {
-            for (int column = 0; column < width; column += PIXEL_SAMPLE_STEP) {
-                int pixel = pixelReader.getArgb(column, rowIndex);
+            for (int columnIndex = 0; columnIndex < width; columnIndex += PIXEL_SAMPLE_STEP) {
+                int pixel = pixelReader.getArgb(columnIndex, rowIndex);
                 if (pixel != referencePixel && pixel != 0) {
                     distinctPixelCount++;
                     if (distinctPixelCount > MIN_DISTINCT_PIXEL_COUNT) {
@@ -850,19 +1319,19 @@ public final class UiSmoke {
                 }
             }
         }
-        throw new IllegalStateException("???? ???????? ??????: " + frameName);
+        throw new IllegalStateException("Пустое изображение кадра: " + frameName);
     }
 
     private static void assertFramesDiffer(WritableImage first, WritableImage second, String frameName) {
         if (first.getWidth() != second.getWidth() || first.getHeight() != second.getHeight()) {
-            throw new IllegalStateException("??????? ?????? ?? ?????????: " + frameName);
+            throw new IllegalStateException("Размеры кадров не совпадают: " + frameName);
         }
         PixelReader firstReader = first.getPixelReader();
         PixelReader secondReader = second.getPixelReader();
         int changedPixelCount = 0;
         for (int rowIndex = 0; rowIndex < (int) first.getHeight(); rowIndex += PIXEL_SAMPLE_STEP) {
-            for (int column = 0; column < (int) first.getWidth(); column += PIXEL_SAMPLE_STEP) {
-                if (firstReader.getArgb(column, rowIndex) != secondReader.getArgb(column, rowIndex)) {
+            for (int columnIndex = 0; columnIndex < (int) first.getWidth(); columnIndex += PIXEL_SAMPLE_STEP) {
+                if (firstReader.getArgb(columnIndex, rowIndex) != secondReader.getArgb(columnIndex, rowIndex)) {
                     changedPixelCount++;
                     if (changedPixelCount > MIN_CHANGED_PIXEL_COUNT) {
                         return;
@@ -870,12 +1339,12 @@ public final class UiSmoke {
                 }
             }
         }
-        throw new IllegalStateException("????? ?? ??????????: " + frameName);
+        throw new IllegalStateException("Кадры не отличаются: " + frameName);
     }
 
     private static void assertNonBlank(String text, String description) {
         if (text == null || text.isBlank()) {
-            throw new IllegalStateException("???????? ???????? ?????: " + description);
+            throw new IllegalStateException("Пустой обязательный текст: " + description);
         }
     }
 
