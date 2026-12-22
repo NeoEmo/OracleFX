@@ -9,6 +9,7 @@ import org.fxstudy.oraclefx.logic.model.card.Card;
 import org.fxstudy.oraclefx.logic.model.card.MajorArcana;
 import org.fxstudy.oraclefx.logic.model.card.MinorArcana;
 import org.fxstudy.oraclefx.logic.model.deck.DeckKind;
+import org.fxstudy.oraclefx.logic.model.prediction.QuestionText;
 import org.fxstudy.oraclefx.logic.model.prediction.Reading;
 import org.fxstudy.oraclefx.logic.model.prediction.SpreadSize;
 import org.junit.jupiter.api.Assertions;
@@ -199,6 +200,56 @@ class TarotServiceTest {
     }
 
     @Test
+    void questionIsTrimmedAndLimitedToMaximumLength() {
+        TarotService service = service(13L);
+        String longQuestion = "ж".repeat(QuestionText.MAX_LENGTH + 20);
+
+        Reading reading = service.ask("  " + longQuestion + "  ", RUSSIAN);
+        Card card = reading.cards().getFirst();
+        String expectedQuestion = longQuestion.substring(0, QuestionText.MAX_LENGTH);
+
+        Assertions.assertEquals(
+                "На вопрос \"" + expectedQuestion + "\" карты отвечают: " + CATALOG.userPrediction(card.id()),
+                reading.prediction()
+        );
+    }
+
+    @Test
+    void reportsRemainingAndTotalCardCountsForBothDecks() {
+        TarotService service = service(17L);
+
+        Assertions.assertEquals(78, service.remainingCardCount(DeckKind.FULL));
+        Assertions.assertEquals(78, service.totalCardCount(DeckKind.FULL));
+        Assertions.assertEquals(22, service.remainingCardCount(DeckKind.MAJOR_ARCANA));
+        Assertions.assertEquals(22, service.totalCardCount(DeckKind.MAJOR_ARCANA));
+
+        service.spread(DeckKind.FULL, SpreadSize.THREE);
+        Assertions.assertEquals(75, service.remainingCardCount(DeckKind.FULL));
+        Assertions.assertEquals(22, service.remainingCardCount(DeckKind.MAJOR_ARCANA));
+
+        service.spread(DeckKind.MAJOR_ARCANA, SpreadSize.ONE);
+        Assertions.assertEquals(21, service.remainingCardCount(DeckKind.MAJOR_ARCANA));
+        Assertions.assertEquals(75, service.remainingCardCount(DeckKind.FULL));
+
+        service.ask("Будет ли успех?", RUSSIAN);
+        Assertions.assertEquals(74, service.remainingCardCount(DeckKind.FULL));
+        Assertions.assertEquals(78, service.totalCardCount(DeckKind.FULL));
+        Assertions.assertEquals(22, service.totalCardCount(DeckKind.MAJOR_ARCANA));
+    }
+
+    @Test
+    void resetDecksRestoresRemainingCountsForBothDecks() {
+        TarotService service = service(19L);
+        service.spread(DeckKind.FULL, SpreadSize.THREE);
+        service.spread(DeckKind.MAJOR_ARCANA, SpreadSize.ONE);
+
+        service.resetDecks();
+
+        Assertions.assertEquals(78, service.remainingCardCount(DeckKind.FULL));
+        Assertions.assertEquals(22, service.remainingCardCount(DeckKind.MAJOR_ARCANA));
+    }
+
+    @Test
     void rejectsNullArguments() {
         Assertions.assertThrows(NullPointerException.class, () -> new TarotService(null, new Random(1L)));
         Assertions.assertThrows(NullPointerException.class, () -> new TarotService(catalog(), null));
@@ -206,6 +257,8 @@ class TarotServiceTest {
         Assertions.assertThrows(NullPointerException.class, () -> service.spread(null, SpreadSize.ONE));
         Assertions.assertThrows(NullPointerException.class, () -> service.spread(DeckKind.FULL, null));
         Assertions.assertThrows(NullPointerException.class, () -> service.ask("question", null));
+        Assertions.assertThrows(NullPointerException.class, () -> service.remainingCardCount(null));
+        Assertions.assertThrows(NullPointerException.class, () -> service.totalCardCount(null));
     }
 
     private static TarotService service(long seed) {
