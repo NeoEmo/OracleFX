@@ -5,9 +5,9 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import org.fxstudy.oraclefx.logic.service.MusicFade;
-import org.fxstudy.oraclefx.logic.service.MusicTheme;
-import org.fxstudy.oraclefx.logic.service.SoundSettings;
+import org.fxstudy.oraclefx.logic.service.audio.MusicFade;
+import org.fxstudy.oraclefx.logic.service.settings.MusicTheme;
+import org.fxstudy.oraclefx.logic.service.settings.SoundSettings;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 

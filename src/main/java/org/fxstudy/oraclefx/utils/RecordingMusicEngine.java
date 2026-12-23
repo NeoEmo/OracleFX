@@ -3,8 +3,8 @@ package org.fxstudy.oraclefx.utils;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
-import org.fxstudy.oraclefx.logic.service.MusicEngine;
-import org.fxstudy.oraclefx.logic.service.SoundSettings;
+import org.fxstudy.oraclefx.logic.service.audio.MusicEngine;
+import org.fxstudy.oraclefx.logic.service.settings.SoundSettings;
 
 /**
  * No-op музыкальный движок для UI-smoke: не обращается к аудиоустройству и

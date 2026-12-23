@@ -8,12 +8,12 @@ import javafx.stage.Stage;
 import org.fxstudy.oraclefx.audio.AudioClipSfxEngine;
 import org.fxstudy.oraclefx.audio.JavaFxMusicEngine;
 import org.fxstudy.oraclefx.controller.TarotController;
-import org.fxstudy.oraclefx.logic.service.InterfaceLanguagePreferences;
-import org.fxstudy.oraclefx.logic.service.MusicEngine;
-import org.fxstudy.oraclefx.logic.service.SilentMusicEngine;
-import org.fxstudy.oraclefx.logic.service.SilentSoundEffects;
-import org.fxstudy.oraclefx.logic.service.SoundEffects;
-import org.fxstudy.oraclefx.logic.service.SoundSettingsPreferences;
+import org.fxstudy.oraclefx.logic.service.audio.MusicEngine;
+import org.fxstudy.oraclefx.logic.service.audio.SilentMusicEngine;
+import org.fxstudy.oraclefx.logic.service.audio.SilentSoundEffects;
+import org.fxstudy.oraclefx.logic.service.audio.SoundEffects;
+import org.fxstudy.oraclefx.logic.service.settings.InterfaceLanguagePreferences;
+import org.fxstudy.oraclefx.logic.service.settings.SoundSettingsPreferences;
 import org.fxstudy.oraclefx.ui.AppIcon;
 
 public class TarotApplication extends Application {

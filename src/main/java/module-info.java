@@ -10,7 +10,12 @@ module org.fxstudy.oraclefx {
     exports org.fxstudy.oraclefx.logic.model.deck;
     exports org.fxstudy.oraclefx.logic.model.prediction;
     exports org.fxstudy.oraclefx.logic.model.spread;
-    exports org.fxstudy.oraclefx.logic.service;
+    exports org.fxstudy.oraclefx.logic.service.audio;
+    exports org.fxstudy.oraclefx.logic.service.content;
+    exports org.fxstudy.oraclefx.logic.service.game;
+    exports org.fxstudy.oraclefx.logic.service.i18n;
+    exports org.fxstudy.oraclefx.logic.service.link;
+    exports org.fxstudy.oraclefx.logic.service.settings;
     exports org.fxstudy.oraclefx.ui;
     opens org.fxstudy.oraclefx.controller to javafx.fxml;
     opens org.fxstudy.oraclefx.ui to javafx.fxml;
