@@ -113,7 +113,17 @@ if ($LASTEXITCODE -ne 0) {
 New-Item -ItemType Directory -Force -Path "target\dist-check" | Out-Null
 $outLog = (Join-Path $root "target\dist-check\app-out.log")
 $errLog = (Join-Path $root "target\dist-check\app-err.log")
-$process = Start-Process -FilePath $exe -PassThru -WindowStyle Hidden -RedirectStandardOutput $outLog -RedirectStandardError $errLog
+$previousAudioDisabled = $env:ORACLEFX_AUDIO_DISABLED
+$env:ORACLEFX_AUDIO_DISABLED = "1"
+try {
+    $process = Start-Process -FilePath $exe -PassThru -WindowStyle Hidden -RedirectStandardOutput $outLog -RedirectStandardError $errLog
+} finally {
+    if ($null -eq $previousAudioDisabled) {
+        Remove-Item Env:ORACLEFX_AUDIO_DISABLED -ErrorAction SilentlyContinue
+    } else {
+        $env:ORACLEFX_AUDIO_DISABLED = $previousAudioDisabled
+    }
+}
 Start-Sleep -Seconds 8
 if ($process.HasExited) {
     $errText = if (Test-Path $errLog) { Get-Content $errLog -Raw } else { "" }

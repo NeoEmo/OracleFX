@@ -110,7 +110,7 @@ if [ -x "$app" ]; then
   mkdir -p target/dist-check
   if command -v xvfb-run >/dev/null; then
     set +e
-    timeout 12s xvfb-run -a "$app" >target/dist-check/app-out.log 2>target/dist-check/app-err.log
+    ORACLEFX_AUDIO_DISABLED=1 timeout 12s xvfb-run -a "$app" >target/dist-check/app-out.log 2>target/dist-check/app-err.log
     code=$?
     set -e
     if [ "$code" -ne 124 ]; then
