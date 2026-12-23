@@ -157,6 +157,7 @@ public final class UiSmoke {
         SoundSettingsPreferences soundPreferences = new SoundSettingsPreferences(isolatedPreferencesNode);
         LinkOpenerRecorder linkOpenerRecorder = new LinkOpenerRecorder();
         RecordingSoundEffects soundEffects = new RecordingSoundEffects();
+        RecordingMusicEngine musicEngine = new RecordingMusicEngine();
         startFxRuntime(
                 sceneReference,
                 controllerReference,
@@ -164,6 +165,7 @@ public final class UiSmoke {
                 soundPreferences,
                 linkOpenerRecorder,
                 soundEffects,
+                musicEngine,
                 failure,
                 startupCompleted
         );
@@ -182,6 +184,7 @@ public final class UiSmoke {
         if (scenarioFailure == null) {
             try {
                 assertSoundEventsRecorded(soundEffects);
+                assertMusicEventsRecorded(musicEngine);
             } catch (Exception exception) {
                 scenarioFailure = exception;
             }
@@ -201,6 +204,7 @@ public final class UiSmoke {
             SoundSettingsPreferences soundPreferences,
             LinkOpenerRecorder linkOpenerRecorder,
             RecordingSoundEffects soundEffects,
+            RecordingMusicEngine musicEngine,
             AtomicReference<Exception> failure,
             CountDownLatch startupCompleted
     ) {
@@ -223,7 +227,8 @@ public final class UiSmoke {
                                 TYPING_FRAME_MILLIS,
                                 linkOpenerRecorder,
                                 linkOpenerRecorder,
-                                soundEffects
+                                soundEffects,
+                                musicEngine
                         );
                     }
                     throw new IllegalStateException("Неожиданный контроллер FXML: " + controllerType.getName());
@@ -441,6 +446,32 @@ public final class UiSmoke {
                         "UI smoke не записал звуковое событие " + requiredEvent + ": " + recordedEvents
                 );
             }
+        }
+    }
+
+    private static void assertMusicEventsRecorded(RecordingMusicEngine musicEngine) {
+        List<String> expectedEvents = List.of(
+                RecordingMusicEngine.START_EVENT,
+                RecordingMusicEngine.APPLY_EVENT,
+                RecordingMusicEngine.APPLY_EVENT,
+                RecordingMusicEngine.APPLY_EVENT,
+                RecordingMusicEngine.APPLY_EVENT
+        );
+        List<SoundSettings> expectedSettings = List.of(
+                SoundSettings.defaults(),
+                new SoundSettings(35, 60, false, MusicTheme.FORTUNE_TELLERS_CHAMBER),
+                new SoundSettings(72, 60, false, MusicTheme.FORTUNE_TELLERS_CHAMBER),
+                new SoundSettings(72, 48, false, MusicTheme.FORTUNE_TELLERS_CHAMBER),
+                new SoundSettings(72, 48, true, MusicTheme.FORTUNE_TELLERS_CHAMBER)
+        );
+        if (!expectedEvents.equals(musicEngine.events())) {
+            throw new IllegalStateException("UI smoke записал неожиданные музыкальные события: "
+                    + musicEngine.events());
+        }
+        if (!expectedSettings.equals(musicEngine.appliedSettings())) {
+            throw new IllegalStateException(
+                    "UI smoke применил неожиданные настройки музыки: " + musicEngine.appliedSettings()
+            );
         }
     }
 

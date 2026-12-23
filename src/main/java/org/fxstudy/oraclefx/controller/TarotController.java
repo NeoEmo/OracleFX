@@ -44,11 +44,13 @@ import org.fxstudy.oraclefx.logic.service.InterfaceLanguage;
 import org.fxstudy.oraclefx.logic.service.InterfaceLanguagePreferences;
 import org.fxstudy.oraclefx.logic.service.LinkOpener;
 import org.fxstudy.oraclefx.logic.service.Messages;
+import org.fxstudy.oraclefx.logic.service.MusicEngine;
 import org.fxstudy.oraclefx.logic.service.MusicTheme;
 import org.fxstudy.oraclefx.logic.service.OracleBlipRhythm;
 import org.fxstudy.oraclefx.logic.service.OracleBlipVariation;
 import org.fxstudy.oraclefx.logic.service.OracleTextService;
 import org.fxstudy.oraclefx.logic.service.ResilientLinkOpener;
+import org.fxstudy.oraclefx.logic.service.SilentMusicEngine;
 import org.fxstudy.oraclefx.logic.service.SilentSoundEffects;
 import org.fxstudy.oraclefx.logic.service.SoundEffects;
 import org.fxstudy.oraclefx.logic.service.SoundSettings;
@@ -113,6 +115,7 @@ public class TarotController {
     private final SoundSettingsPreferences soundPreferences;
     private final ResilientLinkOpener linkOpener;
     private final SoundEffects soundEffects;
+    private final MusicEngine musicEngine;
     private final Random oracleBlipRandom = new Random();
     private final Map<InterfaceLanguage, RadioMenuItem> languageItems = new EnumMap<>(InterfaceLanguage.class);
     private final Map<MusicTheme, RadioMenuItem> themeItems = new EnumMap<>(MusicTheme.class);
@@ -202,6 +205,25 @@ public class TarotController {
 
     public TarotController(
             InterfaceLanguagePreferences languagePreferences,
+            SoundSettingsPreferences soundPreferences,
+            LinkOpener linkOpener,
+            SoundEffects soundEffects,
+            MusicEngine musicEngine
+    ) {
+        this(
+                languagePreferences,
+                soundPreferences,
+                new TarotService(),
+                TYPING_FRAME_MILLIS,
+                linkOpener,
+                TarotController::copyLinkToClipboard,
+                soundEffects,
+                musicEngine
+        );
+    }
+
+    public TarotController(
+            InterfaceLanguagePreferences languagePreferences,
             TarotService tarotService,
             long typingFrameMillis
     ) {
@@ -262,18 +284,42 @@ public class TarotController {
             Consumer<String> linkFallback,
             SoundEffects soundEffects
     ) {
+        this(
+                languagePreferences,
+                soundPreferences,
+                tarotService,
+                typingFrameMillis,
+                linkOpener,
+                linkFallback,
+                soundEffects,
+                SilentMusicEngine.INSTANCE
+        );
+    }
+
+    public TarotController(
+            InterfaceLanguagePreferences languagePreferences,
+            SoundSettingsPreferences soundPreferences,
+            TarotService tarotService,
+            long typingFrameMillis,
+            LinkOpener linkOpener,
+            Consumer<String> linkFallback,
+            SoundEffects soundEffects,
+            MusicEngine musicEngine
+    ) {
         this.languagePreferences = Objects.requireNonNull(languagePreferences, "languagePreferences");
         this.soundPreferences = Objects.requireNonNull(soundPreferences, "soundPreferences");
         this.tarotService = Objects.requireNonNull(tarotService, "tarotService");
         this.typingFrameMillis = typingFrameMillis;
         this.linkOpener = new ResilientLinkOpener(linkOpener, linkFallback);
         this.soundEffects = Objects.requireNonNull(soundEffects, "soundEffects");
+        this.musicEngine = Objects.requireNonNull(musicEngine, "musicEngine");
     }
 
     public void initialize() {
         language = languagePreferences.load();
         soundSettings = soundPreferences.load();
         soundEffects.applySettings(soundSettings);
+        musicEngine.start(soundSettings);
         messages = new Messages(language);
         oracleText = OracleTextService.load(messages);
         configureSettingsMenu();
@@ -517,6 +563,7 @@ public class TarotController {
         soundSettings = updatedSettings;
         soundPreferences.save(updatedSettings);
         soundEffects.applySettings(updatedSettings);
+        musicEngine.applySettings(updatedSettings);
     }
 
     private void refreshInterfaceTexts() {
