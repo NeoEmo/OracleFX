@@ -69,7 +69,6 @@ public class TarotController {
     private InterfaceLanguage language;
     private Messages messages;
     private OracleText oracleText;
-    private AutoHeightTextArea cardAutoHeight;
     private Typewriter chatTypewriter;
     private Typewriter cardTypewriter;
     private Typewriter predictionTypewriter;
@@ -103,7 +102,7 @@ public class TarotController {
         configureLanguageMenu();
         installQuestionLengthLimit();
         refreshInterfaceTexts();
-        cardAutoHeight = new AutoHeightTextArea(card);
+        AutoHeightTextArea cardAutoHeight = new AutoHeightTextArea(card);
         cardAutoHeight.install();
         Runnable typingTick = oracle == null ? null : oracle::speak;
         chatTypewriter = new Typewriter(chat, typingTick, typingFrameMillis);
@@ -182,6 +181,9 @@ public class TarotController {
     }
 
     private void refreshQuestionPrompt() {
+        if (questionField == null) {
+            return;
+        }
         questionField.setPromptText(
                 isQuestionPromptAccepted ? messages.questionPrompt() : messages.questionPlaceholder()
         );
@@ -366,9 +368,17 @@ public class TarotController {
         }
         long sessionGeneration = interactionGeneration;
         int positionIndex = session.nextPositionIndex();
-        Card card = session.drawNext();
+        Card drawnCard = session.drawNext();
         refreshDeckCounter();
+        updateChatPromptAfterDraw(session);
 
+        RevealCoordinator revealCoordinator =
+                new RevealCoordinator(() -> completeReveal(session, sessionGeneration, slotIndex, positionIndex));
+        startCardReveal(session, sessionGeneration, slotIndex, drawnCard, revealCoordinator);
+        appendDrawnCardName(session, sessionGeneration, positionIndex, drawnCard, revealCoordinator);
+    }
+
+    private void updateChatPromptAfterDraw(SpreadSession session) {
         chatTypewriter.cancel();
         if (session.isComplete()) {
             chatTypewriter.clear();
@@ -376,47 +386,67 @@ public class TarotController {
             SpreadPosition nextPosition = SpreadPosition.byIndex(session.nextPositionIndex());
             chatTypewriter.type(oracleText.promptForPosition(nextPosition), null);
         }
+    }
 
-        RevealCoordinator revealCoordinator = new RevealCoordinator(() -> {
-            if (sessionGeneration != interactionGeneration || currentSession != session) {
-                return;
+    private void completeReveal(SpreadSession session, long sessionGeneration, int slotIndex, int positionIndex) {
+        if (isStaleInteraction(session, sessionGeneration)) {
+            return;
+        }
+        if (tarot != null) {
+            tarot.finishReveal();
+            if (session.totalPositions() == SpreadSize.THREE.count()) {
+                tarot.showPositionLabel(slotIndex, oracleText.labelForPosition(SpreadPosition.byIndex(positionIndex)));
             }
-            if (tarot != null) {
-                tarot.finishReveal();
-                if (session.totalPositions() == SpreadSize.THREE.count()) {
-                    tarot.showPositionLabel(
-                            slotIndex,
-                            oracleText.labelForPosition(SpreadPosition.byIndex(positionIndex))
-                    );
-                }
-            }
-            if (session.isComplete()) {
-                Reading reading = session.complete();
-                if (oracle != null) {
-                    oracle.vision();
-                }
-                chatTypewriter.type(oracleText.intro(), null);
-                predictionTypewriter.type(reading.prediction(), null);
+        }
+        if (session.isComplete()) {
+            completeReading(session);
+        }
+    }
+
+    private void completeReading(SpreadSession session) {
+        Reading reading = session.complete();
+        if (oracle != null) {
+            oracle.vision();
+        }
+        chatTypewriter.type(oracleText.intro(), null);
+        predictionTypewriter.type(reading.prediction(), null);
+    }
+
+    private void startCardReveal(
+            SpreadSession session,
+            long sessionGeneration,
+            int slotIndex,
+            Card drawnCard,
+            RevealCoordinator revealCoordinator
+    ) {
+        if (tarot == null) {
+            revealCoordinator.markFlipFinished();
+            return;
+        }
+        tarot.revealCard(slotIndex, drawnCard, () -> {
+            if (!isStaleInteraction(session, sessionGeneration)) {
+                revealCoordinator.markFlipFinished();
             }
         });
+    }
 
-        if (tarot != null) {
-            tarot.revealCard(slotIndex, card, () -> {
-                if (sessionGeneration != interactionGeneration || currentSession != session) {
-                    return;
-                }
-                revealCoordinator.markFlipFinished();
-            });
-        } else {
-            revealCoordinator.markFlipFinished();
-        }
-        String cardName = tarotService.cardName(card);
+    private void appendDrawnCardName(
+            SpreadSession session,
+            long sessionGeneration,
+            int positionIndex,
+            Card drawnCard,
+            RevealCoordinator revealCoordinator
+    ) {
+        String cardName = tarotService.cardName(drawnCard);
         String namePrefix = positionIndex == SpreadPosition.PAST.index() ? "" : CARDS_TEXT_SEPARATOR;
         cardTypewriter.append(namePrefix + cardName, () -> {
-            if (sessionGeneration != interactionGeneration || currentSession != session) {
-                return;
+            if (!isStaleInteraction(session, sessionGeneration)) {
+                revealCoordinator.markNameFinished();
             }
-            revealCoordinator.markNameFinished();
         });
+    }
+
+    private boolean isStaleInteraction(SpreadSession session, long sessionGeneration) {
+        return sessionGeneration != interactionGeneration || currentSession != session;
     }
 }
