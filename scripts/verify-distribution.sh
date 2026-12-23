@@ -12,6 +12,7 @@ fi
 module_description="$(jar --describe-module --file "$jar_file")"
 echo "$module_description" | grep -q "org.fxstudy.oraclefx"
 echo "$module_description" | grep -q "com.google.gson"
+echo "$module_description" | grep -q "requires javafx.media"
 if echo "$module_description" | grep -q "requires java\\.desktop"; then
   echo "Дескриптор модуля не должен требовать java.desktop:" >&2
   echo "$module_description" >&2
@@ -37,6 +38,15 @@ required=(
   "org/fxstudy/oraclefx/hello-view.fxml"
   "org/fxstudy/oraclefx/styles/Styles.css"
   "org/fxstudy/oraclefx/styles/Theme.css"
+  "org/fxstudy/oraclefx/sfx/ui/ui-click.wav"
+  "org/fxstudy/oraclefx/sfx/ui/reset.wav"
+  "org/fxstudy/oraclefx/sfx/cardSound/card-drop.wav"
+  "org/fxstudy/oraclefx/sfx/cardSound/card-pick.wav"
+  "org/fxstudy/oraclefx/sfx/cardSound/card-flip.wav"
+  "org/fxstudy/oraclefx/sfx/cardSound/card-flip-2.wav"
+  "org/fxstudy/oraclefx/sfx/cardSound/card-shuffle.wav"
+  "org/fxstudy/oraclefx/sfx/prediction/prediction-reveal.wav"
+  "org/fxstudy/oraclefx/sfx/oracle/oracle-voice.wav"
 )
 for entry in "${required[@]}"; do
   if ! echo "$entries" | grep -qxF "$entry"; then
@@ -52,6 +62,10 @@ if [ ! -x "$jlink_java" ]; then
 fi
 if ! "$jlink_java" --list-modules | grep -q "com.google.gson"; then
   echo "В jlink-образе нет модуля com.google.gson" >&2
+  exit 1
+fi
+if ! "$jlink_java" --list-modules | grep -q "javafx.media"; then
+  echo "В jlink-образе нет модуля javafx.media" >&2
   exit 1
 fi
 

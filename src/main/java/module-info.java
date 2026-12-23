@@ -2,6 +2,7 @@ module org.fxstudy.oraclefx {
     requires com.google.gson;
     requires javafx.controls;
     requires javafx.fxml;
+    requires javafx.media;
     requires java.prefs;
     exports org.fxstudy.oraclefx.controller;
     exports org.fxstudy.oraclefx.launcher;
