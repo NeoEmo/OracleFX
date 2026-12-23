@@ -69,7 +69,9 @@
   `interactive.png` (более яркий вариант с дополнительным свечением, искрами
   и бирюзовым акцентом). Hotspot обоих — (4, 4). Runtime только загружает PNG;
   воспроизводимая генерация — `utils/CursorAssetGenerator` через JavaFX Canvas
-  и `PngWriter`, без AWT.
+  и `PngWriter`, без AWT. Оба PNG входят в JAR, jlink-образ и упакованное
+  приложение; их наличие проверяют `DistributionSmoke` и
+  `make distribution-check`.
 - `src/main/resources/org/fxstudy/oraclefx/music/` — четыре MP3-трека
   двух музыкальных тем (`Nocturnal-Ritual`, `Nocturnal-Ritual-2`,
   `Fortune-Tellers-Chamber`, `Fortune-Tellers-Chamber-2`) и `AUTHORS.md`
@@ -127,6 +129,8 @@
 - `org.fxstudy.oraclefx.logic.model.spread` — доменный ход расклада
   `SpreadSession` (вытягивание по одной карте на клик, позиции по порядку
   кликов, сборка итогового предсказания) и `ReadingComposer`.
+- `org.fxstudy.oraclefx.logic.service` — корневой пакет без production-классов;
+  сервисы разложены по подпакетам ниже.
 - `org.fxstudy.oraclefx.logic.service.content` — загрузка контента: каталог
   `TarotCatalog`, загрузчик `TarotContentLoader`, JSON-форма `OracleTextJson` и
   сервис текста Оракула `OracleTextService`.
@@ -195,8 +199,9 @@
   на вопрос, пропускает печать и отменяет устаревшие колбэки;
   `ClipboardLinkFallback` копирует URL в буфер обмена как fallback ссылок;
   `RevealCoordinator` синхронизирует завершение переворота и печати названия
-  карты. Пропуск, отмена, новая реплика, сброс и новый расклад останавливают
-  blip-речь.
+  карты; взаимодействие с контроллером идёт через пакетные интерфейсы
+  `ReadingFlowActions` и `SettingsMenuActions`. Пропуск, отмена, новая реплика,
+  сброс и новый расклад останавливают blip-речь.
 - `org.fxstudy.oraclefx.ui` — публичные JavaFX-компоненты: `OracleView`,
   `TarotView` (интерактивная сцена карт: публичный API, фазы, таймер, подписи
   позиций и координация раздачи/раскрытия/перемешивания; рендеринг, layout,
