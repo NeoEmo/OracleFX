@@ -110,6 +110,21 @@ public class OracleView extends Region {
         animationState.vision(elapsedSeconds);
     }
 
+    /**
+     * Возвращает Оракула в спокойное состояние, отменяя речь и видение.
+     */
+    public void reset() {
+        animationState.reset(elapsedSeconds);
+    }
+
+    /**
+     * Сообщает, что Оракул спокоен: не говорит и не показывает видение.
+     */
+    public boolean isCalm() {
+        OraclePose pose = animationState.poseAt(elapsedSeconds);
+        return !pose.isTalking() && pose.visionEnvelope() <= 0.0;
+    }
+
     @Override
     protected void layoutChildren() {
         double width = Math.max(1, getWidth());

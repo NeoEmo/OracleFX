@@ -5,7 +5,8 @@
 ### Платформа и UI
 
 - **Java 25 (LTS)** — `--release 25`.
-- **JavaFX 25.0.5.1 (LTS)** — модули `javafx-controls` и `javafx-fxml`.
+- **JavaFX 25.0.5.1 (LTS)** — модули `javafx-controls` и `javafx-fxml`;
+  `java.prefs` используется для сохранения языка интерфейса.
 - **Maven + обёртка** (`mvnw` / `mvnw.cmd`).
 
 ### Сборка и автоматизация
@@ -18,7 +19,7 @@
   `importOrder`, `removeUnusedImports`, `expandWildcardImports`,
   `forbidModuleImports`, `shortenFullyQualifiedTypes`, `replaceStaticImports`,
   `cleanthat`, `tableTestFormatter`, `formatAnnotations`.
-- **Версии и релизы** — SemVer в `pom.xml` (базовая `0.4.0`), релизные PR и
+- **Версии и релизы** — SemVer в `pom.xml` (базовая `0.5.0`), релизные PR и
   `CHANGELOG.md` создаёт release-please; версия установщика берётся из версии
   проекта.
 
@@ -39,24 +40,44 @@
 ## Раскладка ресурсов
 
 - `src/main/resources/org/fxstudy/oraclefx/fixtures/` — JSON-контент:
-  `cards.json` и разбитые по режимам файлы в `predictions/`, текст Оракула
-  в `text/`; старые постраничные фикстуры удалены.
-- `src/main/resources/org/fxstudy/oraclefx/messages.properties` — пользовательские строки.
+  `cards.json`, режимы в `predictions/` и текст Оракула в `text/oracle.json`;
+  старые постраничные фикстуры удалены.
+- `src/main/resources/org/fxstudy/oraclefx/messages.properties` и
+  `messages_en.properties` — пользовательские строки интерфейса для RU и EN.
+  FXML не содержит зашитых переводимых подписей: кнопки, меню, счётчик и
+  подсказку поля вопроса выставляет контроллер из `Messages`.
 - `src/main/resources/org/fxstudy/oraclefx/styles/` — CSS.
 - `src/main/resources/org/fxstudy/oraclefx/fonts/` — шрифты, подключаемые
   через CSS.
-- `src/main/resources/org/fxstudy/oraclefx/hello-view.fxml` — FXML-разметка окна.
+- `src/main/resources/org/fxstudy/oraclefx/hello-view.fxml` — FXML-разметка окна
+  с верхней панелью, областью карт, правой панелью и нижней панелью.
 - `tarot-preview/` обновляется командой `make preview`; UI-сценарии
   проверяются `make ui-smoke`, дистрибутив — `make distribution-check`.
 
 ## Структура пакетов
 
 - `org.fxstudy.oraclefx.logic.model.card` — модель карт.
-- `org.fxstudy.oraclefx.logic.model.deck` — виды колод.
-- `org.fxstudy.oraclefx.logic.model.prediction` — модели предсказаний.
-- `org.fxstudy.oraclefx.logic.service` — загрузка контента, каталог и сервисы.
-- `org.fxstudy.oraclefx.controller` — связка UI и логики.
-- `org.fxstudy.oraclefx.ui` — публичные JavaFX-компоненты.
+- `org.fxstudy.oraclefx.logic.model.deck` — виды колод и `TarotDeck`.
+- `org.fxstudy.oraclefx.logic.model.prediction` — модели предсказаний,
+  `OracleText`, `QuestionText`, `SpreadPosition`, `SpreadSize`.
+- `org.fxstudy.oraclefx.logic.model.spread` — доменный ход расклада
+  `SpreadSession` (вытягивание по одной карте на клик, позиции по порядку
+  кликов, сборка итогового предсказания) и `ReadingComposer`.
+- `org.fxstudy.oraclefx.logic.service` — загрузка контента, каталог,
+  `TarotService`, `OracleTextService`; локализация `Messages`,
+  `InterfaceLanguage` и `InterfaceLanguagePreferences` (хранение языка в
+  `Preferences`, по умолчанию и при повреждённом значении — русский).
+- `org.fxstudy.oraclefx.controller` — `TarotController`: связка UI и логики,
+  язык и активная колода, интерактивные ходы, независимые `Typewriter` для
+  чата/карт/предсказания, отмена устаревших колбэков по поколению
+  взаимодействия, пропуск печати и полный сброс состояния.
+- `org.fxstudy.oraclefx.ui` — публичные JavaFX-компоненты: `OracleView`,
+  `TarotView` (интерактивная сцена карт: раздача обложкой вверх, раскрытие по
+  клику, подписи позиций, перемешивание, наведение/нажатие и магический
+  курсор) и `AppIcon`.
+- `org.fxstudy.oraclefx.ui.internal` — служебные типы UI: `TarotPhase`,
+  `Slot`, `SlotRevealState`, `AutoHeightTextArea`, `Typewriter`,
+  `CardHitTester`, `MagicCursor`, `PositionLabel`.
 - `org.fxstudy.oraclefx.ui.internal.art` — отрисовка карт: фасад
   `TarotCardRenderer`, `CardFaceRenderer`, `CardBackRenderer`, палитра
   `CardPalette`, шрифты `CardFonts`, геометрия `CardGeometry`, визуальные
@@ -77,6 +98,14 @@
 - Лямбды и анонимные классы допустимы.
 - Служебные типы UI — в неэкспортируемом пакете `org.fxstudy.oraclefx.ui.internal`
   и его подпакетах.
+- Локализуется только интерфейс: кнопки, меню, подписи счётчика, подсказки
+  поля вопроса, шаблон ответа на вопрос и сообщения об ошибке/fallback Оракула.
+  Контент карт, толкования, предсказания, приветствие, вступление, призывы,
+  подписи позиций и фраза о перемешивании пока остаются на русском.
+- Между запусками сохраняется только язык интерфейса. Сброс колоды сохраняет
+  язык и активную колоду, но сбрасывает обе колоды и состояние интерфейса.
+- Печать и анимации управляются независимо и должны безопасно отменяться;
+  запоздавшие колбэки отменённых действий игнорируются по поколению.
 - Шрифты бандлим в `fonts` и подключаем через CSS, не системными именами.
 - Production-код не должен зависеть от `java.desktop` (AWT/ImageIO);
   изображения и превью рисуются средствами JavaFX и кодируются без AWT.

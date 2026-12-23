@@ -13,8 +13,8 @@ public class TarotApplication extends Application {
     private static final String THEME_RESOURCE = "/org/fxstudy/oraclefx/styles/Theme.css";
     private static final int INITIAL_WIDTH = 1400;
     private static final int INITIAL_HEIGHT = 800;
-    private static final int MIN_WIDTH = 1180;
-    private static final int MIN_HEIGHT = 720;
+    public static final int MIN_WIDTH = 1180;
+    public static final int MIN_HEIGHT = 720;
 
     @Override
     public void start(Stage stage) throws IOException {

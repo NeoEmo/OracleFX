@@ -141,6 +141,20 @@
     -fx-opacity: 0;
 }
 
+#card .scroll-bar:vertical {
+    -fx-opacity: 0;
+    -fx-pref-width: 0;
+    -fx-max-width: 0;
+    -fx-padding: 0;
+}
+
+#card .scroll-bar:horizontal {
+    -fx-opacity: 0;
+    -fx-pref-height: 0;
+    -fx-max-height: 0;
+    -fx-padding: 0;
+}
+
 /* ---- Кнопки ---- */
 
 .button {
@@ -197,4 +211,117 @@
 .text-field:focused {
     -fx-border-color: rgba(89, 224, 210, 0.85);
     -fx-effect: dropshadow(gaussian, rgba(89, 224, 210, 0.35), 14, 0.2, 0, 0);
+}
+
+/* ---- Верхняя панель и меню языка ---- */
+
+.top-panel {
+    -fx-background-color: linear-gradient(to bottom, rgba(32, 18, 70, 0.78), rgba(12, 7, 30, 0.58));
+    -fx-background-radius: 0 0 20 20;
+    -fx-border-color: transparent transparent rgba(230, 195, 106, 0.42) transparent;
+    -fx-border-width: 0 0 1 0;
+    -fx-border-radius: 0 0 20 20;
+    -fx-padding: 8 22 8 22;
+    -fx-effect: dropshadow(gaussian, rgba(4, 2, 14, 0.5), 14, 0.15, 0, 3);
+}
+
+.deck-counter {
+    -fx-background-color: linear-gradient(to bottom, rgba(58, 30, 110, 0.72), rgba(20, 12, 46, 0.84));
+    -fx-background-radius: 18;
+    -fx-border-color: rgba(230, 195, 106, 0.55);
+    -fx-border-radius: 18;
+    -fx-border-width: 1.1;
+    -fx-padding: 5 16 5 16;
+    -fx-text-fill: #f6dfa0;
+    -fx-font-family: "PT Serif", serif;
+    -fx-font-size: 14px;
+    -fx-font-weight: bold;
+    -fx-effect: dropshadow(gaussian, rgba(4, 2, 14, 0.45), 10, 0.12, 0, 2),
+                dropshadow(gaussian, rgba(89, 224, 210, 0.16), 12, 0.2, 0, 0);
+}
+
+.language-menu {
+    -fx-background-color: linear-gradient(to bottom, rgba(58, 30, 110, 0.88), rgba(36, 17, 71, 0.92));
+    -fx-background-radius: 18;
+    -fx-border-color: rgba(230, 195, 106, 0.65);
+    -fx-border-radius: 18;
+    -fx-border-width: 1.1;
+    -fx-padding: 5 8 5 14;
+    -fx-effect: dropshadow(gaussian, rgba(4, 2, 14, 0.45), 10, 0.12, 0, 2);
+}
+
+.language-menu:hover,
+.language-menu:showing {
+    -fx-background-color: linear-gradient(to bottom, rgba(80, 48, 143, 0.94), rgba(50, 24, 101, 0.96));
+    -fx-border-color: #59e0d2;
+}
+
+.language-menu > .label {
+    -fx-text-fill: #f6dfa0;
+    -fx-font-family: "PT Serif", serif;
+    -fx-font-size: 14px;
+    -fx-font-weight: bold;
+}
+
+.language-menu > .arrow-button > .arrow {
+    -fx-background-color: #e6c36a;
+}
+
+.language-menu .context-menu {
+    -fx-background-color: rgba(20, 11, 46, 0.96);
+    -fx-background-radius: 14;
+    -fx-border-color: rgba(230, 195, 106, 0.48);
+    -fx-border-radius: 14;
+    -fx-border-width: 1;
+    -fx-padding: 6;
+    -fx-effect: dropshadow(gaussian, rgba(4, 2, 14, 0.65), 16, 0.18, 0, 4);
+}
+
+.language-menu .menu-item {
+    -fx-background-color: transparent;
+    -fx-background-radius: 10;
+    -fx-padding: 7 14 7 10;
+}
+
+.language-menu .menu-item > .label {
+    -fx-text-fill: #efe6ff;
+    -fx-font-family: "PT Serif", serif;
+    -fx-font-size: 14px;
+}
+
+.language-menu .menu-item:focused,
+.language-menu .menu-item:hover {
+    -fx-background-color: rgba(89, 224, 210, 0.18);
+}
+
+.language-menu .menu-item:focused > .label,
+.language-menu .menu-item:hover > .label {
+    -fx-text-fill: #fff3c4;
+}
+
+.language-menu .radio-menu-item:checked {
+    -fx-background-color: rgba(230, 195, 106, 0.16);
+}
+
+.language-menu .radio-menu-item:checked > .label {
+    -fx-text-fill: #f6dfa0;
+    -fx-font-weight: bold;
+}
+
+.language-menu .radio-menu-item:checked > .left-container > .radio {
+    -fx-background-color: #f6dfa0;
+}
+
+/* ---- Парящие подписи позиций над картами ---- */
+
+.position-label {
+    -fx-font-family: "PT Serif", serif;
+    -fx-font-style: italic;
+    -fx-font-weight: bold;
+    -fx-font-size: 15px;
+    -fx-text-fill: #f2d98a;
+    -fx-background-color: transparent;
+    -fx-padding: 0 4 0 4;
+    -fx-effect: dropshadow(gaussian, rgba(155, 123, 255, 0.85), 14, 0.35, 0, 0),
+                dropshadow(gaussian, rgba(230, 195, 106, 0.35), 8, 0.2, 0, 1);
 }

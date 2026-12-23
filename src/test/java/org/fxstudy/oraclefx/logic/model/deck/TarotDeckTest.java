@@ -88,4 +88,19 @@ class TarotDeckTest {
         Assertions.assertThrows(NullPointerException.class, () -> new TarotDeck(null, new Random(1L)));
         Assertions.assertThrows(NullPointerException.class, () -> new TarotDeck(DeckKind.FULL, null));
     }
+
+    @Test
+    void reportsFixedTotalCardCountForEachDeckKind() {
+        TarotDeck fullDeck = new TarotDeck(DeckKind.FULL, new Random(1L));
+        TarotDeck majorDeck = new TarotDeck(DeckKind.MAJOR_ARCANA, new Random(1L));
+
+        Assertions.assertEquals(78, fullDeck.totalCardCount());
+        Assertions.assertEquals(22, majorDeck.totalCardCount());
+
+        fullDeck.draw();
+        majorDeck.draw();
+
+        Assertions.assertEquals(78, fullDeck.totalCardCount());
+        Assertions.assertEquals(22, majorDeck.totalCardCount());
+    }
 }

@@ -12,6 +12,7 @@ import java.util.List;
 import org.fxstudy.oraclefx.logic.model.card.CardData;
 import org.fxstudy.oraclefx.logic.model.prediction.MajorPrediction;
 import org.fxstudy.oraclefx.logic.model.prediction.OracleText;
+import org.fxstudy.oraclefx.logic.model.prediction.SpreadPosition;
 import org.fxstudy.oraclefx.logic.model.prediction.TextPrediction;
 import org.fxstudy.oraclefx.logic.model.prediction.ThreeCardPrediction;
 
@@ -39,14 +40,29 @@ public final class TarotContentLoader {
      * Загружает текст Оракула из JSON-ресурса.
      */
     public static OracleText loadOracleText() {
-        OracleText oracleText = readObject("text/oracle.json", OracleText.class);
-        if (oracleText.welcome() == null
-                || oracleText.welcome().isBlank()
-                || oracleText.intro() == null
-                || oracleText.intro().isBlank()) {
-            throw new IllegalStateException("Пустой текст Оракула в text/oracle.json");
-        }
+        OracleText oracleText = readObject("text/oracle.json", OracleTextJson.class).toOracleText();
+        validateOracleText(oracleText);
         return oracleText;
+    }
+
+    static void validateOracleText(OracleText oracleText) {
+        if (oracleText == null) {
+            throw new IllegalStateException("Текст Оракула отсутствует");
+        }
+        requireNonBlank(oracleText.welcome(), "welcome");
+        requireNonBlank(oracleText.intro(), "intro");
+        requireNonBlank(oracleText.drawPrompt(), "drawPrompt");
+        for (SpreadPosition position : SpreadPosition.values()) {
+            requireNonBlank(oracleText.promptForPosition(position), "promptForPosition." + position.name());
+            requireNonBlank(oracleText.labelForPosition(position), "labelForPosition." + position.name());
+        }
+        requireNonBlank(oracleText.reshufflePhrase(), "reshufflePhrase");
+    }
+
+    private static void requireNonBlank(String value, String fieldName) {
+        if (value == null || value.isBlank()) {
+            throw new IllegalStateException("Пустое поле текста Оракула: " + fieldName);
+        }
     }
 
     private static <T> List<T> readList(String relativePath, Class<T> elementType) {
