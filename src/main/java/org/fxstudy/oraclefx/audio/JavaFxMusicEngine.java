@@ -4,10 +4,10 @@ import java.net.URL;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
-import org.fxstudy.oraclefx.logic.service.MusicEngine;
-import org.fxstudy.oraclefx.logic.service.MusicFade;
-import org.fxstudy.oraclefx.logic.service.MusicPlaylist;
-import org.fxstudy.oraclefx.logic.service.SoundSettings;
+import org.fxstudy.oraclefx.logic.service.audio.MusicEngine;
+import org.fxstudy.oraclefx.logic.service.audio.MusicFade;
+import org.fxstudy.oraclefx.logic.service.audio.MusicPlaylist;
+import org.fxstudy.oraclefx.logic.service.settings.SoundSettings;
 
 /**
  * Музыкальный движок на JavaFX {@code MediaPlayer}: играет плейлист выбранной
