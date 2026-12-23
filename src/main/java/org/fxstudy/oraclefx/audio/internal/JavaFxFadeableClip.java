@@ -1,4 +1,4 @@
-package org.fxstudy.oraclefx.audio;
+package org.fxstudy.oraclefx.audio.internal;
 
 import javafx.scene.media.Media;
 import javafx.scene.media.MediaPlayer;
@@ -8,11 +8,11 @@ import javafx.scene.media.MediaPlayer;
  * воспроизведения громкостью: в отличие от {@code AudioClip}, он позволяет
  * плавно гасить звук перемешивания вместе с анимацией.
  */
-final class JavaFxFadeableClip implements FadeableClipHandle {
+public final class JavaFxFadeableClip implements FadeableClipHandle {
     private final MediaPlayer player;
     private boolean disposed;
 
-    JavaFxFadeableClip(String source) {
+    public JavaFxFadeableClip(String source) {
         this.player = new MediaPlayer(new Media(source));
     }
 

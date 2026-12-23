@@ -104,7 +104,7 @@
   `LinkOpener` и `ResilientLinkOpener`.
 - `org.fxstudy.oraclefx.logic.service.i18n` — локализация `Messages` и
   `InterfaceLanguage`.
-- `org.fxstudy.oraclefx.audio` — SFX-движок на `javafx-media`:
+- `org.fxstudy.oraclefx.audio` — публичные движки на `javafx-media`:
   `AudioClipSfxEngine` загружает короткие WAV-ресурсы через `AudioClip`,
   применяет громкость эффектов и mute, заменяет предыдущий экземпляр
   `reset` и blip-речи; ошибки загрузки и аудиоподсистемы деградируют в
@@ -125,6 +125,13 @@
   обрывает их до завершения перехода), немедленно применяет громкость и mute
   (пауза и возобновление без потери трека), освобождает плееры при
   остановке и деградирует в тишину при ошибках ресурсов/аудио.
+- `org.fxstudy.oraclefx.audio.internal` — неэкспортируемый служебный слой
+  аудио: общий контракт `ClipHandle` (`setVolume`, `stop`) и его наследники
+  `AudioClipHandle` (`play(volume, rate)`) и `FadeableClipHandle`
+  (`play(volume)`), `MusicPlayerHandle`, загрузчики `AudioClipLoader`,
+  `FadeableClipLoader`, `MusicPlayerLoader`, JavaFX-адаптеры
+  `JavaFxAudioClip`, `JavaFxFadeableClip`, `JavaFxMusicPlayer`, планировщики
+  `FadeScheduler`, `FxFadeScheduler` и `OutgoingMusicPlayer`.
 - `org.fxstudy.oraclefx.controller` — `TarotController`: связка UI и логики,
   язык, единое меню настроек (язык, тема, громкости, mute, ссылки),
   активная колода, интерактивные ходы, независимые `Typewriter` для
@@ -160,6 +167,8 @@
 - Лямбды и анонимные классы допустимы.
 - Служебные типы UI — в неэкспортируемом пакете `org.fxstudy.oraclefx.ui.internal`
   и его подпакетах.
+- Служебные типы аудио — в неэкспортируемом пакете
+  `org.fxstudy.oraclefx.audio.internal`.
 - Локализуется только интерфейс: кнопки, меню, подписи счётчика, подсказки
   поля вопроса, шаблон ответа на вопрос и сообщения об ошибке/fallback Оракула.
   Контент карт, толкования, предсказания, приветствие, вступление, призывы,

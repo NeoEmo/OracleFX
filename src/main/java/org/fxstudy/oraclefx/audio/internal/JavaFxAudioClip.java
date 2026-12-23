@@ -1,17 +1,17 @@
-package org.fxstudy.oraclefx.audio;
+package org.fxstudy.oraclefx.audio.internal;
 
 import javafx.scene.media.AudioClip;
 
 /**
  * Адаптер JavaFX {@link AudioClip} к внутреннему управлению клипами движка.
  */
-final class JavaFxAudioClip implements AudioClipHandle {
+public final class JavaFxAudioClip implements AudioClipHandle {
     private static final double CENTER_BALANCE = 0.0;
     private static final double CENTER_PAN = 0.0;
     private static final int DEFAULT_PRIORITY = 0;
     private final AudioClip clip;
 
-    JavaFxAudioClip(String source) {
+    public JavaFxAudioClip(String source) {
         this.clip = new AudioClip(source);
     }
 

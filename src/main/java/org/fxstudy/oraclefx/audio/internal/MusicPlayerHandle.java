@@ -1,10 +1,10 @@
-package org.fxstudy.oraclefx.audio;
+package org.fxstudy.oraclefx.audio.internal;
 
 /**
  * Управление одним музыкальным плеером. Позволяет подменять
  * {@code MediaPlayer} в модульных тестах без JavaFX и аудиоустройства.
  */
-interface MusicPlayerHandle {
+public interface MusicPlayerHandle {
     void setVolume(double volume);
 
     void play();

@@ -4,6 +4,7 @@ module org.fxstudy.oraclefx {
     requires javafx.fxml;
     requires javafx.media;
     requires java.prefs;
+    exports org.fxstudy.oraclefx.audio;
     exports org.fxstudy.oraclefx.controller;
     exports org.fxstudy.oraclefx.launcher;
     exports org.fxstudy.oraclefx.logic.model.card;

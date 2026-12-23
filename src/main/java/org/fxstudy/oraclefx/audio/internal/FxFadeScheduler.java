@@ -1,4 +1,4 @@
-package org.fxstudy.oraclefx.audio;
+package org.fxstudy.oraclefx.audio.internal;
 
 import java.util.function.DoubleConsumer;
 import javafx.animation.Animation;
@@ -10,7 +10,7 @@ import javafx.util.Duration;
  * Планировщик плавных переходов громкости на JavaFX {@link Timeline}:
  * периодически сообщает прогресс перехода и завершает его точно в конце.
  */
-final class FxFadeScheduler implements FadeScheduler {
+public final class FxFadeScheduler implements FadeScheduler {
     private static final long FADE_TICK_MILLIS = 30L;
     private static final double NANOS_PER_SECOND = 1_000_000_000.0;
     private Timeline timeline;

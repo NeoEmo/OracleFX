@@ -1,13 +1,9 @@
-package org.fxstudy.oraclefx.audio;
+package org.fxstudy.oraclefx.audio.internal;
 
 /**
  * Управление звуком, громкость которого можно менять во время воспроизведения.
  * Используется для затухания перемешивания; подменяется в модульных тестах.
  */
-interface FadeableClipHandle {
+public interface FadeableClipHandle extends ClipHandle {
     void play(double volume);
-
-    void setVolume(double volume);
-
-    void stop();
 }

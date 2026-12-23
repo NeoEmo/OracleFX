@@ -2,8 +2,9 @@ package org.fxstudy.oraclefx.audio;
 
 import java.util.ArrayList;
 import java.util.List;
+import org.fxstudy.oraclefx.audio.internal.ClipHandle;
 
-abstract class FakeClip {
+abstract class FakeClip implements ClipHandle {
     private final List<Double> playedVolumes = new ArrayList<>();
     private final List<Double> volumeSettings = new ArrayList<>();
     private int stopCount;
@@ -13,11 +14,13 @@ abstract class FakeClip {
         this.shouldThrow = shouldThrow;
     }
 
+    @Override
     public void stop() {
         failIfConfigured();
         stopCount++;
     }
 
+    @Override
     public void setVolume(double volume) {
         failIfConfigured();
         volumeSettings.add(volume);
