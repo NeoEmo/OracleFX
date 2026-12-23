@@ -7,6 +7,7 @@
 |card-shuffle           |freesound_community-card-mixing-48088.mp3                    |https://pixabay.com/users/freesound_community-46691455/                  |
 |card-drop           |freesound_community-carddrop2-92718.mp3                    |https://pixabay.com/users/freesound_community-46691455/                  |
 |oracle-voice           |freesound_community-text-scroll-g4-180-openmpt-agogo-39617.mp3                    |https://pixabay.com/users/freesound_community-46691455/                  |
+|oracle-blip           |oracle-voice.wav (локальный фрагмент 80 мс с плавными краями)                    |производный ресурс из oracle-voice.wav                  |
 |prediction-reveal           |universfield-clean-logo-reveal-139678.mp3                    |https://pixabay.com/users/universfield-28281460/                  |
 |reset           |alphix-game-over-417465.mp3                    |https://pixabay.com/users/alphix-52619918/                  |
 |           |                    |                  |
