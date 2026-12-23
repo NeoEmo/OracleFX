@@ -8,16 +8,14 @@ import java.util.Objects;
 import java.util.function.IntConsumer;
 import javafx.animation.AnimationTimer;
 import javafx.geometry.Point2D;
-import javafx.scene.Cursor;
 import javafx.scene.canvas.Canvas;
-import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.Region;
 import org.fxstudy.oraclefx.logic.model.card.Card;
 import org.fxstudy.oraclefx.ui.internal.AppCursors;
 import org.fxstudy.oraclefx.ui.internal.AppPalette;
-import org.fxstudy.oraclefx.ui.internal.CardHitTester;
 import org.fxstudy.oraclefx.ui.internal.CardImageCache;
+import org.fxstudy.oraclefx.ui.internal.CardPointerInteraction;
 import org.fxstudy.oraclefx.ui.internal.CardSceneLayout;
 import org.fxstudy.oraclefx.ui.internal.CardScenePainter;
 import org.fxstudy.oraclefx.ui.internal.PositionLabel;
@@ -38,6 +36,7 @@ public class TarotView extends Region {
     public static final double SHUFFLE_DURATION_SECONDS = TarotMotion.DEFAULT_SHUFFLE_DURATION_SECONDS;
     public static final String CANVAS_ID = "tarotCanvas";
     private final Canvas canvas = new Canvas(900, 700);
+    private final CardPointerInteraction pointerInteraction = new CardPointerInteraction(canvas);
     private final TarotMotion motion = TarotMotion.defaults();
     private final CardImageCache imageCache = new CardImageCache();
     private final AnimationTimer timer;
@@ -56,13 +55,7 @@ public class TarotView extends Region {
     private double shuffleElapsedSeconds;
     private double auraSeconds;
     private double dealEndSeconds;
-    private long lastFeedbackNanos;
     private int revealingSlotIndex = -1;
-    private int hoveredSlotIndex = -1;
-    private int pressedSlotIndex = -1;
-    private double pointerX;
-    private double pointerY;
-    private boolean isPointerInside;
     private Runnable flipCompletion;
     private Runnable shuffleCompletion;
     private boolean isFlipCallbackNotified = true;
@@ -98,7 +91,7 @@ public class TarotView extends Region {
                     updateTimer();
                     return;
                 }
-                boolean isFeedbackChanged = updateFeedbackFrame(now);
+                boolean isFeedbackChanged = pointerInteraction.updateFeedbackFrame(now, phase, slots, motion);
                 if (phase == TarotPhase.SHUFFLING) {
                     handleShufflingFrame(now);
                     return;
@@ -127,7 +120,7 @@ public class TarotView extends Region {
         if (dealElapsedSeconds >= dealEndSeconds) {
             phase = TarotPhase.AWAITING_CHOICE;
             dealElapsedSeconds = 0.0;
-            updatePointerTarget();
+            pointerInteraction.updatePointerTarget(phase, slots);
             paintFrame();
         }
     }
@@ -187,19 +180,15 @@ public class TarotView extends Region {
     }
 
     public int hitTest(double pointX, double pointY) {
-        return CardHitTester.topmostSlotIndex(slots, pointX, pointY, stickySlotIndex());
-    }
-
-    private int stickySlotIndex() {
-        return pressedSlotIndex >= 0 ? pressedSlotIndex : hoveredSlotIndex;
+        return pointerInteraction.hitTest(slots, pointX, pointY);
     }
 
     public int hoveredSlotIndex() {
-        return hoveredSlotIndex;
+        return pointerInteraction.hoveredSlotIndex();
     }
 
     public int pressedSlotIndex() {
-        return pressedSlotIndex;
+        return pointerInteraction.pressedSlotIndex();
     }
 
     /**
@@ -217,11 +206,11 @@ public class TarotView extends Region {
         shuffleElapsedSeconds = 0.0;
         revealStartNanos = 0L;
         lastPaintNanos = 0L;
-        lastFeedbackNanos = 0L;
+        pointerInteraction.resetFeedbackClock();
         auraSeconds = 0.0;
         revealingSlotIndex = -1;
         nextDealSoundSlotIndex = 0;
-        resetPointerInteraction();
+        pointerInteraction.reset();
         flipCompletion = null;
         isFlipCallbackNotified = true;
         shuffleCompletion = onShuffleFinished;
@@ -249,7 +238,7 @@ public class TarotView extends Region {
         revealStartNanos = 0L;
         shuffleStartNanos = 0L;
         lastPaintNanos = 0L;
-        lastFeedbackNanos = 0L;
+        pointerInteraction.resetFeedbackClock();
         dealElapsedSeconds = 0.0;
         revealElapsedSeconds = 0.0;
         shuffleElapsedSeconds = 0.0;
@@ -257,7 +246,7 @@ public class TarotView extends Region {
         dealEndSeconds = motion.dealTotalSeconds(slots.size());
         revealingSlotIndex = -1;
         nextDealSoundSlotIndex = 0;
-        resetPointerInteraction();
+        pointerInteraction.reset();
         flipCompletion = null;
         shuffleCompletion = null;
         isFlipCallbackNotified = true;
@@ -300,7 +289,7 @@ public class TarotView extends Region {
         boolean isAllRevealed = slots.stream().allMatch(Slot::isRevealed);
         phase = isAllRevealed ? TarotPhase.COMPLETE : TarotPhase.AWAITING_CHOICE;
         auraSeconds = 0.0;
-        updatePointerTarget();
+        pointerInteraction.updatePointerTarget(phase, slots);
         paintFrame();
         updateTimer();
     }
@@ -338,12 +327,12 @@ public class TarotView extends Region {
         revealStartNanos = 0L;
         shuffleStartNanos = 0L;
         lastPaintNanos = 0L;
-        lastFeedbackNanos = 0L;
+        pointerInteraction.resetFeedbackClock();
         dealElapsedSeconds = 0.0;
         revealElapsedSeconds = 0.0;
         shuffleElapsedSeconds = 0.0;
         auraSeconds = 0.0;
-        resetPointerInteraction();
+        pointerInteraction.reset();
         paintFrame();
         updateTimer();
     }
@@ -352,174 +341,40 @@ public class TarotView extends Region {
     //  Взаимодействие с мышью
     // =====================================================================
     private void handleMouseMoved(MouseEvent event) {
-        updatePointer(event);
+        pointerInteraction.handleMouseMoved(event, phase, slots);
     }
 
     private void handleMouseDragged(MouseEvent event) {
-        updatePointer(event);
-        if (pressedSlotIndex >= 0 && hoveredSlotIndex != pressedSlotIndex) {
-            pressedSlotIndex = -1;
-        }
+        pointerInteraction.handleMouseDragged(event, phase, slots);
     }
 
     private void handleMouseExited(MouseEvent event) {
-        isPointerInside = false;
-        resetPointerInteraction();
+        pointerInteraction.handleMouseExited();
     }
 
     private void handleMousePressed(MouseEvent event) {
-        if (event.getButton() != MouseButton.PRIMARY) {
-            return;
-        }
-        pointerX = event.getX();
-        pointerY = event.getY();
-        isPointerInside = true;
-        int interactiveIndex = interactiveSlotAt(pointerX, pointerY);
-        setHoveredSlot(interactiveIndex);
-        pressedSlotIndex = interactiveIndex;
+        pointerInteraction.handleMousePressed(event, phase, slots);
     }
 
     private void handleMouseReleased(MouseEvent event) {
-        if (event.getButton() != MouseButton.PRIMARY) {
-            return;
-        }
-        pointerX = event.getX();
-        pointerY = event.getY();
-        isPointerInside = true;
-        pressedSlotIndex = -1;
-        updatePointerTarget();
+        pointerInteraction.handleMouseReleased(event, phase, slots);
     }
 
     private void handleMouseClicked(MouseEvent event) {
-        if (event.getButton() != MouseButton.PRIMARY) {
-            return;
-        }
-        int hitIndex = hitTest(event.getX(), event.getY());
-        if (hitIndex < 0) {
-            return;
-        }
-        event.consume();
-        if (phase != TarotPhase.AWAITING_CHOICE) {
-            return;
-        }
-        Slot slot = slots.get(hitIndex);
-        if (!slot.isCovered()) {
-            return;
-        }
-        pointerX = event.getX();
-        pointerY = event.getY();
-        isPointerInside = true;
+        pointerInteraction.handleMouseClicked(event, phase, slots, this::handleCoveredCardClick);
+    }
+
+    private void handleCoveredCardClick(int hitIndex) {
         phase = TarotPhase.REVEALING;
         revealingSlotIndex = hitIndex;
         revealStartNanos = 0L;
         revealElapsedSeconds = 0.0;
         flipCompletion = null;
         isFlipCallbackNotified = true;
-        hoveredSlotIndex = -1;
-        pressedSlotIndex = -1;
-        updateCursorForHover(-1);
         updateTimer();
         if (onCardClicked != null) {
             onCardClicked.accept(hitIndex);
         }
-    }
-
-    private void updatePointer(MouseEvent event) {
-        pointerX = event.getX();
-        pointerY = event.getY();
-        isPointerInside = true;
-        updatePointerTarget();
-    }
-
-    private void updatePointerTarget() {
-        int interactiveIndex = isPointerInside ? interactiveSlotAt(pointerX, pointerY) : -1;
-        setHoveredSlot(interactiveIndex);
-    }
-
-    private int interactiveSlotAt(double pointX, double pointY) {
-        if (phase != TarotPhase.AWAITING_CHOICE) {
-            return -1;
-        }
-        int hitIndex = hitTest(pointX, pointY);
-        if (hitIndex < 0) {
-            return -1;
-        }
-        Slot slot = slots.get(hitIndex);
-        if (!slot.isCovered()) {
-            return -1;
-        }
-        return hitIndex;
-    }
-
-    private void setHoveredSlot(int slotIndex) {
-        if (slotIndex != hoveredSlotIndex) {
-            hoveredSlotIndex = slotIndex;
-        }
-        updateCursorForHover(slotIndex);
-    }
-
-    private void resetPointerInteraction() {
-        hoveredSlotIndex = -1;
-        pressedSlotIndex = -1;
-        updateCursorForHover(-1);
-    }
-
-    private void updateCursorForHover(int slotIndex) {
-        Cursor targetCursor = slotIndex >= 0 ? AppCursors.interactiveCursor() : AppCursors.defaultCursor();
-        if (!Objects.equals(canvas.getCursor(), targetCursor)) {
-            canvas.setCursor(targetCursor);
-        }
-    }
-
-    private boolean updateFeedbackFrame(long now) {
-        double elapsedSeconds = lastFeedbackNanos == 0L
-                ? 0.0
-                : Math.clamp((now - lastFeedbackNanos) / 1_000_000_000.0, 0.0, motion.feedbackMaxFrameSeconds());
-        lastFeedbackNanos = now;
-        boolean isChanged = false;
-        for (Slot slot : slots) {
-            boolean isSlotInteractive = phase == TarotPhase.AWAITING_CHOICE && slot.isCovered();
-            double targetHover = isSlotInteractive && slot.slotIndex() == hoveredSlotIndex ? 1.0 : 0.0;
-            double targetPress = isSlotInteractive && slot.slotIndex() == pressedSlotIndex ? 1.0 : 0.0;
-            double previousHover = slot.hoverProgress();
-            double nextHover = moveProgress(
-                    previousHover,
-                    targetHover,
-                    elapsedSeconds,
-                    motion.hoverRiseSeconds(),
-                    motion.hoverFallSeconds()
-            );
-            double previousPress = slot.pressProgress();
-            double nextPress = moveProgress(
-                    previousPress,
-                    targetPress,
-                    elapsedSeconds,
-                    motion.pressRiseSeconds(),
-                    motion.pressFallSeconds()
-            );
-            slot.setHoverProgress(nextHover);
-            slot.setPressProgress(nextPress);
-            if (nextHover != previousHover || nextPress != previousPress) {
-                isChanged = true;
-            }
-        }
-        return isChanged;
-    }
-
-    private static double moveProgress(
-            double current,
-            double target,
-            double elapsedSeconds,
-            double riseSeconds,
-            double fallSeconds
-    ) {
-        if (current < target) {
-            return Math.min(target, current + elapsedSeconds / riseSeconds);
-        }
-        if (current > target) {
-            return Math.max(target, current - elapsedSeconds / fallSeconds);
-        }
-        return current;
     }
 
     private void handleShufflingFrame(long now) {
@@ -534,7 +389,7 @@ public class TarotView extends Region {
             shuffleStartNanos = 0L;
             shuffleElapsedSeconds = 0.0;
             phase = TarotPhase.EMPTY;
-            resetPointerInteraction();
+            pointerInteraction.reset();
             paintFrame();
             if (completion != null) {
                 completion.run();

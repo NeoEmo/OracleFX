@@ -189,12 +189,18 @@
   состояния; пропуск, отмена, новая реплика, сброс и новый расклад
   останавливают blip-речь.
 - `org.fxstudy.oraclefx.ui` — публичные JavaFX-компоненты: `OracleView`,
-  `TarotView` (интерактивная сцена карт: раздача обложкой вверх, раскрытие по
-  клику, подписи позиций, перемешивание, наведение/нажатие и магический
-  курсор) и `AppIcon`.
+  `TarotView` (интерактивная сцена карт: публичный API, фазы, таймер, подписи
+  позиций и координация раздачи/раскрытия/перемешивания; рендеринг, layout,
+  кэш и pointer-логика делегированы типам `ui.internal`) и `AppIcon`.
 - `org.fxstudy.oraclefx.ui.internal` — служебные типы UI: `TarotPhase`,
   `Slot`, `SlotRevealState`, `AutoHeightTextArea`, `Typewriter`,
-  `CardHitTester`, `AppCursors`, `PositionLabel`, `AppPalette`.
+  `CardHitTester`, `AppCursors`, `PositionLabel`, `AppPalette`, а также
+  разложенная карточная сцена: `TarotMotion` (тайминги анимаций и отклика),
+  `CardSceneLayout` и `SlotPlacement` (чистая геометрия 1–3 карт и колоды),
+  `CardImageCache` (LRU-кэш лиц и обложки), `CardScenePainter`,
+  `ShuffleSceneRenderer` и `CardEffectRenderer` (отрисовка сцены,
+  перемешивания и эффектов ауры/тени/свечения/искр), `CardPointerInteraction`
+  (pointer, hover/press-отклик, hit-test и курсор по обложкам).
 - `org.fxstudy.oraclefx.ui.internal.art` — отрисовка карт: фасад
   `TarotCardRenderer`, `CardFaceRenderer`, `CardBackRenderer`, палитра
   `CardPalette` (брендовые цвета композиционно из `AppPalette` и карточные
