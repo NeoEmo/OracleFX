@@ -3,6 +3,7 @@ package org.fxstudy.oraclefx.logic.service.audio;
 import java.util.List;
 import java.util.Objects;
 import org.fxstudy.oraclefx.logic.service.settings.MusicTheme;
+import org.fxstudy.oraclefx.resources.ResourcePaths;
 
 /**
  * Плейлист одной музыкальной темы: два трека, которые играют по кругу.
@@ -10,9 +11,11 @@ import org.fxstudy.oraclefx.logic.service.settings.MusicTheme;
  */
 public final class MusicPlaylist {
     private static final List<String> NOCTURNAL_RITUAL_TRACKS =
-            List.of("music/Nocturnal-Ritual.mp3", "music/Nocturnal-Ritual-2.mp3");
-    private static final List<String> FORTUNE_TELLERS_CHAMBER_TRACKS =
-            List.of("music/Fortune-Tellers-Chamber.mp3", "music/Fortune-Tellers-Chamber-2.mp3");
+            List.of(ResourcePaths.music("Nocturnal-Ritual.mp3"), ResourcePaths.music("Nocturnal-Ritual-2.mp3"));
+    private static final List<String> FORTUNE_TELLERS_CHAMBER_TRACKS = List.of(
+            ResourcePaths.music("Fortune-Tellers-Chamber.mp3"),
+            ResourcePaths.music("Fortune-Tellers-Chamber-2.mp3")
+    );
     private final MusicTheme theme;
     private final List<String> tracks;
     private int currentTrackIndex;

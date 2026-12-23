@@ -14,12 +14,10 @@ import org.fxstudy.oraclefx.logic.service.audio.SilentSoundEffects;
 import org.fxstudy.oraclefx.logic.service.audio.SoundEffects;
 import org.fxstudy.oraclefx.logic.service.settings.InterfaceLanguagePreferences;
 import org.fxstudy.oraclefx.logic.service.settings.SoundSettingsPreferences;
+import org.fxstudy.oraclefx.resources.ResourcePaths;
 import org.fxstudy.oraclefx.ui.AppIcon;
 
 public class TarotApplication extends Application {
-    private static final String VIEW_RESOURCE = "/org/fxstudy/oraclefx/hello-view.fxml";
-    private static final String STYLES_RESOURCE = "/org/fxstudy/oraclefx/styles/Styles.css";
-    private static final String THEME_RESOURCE = "/org/fxstudy/oraclefx/styles/Theme.css";
     private static final int INITIAL_WIDTH = 1400;
     private static final int INITIAL_HEIGHT = 800;
     public static final int MIN_WIDTH = 1180;
@@ -29,7 +27,7 @@ public class TarotApplication extends Application {
 
     @Override
     public void start(Stage stage) throws IOException {
-        FXMLLoader fxmlLoader = new FXMLLoader(TarotApplication.class.getResource(VIEW_RESOURCE));
+        FXMLLoader fxmlLoader = new FXMLLoader(TarotApplication.class.getResource(ResourcePaths.FXML_VIEW));
         HostServicesLinkOpener linkOpener = new HostServicesLinkOpener(getHostServices());
         if (isAudioDisabled()) {
             soundEffects = SilentSoundEffects.INSTANCE;
@@ -52,8 +50,8 @@ public class TarotApplication extends Application {
             throw new IllegalStateException("Unexpected FXML controller: " + controllerType.getName());
         });
         Scene scene = new Scene(fxmlLoader.load(), INITIAL_WIDTH, INITIAL_HEIGHT);
-        scene.getStylesheets().add(getClass().getResource(STYLES_RESOURCE).toExternalForm());
-        scene.getStylesheets().add(getClass().getResource(THEME_RESOURCE).toExternalForm());
+        scene.getStylesheets().add(getClass().getResource(ResourcePaths.STYLES_CSS).toExternalForm());
+        scene.getStylesheets().add(getClass().getResource(ResourcePaths.THEME_CSS).toExternalForm());
         System.setProperty("prism.allowhidpi", "false");
         // Иконка рисуется кодом в палитре колоды (AppIcon), без внешнего файла
         stage.getIcons().addAll(AppIcon.createIcons());

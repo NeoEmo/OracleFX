@@ -6,12 +6,12 @@ import java.util.ResourceBundle;
 import org.fxstudy.oraclefx.logic.model.deck.DeckKind;
 import org.fxstudy.oraclefx.logic.service.link.ExternalLink;
 import org.fxstudy.oraclefx.logic.service.settings.MusicTheme;
+import org.fxstudy.oraclefx.resources.ResourcePaths;
 
 /**
  * Пользовательские строки приложения для выбранного языка интерфейса.
  */
 public final class Messages {
-    private static final String BUNDLE_NAME = "org.fxstudy.oraclefx.messages";
     private final InterfaceLanguage language;
     private final ResourceBundle bundle;
 
@@ -117,7 +117,7 @@ public final class Messages {
 
     private static ResourceBundle loadBundle(InterfaceLanguage language) {
         Locale locale = language == InterfaceLanguage.EN ? Locale.ENGLISH : Locale.ROOT;
-        return ResourceBundle.getBundle(BUNDLE_NAME, locale);
+        return ResourceBundle.getBundle(ResourcePaths.MESSAGES_BUNDLE, locale);
     }
 
     private String text(String key) {

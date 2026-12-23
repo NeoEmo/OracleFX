@@ -15,12 +15,12 @@ import org.fxstudy.oraclefx.logic.model.prediction.OracleText;
 import org.fxstudy.oraclefx.logic.model.prediction.SpreadPosition;
 import org.fxstudy.oraclefx.logic.model.prediction.TextPrediction;
 import org.fxstudy.oraclefx.logic.model.prediction.ThreeCardPrediction;
+import org.fxstudy.oraclefx.resources.ResourcePaths;
 
 /**
  * Загружает JSON-ресурсы контента приложения.
  */
 public final class TarotContentLoader {
-    private static final String RESOURCE_ROOT = "/org/fxstudy/oraclefx/fixtures/";
     private static final Gson GSON = new Gson();
 
     private TarotContentLoader() {
@@ -75,7 +75,7 @@ public final class TarotContentLoader {
     }
 
     private static <T> T readJson(String relativePath, Type valueType) {
-        String resourcePath = RESOURCE_ROOT + relativePath;
+        String resourcePath = ResourcePaths.fixture(relativePath);
         try (InputStream stream = open(resourcePath);
                 InputStreamReader reader = new InputStreamReader(stream, StandardCharsets.UTF_8)
         ) {

@@ -6,6 +6,7 @@ import org.fxstudy.oraclefx.logic.model.prediction.OracleText;
 import org.fxstudy.oraclefx.logic.model.prediction.SpreadPosition;
 import org.fxstudy.oraclefx.logic.service.i18n.InterfaceLanguage;
 import org.fxstudy.oraclefx.logic.service.i18n.Messages;
+import org.fxstudy.oraclefx.resources.ResourcePaths;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 
@@ -73,8 +74,7 @@ class OracleTextServiceTest {
 
     @Test
     void oracleTextIsNotPartOfCatalogLoading() {
-        try (var stream =
-                TarotContentLoader.class.getResourceAsStream("/org/fxstudy/oraclefx/fixtures/text/oracle.json")) {
+        try (var stream = TarotContentLoader.class.getResourceAsStream(ResourcePaths.fixture("text/oracle.json"))) {
             Assertions.assertNotNull(stream);
         } catch (Exception exception) {
             throw new AssertionError(exception);

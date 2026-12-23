@@ -9,16 +9,17 @@ import org.fxstudy.oraclefx.audio.internal.MusicPlayerHandle;
 import org.fxstudy.oraclefx.logic.service.audio.MusicFade;
 import org.fxstudy.oraclefx.logic.service.settings.MusicTheme;
 import org.fxstudy.oraclefx.logic.service.settings.SoundSettings;
+import org.fxstudy.oraclefx.resources.ResourcePaths;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 
 class JavaFxMusicEngineTest {
     private static final double EPSILON = 1.0e-9;
     private static final SoundSettings DEFAULT_SETTINGS = SoundSettings.defaults();
-    private static final String NOCTURNAL_FIRST = "music/Nocturnal-Ritual.mp3";
-    private static final String NOCTURNAL_SECOND = "music/Nocturnal-Ritual-2.mp3";
-    private static final String CHAMBER_FIRST = "music/Fortune-Tellers-Chamber.mp3";
-    private static final String CHAMBER_SECOND = "music/Fortune-Tellers-Chamber-2.mp3";
+    private static final String NOCTURNAL_FIRST = ResourcePaths.music("Nocturnal-Ritual.mp3");
+    private static final String NOCTURNAL_SECOND = ResourcePaths.music("Nocturnal-Ritual-2.mp3");
+    private static final String CHAMBER_FIRST = ResourcePaths.music("Fortune-Tellers-Chamber.mp3");
+    private static final String CHAMBER_SECOND = ResourcePaths.music("Fortune-Tellers-Chamber-2.mp3");
     private final Map<String, List<FakeMusicPlayer>> playersByTrack = new HashMap<>();
     private final ManualFadeScheduler scheduler = new ManualFadeScheduler();
     private final MusicFade fade = new MusicFade();
