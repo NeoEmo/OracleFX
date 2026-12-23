@@ -1,4 +1,4 @@
-package org.fxstudy.oraclefx.audio;
+package org.fxstudy.oraclefx.audio.internal;
 
 import javafx.scene.media.Media;
 import javafx.scene.media.MediaPlayer;
@@ -7,10 +7,10 @@ import javafx.util.Duration;
 /**
  * Адаптер JavaFX {@link MediaPlayer} к внутреннему управлению музыкальными плеерами движка.
  */
-final class JavaFxMusicPlayer implements MusicPlayerHandle {
+public final class JavaFxMusicPlayer implements MusicPlayerHandle {
     private final MediaPlayer player;
 
-    JavaFxMusicPlayer(String source) {
+    public JavaFxMusicPlayer(String source) {
         this.player = new MediaPlayer(new Media(source));
     }
 

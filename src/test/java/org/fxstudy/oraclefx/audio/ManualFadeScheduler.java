@@ -3,6 +3,7 @@ package org.fxstudy.oraclefx.audio;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.DoubleConsumer;
+import org.fxstudy.oraclefx.audio.internal.FadeScheduler;
 
 final class ManualFadeScheduler implements FadeScheduler {
     private final List<DoubleConsumer> progressHandlers = new ArrayList<>();

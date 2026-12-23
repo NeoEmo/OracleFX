@@ -2,6 +2,7 @@ package org.fxstudy.oraclefx.audio;
 
 import java.util.ArrayList;
 import java.util.List;
+import org.fxstudy.oraclefx.audio.internal.MusicPlayerHandle;
 
 final class FakeMusicPlayer implements MusicPlayerHandle {
     private final List<Double> volumes = new ArrayList<>();

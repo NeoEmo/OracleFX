@@ -1,4 +1,4 @@
-package org.fxstudy.oraclefx.audio;
+package org.fxstudy.oraclefx.audio.internal;
 
 /**
  * Управление одним загруженным звуковым клипом. Позволяет подменять
@@ -6,10 +6,6 @@ package org.fxstudy.oraclefx.audio;
  * {@code setVolume} задаёт громкость для последующих запусков: JavaFX
  * {@code AudioClip} не позволяет менять громкость уже играющего экземпляра.
  */
-interface AudioClipHandle {
+public interface AudioClipHandle extends ClipHandle {
     void play(double volume, double rate);
-
-    void stop();
-
-    void setVolume(double volume);
 }
