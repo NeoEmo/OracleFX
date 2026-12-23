@@ -5,12 +5,12 @@ import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.List;
 import javafx.scene.text.Font;
+import org.fxstudy.oraclefx.resources.ResourcePaths;
 
 /**
  * Загрузка и имена шрифтов, используемых при отрисовке карт.
  */
 final class CardFonts {
-    private static final String FONT_RESOURCE_DIRECTORY = "/org/fxstudy/oraclefx/fonts/";
     private static final List<String> FONT_FILES = List.of(
             "PT_Serif-Web-Regular.ttf",
             "PT_Serif-Web-Bold.ttf",
@@ -25,7 +25,7 @@ final class CardFonts {
 
     private static String loadFonts() {
         for (String fileName : FONT_FILES) {
-            try (InputStream stream = CardFonts.class.getResourceAsStream(FONT_RESOURCE_DIRECTORY + fileName)) {
+            try (InputStream stream = CardFonts.class.getResourceAsStream(ResourcePaths.font(fileName))) {
                 if (stream != null) {
                     LOADED_FONTS.add(Font.loadFont(stream, 12.0));
                 }

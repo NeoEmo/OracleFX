@@ -7,11 +7,12 @@ import java.util.Set;
 import org.fxstudy.oraclefx.logic.model.deck.DeckKind;
 import org.fxstudy.oraclefx.logic.service.link.ExternalLink;
 import org.fxstudy.oraclefx.logic.service.settings.MusicTheme;
+import org.fxstudy.oraclefx.resources.ResourcePaths;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 
 class MessagesTest {
-    private static final String BUNDLE_NAME = "org.fxstudy.oraclefx.messages";
+    private static final String BUNDLE_NAME = ResourcePaths.MESSAGES_BUNDLE;
 
     @Test
     void formatsQuestionAnswerForRussian() {

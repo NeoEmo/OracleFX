@@ -22,7 +22,6 @@ import org.fxstudy.oraclefx.logic.service.settings.SoundSettings;
  * загрузки и аудиоподсистемы деградируют в тишину без исключений.
  */
 public final class JavaFxMusicEngine implements MusicEngine {
-    private static final String MUSIC_RESOURCE_ROOT = "/org/fxstudy/oraclefx/";
     private static final double SILENT_VOLUME = 0.0;
     private static final double INITIAL_TRANSITION_PROGRESS = 0.0;
     private static final double COMPLETE_TRANSITION_PROGRESS = 1.0;
@@ -51,7 +50,7 @@ public final class JavaFxMusicEngine implements MusicEngine {
     }
 
     private static MusicPlayerHandle loadJavaFxPlayer(String trackResourcePath) throws Exception {
-        URL resource = JavaFxMusicEngine.class.getResource(MUSIC_RESOURCE_ROOT + trackResourcePath);
+        URL resource = JavaFxMusicEngine.class.getResource(trackResourcePath);
         if (resource == null) {
             return null;
         }

@@ -14,12 +14,12 @@ import org.fxstudy.oraclefx.logic.model.card.CardData;
 import org.fxstudy.oraclefx.logic.model.prediction.MajorPrediction;
 import org.fxstudy.oraclefx.logic.model.prediction.TextPrediction;
 import org.fxstudy.oraclefx.logic.model.prediction.ThreeCardPrediction;
+import org.fxstudy.oraclefx.resources.ResourcePaths;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 
 class TarotCatalogTest {
     private static final Gson GSON = new Gson();
-    private static final String FIXTURES = "/org/fxstudy/oraclefx/fixtures/";
 
     @Test
     void standardCatalogLoadsAndReusesSingleton() {
@@ -275,7 +275,7 @@ class TarotCatalogTest {
     }
 
     private static <T> List<T> loadList(String relativePath, Type listType) throws IOException {
-        String path = FIXTURES + relativePath;
+        String path = ResourcePaths.fixture(relativePath);
         try (InputStream stream = Objects.requireNonNull(TarotCatalogTest.class.getResourceAsStream(path), path);
                 InputStreamReader reader = new InputStreamReader(stream, StandardCharsets.UTF_8)
         ) {

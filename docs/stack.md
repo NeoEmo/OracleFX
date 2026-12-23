@@ -49,6 +49,11 @@
 
 ## Раскладка ресурсов
 
+Пути к ресурсам в Java-коде централизованы в
+`org.fxstudy.oraclefx.resources.ResourcePaths`: FXML-разметка, CSS-стили,
+корни фикстур, шрифтов, музыки, SFX и курсоров, а также имя bundle сообщений.
+Ниже — фактическая раскладка файлов.
+
 - `src/main/resources/org/fxstudy/oraclefx/fixtures/` — JSON-контент:
   `cards.json`, режимы в `predictions/` и текст Оракула в `text/oracle.json`;
   старые постраничные фикстуры удалены.
@@ -132,6 +137,11 @@
   `FadeableClipLoader`, `MusicPlayerLoader`, JavaFX-адаптеры
   `JavaFxAudioClip`, `JavaFxFadeableClip`, `JavaFxMusicPlayer`, планировщики
   `FadeScheduler`, `FxFadeScheduler` и `OutgoingMusicPlayer`.
+- `org.fxstudy.oraclefx.resources` — `ResourcePaths`: единый источник
+  classpath-путей к FXML-разметке, CSS-стилям, фикстурам, шрифтам, музыке,
+  SFX, каталогу курсоров (`cursors/` готовится под PNG-курсоры следующего
+  шага) и имени bundle сообщений; пакет покрывается модульным тестом и не
+  исключается из JaCoCo/Sonar coverage.
 - `org.fxstudy.oraclefx.controller` — `TarotController`: связка UI и логики,
   язык, единое меню настроек (язык, тема, громкости, mute, ссылки),
   активная колода, интерактивные ходы, независимые `Typewriter` для

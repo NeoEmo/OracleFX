@@ -68,6 +68,7 @@ import org.fxstudy.oraclefx.logic.service.settings.InterfaceLanguagePreferences;
 import org.fxstudy.oraclefx.logic.service.settings.MusicTheme;
 import org.fxstudy.oraclefx.logic.service.settings.SoundSettings;
 import org.fxstudy.oraclefx.logic.service.settings.SoundSettingsPreferences;
+import org.fxstudy.oraclefx.resources.ResourcePaths;
 import org.fxstudy.oraclefx.ui.TarotView;
 import org.fxstudy.oraclefx.ui.internal.MagicCursor;
 import org.fxstudy.oraclefx.ui.internal.SlotRevealState;
@@ -117,9 +118,6 @@ public final class UiSmoke {
     private static final long HOVER_SETTLE_DELAY_MS = 240L;
     private static final long PRESS_SETTLE_DELAY_MS = 90L;
     private static final String RESHUFFLE_PROMPT_SEPARATOR = " ";
-    private static final String HELLO_VIEW_RESOURCE = "/org/fxstudy/oraclefx/hello-view.fxml";
-    private static final String STYLES_RESOURCE = "/org/fxstudy/oraclefx/styles/Styles.css";
-    private static final String THEME_RESOURCE = "/org/fxstudy/oraclefx/styles/Theme.css";
     private static final String FULL_DECK_ONE_BUTTON_SELECTOR = "#fullDeckOneButton";
     private static final String MAJOR_ARCANA_ONE_BUTTON_SELECTOR = "#majorArcanaOneButton";
     private static final String FULL_DECK_THREE_BUTTON_SELECTOR = "#fullDeckThreeButton";
@@ -215,7 +213,7 @@ public final class UiSmoke {
                         uncaughtError
                 ));
             try {
-                FXMLLoader loader = new FXMLLoader(UiSmoke.class.getResource(HELLO_VIEW_RESOURCE));
+                FXMLLoader loader = new FXMLLoader(UiSmoke.class.getResource(ResourcePaths.FXML_VIEW));
                 loader.setControllerFactory(controllerType -> {
                     if (controllerType == TarotController.class) {
                         TarotService tarotService = new TarotService(TarotCatalog.standard(), new Random(RANDOM_SEED));
@@ -235,8 +233,8 @@ public final class UiSmoke {
                 Parent root = loader.load();
                 TarotController controller = loader.getController();
                 Scene scene = new Scene(root, SCENE_WIDTH, SCENE_HEIGHT);
-                scene.getStylesheets().add(UiSmoke.class.getResource(STYLES_RESOURCE).toExternalForm());
-                scene.getStylesheets().add(UiSmoke.class.getResource(THEME_RESOURCE).toExternalForm());
+                scene.getStylesheets().add(UiSmoke.class.getResource(ResourcePaths.STYLES_CSS).toExternalForm());
+                scene.getStylesheets().add(UiSmoke.class.getResource(ResourcePaths.THEME_CSS).toExternalForm());
                 Stage stage = new Stage();
                 stage.setTitle("OracleFX UI smoke");
                 stage.setScene(scene);
@@ -2252,7 +2250,7 @@ public final class UiSmoke {
         AtomicReference<Scene> slowSceneReference = new AtomicReference<>();
         AtomicReference<TarotController> slowControllerReference = new AtomicReference<>();
         Stage slowStage = onFxThread(() -> {
-            FXMLLoader loader = new FXMLLoader(UiSmoke.class.getResource(HELLO_VIEW_RESOURCE));
+            FXMLLoader loader = new FXMLLoader(UiSmoke.class.getResource(ResourcePaths.FXML_VIEW));
             loader.setControllerFactory(controllerType -> {
                 if (controllerType == TarotController.class) {
                     TarotService tarotService = new TarotService(TarotCatalog.standard(), new Random(RANDOM_SEED));
@@ -2270,8 +2268,8 @@ public final class UiSmoke {
             Parent root = loader.load();
             TarotController slowController = loader.getController();
             Scene slowScene = new Scene(root, SCENE_WIDTH, SCENE_HEIGHT);
-            slowScene.getStylesheets().add(UiSmoke.class.getResource(STYLES_RESOURCE).toExternalForm());
-            slowScene.getStylesheets().add(UiSmoke.class.getResource(THEME_RESOURCE).toExternalForm());
+            slowScene.getStylesheets().add(UiSmoke.class.getResource(ResourcePaths.STYLES_CSS).toExternalForm());
+            slowScene.getStylesheets().add(UiSmoke.class.getResource(ResourcePaths.THEME_CSS).toExternalForm());
             Stage stage = new Stage();
             stage.setTitle("OracleFX UI smoke — цепочка пропуска");
             stage.setScene(slowScene);
@@ -2482,7 +2480,7 @@ public final class UiSmoke {
         AtomicReference<Scene> shuffleSceneReference = new AtomicReference<>();
         AtomicReference<TarotController> shuffleControllerReference = new AtomicReference<>();
         Stage shuffleStage = onFxThread(() -> {
-            FXMLLoader loader = new FXMLLoader(UiSmoke.class.getResource(HELLO_VIEW_RESOURCE));
+            FXMLLoader loader = new FXMLLoader(UiSmoke.class.getResource(ResourcePaths.FXML_VIEW));
             loader.setControllerFactory(controllerType -> {
                 if (controllerType == TarotController.class) {
                     TarotService tarotService = new TarotService(TarotCatalog.standard(), new Random(RANDOM_SEED));
@@ -2501,8 +2499,8 @@ public final class UiSmoke {
             Parent root = loader.load();
             TarotController shuffleController = loader.getController();
             Scene shuffleScene = new Scene(root, SCENE_WIDTH, SCENE_HEIGHT);
-            shuffleScene.getStylesheets().add(UiSmoke.class.getResource(STYLES_RESOURCE).toExternalForm());
-            shuffleScene.getStylesheets().add(UiSmoke.class.getResource(THEME_RESOURCE).toExternalForm());
+            shuffleScene.getStylesheets().add(UiSmoke.class.getResource(ResourcePaths.STYLES_CSS).toExternalForm());
+            shuffleScene.getStylesheets().add(UiSmoke.class.getResource(ResourcePaths.THEME_CSS).toExternalForm());
             Stage stage = new Stage();
             stage.setTitle("OracleFX UI smoke — отмена перемешивания");
             stage.setScene(shuffleScene);

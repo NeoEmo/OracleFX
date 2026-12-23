@@ -8,6 +8,7 @@ import java.util.List;
 import java.util.jar.JarFile;
 import org.fxstudy.oraclefx.logic.service.content.TarotCatalog;
 import org.fxstudy.oraclefx.logic.service.content.TarotContentLoader;
+import org.fxstudy.oraclefx.resources.ResourcePaths;
 
 /**
  * Проверяет, что собранный JAR содержит ресурсы и модуль, а каталог читает
@@ -20,41 +21,49 @@ public final class DistributionSmoke {
     private static final int THREE_CARD_POSITION_COUNT = 3;
     private static final List<String> REQUIRED_ENTRIES = List.of(
             "module-info.class",
-            "org/fxstudy/oraclefx/fixtures/cards.json",
-            "org/fxstudy/oraclefx/fixtures/predictions/question.json",
-            "org/fxstudy/oraclefx/fixtures/predictions/full-one.json",
-            "org/fxstudy/oraclefx/fixtures/predictions/major-one.json",
-            "org/fxstudy/oraclefx/fixtures/predictions/three-card.json",
-            "org/fxstudy/oraclefx/fixtures/text/oracle.json",
-            "org/fxstudy/oraclefx/messages.properties",
-            "org/fxstudy/oraclefx/messages_en.properties",
-            "org/fxstudy/oraclefx/fonts/PT_Serif-Web-Regular.ttf",
-            "org/fxstudy/oraclefx/fonts/PT_Serif-Web-Bold.ttf",
-            "org/fxstudy/oraclefx/fonts/PT_Serif-Web-Italic.ttf",
-            "org/fxstudy/oraclefx/fonts/PT_Serif-Web-BoldItalic.ttf",
-            "org/fxstudy/oraclefx/fonts/OFL.txt",
-            "org/fxstudy/oraclefx/hello-view.fxml",
-            "org/fxstudy/oraclefx/styles/Styles.css",
-            "org/fxstudy/oraclefx/styles/Theme.css",
-            "org/fxstudy/oraclefx/music/AUTHORS.md",
-            "org/fxstudy/oraclefx/music/Nocturnal-Ritual.mp3",
-            "org/fxstudy/oraclefx/music/Nocturnal-Ritual-2.mp3",
-            "org/fxstudy/oraclefx/music/Fortune-Tellers-Chamber.mp3",
-            "org/fxstudy/oraclefx/music/Fortune-Tellers-Chamber-2.mp3",
-            "org/fxstudy/oraclefx/sfx/AUTHORS.md",
-            "org/fxstudy/oraclefx/sfx/ui/ui-click.wav",
-            "org/fxstudy/oraclefx/sfx/ui/reset.wav",
-            "org/fxstudy/oraclefx/sfx/cardSound/card-drop.wav",
-            "org/fxstudy/oraclefx/sfx/cardSound/card-pick.wav",
-            "org/fxstudy/oraclefx/sfx/cardSound/card-flip.wav",
-            "org/fxstudy/oraclefx/sfx/cardSound/card-flip-2.wav",
-            "org/fxstudy/oraclefx/sfx/cardSound/card-shuffle.wav",
-            "org/fxstudy/oraclefx/sfx/prediction/prediction-reveal.wav",
-            "org/fxstudy/oraclefx/sfx/oracle/oracle-voice.wav",
-            "org/fxstudy/oraclefx/sfx/oracle/oracle-blip.wav"
+            classpathEntry(ResourcePaths.fixture("cards.json")),
+            classpathEntry(ResourcePaths.fixture("predictions/question.json")),
+            classpathEntry(ResourcePaths.fixture("predictions/full-one.json")),
+            classpathEntry(ResourcePaths.fixture("predictions/major-one.json")),
+            classpathEntry(ResourcePaths.fixture("predictions/three-card.json")),
+            classpathEntry(ResourcePaths.fixture("text/oracle.json")),
+            messagesEntry(""),
+            messagesEntry("_en"),
+            classpathEntry(ResourcePaths.font("PT_Serif-Web-Regular.ttf")),
+            classpathEntry(ResourcePaths.font("PT_Serif-Web-Bold.ttf")),
+            classpathEntry(ResourcePaths.font("PT_Serif-Web-Italic.ttf")),
+            classpathEntry(ResourcePaths.font("PT_Serif-Web-BoldItalic.ttf")),
+            classpathEntry(ResourcePaths.font("OFL.txt")),
+            classpathEntry(ResourcePaths.FXML_VIEW),
+            classpathEntry(ResourcePaths.STYLES_CSS),
+            classpathEntry(ResourcePaths.THEME_CSS),
+            classpathEntry(ResourcePaths.music("AUTHORS.md")),
+            classpathEntry(ResourcePaths.music("Nocturnal-Ritual.mp3")),
+            classpathEntry(ResourcePaths.music("Nocturnal-Ritual-2.mp3")),
+            classpathEntry(ResourcePaths.music("Fortune-Tellers-Chamber.mp3")),
+            classpathEntry(ResourcePaths.music("Fortune-Tellers-Chamber-2.mp3")),
+            classpathEntry(ResourcePaths.sfx("AUTHORS.md")),
+            classpathEntry(ResourcePaths.sfx("ui/ui-click.wav")),
+            classpathEntry(ResourcePaths.sfx("ui/reset.wav")),
+            classpathEntry(ResourcePaths.sfx("cardSound/card-drop.wav")),
+            classpathEntry(ResourcePaths.sfx("cardSound/card-pick.wav")),
+            classpathEntry(ResourcePaths.sfx("cardSound/card-flip.wav")),
+            classpathEntry(ResourcePaths.sfx("cardSound/card-flip-2.wav")),
+            classpathEntry(ResourcePaths.sfx("cardSound/card-shuffle.wav")),
+            classpathEntry(ResourcePaths.sfx("prediction/prediction-reveal.wav")),
+            classpathEntry(ResourcePaths.sfx("oracle/oracle-voice.wav")),
+            classpathEntry(ResourcePaths.sfx("oracle/oracle-blip.wav"))
     );
 
     private DistributionSmoke() {
+    }
+
+    private static String classpathEntry(String resourcePath) {
+        return resourcePath.startsWith("/") ? resourcePath.substring(1) : resourcePath;
+    }
+
+    private static String messagesEntry(String localeSuffix) {
+        return ResourcePaths.MESSAGES_BUNDLE.replace('.', '/') + localeSuffix + ".properties";
     }
 
     @SuppressWarnings("java:S1172")
