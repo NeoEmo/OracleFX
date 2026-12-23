@@ -5,7 +5,7 @@ package org.fxstudy.oraclefx.audio;
  * {@code AudioClip} в модульных тестах без JavaFX и аудиоустройства.
  */
 interface AudioClipHandle {
-    void play(double volume);
+    void play(double volume, double rate);
 
     void stop();
 

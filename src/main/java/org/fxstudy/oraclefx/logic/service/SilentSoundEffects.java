@@ -53,4 +53,14 @@ public final class SilentSoundEffects implements SoundEffects {
     public void playPredictionReveal() {
         // Звук отключён.
     }
+
+    @Override
+    public void playOracleBlip(double volumeFactor, double rate) {
+        // Звук отключён.
+    }
+
+    @Override
+    public void stopOracleBlip() {
+        // Звук отключён.
+    }
 }

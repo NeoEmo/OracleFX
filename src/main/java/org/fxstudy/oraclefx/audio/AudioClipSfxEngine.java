@@ -16,6 +16,9 @@ import org.fxstudy.oraclefx.logic.service.SoundSettings;
  * деградирует в тишину при ошибках загрузки или аудиоподсистемы.
  */
 public final class AudioClipSfxEngine implements SoundEffects {
+    private static final double NORMAL_PLAYBACK_RATE = 1.0;
+    private static final double MIN_VOLUME = 0.0;
+    private static final double MAX_VOLUME = 1.0;
     private final Map<SoundEffect, AudioClipHandle> clips = new EnumMap<>(SoundEffect.class);
     private final ShuffleFadeScheduler fadeScheduler;
     private final Random random;
@@ -107,7 +110,7 @@ public final class AudioClipSfxEngine implements SoundEffects {
         }
         isShuffleActive = true;
         shuffleFadeFactor = 1.0;
-        playClip(clip, effectiveVolume);
+        playClip(clip, effectiveVolume, NORMAL_PLAYBACK_RATE);
         try {
             fadeScheduler.startFade(fadeDurationSeconds, this::updateShuffleFade, this::completeShuffle);
         } catch (RuntimeException | LinkageError _) {
@@ -135,6 +138,26 @@ public final class AudioClipSfxEngine implements SoundEffects {
     @Override
     public void playPredictionReveal() {
         playOneShot(SoundEffect.PREDICTION_REVEAL);
+    }
+
+    @Override
+    public void playOracleBlip(double volumeFactor, double rate) {
+        stopClip(SoundEffect.ORACLE_BLIP);
+        double effectiveVolume = soundSettings.effectiveSfxVolume();
+        if (effectiveVolume <= MIN_VOLUME) {
+            return;
+        }
+        AudioClipHandle clip = clips.get(SoundEffect.ORACLE_BLIP);
+        if (clip == null) {
+            return;
+        }
+        double blipVolume = Math.clamp(effectiveVolume * volumeFactor, MIN_VOLUME, MAX_VOLUME);
+        playClip(clip, blipVolume, rate);
+    }
+
+    @Override
+    public void stopOracleBlip() {
+        stopClip(SoundEffect.ORACLE_BLIP);
     }
 
     private void updateShuffleFade(double progress) {
@@ -187,11 +210,11 @@ public final class AudioClipSfxEngine implements SoundEffects {
         if (clip == null) {
             return;
         }
-        playClip(clip, effectiveVolume);
+        playClip(clip, effectiveVolume, NORMAL_PLAYBACK_RATE);
     }
 
-    private void playClip(AudioClipHandle clip, double volume) {
-        runAudioAction(() -> clip.play(volume));
+    private void playClip(AudioClipHandle clip, double volume, double rate) {
+        runAudioAction(() -> clip.play(volume, rate));
     }
 
     private void stopClip(SoundEffect effect) {

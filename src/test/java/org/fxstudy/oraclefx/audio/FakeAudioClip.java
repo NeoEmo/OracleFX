@@ -5,14 +5,16 @@ import java.util.List;
 
 final class FakeAudioClip implements AudioClipHandle {
     private final List<Double> playedVolumes = new ArrayList<>();
+    private final List<Double> playedRates = new ArrayList<>();
     private final List<Double> volumeSettings = new ArrayList<>();
     private int stopCount;
     private boolean shouldThrow;
 
     @Override
-    public void play(double volume) {
+    public void play(double volume, double rate) {
         failIfConfigured();
         playedVolumes.add(volume);
+        playedRates.add(rate);
     }
 
     @Override
@@ -33,6 +35,10 @@ final class FakeAudioClip implements AudioClipHandle {
 
     List<Double> playedVolumes() {
         return playedVolumes;
+    }
+
+    List<Double> playedRates() {
+        return playedRates;
     }
 
     List<Double> volumeSettings() {
