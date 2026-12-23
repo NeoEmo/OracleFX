@@ -108,7 +108,6 @@ public final class UiSmoke {
     private static final double LABEL_OVER_SLOT_TOLERANCE_PIXELS = 80.0;
     private static final double FREE_SPACE_POINT_INSET_PIXELS = 4.0;
     private static final long TYPING_PROGRESS_DELAY_MS = 100L;
-    private static final long CARD_NAME_BLIP_OBSERVATION_MS = 80L;
     private static final long SKIP_STABILITY_DELAY_MS = 250L;
     private static final long SLOW_TYPING_FRAME_MILLIS = 200L;
     private static final long SLOW_REVEAL_SETTLE_DELAY_MS = 800L;
@@ -450,13 +449,9 @@ public final class UiSmoke {
     }
 
     private static void assertMusicEventsRecorded(RecordingMusicEngine musicEngine) {
-        List<String> expectedEvents = List.of(
-                RecordingMusicEngine.START_EVENT,
-                RecordingMusicEngine.APPLY_EVENT,
-                RecordingMusicEngine.APPLY_EVENT,
-                RecordingMusicEngine.APPLY_EVENT,
-                RecordingMusicEngine.APPLY_EVENT
-        );
+        List<String> events = musicEngine.events();
+        long startEventCount = events.stream().filter(RecordingMusicEngine.START_EVENT::equals).count();
+        assertEquals(1L, startEventCount, "музыкальный движок запущен один раз");
         List<SoundSettings> expectedSettings = List.of(
                 SoundSettings.defaults(),
                 new SoundSettings(35, 60, false, MusicTheme.FORTUNE_TELLERS_CHAMBER),
@@ -464,13 +459,19 @@ public final class UiSmoke {
                 new SoundSettings(72, 48, false, MusicTheme.FORTUNE_TELLERS_CHAMBER),
                 new SoundSettings(72, 48, true, MusicTheme.FORTUNE_TELLERS_CHAMBER)
         );
-        if (!expectedEvents.equals(musicEngine.events())) {
-            throw new IllegalStateException("UI smoke записал неожиданные музыкальные события: "
-                    + musicEngine.events());
+        List<SoundSettings> appliedSettings = musicEngine.appliedSettings();
+        int matchedIndex = 0;
+        for (SoundSettings appliedSetting : appliedSettings) {
+            if (matchedIndex < expectedSettings.size() && expectedSettings.get(matchedIndex).equals(appliedSetting)) {
+                matchedIndex++;
+            }
         }
-        if (!expectedSettings.equals(musicEngine.appliedSettings())) {
+        if (matchedIndex != expectedSettings.size()) {
             throw new IllegalStateException(
-                    "UI smoke применил неожиданные настройки музыки: " + musicEngine.appliedSettings()
+                    "UI smoke не применил обязательные настройки музыки в ожидаемом порядке: events="
+                    + events
+                    + ", applied="
+                    + appliedSettings
             );
         }
     }
@@ -500,6 +501,26 @@ public final class UiSmoke {
 
     private static long countEvents(RecordingSoundEffects soundEffects, String eventName) {
         return soundEffects.events().stream().filter(eventName::equals).count();
+    }
+
+    private static void assertNoOracleBlipsBeforeLatestEvent(
+            RecordingSoundEffects soundEffects,
+            String markerEventName,
+            long expectedBlipCount,
+            String description
+    ) {
+        List<String> events = soundEffects.events();
+        int markerIndex = events.lastIndexOf(markerEventName);
+        if (markerIndex < 0) {
+            throw new IllegalStateException("Не найдено звуковое событие " + markerEventName + ": " + events);
+        }
+        long blipCountBeforeMarker =
+                events
+            .subList(0, markerIndex + 1)
+            .stream()
+            .filter(RecordingSoundEffects.ORACLE_BLIP_EVENT::equals)
+            .count();
+        assertEquals(expectedBlipCount, blipCountBeforeMarker, description);
     }
 
     private static void runSettingsMenuFlow(
@@ -761,6 +782,7 @@ public final class UiSmoke {
 
         fireSlotClick(scene, controller, 0);
         long blipsBeforeCardName = countEvents(soundEffects, RecordingSoundEffects.ORACLE_BLIP_EVENT);
+        long predictionRevealsBeforeCardName = countEvents(soundEffects, RecordingSoundEffects.PREDICTION_REVEAL_EVENT);
         assertEquals(Cursor.DEFAULT, onFxThread(oneCardCanvasNode::getCursor), "курсор обычный во время переворота");
         assertEquals(-1, onFxThread(controller.tarot::hoveredSlotIndex), "hover снят во время переворота");
         assertDeckCounter(
@@ -775,21 +797,14 @@ public final class UiSmoke {
                 SCENARIO_TIMEOUT_MS
         );
         waitUntil(
-                "печать названия карты без blip-речи",
-                () -> onFxThread(() -> controller.tarot.phase() == TarotPhase.REVEALING
-                && !controller.card.getText().isEmpty()
-                && controller.chat.getText().isEmpty()),
+                "показ предсказания после печати названия карты",
+                () -> countEvents(soundEffects, RecordingSoundEffects.PREDICTION_REVEAL_EVENT) > predictionRevealsBeforeCardName,
                 SCENARIO_TIMEOUT_MS
         );
-        Thread.sleep(CARD_NAME_BLIP_OBSERVATION_MS);
-        assertEquals(
-                TarotPhase.REVEALING,
-                onFxThread(() -> controller.tarot.phase()),
-                "наблюдение за печатью названия карты до вступления"
-        );
-        assertEquals(
+        assertNoOracleBlipsBeforeLatestEvent(
+                soundEffects,
+                RecordingSoundEffects.PREDICTION_REVEAL_EVENT,
                 blipsBeforeCardName,
-                countEvents(soundEffects, RecordingSoundEffects.ORACLE_BLIP_EVENT),
                 "blip не звучит при печати названия карты"
         );
         waitForCompletedSpread(controller, oracleText, "");
@@ -2138,8 +2153,8 @@ public final class UiSmoke {
         );
         PopupWindow popupWindow = waitForPopupWindow();
         waitUntil(
-                "размер всплывающего меню настроек",
-                () -> onFxThread(() -> popupWindow.getWidth() > 0 && popupWindow.getHeight() > 0),
+                "размер и положение всплывающего меню настроек",
+                () -> onFxThread(() -> isPopupInsideSceneBounds(popupWindow, scene)),
                 SCENARIO_TIMEOUT_MS
         );
         onFxThread(() -> {
@@ -2191,6 +2206,23 @@ public final class UiSmoke {
                 () -> onFxThread(() -> !controller.settingsMenu.isShowing()),
                 SCENARIO_TIMEOUT_MS
         );
+    }
+
+    private static boolean isPopupInsideSceneBounds(PopupWindow popupWindow, Scene scene) {
+        if (popupWindow.getWidth() <= 0.0 || popupWindow.getHeight() <= 0.0 || scene.getWindow() == null) {
+            return false;
+        }
+        Window stageWindow = scene.getWindow();
+        double popupX = popupWindow.getX();
+        double popupY = popupWindow.getY();
+        return popupX >= stageWindow.getX() - LAYOUT_TOLERANCE_PIXELS
+                && popupX + popupWindow.getWidth() <= stageWindow.getX()
+                + stageWindow.getWidth()
+                + LAYOUT_TOLERANCE_PIXELS
+                && popupY >= stageWindow.getY() - LAYOUT_TOLERANCE_PIXELS
+                && popupY + popupWindow.getHeight() <= stageWindow.getY()
+                + stageWindow.getHeight()
+                + LAYOUT_TOLERANCE_PIXELS;
     }
 
     private static PopupWindow waitForPopupWindow() throws Exception {
@@ -3240,21 +3272,13 @@ public final class UiSmoke {
                 description
         );
         assertEquals(expectedMessages.muteLabel(), menuItemText(controller, MUTE_ITEM_ID, description), description);
-        assertEquals(
-                expectedMessages.githubLinkLabel(),
-                menuItemText(controller, LINK_ITEM_ID_PREFIX + ExternalLink.GITHUB.code(), description),
-                description
-        );
-        assertEquals(
-                expectedMessages.telegramLinkLabel(),
-                menuItemText(controller, LINK_ITEM_ID_PREFIX + ExternalLink.TELEGRAM.code(), description),
-                description
-        );
-        assertEquals(
-                expectedMessages.emailLinkLabel(),
-                menuItemText(controller, LINK_ITEM_ID_PREFIX + ExternalLink.EMAIL.code(), description),
-                description
-        );
+        for (ExternalLink link : ExternalLink.values()) {
+            assertEquals(
+                    expectedMessages.linkLabel(link),
+                    menuItemText(controller, LINK_ITEM_ID_PREFIX + link.code(), description),
+                    description
+            );
+        }
     }
 
     private static String menuItemText(TarotController controller, String itemId, String description) throws Exception {

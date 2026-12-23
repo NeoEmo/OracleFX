@@ -424,23 +424,67 @@ public class TarotController {
     }
 
     private void keepSettingsMenuInsideWindow() {
-        if (settingsMenu.getScene() == null || settingsMenu.getScene().getWindow() == null) {
+        if (settingsMenu == null
+                || !settingsMenu.isShowing()
+                || settingsMenu.getScene() == null
+                || settingsMenu.getScene().getWindow() == null) {
             return;
         }
-        Window ownerWindow = settingsMenu.getScene().getWindow();
+        ContextMenu menuPopup = findOwnSettingsMenuPopup();
+        if (!hasLaidOutPopup(menuPopup)) {
+            Platform.runLater(this::keepSettingsMenuInsideWindow);
+            return;
+        }
+        clampPopupInsideWindow(menuPopup, settingsMenu.getScene().getWindow());
+    }
+
+    private ContextMenu findOwnSettingsMenuPopup() {
         for (Window window : Window.getWindows()) {
             if (window instanceof ContextMenu contextMenu && contextMenu.isShowing()) {
-                double minimumX = ownerWindow.getX() + SETTINGS_MENU_WINDOW_MARGIN;
-                double maximumX =
-                        ownerWindow.getX() + ownerWindow.getWidth() - contextMenu.getWidth() - SETTINGS_MENU_WINDOW_MARGIN;
-                double targetX = Math.max(minimumX, Math.min(contextMenu.getX(), maximumX));
-                if (targetX != contextMenu.getX()) {
-                    double anchorOffset = contextMenu.getAnchorX() - contextMenu.getX();
-                    contextMenu.setAnchorX(targetX + anchorOffset);
+                for (MenuItem menuItem : settingsMenu.getItems()) {
+                    if (contextMenu.getItems().contains(menuItem)) {
+                        return contextMenu;
+                    }
                 }
-                return;
             }
         }
+        return null;
+    }
+
+    private boolean hasLaidOutPopup(ContextMenu menuPopup) {
+        return menuPopup != null
+                && menuPopup.getScene() != null
+                && menuPopup.getScene().getRoot() != null
+                && menuPopup.getWidth() > 0.0
+                && menuPopup.getHeight() > 0.0
+                && menuPopup.getScene().getRoot().getLayoutBounds().getWidth() > 0.0
+                && menuPopup.getScene().getRoot().getLayoutBounds().getHeight() > 0.0;
+    }
+
+    private void clampPopupInsideWindow(ContextMenu menuPopup, Window ownerWindow) {
+        double minimumX = ownerWindow.getX() + SETTINGS_MENU_WINDOW_MARGIN;
+        double maximumX =
+                ownerWindow.getX() + ownerWindow.getWidth() - menuPopup.getWidth() - SETTINGS_MENU_WINDOW_MARGIN;
+        double targetX = clampCoordinate(menuPopup.getX(), minimumX, maximumX);
+        if (targetX != menuPopup.getX()) {
+            double anchorOffsetX = menuPopup.getAnchorX() - menuPopup.getX();
+            menuPopup.setAnchorX(targetX + anchorOffsetX);
+        }
+        double minimumY = ownerWindow.getY() + SETTINGS_MENU_WINDOW_MARGIN;
+        double maximumY =
+                ownerWindow.getY() + ownerWindow.getHeight() - menuPopup.getHeight() - SETTINGS_MENU_WINDOW_MARGIN;
+        double targetY = clampCoordinate(menuPopup.getY(), minimumY, maximumY);
+        if (targetY != menuPopup.getY()) {
+            double anchorOffsetY = menuPopup.getAnchorY() - menuPopup.getY();
+            menuPopup.setAnchorY(targetY + anchorOffsetY);
+        }
+    }
+
+    private static double clampCoordinate(double coordinate, double minimum, double maximum) {
+        if (maximum < minimum) {
+            return minimum;
+        }
+        return Math.max(minimum, Math.min(coordinate, maximum));
     }
 
     private Label createVolumeCaption(String captionId) {
@@ -498,28 +542,14 @@ public class TarotController {
             refreshThemeSelection();
             return;
         }
-        updateSoundSettings(
-                new SoundSettings(
-                        soundSettings.musicVolumePercent(),
-                        soundSettings.sfxVolumePercent(),
-                        soundSettings.muted(),
-                        selectedTheme
-                )
-        );
+        updateSoundSettings(soundSettings.withMusicTheme(selectedTheme));
         refreshThemeSelection();
     }
 
     private void changeMusicVolume(double sliderValue) {
         int volumePercent = normalizeVolume(sliderValue);
         if (volumePercent != soundSettings.musicVolumePercent()) {
-            updateSoundSettings(
-                    new SoundSettings(
-                            volumePercent,
-                            soundSettings.sfxVolumePercent(),
-                            soundSettings.muted(),
-                            soundSettings.musicTheme()
-                    )
-            );
+            updateSoundSettings(soundSettings.withMusicVolumePercent(volumePercent));
         }
         refreshVolumeValueLabels();
     }
@@ -527,14 +557,7 @@ public class TarotController {
     private void changeSfxVolume(double sliderValue) {
         int volumePercent = normalizeVolume(sliderValue);
         if (volumePercent != soundSettings.sfxVolumePercent()) {
-            updateSoundSettings(
-                    new SoundSettings(
-                            soundSettings.musicVolumePercent(),
-                            volumePercent,
-                            soundSettings.muted(),
-                            soundSettings.musicTheme()
-                    )
-            );
+            updateSoundSettings(soundSettings.withSfxVolumePercent(volumePercent));
         }
         refreshVolumeValueLabels();
     }
@@ -544,14 +567,7 @@ public class TarotController {
             refreshMuteSelection();
             return;
         }
-        updateSoundSettings(
-                new SoundSettings(
-                        soundSettings.musicVolumePercent(),
-                        soundSettings.sfxVolumePercent(),
-                        muted,
-                        soundSettings.musicTheme()
-                )
-        );
+        updateSoundSettings(soundSettings.withMuted(muted));
         refreshMuteSelection();
     }
 
@@ -588,9 +604,9 @@ public class TarotController {
         musicVolumeCaption.setText(messages.musicVolumeLabel());
         sfxVolumeCaption.setText(messages.sfxVolumeLabel());
         muteItem.setText(messages.muteLabel());
-        linkItems.get(ExternalLink.GITHUB).setText(messages.githubLinkLabel());
-        linkItems.get(ExternalLink.TELEGRAM).setText(messages.telegramLinkLabel());
-        linkItems.get(ExternalLink.EMAIL).setText(messages.emailLinkLabel());
+        for (Map.Entry<ExternalLink, MenuItem> entry : linkItems.entrySet()) {
+            entry.getValue().setText(messages.linkLabel(entry.getKey()));
+        }
         refreshLanguageSelection();
         refreshThemeSelection();
         refreshMuteSelection();
