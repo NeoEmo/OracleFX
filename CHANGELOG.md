@@ -1,5 +1,46 @@
 # Changelog
 
+## [0.6.0](https://github.com/NeoEmo/OracleFX/compare/v0.5.0...v0.6.0) (2026-12-23)
+
+
+### Features
+
+* add face-down interactive card scene with position labels ([#40](https://github.com/NeoEmo/OracleFX/issues/40)) ([2e39f16](https://github.com/NeoEmo/OracleFX/commit/2e39f166f471d0bb5f004ed776f72514dfcce2f5))
+* add full idempotent deck reset ([#43](https://github.com/NeoEmo/OracleFX/issues/43)) ([f811eb7](https://github.com/NeoEmo/OracleFX/commit/f811eb7be3a36701e4c47e537f3ba335af264c25))
+* add hover press feedback and magic cursor ([#42](https://github.com/NeoEmo/OracleFX/issues/42)) ([cf1c980](https://github.com/NeoEmo/OracleFX/commit/cf1c980b01cdfe061f75c79584c862e5968a4535))
+* add interactive spread session and oracle prompts ([#40](https://github.com/NeoEmo/OracleFX/issues/40)) ([aec65c1](https://github.com/NeoEmo/OracleFX/commit/aec65c1c8ed42ad3862d6b9761cf096dd6e99ea9))
+* animate automatic deck reshuffle ([#41](https://github.com/NeoEmo/OracleFX/issues/41)) ([a7d3813](https://github.com/NeoEmo/OracleFX/commit/a7d3813cf8b79d2d5d4070a563cb861dd6797e19))
+* auto-size drawn cards area without vertical scroll ([#39](https://github.com/NeoEmo/OracleFX/issues/39)) ([702e996](https://github.com/NeoEmo/OracleFX/commit/702e996426655537009fc752e823383d9134ed96))
+* expose deck card counts and validate question text ([#38](https://github.com/NeoEmo/OracleFX/issues/38)) ([5578917](https://github.com/NeoEmo/OracleFX/commit/5578917dd2d1ed2802ca7c4a92f597b1e91167ba))
+* localize interface and persist language selection ([#37](https://github.com/NeoEmo/OracleFX/issues/37)) ([f19a724](https://github.com/NeoEmo/OracleFX/commit/f19a7245523f2c04d1f161f6cd6f72b498ac95b2))
+* show active deck counter and guard empty questions ([#38](https://github.com/NeoEmo/OracleFX/issues/38)) ([60eb9e2](https://github.com/NeoEmo/OracleFX/commit/60eb9e2daf946b7fdf6bd68dd9c88268e8e82a4d))
+* skip active typing on free scene click ([#45](https://github.com/NeoEmo/OracleFX/issues/45)) ([daa407f](https://github.com/NeoEmo/OracleFX/commit/daa407f349b23d793dacd99bba4d32d1ed795ba2))
+* wire interactive spread and independent typewriters ([#40](https://github.com/NeoEmo/OracleFX/issues/40)) ([b65af7c](https://github.com/NeoEmo/OracleFX/commit/b65af7c8ea7439541a04b02fc5f2d6d672329abb))
+* этап 2 — интерактивный расклад, язык интерфейса и верхняя панель ([71501cc](https://github.com/NeoEmo/OracleFX/commit/71501cc2920dddd300b355fe752121712dc80330))
+
+
+### Bug Fixes
+
+* align card hit-testing with hover and press feedback ([#42](https://github.com/NeoEmo/OracleFX/issues/42)) ([9ca2b96](https://github.com/NeoEmo/OracleFX/commit/9ca2b961e677a156a6512fac4fcb508e6fa46306))
+* derive jpackage version without snapshot suffix ([#36](https://github.com/NeoEmo/OracleFX/issues/36)) ([c3708e0](https://github.com/NeoEmo/OracleFX/commit/c3708e0d4c66d25a6392f70b0b23cda510e9e4b7))
+* make question prompt refresh null-safe and simplify card clicks ([#36](https://github.com/NeoEmo/OracleFX/issues/36)) ([74f7408](https://github.com/NeoEmo/OracleFX/commit/74f7408d20a60cb53d836d8bba16eed8a3c5948b))
+* render position labels and fit bottom panel at minimum size ([#44](https://github.com/NeoEmo/OracleFX/issues/44)) ([fa29d05](https://github.com/NeoEmo/OracleFX/commit/fa29d0507f0fd015dad70a8fb5d0d407043cf963))
+* repair release-please state and prepare 0.6.0 ([a1007c3](https://github.com/NeoEmo/OracleFX/commit/a1007c33bdba5fec03f0826534ef5275229f1de8))
+* repair release-please state for 0.6.0 ([#48](https://github.com/NeoEmo/OracleFX/issues/48)) ([f0152fb](https://github.com/NeoEmo/OracleFX/commit/f0152fbc6b31ec681c2b30818f663dd81af34d78))
+
+
+### Documentation
+
+* describe hard reset UI smoke checks ([#43](https://github.com/NeoEmo/OracleFX/issues/43)) ([2251c7b](https://github.com/NeoEmo/OracleFX/commit/2251c7b28cd8ef54e39fef4a0b200b59f10f37e1))
+* describe hover press and cursor smoke checks ([#42](https://github.com/NeoEmo/OracleFX/issues/42)) ([7ff2fdc](https://github.com/NeoEmo/OracleFX/commit/7ff2fdc6295255458352b8edf7ec4f9d97b0a363))
+* describe reshuffle UI smoke checks ([#41](https://github.com/NeoEmo/OracleFX/issues/41)) ([9b67d23](https://github.com/NeoEmo/OracleFX/commit/9b67d230969658922e0c5b07345e54c5cb7ad474))
+* describe stage 2 stack, UI smoke, libraries and glossary ([#44](https://github.com/NeoEmo/OracleFX/issues/44)) ([bf555cd](https://github.com/NeoEmo/OracleFX/commit/bf555cd0cf04faeedbeeac8e4caae5bff8abd61e))
+* fill stage 2 roadmap and future ideas ([#44](https://github.com/NeoEmo/OracleFX/issues/44)) ([4cf38ea](https://github.com/NeoEmo/OracleFX/commit/4cf38eaf1927507e0f4767f1b763f47d3814b12a))
+* reconcile glossary with accepted stage 2 identifiers ([#44](https://github.com/NeoEmo/OracleFX/issues/44)) ([7546a6b](https://github.com/NeoEmo/OracleFX/commit/7546a6b380461223d3affaff7298d03deaf66071))
+* upadte readme for OracleFX 2.0 0.5.1 ([11d5df1](https://github.com/NeoEmo/OracleFX/commit/11d5df16c0569e7f865764509e9017c69aeb8868))
+* update build workflow and roadmap status ([63a8900](https://github.com/NeoEmo/OracleFX/commit/63a890037e5dfd5873c084aac149af264d763a12))
+* update ROADMAP to next step ([eff46ef](https://github.com/NeoEmo/OracleFX/commit/eff46ef080f9aaf2abd944f1973f7531630d9b64))
+
 ## [0.5.0](https://github.com/NeoEmo/OracleFX/compare/v0.4.0...v0.5.0) (2026-12-22)
 
 
