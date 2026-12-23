@@ -77,11 +77,12 @@ class SpreadSessionTest {
                 false,
                 EMPTY_COMPOSER
         ));
+        Optional<QuestionText> blankQuestion = Optional.of(QuestionText.fromInput("   "));
         Assertions.assertThrows(IllegalArgumentException.class, () -> new SpreadSession(
                 deck,
                 DeckKind.MAJOR_ARCANA,
                 1,
-                Optional.of(QuestionText.fromInput("   ")),
+                blankQuestion,
                 false,
                 EMPTY_COMPOSER
         ));

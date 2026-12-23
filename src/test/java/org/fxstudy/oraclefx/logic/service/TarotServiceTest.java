@@ -71,6 +71,16 @@ class TarotServiceTest {
         Assertions.assertThrows(IllegalStateException.class, session::drawNext);
 
         Reading reading = session.complete();
+        assertThreeCardReading(session, reading, firstCard, secondCard, thirdCard);
+    }
+
+    private static void assertThreeCardReading(
+            SpreadSession session,
+            Reading reading,
+            Card firstCard,
+            Card secondCard,
+            Card thirdCard
+    ) {
         Assertions.assertEquals(List.of(firstCard, secondCard, thirdCard), reading.cards());
         Assertions.assertEquals(
                 List
