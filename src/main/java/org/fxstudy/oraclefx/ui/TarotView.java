@@ -24,9 +24,13 @@ import org.fxstudy.oraclefx.logic.model.card.Card;
 import org.fxstudy.oraclefx.ui.internal.AppCursors;
 import org.fxstudy.oraclefx.ui.internal.AppPalette;
 import org.fxstudy.oraclefx.ui.internal.CardHitTester;
+import org.fxstudy.oraclefx.ui.internal.CardImageCache;
+import org.fxstudy.oraclefx.ui.internal.CardSceneLayout;
 import org.fxstudy.oraclefx.ui.internal.PositionLabel;
 import org.fxstudy.oraclefx.ui.internal.Slot;
+import org.fxstudy.oraclefx.ui.internal.SlotPlacement;
 import org.fxstudy.oraclefx.ui.internal.SlotRevealState;
+import org.fxstudy.oraclefx.ui.internal.TarotMotion;
 import org.fxstudy.oraclefx.ui.internal.TarotPhase;
 import org.fxstudy.oraclefx.ui.internal.art.TarotCardRenderer;
 
@@ -36,20 +40,9 @@ import org.fxstudy.oraclefx.ui.internal.art.TarotCardRenderer;
  * появляются парящие подписи позиций.
  */
 public class TarotView extends Region {
-    private static final double CARD_ASPECT_RATIO = TarotCardRenderer.CARD_ASPECT_RATIO;
-    private static final double SUPERSAMPLE_FACTOR = 1.5;
-    private static final double DEAL_DURATION_SECONDS = 0.62;
-    private static final double DEAL_STAGGER_SECONDS = 0.11;
-    private static final double DEAL_FINISH_PADDING_SECONDS = 0.12;
-    private static final double REVEAL_DURATION_SECONDS = 0.55;
-    private static final double HOVER_RISE_SECONDS = 0.16;
-    private static final double HOVER_FALL_SECONDS = 0.24;
-    private static final double PRESS_RISE_SECONDS = 0.055;
-    private static final double PRESS_FALL_SECONDS = 0.18;
-    private static final double FEEDBACK_MAX_FRAME_SECONDS = 0.1;
     private static final double HOVER_GLOW_BOOST = 0.85;
     private static final double PRESS_GLOW_BOOST = 0.35;
-    public static final double SHUFFLE_DURATION_SECONDS = 1.05;
+    public static final double SHUFFLE_DURATION_SECONDS = TarotMotion.DEFAULT_SHUFFLE_DURATION_SECONDS;
     private static final double SHUFFLE_SPLIT_END_PROGRESS = 0.18;
     private static final double SHUFFLE_INTERLEAVE_END_PROGRESS = 0.78;
     private static final double SHUFFLE_SWAP_CYCLES = 2.0;
@@ -63,10 +56,7 @@ public class TarotView extends Region {
     private static final double SHUFFLE_FAN_ROTATION_DEGREES = 4.5;
     private static final int SHUFFLE_PACKET_CARD_COUNT = 4;
     private static final double SHUFFLE_AURA_ALPHA = 0.26;
-    // ~12 к/с
-    private static final long AURA_INTERVAL_NANOS = 80_000_000L;
     private static final int MAX_CARD_COUNT = 3;
-    private static final int IMAGE_CACHE_LIMIT = 12;
     private static final double DEAL_START_OFFSET_Y = 120.0;
     private static final double DEAL_START_ROTATION_OFFSET_DEGREES = 16.0;
     private static final double DEAL_START_SCALE = 0.66;
@@ -74,8 +64,6 @@ public class TarotView extends Region {
     private static final double FLIP_FACE_SWITCH_RATIO = 0.5;
     private static final double REVEAL_POP_SCALE_AMOUNT = 0.04;
     private static final int SHUFFLE_PACKET_COUNT = 2;
-    private static final double AURA_RADIUS_WIDTH_RATIO = 0.62;
-    private static final double AURA_RADIUS_HEIGHT_RATIO = 0.42;
     private static final double AURA_CENTER_STOP = 0.0;
     private static final double AURA_MIDDLE_STOP = 0.45;
     private static final double AURA_OUTER_STOP = 0.78;
@@ -83,7 +71,6 @@ public class TarotView extends Region {
     private static final double AURA_CENTER_ALPHA = 0.55;
     private static final double AURA_MIDDLE_ALPHA = 0.75;
     private static final double AURA_OUTER_ALPHA = 0.45;
-    private static final double AURA_VERTICAL_SCALE = 0.92;
     private static final double SHUFFLE_PULSE_BASE = 0.65;
     private static final double SHUFFLE_PULSE_AMOUNT = 0.35;
     private static final double SHUFFLE_GLOW_SWING_ALPHA = 0.62;
@@ -183,17 +170,11 @@ public class TarotView extends Region {
     private static final Color COVER_ACCENT = AppPalette.VIOLET;
     public static final String CANVAS_ID = "tarotCanvas";
     private final Canvas canvas = new Canvas(900, 700);
+    private final TarotMotion motion = TarotMotion.defaults();
+    private final CardImageCache imageCache = new CardImageCache();
     private final AnimationTimer timer;
     private final List<Slot> slots = new ArrayList<>();
     private final Map<Integer, PositionLabel> positionLabels = new LinkedHashMap<>();
-    private final Map<Long, Image> imageCache = new LinkedHashMap<>(16, 0.75f, true) {
-        @Override
-        protected boolean removeEldestEntry(Map.Entry<Long, Image> eldest) {
-            return size() > IMAGE_CACHE_LIMIT;
-        }
-    };
-    private long backImageKey = -1L;
-    private Image backImage;
     private TarotPhase phase = TarotPhase.EMPTY;
     private IntConsumer onCardClicked;
     private IntConsumer onCardDealt;
@@ -295,7 +276,7 @@ public class TarotView extends Region {
     }
 
     private void paintWhenDue(long now, boolean isFeedbackChanged) {
-        if (!isFeedbackChanged && lastPaintNanos != 0L && now - lastPaintNanos < AURA_INTERVAL_NANOS) {
+        if (!isFeedbackChanged && lastPaintNanos != 0L && now - lastPaintNanos < motion.auraIntervalNanos()) {
             return;
         }
         if (lastPaintNanos != 0L) {
@@ -405,9 +386,7 @@ public class TarotView extends Region {
         revealElapsedSeconds = 0.0;
         shuffleElapsedSeconds = 0.0;
         auraSeconds = 0.0;
-        dealEndSeconds = DEAL_STAGGER_SECONDS * (slots.size() - 1)
-                + DEAL_DURATION_SECONDS
-                + DEAL_FINISH_PADDING_SECONDS;
+        dealEndSeconds = motion.dealTotalSeconds(slots.size());
         revealingSlotIndex = -1;
         nextDealSoundSlotIndex = 0;
         resetPointerInteraction();
@@ -627,7 +606,7 @@ public class TarotView extends Region {
     private boolean updateFeedbackFrame(long now) {
         double elapsedSeconds = lastFeedbackNanos == 0L
                 ? 0.0
-                : Math.clamp((now - lastFeedbackNanos) / 1_000_000_000.0, 0.0, FEEDBACK_MAX_FRAME_SECONDS);
+                : Math.clamp((now - lastFeedbackNanos) / 1_000_000_000.0, 0.0, motion.feedbackMaxFrameSeconds());
         lastFeedbackNanos = now;
         boolean isChanged = false;
         for (Slot slot : slots) {
@@ -635,11 +614,21 @@ public class TarotView extends Region {
             double targetHover = isSlotInteractive && slot.slotIndex() == hoveredSlotIndex ? 1.0 : 0.0;
             double targetPress = isSlotInteractive && slot.slotIndex() == pressedSlotIndex ? 1.0 : 0.0;
             double previousHover = slot.hoverProgress();
-            double nextHover =
-                    moveProgress(previousHover, targetHover, elapsedSeconds, HOVER_RISE_SECONDS, HOVER_FALL_SECONDS);
+            double nextHover = moveProgress(
+                    previousHover,
+                    targetHover,
+                    elapsedSeconds,
+                    motion.hoverRiseSeconds(),
+                    motion.hoverFallSeconds()
+            );
             double previousPress = slot.pressProgress();
-            double nextPress =
-                    moveProgress(previousPress, targetPress, elapsedSeconds, PRESS_RISE_SECONDS, PRESS_FALL_SECONDS);
+            double nextPress = moveProgress(
+                    previousPress,
+                    targetPress,
+                    elapsedSeconds,
+                    motion.pressRiseSeconds(),
+                    motion.pressFallSeconds()
+            );
             slot.setHoverProgress(nextHover);
             slot.setPressProgress(nextPress);
             if (nextHover != previousHover || nextPress != previousPress) {
@@ -671,7 +660,7 @@ public class TarotView extends Region {
         }
         shuffleElapsedSeconds = (now - shuffleStartNanos) / 1_000_000_000.0;
         lastPaintNanos = now;
-        if (shuffleElapsedSeconds >= SHUFFLE_DURATION_SECONDS) {
+        if (shuffleElapsedSeconds >= motion.shuffleDurationSeconds()) {
             Runnable completion = shuffleCompletion;
             shuffleCompletion = null;
             shuffleStartNanos = 0L;
@@ -696,18 +685,18 @@ public class TarotView extends Region {
             revealStartNanos = now;
         }
         revealElapsedSeconds = (now - revealStartNanos) / 1_000_000_000.0;
-        boolean isRevealAnimating = revealElapsedSeconds < REVEAL_DURATION_SECONDS || !isFlipCallbackNotified;
+        boolean isRevealAnimating = revealElapsedSeconds < motion.revealDurationSeconds() || !isFlipCallbackNotified;
         if (isRevealAnimating
                 || isFeedbackChanged
                 || lastPaintNanos == 0L
-                || now - lastPaintNanos >= AURA_INTERVAL_NANOS) {
+                || now - lastPaintNanos >= motion.auraIntervalNanos()) {
             if (lastPaintNanos != 0L) {
                 auraSeconds += (now - lastPaintNanos) / 1_000_000_000.0;
             }
             lastPaintNanos = now;
             paintFrame();
         }
-        if (revealElapsedSeconds >= REVEAL_DURATION_SECONDS && !isFlipCallbackNotified) {
+        if (revealElapsedSeconds >= motion.revealDurationSeconds() && !isFlipCallbackNotified) {
             isFlipCallbackNotified = true;
             Runnable callback = flipCompletion;
             flipCompletion = null;
@@ -749,95 +738,28 @@ public class TarotView extends Region {
         if (width <= 1.0 || height <= 1.0 || slots.isEmpty()) {
             return;
         }
-        // Слева оставляем место Оракулу, карты живут в оставшейся части окна
-        double leftInset = Math.min(470.0, width * 0.44);
-        double zoneWidth = Math.max(80.0, width - leftInset - 10.0);
-        double zoneCenterX = leftInset + zoneWidth * 0.5;
-        double availableHeight = Math.max(140.0, height - 64.0);
-        double centerY = height * 0.47;
-
-        int cardCount = slots.size();
-        double cardWidth;
-        if (cardCount == 1) {
-            cardWidth = Math.min(zoneWidth * 0.72, availableHeight * 0.76 * CARD_ASPECT_RATIO);
-            cardWidth = Math.max(90.0, Math.min(cardWidth, 330.0));
-            slots.get(0).place(zoneCenterX, centerY, cardWidth, cardWidth / CARD_ASPECT_RATIO, -2.5, 1, 0.0);
-        } else if (cardCount == 2) {
-            cardWidth = Math.min((zoneWidth - 26.0) / 2.16, availableHeight * 0.72 * CARD_ASPECT_RATIO);
-            cardWidth = Math.max(80.0, Math.min(cardWidth, 285.0));
-            double cardHeight = cardWidth / CARD_ASPECT_RATIO;
-            double cardStep = cardWidth * 0.56;
-            double[] offsetsX = {-cardStep, cardStep};
-            double[] rotations = {-4.5, 4.5};
-            for (int slotIndex = 0; slotIndex < 2; slotIndex++) {
-                slots
-                    .get(slotIndex)
-                    .place(
-                            zoneCenterX + offsetsX[slotIndex],
-                            centerY + 6.0,
-                            cardWidth,
-                            cardHeight,
-                            rotations[slotIndex],
-                            slotIndex + 1,
-                            slotIndex * DEAL_STAGGER_SECONDS
-                    );
-            }
-        } else {
-            cardWidth = Math.min((zoneWidth - 14.0) / 2.84, availableHeight * 0.66 * CARD_ASPECT_RATIO);
-            cardWidth = Math.max(74.0, Math.min(cardWidth, 208.0));
-            double cardHeight = cardWidth / CARD_ASPECT_RATIO;
-            double cardStep = cardWidth * 0.94;
-            double[] offsetsX = {-cardStep, 0.0, cardStep};
-            double[] offsetsY = {14.0, -10.0, 14.0};
-            double[] rotations = {-7.0, 0.0, 7.0};
-            int[] zOrders = {1, 3, 2};
-            for (int slotIndex = 0; slotIndex < 3; slotIndex++) {
-                slots
-                    .get(slotIndex)
-                    .place(
-                            zoneCenterX + offsetsX[slotIndex],
-                            centerY + offsetsY[slotIndex],
-                            cardWidth,
-                            cardHeight,
-                            rotations[slotIndex],
-                            zOrders[slotIndex],
-                            slotIndex * DEAL_STAGGER_SECONDS
-                    );
-            }
+        CardSceneLayout layout = new CardSceneLayout(width, height);
+        for (SlotPlacement placement : layout.placements(slots.size(), motion.dealStaggerSeconds())) {
+            slots
+                .get(placement.slotIndex())
+                .place(
+                        placement.centerX(),
+                        placement.centerY(),
+                        placement.width(),
+                        placement.height(),
+                        placement.rotationDegrees(),
+                        placement.zOrder(),
+                        placement.delaySeconds()
+                );
         }
+    }
+
+    private CardSceneLayout currentLayout() {
+        return new CardSceneLayout(canvas.getWidth(), canvas.getHeight());
     }
 
     private void ensureImages() {
-        for (Slot slot : slots) {
-            if (!slot.hasCard()) {
-                continue;
-            }
-            int pixelWidth = Math.max(8, (int) Math.round(slot.width() * SUPERSAMPLE_FACTOR));
-            int pixelHeight = Math.max(8, (int) Math.round(slot.height() * SUPERSAMPLE_FACTOR));
-            long imageKey = ((long) slot.card().id() << 42) | ((long) pixelWidth << 21) | pixelHeight;
-            Image faceImage = imageCache.computeIfAbsent(imageKey, ignored -> TarotCardRenderer.render(
-                    slot.card(),
-                    pixelWidth,
-                    pixelHeight
-            ));
-            slot.faceImage(faceImage);
-        }
-        int pixelWidth = Math.max(8, (int) Math.round(defaultDeckWidth() * SUPERSAMPLE_FACTOR));
-        int pixelHeight = Math.max(8, (int) Math.round(defaultDeckWidth() / CARD_ASPECT_RATIO * SUPERSAMPLE_FACTOR));
-        long imageKey = ((long) pixelWidth << 21) | pixelHeight;
-        if (imageKey != backImageKey || backImage == null) {
-            backImageKey = imageKey;
-            backImage = TarotCardRenderer.renderBack(pixelWidth, pixelHeight);
-        }
-    }
-
-    private double defaultDeckWidth() {
-        double width = Math.max(1.0, canvas.getWidth());
-        double height = Math.max(1.0, canvas.getHeight());
-        double zoneWidth = Math.max(80.0, width - Math.min(470.0, width * 0.44) - 10.0);
-        double availableHeight = Math.max(140.0, height - 64.0);
-        double cardWidth = Math.min(zoneWidth * 0.5, availableHeight * 0.48 * CARD_ASPECT_RATIO);
-        return Math.max(84.0, Math.min(cardWidth, 230.0));
+        imageCache.ensureImages(slots, currentLayout());
     }
 
     private void layoutPositionLabels() {
@@ -878,13 +800,12 @@ public class TarotView extends Region {
         GraphicsContext graphics = canvas.getGraphicsContext2D();
         graphics.clearRect(0, 0, width, height);
 
-        double leftInset = Math.min(470.0, width * 0.44);
-        double zoneWidth = Math.max(80.0, width - leftInset - 10.0);
-        double centerX = leftInset + zoneWidth * 0.5;
-        double centerY = height * 0.47;
+        CardSceneLayout layout = new CardSceneLayout(width, height);
+        double centerX = layout.centerX();
+        double centerY = layout.centerY();
         double pulse = switch (phase) {
             case SHUFFLING -> {
-                double shuffleProgress = clamp(shuffleElapsedSeconds / SHUFFLE_DURATION_SECONDS);
+                double shuffleProgress = clamp(shuffleElapsedSeconds / motion.shuffleDurationSeconds());
                 yield SHUFFLE_PULSE_BASE + SHUFFLE_PULSE_AMOUNT * Math.sin(Math.PI * shuffleProgress);
             }
             case DEALING -> Math.min(1.0, DEAL_AURA_PULSE_START + dealElapsedSeconds * DEAL_AURA_PULSE_RATE);
@@ -897,17 +818,10 @@ public class TarotView extends Region {
             case REVEALING -> REVEAL_AURA_ALPHA;
             default -> IDLE_AURA_ALPHA;
         };
-        drawAura(
-                graphics,
-                centerX,
-                centerY,
-                Math.max(zoneWidth * AURA_RADIUS_WIDTH_RATIO, height * AURA_RADIUS_HEIGHT_RATIO),
-                Math.min(1.0, pulse),
-                auraAlpha
-        );
+        drawAura(graphics, centerX, centerY, layout.auraRadius(), Math.min(1.0, pulse), auraAlpha);
 
         if (phase == TarotPhase.SHUFFLING) {
-            drawShuffleScene(graphics, centerX, centerY);
+            drawShuffleScene(graphics, layout);
             return;
         }
         if (slots.isEmpty()) {
@@ -915,7 +829,7 @@ public class TarotView extends Region {
                     graphics,
                     centerX,
                     centerY,
-                    defaultDeckWidth(),
+                    layout.defaultDeckWidth(),
                     EMPTY_DECK_ROTATION_DEGREES,
                     EMPTY_DECK_ALPHA,
                     EMPTY_DECK_GLOW_ALPHA
@@ -927,7 +841,7 @@ public class TarotView extends Region {
                     graphics,
                     centerX,
                     centerY,
-                    defaultDeckWidth(),
+                    layout.defaultDeckWidth(),
                     EMPTY_DECK_ROTATION_DEGREES,
                     DEAL_DECK_ALPHA,
                     DEAL_DECK_GLOW_ALPHA * Math.max(0.0, 1.0 - dealElapsedSeconds / DEAL_DECK_GLOW_FADE_SECONDS)
@@ -947,16 +861,20 @@ public class TarotView extends Region {
         }
     }
 
-    private void drawShuffleScene(GraphicsContext graphics, double centerX, double centerY) {
+    private void drawShuffleScene(GraphicsContext graphics, CardSceneLayout layout) {
+        Image backImage = imageCache.backImage();
         if (backImage == null) {
             ensureImages();
+            backImage = imageCache.backImage();
         }
         if (backImage == null) {
             return;
         }
-        double progress = clamp(shuffleElapsedSeconds / SHUFFLE_DURATION_SECONDS);
-        double cardWidth = defaultDeckWidth() * SHUFFLE_PACKET_SCALE;
-        double cardHeight = cardWidth / CARD_ASPECT_RATIO;
+        double centerX = layout.centerX();
+        double centerY = layout.centerY();
+        double progress = clamp(shuffleElapsedSeconds / motion.shuffleDurationSeconds());
+        double cardWidth = layout.defaultDeckWidth() * SHUFFLE_PACKET_SCALE;
+        double cardHeight = cardWidth / CardSceneLayout.CARD_ASPECT_RATIO;
         double separation = cardWidth * SHUFFLE_PACKET_SEPARATION_RATIO;
         double arcHeight = cardHeight * SHUFFLE_ARC_HEIGHT_RATIO;
         double splitProgress = smoothStep(0.0, SHUFFLE_SPLIT_END_PROGRESS, progress);
@@ -1015,7 +933,16 @@ public class TarotView extends Region {
                             packetGlowStrength
                     );
                 }
-                drawBackAt(graphics, cardCenterX, cardCenterY, cardWidth, cardHeight, cardRotation, cardScale);
+                drawBackAt(
+                        graphics,
+                        cardCenterX,
+                        cardCenterY,
+                        cardWidth,
+                        cardHeight,
+                        cardRotation,
+                        cardScale,
+                        backImage
+                );
             }
         }
     }
@@ -1044,7 +971,8 @@ public class TarotView extends Region {
             double width,
             double height,
             double rotationDegrees,
-            double scale
+            double scale,
+            Image backImage
     ) {
         if (backImage == null) {
             return;
@@ -1066,7 +994,7 @@ public class TarotView extends Region {
     }
 
     private void drawDealingSlot(GraphicsContext graphics, Slot slot, double deckCenterX, double deckCenterY) {
-        double progress = clamp((dealElapsedSeconds - slot.delaySeconds()) / DEAL_DURATION_SECONDS);
+        double progress = clamp((dealElapsedSeconds - slot.delaySeconds()) / motion.dealDurationSeconds());
         if (progress <= 0.0) {
             return;
         }
@@ -1103,11 +1031,11 @@ public class TarotView extends Region {
                 slot.accent(),
                 glowStrength
         );
-        drawCardImage(graphics, cardCenter, cardRotation, cardScale, cardScale, slot, backImage);
+        drawCardImage(graphics, cardCenter, cardRotation, cardScale, cardScale, slot, imageCache.backImage());
     }
 
     private void drawRevealingSlot(GraphicsContext graphics, Slot slot) {
-        double progress = clamp(revealElapsedSeconds / REVEAL_DURATION_SECONDS);
+        double progress = clamp(revealElapsedSeconds / motion.revealDurationSeconds());
         double flipAngle = Math.PI * progress;
         boolean isFaceUp = flipAngle > Math.PI * FLIP_FACE_SWITCH_RATIO;
         double flipScale = Math.max(FLIP_MIN_SCALE, Math.abs(Math.cos(flipAngle)));
@@ -1134,7 +1062,7 @@ public class TarotView extends Region {
                 slot.accent(),
                 glowStrength
         );
-        Image cardImage = isFaceUp ? slot.faceImage() : backImage;
+        Image cardImage = isFaceUp ? slot.faceImage() : imageCache.backImage();
         drawCardImage(
                 graphics,
                 new Point2D(cardCenterX, cardCenterY),
@@ -1160,7 +1088,7 @@ public class TarotView extends Region {
 
     private void drawSettledSlot(GraphicsContext graphics, Slot slot) {
         boolean isRevealed = slot.isRevealed();
-        Image cardImage = isRevealed ? slot.faceImage() : backImage;
+        Image cardImage = isRevealed ? slot.faceImage() : imageCache.backImage();
         double hoverAmount = slot.hoverAmount();
         double pressAmount = slot.pressAmount();
         double cardScale = slot.visualScale();
@@ -1237,12 +1165,8 @@ public class TarotView extends Region {
                         new Stop(AURA_EDGE_STOP, alpha(AURA_EDGE_COLOR, 0.0))
                 )
         );
-        graphics.fillOval(
-                centerX - radius,
-                centerY - radius * AURA_VERTICAL_SCALE,
-                radius * 2,
-                radius * 2 * AURA_VERTICAL_SCALE
-        );
+        double verticalScale = CardSceneLayout.AURA_VERTICAL_SCALE;
+        graphics.fillOval(centerX - radius, centerY - radius * verticalScale, radius * 2, radius * 2 * verticalScale);
     }
 
     private void drawDeck(
@@ -1254,14 +1178,8 @@ public class TarotView extends Region {
             double alpha,
             double glowAlpha
     ) {
-        if (backImage == null) {
-            int pixelWidth = Math.max(8, (int) Math.round(defaultDeckWidth() * SUPERSAMPLE_FACTOR));
-            int pixelHeight =
-                    Math.max(8, (int) Math.round(defaultDeckWidth() / CARD_ASPECT_RATIO * SUPERSAMPLE_FACTOR));
-            backImageKey = ((long) pixelWidth << 21) | pixelHeight;
-            backImage = TarotCardRenderer.renderBack(pixelWidth, pixelHeight);
-        }
-        double cardHeight = cardWidth / CARD_ASPECT_RATIO;
+        Image backImage = imageCache.ensureBackImage(currentLayout());
+        double cardHeight = cardWidth / CardSceneLayout.CARD_ASPECT_RATIO;
         double previousAlpha = graphics.getGlobalAlpha();
         for (int layerIndex = DECK_LAYER_COUNT - 1; layerIndex >= 0; layerIndex--) {
             double offset = layerIndex * DECK_LAYER_OFFSET_PIXELS;
