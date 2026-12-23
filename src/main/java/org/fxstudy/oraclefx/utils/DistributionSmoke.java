@@ -35,7 +35,16 @@ public final class DistributionSmoke {
             "org/fxstudy/oraclefx/fonts/OFL.txt",
             "org/fxstudy/oraclefx/hello-view.fxml",
             "org/fxstudy/oraclefx/styles/Styles.css",
-            "org/fxstudy/oraclefx/styles/Theme.css"
+            "org/fxstudy/oraclefx/styles/Theme.css",
+            "org/fxstudy/oraclefx/sfx/ui/ui-click.wav",
+            "org/fxstudy/oraclefx/sfx/ui/reset.wav",
+            "org/fxstudy/oraclefx/sfx/cardSound/card-drop.wav",
+            "org/fxstudy/oraclefx/sfx/cardSound/card-pick.wav",
+            "org/fxstudy/oraclefx/sfx/cardSound/card-flip.wav",
+            "org/fxstudy/oraclefx/sfx/cardSound/card-flip-2.wav",
+            "org/fxstudy/oraclefx/sfx/cardSound/card-shuffle.wav",
+            "org/fxstudy/oraclefx/sfx/prediction/prediction-reveal.wav",
+            "org/fxstudy/oraclefx/sfx/oracle/oracle-voice.wav"
     );
 
     private DistributionSmoke() {

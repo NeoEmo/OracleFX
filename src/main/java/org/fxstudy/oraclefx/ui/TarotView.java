@@ -48,7 +48,7 @@ public class TarotView extends Region {
     private static final double FEEDBACK_MAX_FRAME_SECONDS = 0.1;
     private static final double HOVER_GLOW_BOOST = 0.85;
     private static final double PRESS_GLOW_BOOST = 0.35;
-    private static final double SHUFFLE_DURATION_SECONDS = 1.05;
+    public static final double SHUFFLE_DURATION_SECONDS = 1.05;
     private static final double SHUFFLE_SPLIT_END_PROGRESS = 0.18;
     private static final double SHUFFLE_INTERLEAVE_END_PROGRESS = 0.78;
     private static final double SHUFFLE_SWAP_CYCLES = 2.0;
@@ -195,6 +195,8 @@ public class TarotView extends Region {
     private Image backImage;
     private TarotPhase phase = TarotPhase.EMPTY;
     private IntConsumer onCardClicked;
+    private IntConsumer onCardDealt;
+    private int nextDealSoundSlotIndex;
     private long dealStartNanos;
     private long revealStartNanos;
     private long shuffleStartNanos;
@@ -271,6 +273,7 @@ public class TarotView extends Region {
             dealStartNanos = now;
         }
         dealElapsedSeconds = (now - dealStartNanos) / 1_000_000_000.0;
+        notifyDealtSlots();
         paintFrame();
         lastPaintNanos = now;
         if (dealElapsedSeconds >= dealEndSeconds) {
@@ -278,6 +281,17 @@ public class TarotView extends Region {
             dealElapsedSeconds = 0.0;
             updatePointerTarget();
             paintFrame();
+        }
+    }
+
+    private void notifyDealtSlots() {
+        while (nextDealSoundSlotIndex < slots.size()
+                && dealElapsedSeconds >= slots.get(nextDealSoundSlotIndex).delaySeconds()) {
+            int dealtSlotIndex = nextDealSoundSlotIndex;
+            nextDealSoundSlotIndex++;
+            if (onCardDealt != null) {
+                onCardDealt.accept(dealtSlotIndex);
+            }
         }
     }
 
@@ -297,6 +311,14 @@ public class TarotView extends Region {
     // =====================================================================
     public void setOnCardClicked(IntConsumer onCardClicked) {
         this.onCardClicked = onCardClicked;
+    }
+
+    /**
+     * Сообщает о начале появления каждой раздаваемой карты, чтобы звук раздачи
+     * совпадал с шагом анимации и отменялся вместе с ней.
+     */
+    public void setOnCardDealt(IntConsumer onCardDealt) {
+        this.onCardDealt = onCardDealt;
     }
 
     public TarotPhase phase() {
@@ -350,6 +372,7 @@ public class TarotView extends Region {
         lastFeedbackNanos = 0L;
         auraSeconds = 0.0;
         revealingSlotIndex = -1;
+        nextDealSoundSlotIndex = 0;
         resetPointerInteraction();
         flipCompletion = null;
         isFlipCallbackNotified = true;
@@ -387,6 +410,7 @@ public class TarotView extends Region {
                 + DEAL_DURATION_SECONDS
                 + DEAL_FINISH_PADDING_SECONDS;
         revealingSlotIndex = -1;
+        nextDealSoundSlotIndex = 0;
         resetPointerInteraction();
         flipCompletion = null;
         shuffleCompletion = null;
@@ -460,6 +484,7 @@ public class TarotView extends Region {
         slots.clear();
         phase = TarotPhase.EMPTY;
         revealingSlotIndex = -1;
+        nextDealSoundSlotIndex = 0;
         flipCompletion = null;
         shuffleCompletion = null;
         isFlipCallbackNotified = true;

@@ -5,8 +5,10 @@ import javafx.application.Application;
 import javafx.fxml.FXMLLoader;
 import javafx.scene.Scene;
 import javafx.stage.Stage;
+import org.fxstudy.oraclefx.audio.AudioClipSfxEngine;
 import org.fxstudy.oraclefx.controller.TarotController;
 import org.fxstudy.oraclefx.logic.service.InterfaceLanguagePreferences;
+import org.fxstudy.oraclefx.logic.service.SoundEffects;
 import org.fxstudy.oraclefx.logic.service.SoundSettingsPreferences;
 import org.fxstudy.oraclefx.ui.AppIcon;
 
@@ -23,12 +25,14 @@ public class TarotApplication extends Application {
     public void start(Stage stage) throws IOException {
         FXMLLoader fxmlLoader = new FXMLLoader(TarotApplication.class.getResource(VIEW_RESOURCE));
         HostServicesLinkOpener linkOpener = new HostServicesLinkOpener(getHostServices());
+        SoundEffects soundEffects = new AudioClipSfxEngine();
         fxmlLoader.setControllerFactory(controllerType -> {
             if (controllerType == TarotController.class) {
                 return new TarotController(
                         InterfaceLanguagePreferences.applicationDefaults(),
                         SoundSettingsPreferences.applicationDefaults(),
-                        linkOpener
+                        linkOpener,
+                        soundEffects
                 );
             }
             throw new IllegalStateException("Unexpected FXML controller: " + controllerType.getName());
