@@ -27,28 +27,31 @@ Windows x64 и Linux x64: JDK и JavaFX отдельно устанавлива�
 # Windows
 OracleFX/
   OracleFX.exe
-  app/
-    OracleFX.cfg
-    ...
-  runtime/
+  app/                  # .jpackage.xml, OracleFX.cfg и метаданные launcher
+  runtime/              # jlink-runtime + модули и ресурсы приложения
     bin/java.exe
     lib/modules
     ...
 
-# Linux
+# Linux (раскладка jpackage по умолчанию)
 OracleFX/
   bin/OracleFX
-  lib/app/        # или app/
-  lib/runtime/    # или runtime/
-    bin/java
-    lib/modules
-    ...
+  lib/
+    app/                # OracleFX.cfg и метаданные launcher (или app/)
+    runtime/            # jlink-runtime + модули и ресурсы (или runtime/)
+      bin/java
+      lib/modules
+      ...
 ```
 
-`app/` (или `lib/app/`) содержит модули и ресурсы приложения, `runtime/`
-(или `lib/runtime/`) — урезанный jlink-runtime с JavaFX, `javafx.media`,
-Gson и модулем `org.fxstudy.oraclefx`. В Linux-архиве сохраняются
-исполняемые права на `bin/OracleFX` и `bin/java` внутри runtime.
+`app/` (или `lib/app/`) содержит конфигурацию и метаданные launcher
+(например, `OracleFX.cfg` и `.jpackage.xml`). Runtime (`runtime/` или
+`lib/runtime/`) —
+это урезанный jlink-runtime с JavaFX, `javafx.media`, Gson и модулем
+`org.fxstudy.oraclefx` вместе с ресурсами приложения, включая музыку и SFX;
+модули и ресурсы находятся внутри runtime (`lib/modules`), а не в `app/`.
+В Linux-архиве сохраняются исполняемые права на `bin/OracleFX` и
+`runtime/bin/java`.
 
 ## Чего в релизе нет
 
@@ -73,15 +76,24 @@ Gson и модулем `org.fxstudy.oraclefx`. В Linux-архиве сохра�
    GitHub → Actions → `Distribution` → **Run workflow** → ветка с
    workflow (обычно `main`) → поле `tag` = точный тег релиза, например
    `v0.7.0`.
-3. Workflow `.github/workflows/distribution.yml` проверяет формат тега
-   `vX.Y.Z`, существование тега, делает checkout тега и сверяет версию
-   `pom.xml` с тегом (включая запрет `SNAPSHOT`).
+3. Job `preflight` в workflow `.github/workflows/distribution.yml`
+   проверяет формат тега `vX.Y.Z`, существование тега и GitHub Release.
+   Затем job `build` делает checkout тега в корень проекта и отдельный
+   checkout коммита workflow-файла (`github.sha`) в `ci/`, чтобы скрипты
+   `ci/scripts/*` брались из версии workflow, а не из тега. Поэтому старые
+   релизные теги без этих скриптов (например `v0.7.0`) можно собрать после
+   того, как workflow попал в `main`. После checkout тега workflow сверяет
+   commit тега и версию `pom.xml` с тегом (включая запрет `SNAPSHOT`).
 4. Job `build` (матрица `windows-latest` → `windows-x64` и `ubuntu-latest` →
    `linux-x64`) ставит JDK 25 Temurin, выполняет `mvnw -B verify`
-   (Spotless, тесты, JaCoCo, JAR, jlink, jpackage app-image) и упаковывает
-   app-image скриптами `scripts/package-distribution.ps1` /
-   `scripts/package-distribution.sh`. Каждый архив загружается как
-   промежуточный artifact (`OracleFX-windows-x64`, `OracleFX-linux-x64`).
+   (Spotless, тесты, JaCoCo, JAR, jlink, jpackage app-image), затем запускает
+   `verify-distribution.ps1` / `verify-distribution.sh` из `ci/scripts` с
+   каталогом проекта (tagged checkout): проверяются JAR, jlink-runtime,
+   модули и аудиоресурсы app-image. После этого app-image упаковывается
+   скриптами `scripts/package-distribution.ps1` /
+   `scripts/package-distribution.sh` из `ci/scripts`. Каждый архив
+   загружается как промежуточный artifact (`OracleFX-windows-x64`,
+   `OracleFX-linux-x64`).
 5. Job `publish` проверяет, что GitHub Release для тега уже существует,
    скачивает оба архива, формирует `SHA256SUMS.txt` в формате
    `<sha256>  <filename>` (ровно две строки, по одной на архив),
@@ -91,7 +103,16 @@ Gson и модулем `org.fxstudy.oraclefx`. В Linux-архиве сохра�
 Автоматического запуска по событию `release` нет: release-please создаёт
 события через `GITHUB_TOKEN`, поэтому сборка дистрибутива остаётся ручным
 шагом. Повторный запуск `Distribution` с тем же тегом безопасен:
-`--clobber` заменяет ранее загруженные ассеты в релизе.
+`--clobber` заменяет ранее загруженные ассеты в релизе, а `concurrency`
+не отменяет уже идущую сборку того же тега.
+
+### Среда сборки и совместимость
+
+Windows-архив собирается на `windows-latest` (Windows x64), Linux-архив —
+на `ubuntu-latest` (сейчас Ubuntu 24.04 x64) с JDK 25 Temurin. Linux-архив
+содержит нативные библиотеки и runtime, собранные под glibc целевой системы
+сборки, поэтому на более старых дистрибутивах Linux он может не запуститься.
+Проверяйте Linux-архив на целевой чистой VM.
 
 ## Скачивание и проверка SHA256
 
@@ -120,22 +141,24 @@ if ($actual -ine $expected) {
 
 ### Linux
 
-Положите оба архива и `SHA256SUMS.txt` в один каталог и выполните:
+Положите Linux-архив и `SHA256SUMS.txt` в один каталог. Если скачан только
+Linux-архив, выполните:
 
 ```bash
-sha256sum -c SHA256SUMS.txt
+sha256sum -c --ignore-missing SHA256SUMS.txt
 ```
 
-Обе строки должны вывести `OK`:
+Флаг `--ignore-missing` пропускает отсутствующий Windows-архив; строка
+Linux-архива должна вывести `OK`. Если скачаны оба архива, подойдёт
+`sha256sum -c SHA256SUMS.txt` — обе строки должны вывести `OK`:
 
 ```text
 OracleFX-0.7.0-windows-x64.zip: OK
 OracleFX-0.7.0-linux-x64.tar.gz: OK
 ```
 
-Если скачан только Linux-архив, сравните вывод
-`sha256sum OracleFX-0.7.0-linux-x64.tar.gz` с его строкой в
-`SHA256SUMS.txt`.
+При несовпадении суммы `sha256sum` завершится с ошибкой и покажет
+`FAILED` — такой архив запускать нельзя.
 
 ## Запуск
 
@@ -155,15 +178,20 @@ tar -xzf OracleFX-0.7.0-linux-x64.tar.gz
 ./OracleFX/bin/OracleFX
 ```
 
-JDK устанавливать не нужно. Если архив распакован инструментом, потерявшим
-права на исполнение, верните их:
+JDK устанавливать не нужно. По умолчанию jpackage на Linux кладёт runtime в
+`lib/runtime`. Если архив распакован инструментом, потерявшим права на
+исполнение, верните их:
+
+```bash
+chmod +x OracleFX/bin/OracleFX OracleFX/lib/runtime/bin/java
+```
+
+Если в сборке runtime лежит в `runtime/`, используйте
+`OracleFX/runtime/bin/java`:
 
 ```bash
 chmod +x OracleFX/bin/OracleFX OracleFX/runtime/bin/java
 ```
-
-Если в сборке runtime лежит в `lib/runtime/`, используйте
-`OracleFX/lib/runtime/bin/java`.
 
 ## SmartScreen в Windows
 
@@ -201,7 +229,7 @@ MP3-декодером (`gstreamer1.0-plugins-bad` или `gstreamer1.0-plugins-
       anyway), убедиться, что открывается окно и работают расклад, вопрос,
       сброс, меню настроек (язык, тема, громкости, mute, ссылки).
 - [ ] **Linux x64:** скачать tar.gz и `SHA256SUMS.txt`, проверить
-      `sha256sum -c SHA256SUMS.txt`, распаковать, запустить
+      `sha256sum -c --ignore-missing SHA256SUMS.txt`, распаковать, запустить
       `./OracleFX/bin/OracleFX`, пройти тот же базовый сценарий.
 - [ ] **Linux-звук:** при установленных GStreamer-плагинах проверить
       реальное воспроизведение музыки и SFX, работу громкости, mute и смены
@@ -220,6 +248,12 @@ MP3-декодером (`gstreamer1.0-plugins-bad` или `gstreamer1.0-plugins-
   - Windows:
     `powershell -NoProfile -ExecutionPolicy Bypass -File scripts/package-distribution.ps1 0.7.0`
   - Linux: `bash scripts/package-distribution.sh 0.7.0`
+
+  Оба скрипта упаковки по умолчанию используют корень репозитория;
+  необязательный каталог проекта можно передать вторым аргументом
+  (`-ProjectRoot` в PowerShell) или через `ORACLEFX_PROJECT_ROOT`.
+  `scripts/verify-distribution.*` также принимает необязательный каталог
+  проекта (`-ProjectRoot` / первый аргумент или `ORACLEFX_PROJECT_ROOT`).
 
   Архивы появятся в `target/dist/` и проходят проверку структуры и
   исполняемых прав, но не заменяют финальную проверку workflow на реальном

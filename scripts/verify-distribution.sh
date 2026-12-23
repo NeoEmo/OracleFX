@@ -1,7 +1,23 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-cd "$(dirname "$0")/.."
+if [ "$#" -gt 1 ]; then
+  echo "Использование: $0 [project-root]" >&2
+  exit 1
+fi
+
+script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+project_root="${1:-${ORACLEFX_PROJECT_ROOT:-$script_dir/..}}"
+if [ ! -d "$project_root" ]; then
+  echo "Каталог проекта не найден: $project_root" >&2
+  exit 1
+fi
+project_root="$(cd "$project_root" && pwd)"
+if [ ! -f "$project_root/pom.xml" ]; then
+  echo "В каталоге проекта нет pom.xml: $project_root" >&2
+  exit 1
+fi
+cd "$project_root"
 
 jar_file="$(ls -t target/OracleFX-*.jar | grep -v '/original-' | head -n 1)"
 if [ -z "$jar_file" ]; then

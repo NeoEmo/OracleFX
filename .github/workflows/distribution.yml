@@ -11,26 +11,20 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: distribution-${{ inputs.tag }}
+  cancel-in-progress: false
+
 jobs:
-  build:
-    name: Build ${{ matrix.platform }}
-    runs-on: ${{ matrix.os }}
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - os: windows-latest
-            platform: windows-x64
-            archive_ext: zip
-            mvnw: ./mvnw.cmd
-            package_command: powershell -NoProfile -ExecutionPolicy Bypass -File scripts/package-distribution.ps1
-          - os: ubuntu-latest
-            platform: linux-x64
-            archive_ext: tar.gz
-            mvnw: ./mvnw
-            package_command: bash scripts/package-distribution.sh
+  preflight:
+    name: Preflight
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      version: ${{ steps.release.outputs.version }}
     steps:
-      - name: Validate release tag
+      - name: Validate tag and release
+        id: release
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
@@ -41,22 +35,71 @@ jobs:
             echo "::error::Tag '$TAG' must be a release tag like v0.7.0"
             exit 1
           fi
-          if ! gh api "repos/${GITHUB_REPOSITORY}/git/ref/tags/${TAG}" >/dev/null 2>&1; then
-            echo "::error::Tag '$TAG' does not exist in ${GITHUB_REPOSITORY}"
+          if ! tag_error="$(
+            gh api "repos/${GITHUB_REPOSITORY}/git/ref/tags/${TAG}" 2>&1 >/dev/null
+          )"; then
+            echo "::error::Tag '$TAG' not found in ${GITHUB_REPOSITORY}: ${tag_error}"
             exit 1
           fi
+          if ! release_error="$(
+            gh release view "$TAG" --repo "${GITHUB_REPOSITORY}" 2>&1 >/dev/null
+          )"; then
+            echo "::error::GitHub Release for tag '$TAG' not found in ${GITHUB_REPOSITORY}:" \
+              "${release_error}"
+            exit 1
+          fi
+          echo "version=${TAG#v}" >> "$GITHUB_OUTPUT"
 
+  build:
+    name: Build ${{ matrix.platform }}
+    needs: preflight
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            platform: windows-x64
+            archive_ext: zip
+            mvnw: ./mvnw.cmd
+            verify_command: >
+              powershell -NoProfile -ExecutionPolicy Bypass
+              -File ci/scripts/verify-distribution.ps1
+              -ProjectRoot "$env:GITHUB_WORKSPACE"
+            package_command: >
+              powershell -NoProfile -ExecutionPolicy Bypass
+              -File ci/scripts/package-distribution.ps1
+              -Version "$env:VERSION"
+              -ProjectRoot "$env:GITHUB_WORKSPACE"
+          - os: ubuntu-latest
+            platform: linux-x64
+            archive_ext: tar.gz
+            mvnw: ./mvnw
+            verify_command: >
+              bash ci/scripts/verify-distribution.sh "$GITHUB_WORKSPACE"
+            package_command: >
+              bash ci/scripts/package-distribution.sh "$VERSION" "$GITHUB_WORKSPACE"
+    steps:
       - name: Checkout release tag
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ inputs.tag }}
           fetch-depth: 0
 
+      - name: Checkout distribution scripts from workflow ref
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          path: ci
+          sparse-checkout: scripts
+          persist-credentials: false
+
       - name: Verify tag and release version
-        id: ver
         shell: bash
         env:
           TAG: ${{ inputs.tag }}
+          VERSION: ${{ needs.preflight.outputs.version }}
         run: |
           set -euo pipefail
           head_commit="$(git rev-parse HEAD)"
@@ -65,18 +108,33 @@ jobs:
             echo "::error::Checked out commit ${head_commit} is not tag ${TAG} (${tag_commit})"
             exit 1
           fi
-          version="${TAG#v}"
-          pom_version="$(sed -n 's:.*<version>\([^<]*\)</version>.*:\1:p' pom.xml | head -n 1)"
-          if [ "$pom_version" != "$version" ]; then
-            echo "::error::pom.xml version '${pom_version}' does not match release tag '${TAG}'"
+          pom_version="$(
+            awk '
+              /<parent>/ { in_parent = 1 }
+              /<\/parent>/ { in_parent = 0; next }
+              !in_parent && /<version>/ {
+                line = $0
+                sub(/^.*<version>/, "", line)
+                sub(/<\/version>.*$/, "", line)
+                gsub(/^[[:space:]]+|[[:space:]]+$/, "", line)
+                print line
+                exit
+              }
+            ' pom.xml
+          )"
+          if [[ -z "$pom_version" ]]; then
+            echo "::error::Failed to extract project version from pom.xml"
             exit 1
           fi
           if [[ "$pom_version" == *SNAPSHOT* ]]; then
             echo "::error::pom.xml version '${pom_version}' must be a release version"
             exit 1
           fi
-          echo "version=${version}" >> "$GITHUB_OUTPUT"
-          echo "Building OracleFX ${version} from tag ${TAG}"
+          if [ "$pom_version" != "$VERSION" ]; then
+            echo "::error::pom.xml version '${pom_version}' does not match release tag '${TAG}'"
+            exit 1
+          fi
+          echo "Building OracleFX ${VERSION} from tag ${TAG}"
 
       - name: Set up JDK 25
         uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
@@ -94,20 +152,28 @@ jobs:
       - name: Build and verify
         run: ${{ matrix.mvnw }} -B verify
 
+      - name: Verify distribution
+        run: ${{ matrix.verify_command }}
+
       - name: Package ${{ matrix.platform }} archive
-        run: ${{ matrix.package_command }} ${{ steps.ver.outputs.version }}
+        env:
+          VERSION: ${{ needs.preflight.outputs.version }}
+        run: ${{ matrix.package_command }}
 
       - name: Upload ${{ matrix.platform }} archive
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: OracleFX-${{ matrix.platform }}
-          path: target/dist/OracleFX-${{ steps.ver.outputs.version }}-${{ matrix.platform }}.${{ matrix.archive_ext }}
+          path: target/dist/OracleFX-${{ needs.preflight.outputs.version }}-${{ matrix.platform }}.*
           if-no-files-found: error
 
   publish:
     name: Publish release assets
-    needs: build
+    needs:
+      - preflight
+      - build
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     permissions:
       contents: write
     steps:
@@ -118,12 +184,11 @@ jobs:
           TAG: ${{ inputs.tag }}
         run: |
           set -euo pipefail
-          if [[ ! "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
-            echo "::error::Tag '$TAG' must be a release tag like v0.7.0"
-            exit 1
-          fi
-          if ! gh release view "$TAG" --repo "${GITHUB_REPOSITORY}" >/dev/null 2>&1; then
-            echo "::error::GitHub Release for tag '$TAG' does not exist in ${GITHUB_REPOSITORY}; create the release before publishing distribution assets"
+          if ! release_error="$(
+            gh release view "$TAG" --repo "${GITHUB_REPOSITORY}" 2>&1 >/dev/null
+          )"; then
+            echo "::error::GitHub Release for tag '$TAG' was not found in ${GITHUB_REPOSITORY}:" \
+              "${release_error}"
             exit 1
           fi
 
@@ -143,12 +208,11 @@ jobs:
         shell: bash
         working-directory: dist
         env:
-          TAG: ${{ inputs.tag }}
+          VERSION: ${{ needs.preflight.outputs.version }}
         run: |
           set -euo pipefail
-          version="${TAG#v}"
-          windows_archive="OracleFX-${version}-windows-x64.zip"
-          linux_archive="OracleFX-${version}-linux-x64.tar.gz"
+          windows_archive="OracleFX-${VERSION}-windows-x64.zip"
+          linux_archive="OracleFX-${VERSION}-linux-x64.tar.gz"
           for archive in "$windows_archive" "$linux_archive"; do
             if [[ ! -f "$archive" ]]; then
               echo "::error::Missing expected release archive '$archive' in downloaded artifacts"
@@ -177,12 +241,12 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAG: ${{ inputs.tag }}
+          VERSION: ${{ needs.preflight.outputs.version }}
         run: |
           set -euo pipefail
-          version="${TAG#v}"
           gh release upload "$TAG" \
-            "OracleFX-${version}-windows-x64.zip" \
-            "OracleFX-${version}-linux-x64.tar.gz" \
+            "OracleFX-${VERSION}-windows-x64.zip" \
+            "OracleFX-${VERSION}-linux-x64.tar.gz" \
             SHA256SUMS.txt \
             --repo "${GITHUB_REPOSITORY}" \
             --clobber
