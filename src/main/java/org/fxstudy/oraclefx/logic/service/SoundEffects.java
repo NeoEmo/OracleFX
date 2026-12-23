@@ -22,4 +22,8 @@ public interface SoundEffects {
     void playReset();
 
     void playPredictionReveal();
+
+    void playOracleBlip(double volumeFactor, double rate);
+
+    void stopOracleBlip();
 }

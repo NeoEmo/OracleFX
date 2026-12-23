@@ -48,6 +48,7 @@ class AudioClipSfxEngineTest {
         engine.playCardShuffle(1.05);
         engine.playReset();
         engine.playPredictionReveal();
+        engine.playOracleBlip(0.9, 1.03);
 
         assertPlayedVolumes(SoundEffect.UI_CLICK, List.of(0.6));
         assertPlayedVolumes(SoundEffect.CARD_DROP, List.of(0.6, 0.6));
@@ -56,6 +57,8 @@ class AudioClipSfxEngineTest {
         assertPlayedVolumes(SoundEffect.CARD_FLIP_ALTERNATE, List.of(0.6));
         assertPlayedVolumes(SoundEffect.CARD_SHUFFLE, List.of(0.6));
         assertPlayedVolumes(SoundEffect.PREDICTION_REVEAL, List.of(0.6));
+        Assertions.assertEquals(List.of(0.54), clip(SoundEffect.ORACLE_BLIP).playedVolumes());
+        Assertions.assertEquals(List.of(1.03), clip(SoundEffect.ORACLE_BLIP).playedRates());
         Assertions.assertEquals(List.of(0.6), clip(SoundEffect.RESET).playedVolumes());
         Assertions.assertEquals(1, scheduler.startCount());
         Assertions.assertEquals(1.05, scheduler.lastDurationSeconds(), VOLUME_EPSILON);
@@ -121,6 +124,31 @@ class AudioClipSfxEngineTest {
         Assertions.assertEquals(1, scheduler.cancelCount());
         Assertions.assertEquals(2, shuffleClip.stopCount());
         Assertions.assertEquals(3, scheduler.startCount());
+    }
+
+    @Test
+    void replacesPreviousOracleBlipAndAppliesCurrentSettings() {
+        AudioClipSfxEngine engine = createEngine(DEFAULT_SETTINGS, new FixedBooleanRandom(true));
+        FakeAudioClip blipClip = clip(SoundEffect.ORACLE_BLIP);
+
+        engine.playOracleBlip(0.9, 1.0);
+        int stopsAfterFirstBlip = blipClip.stopCount();
+        engine.playOracleBlip(0.85, 1.04);
+        Assertions.assertEquals(List.of(0.54, 0.51), blipClip.playedVolumes());
+        Assertions.assertEquals(List.of(1.0, 1.04), blipClip.playedRates());
+        Assertions.assertTrue(blipClip.stopCount() > stopsAfterFirstBlip, "Новый blip должен остановить предыдущий");
+
+        engine.applySettings(new SoundSettings(35, 100, false, MusicTheme.NOCTURNAL_RITUAL));
+        engine.playOracleBlip(1.5, 1.0);
+        Assertions.assertEquals(1.0, blipClip.playedVolumes().get(blipClip.playedVolumes().size() - 1), VOLUME_EPSILON);
+
+        engine.applySettings(new SoundSettings(35, 60, true, MusicTheme.NOCTURNAL_RITUAL));
+        int playsBeforeMute = blipClip.playedVolumes().size();
+        engine.playOracleBlip(0.9, 1.0);
+        Assertions.assertEquals(playsBeforeMute, blipClip.playedVolumes().size());
+        int stopsBeforeExplicitStop = blipClip.stopCount();
+        engine.stopOracleBlip();
+        Assertions.assertEquals(stopsBeforeExplicitStop + 1, blipClip.stopCount());
     }
 
     @Test
@@ -243,6 +271,8 @@ class AudioClipSfxEngineTest {
         engine.stopCardShuffle();
         engine.playReset();
         engine.playPredictionReveal();
+        engine.playOracleBlip(0.9, 1.02);
+        engine.stopOracleBlip();
     }
 
     private FakeAudioClip clip(SoundEffect effect) {

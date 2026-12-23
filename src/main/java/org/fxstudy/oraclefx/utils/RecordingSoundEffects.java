@@ -19,6 +19,8 @@ public final class RecordingSoundEffects implements SoundEffects {
     public static final String CARD_SHUFFLE_STOP_EVENT = "card-shuffle-stop";
     public static final String RESET_EVENT = "reset";
     public static final String PREDICTION_REVEAL_EVENT = "prediction-reveal";
+    public static final String ORACLE_BLIP_EVENT = "oracle-blip";
+    public static final String ORACLE_BLIP_STOP_EVENT = "oracle-blip-stop";
     private final List<String> events = Collections.synchronizedList(new ArrayList<>());
 
     public List<String> events() {
@@ -70,5 +72,15 @@ public final class RecordingSoundEffects implements SoundEffects {
     @Override
     public void playPredictionReveal() {
         events.add(PREDICTION_REVEAL_EVENT);
+    }
+
+    @Override
+    public void playOracleBlip(double volumeFactor, double rate) {
+        events.add(ORACLE_BLIP_EVENT);
+    }
+
+    @Override
+    public void stopOracleBlip() {
+        events.add(ORACLE_BLIP_STOP_EVENT);
     }
 }

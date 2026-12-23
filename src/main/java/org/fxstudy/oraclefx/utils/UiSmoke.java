@@ -62,6 +62,7 @@ import org.fxstudy.oraclefx.logic.service.InterfaceLanguage;
 import org.fxstudy.oraclefx.logic.service.InterfaceLanguagePreferences;
 import org.fxstudy.oraclefx.logic.service.Messages;
 import org.fxstudy.oraclefx.logic.service.MusicTheme;
+import org.fxstudy.oraclefx.logic.service.OracleBlipRhythm;
 import org.fxstudy.oraclefx.logic.service.OracleTextService;
 import org.fxstudy.oraclefx.logic.service.SoundSettings;
 import org.fxstudy.oraclefx.logic.service.SoundSettingsPreferences;
@@ -107,6 +108,7 @@ public final class UiSmoke {
     private static final double LABEL_OVER_SLOT_TOLERANCE_PIXELS = 80.0;
     private static final double FREE_SPACE_POINT_INSET_PIXELS = 4.0;
     private static final long TYPING_PROGRESS_DELAY_MS = 100L;
+    private static final long CARD_NAME_BLIP_OBSERVATION_MS = 80L;
     private static final long SKIP_STABILITY_DELAY_MS = 250L;
     private static final long SLOW_TYPING_FRAME_MILLIS = 200L;
     private static final long SLOW_REVEAL_SETTLE_DELAY_MS = 800L;
@@ -173,6 +175,7 @@ public final class UiSmoke {
                 languagePreferences,
                 soundPreferences,
                 linkOpenerRecorder,
+                soundEffects,
                 failure,
                 isolatedPreferencesNode
         );
@@ -251,6 +254,7 @@ public final class UiSmoke {
             InterfaceLanguagePreferences languagePreferences,
             SoundSettingsPreferences soundPreferences,
             LinkOpenerRecorder linkOpenerRecorder,
+            RecordingSoundEffects soundEffects,
             AtomicReference<Exception> failure,
             Preferences isolatedPreferencesNode
     ) throws Exception {
@@ -266,7 +270,8 @@ public final class UiSmoke {
                         controllerReference.get(),
                         languagePreferences,
                         soundPreferences,
-                        linkOpenerRecorder
+                        linkOpenerRecorder,
+                        soundEffects
                 );
             } catch (Exception exception) {
                 scenarioFailure = exception;
@@ -295,7 +300,8 @@ public final class UiSmoke {
             TarotController controller,
             InterfaceLanguagePreferences isolatedLanguagePreferences,
             SoundSettingsPreferences isolatedSoundPreferences,
-            LinkOpenerRecorder linkOpenerRecorder
+            LinkOpenerRecorder linkOpenerRecorder,
+            RecordingSoundEffects soundEffects
     ) throws Exception {
         Messages russian = new Messages(InterfaceLanguage.RU);
         Messages english = new Messages(InterfaceLanguage.EN);
@@ -312,6 +318,7 @@ public final class UiSmoke {
                 () -> onFxThread(() -> controller.chat.getText()).equals(oracleText.welcome()),
                 STARTUP_TIMEOUT_MS
         );
+        assertOracleBlipRhythm(soundEffects, oracleText.welcome().length(), "blip-речь стартового приветствия");
         assertLanguageUi(
                 scene,
                 controller,
@@ -372,16 +379,17 @@ public final class UiSmoke {
                 oracleText,
                 outputDirectory,
                 isolatedLanguagePreferences,
-                realPreferenceBefore
+                realPreferenceBefore,
+                soundEffects
         );
         double oneCardHeight = onFxThread(() -> controller.card.getHeight());
 
         double threeCardHeight =
-                runThreeCardFlow(scene, controller, russian, oracleText, outputDirectory, oneCardHeight);
+                runThreeCardFlow(scene, controller, russian, oracleText, outputDirectory, oneCardHeight, soundEffects);
         assertCardTextLayout(scene, controller, threeCardHeight);
 
         runMajorAndQuestionFlow(scene, controller, russian, english, oracleText, outputDirectory, oneCardHeight);
-        runNewSpreadCancellationFlow(scene, controller, russian, english, oracleText, outputDirectory);
+        runNewSpreadCancellationFlow(scene, controller, russian, english, oracleText, outputDirectory, soundEffects);
         runResetFlow(
                 scene,
                 controller,
@@ -390,9 +398,10 @@ public final class UiSmoke {
                 oracleText,
                 outputDirectory,
                 isolatedLanguagePreferences,
-                isolatedSoundPreferences
+                isolatedSoundPreferences,
+                soundEffects
         );
-        runTypingSkipFlow(scene, controller, russian, oracleText, outputDirectory);
+        runTypingSkipFlow(scene, controller, russian, oracleText, outputDirectory, soundEffects);
         runAutoShuffleFlow(scene, controller, russian, oracleText, outputDirectory);
         runShuffleCancellationFlow(
                 isolatedLanguagePreferences,
@@ -422,7 +431,9 @@ public final class UiSmoke {
                 RecordingSoundEffects.CARD_SHUFFLE_EVENT,
                 RecordingSoundEffects.CARD_SHUFFLE_STOP_EVENT,
                 RecordingSoundEffects.RESET_EVENT,
-                RecordingSoundEffects.PREDICTION_REVEAL_EVENT
+                RecordingSoundEffects.PREDICTION_REVEAL_EVENT,
+                RecordingSoundEffects.ORACLE_BLIP_EVENT,
+                RecordingSoundEffects.ORACLE_BLIP_STOP_EVENT
         );
         for (String requiredEvent : requiredEvents) {
             if (!recordedEvents.contains(requiredEvent)) {
@@ -431,6 +442,33 @@ public final class UiSmoke {
                 );
             }
         }
+    }
+
+    private static void assertOracleBlipRhythm(
+            RecordingSoundEffects soundEffects,
+            int typedCharacters,
+            String description
+    ) {
+        long blipCount = countEvents(soundEffects, RecordingSoundEffects.ORACLE_BLIP_EVENT);
+        long minimumBlips = typedCharacters / OracleBlipRhythm.MAX_CHARACTERS_PER_BLIP;
+        long maximumBlips = typedCharacters / OracleBlipRhythm.MIN_CHARACTERS_PER_BLIP;
+        if (blipCount < minimumBlips || blipCount > maximumBlips) {
+            throw new IllegalStateException(
+                    description
+                    + ": ожидалось от "
+                    + minimumBlips
+                    + " до "
+                    + maximumBlips
+                    + " blip на "
+                    + typedCharacters
+                    + " символов, записано "
+                    + blipCount
+            );
+        }
+    }
+
+    private static long countEvents(RecordingSoundEffects soundEffects, String eventName) {
+        return soundEffects.events().stream().filter(eventName::equals).count();
     }
 
     private static void runSettingsMenuFlow(
@@ -550,7 +588,8 @@ public final class UiSmoke {
             OracleText oracleText,
             Path outputDirectory,
             InterfaceLanguagePreferences isolatedLanguagePreferences,
-            String realPreferenceBefore
+            String realPreferenceBefore,
+            RecordingSoundEffects soundEffects
     ) throws Exception {
         Messages english = new Messages(InterfaceLanguage.EN);
         onFxThread(() -> {
@@ -690,6 +729,7 @@ public final class UiSmoke {
         );
 
         fireSlotClick(scene, controller, 0);
+        long blipsBeforeCardName = countEvents(soundEffects, RecordingSoundEffects.ORACLE_BLIP_EVENT);
         assertEquals(Cursor.DEFAULT, onFxThread(oneCardCanvasNode::getCursor), "курсор обычный во время переворота");
         assertEquals(-1, onFxThread(controller.tarot::hoveredSlotIndex), "hover снят во время переворота");
         assertDeckCounter(
@@ -702,6 +742,24 @@ public final class UiSmoke {
                 () -> onFxThread(() -> controller.tarot.slotState(0)) == SlotRevealState.REVEALING
                 || onFxThread(() -> controller.tarot.phase()) == TarotPhase.COMPLETE,
                 SCENARIO_TIMEOUT_MS
+        );
+        waitUntil(
+                "печать названия карты без blip-речи",
+                () -> onFxThread(() -> controller.tarot.phase() == TarotPhase.REVEALING
+                && !controller.card.getText().isEmpty()
+                && controller.chat.getText().isEmpty()),
+                SCENARIO_TIMEOUT_MS
+        );
+        Thread.sleep(CARD_NAME_BLIP_OBSERVATION_MS);
+        assertEquals(
+                TarotPhase.REVEALING,
+                onFxThread(() -> controller.tarot.phase()),
+                "наблюдение за печатью названия карты до вступления"
+        );
+        assertEquals(
+                blipsBeforeCardName,
+                countEvents(soundEffects, RecordingSoundEffects.ORACLE_BLIP_EVENT),
+                "blip не звучит при печати названия карты"
         );
         waitForCompletedSpread(controller, oracleText, "");
         assertNonBlank(onFxThread(() -> controller.card.getText()), "название карты после расклада на одну карту");
@@ -788,7 +846,8 @@ public final class UiSmoke {
             Messages russian,
             OracleText oracleText,
             Path outputDirectory,
-            double oneCardHeight
+            double oneCardHeight,
+            RecordingSoundEffects soundEffects
     ) throws Exception {
         onFxThread(() -> {
             findButton(scene, FULL_DECK_THREE_BUTTON_SELECTOR).fire();
@@ -885,6 +944,23 @@ public final class UiSmoke {
                 SCENARIO_TIMEOUT_MS
         );
         waitForSimultaneousIntroAndPrediction(controller, oracleText);
+        waitUntil(
+                "вступление Оракула завершено во время печати предсказания",
+                () -> onFxThread(() -> controller.chat.getText().equals(oracleText.intro())),
+                SCENARIO_TIMEOUT_MS
+        );
+        long blipsBeforePredictionTail = countEvents(soundEffects, RecordingSoundEffects.ORACLE_BLIP_EVENT);
+        String predictionBeforeTail = onFxThread(() -> controller.prediction.getText());
+        Thread.sleep(TYPING_PROGRESS_DELAY_MS);
+        String predictionAfterTail = onFxThread(() -> controller.prediction.getText());
+        if (predictionAfterTail.length() <= predictionBeforeTail.length()) {
+            throw new IllegalStateException("Предсказание завершилось до проверки отсутствия blip-речи");
+        }
+        assertEquals(
+                blipsBeforePredictionTail,
+                countEvents(soundEffects, RecordingSoundEffects.ORACLE_BLIP_EVENT),
+                "blip не звучит при печати предсказания"
+        );
         String threeCardsText = onFxThread(() -> controller.card.getText());
         assertEquals(3, threeCardsText.split("\n\n").length, "три карты в области карт");
         assertEquals(3, positionLabels(scene).size(), "три подписи после третьей карты");
@@ -1131,7 +1207,8 @@ public final class UiSmoke {
             Messages russian,
             Messages english,
             OracleText oracleText,
-            Path outputDirectory
+            Path outputDirectory,
+            RecordingSoundEffects soundEffects
     ) throws Exception {
         // Отмена во время переворота и печати названия первой карты.
         onFxThread(() -> {
@@ -1139,11 +1216,15 @@ public final class UiSmoke {
             return null;
         });
         waitForAwaitingCovered(controller, THREE_CARD_COUNT);
+        long stopEventsBeforeNewSpread = countEvents(soundEffects, RecordingSoundEffects.ORACLE_BLIP_STOP_EVENT);
         onFxThread(() -> {
             fireSlotClickInFx(scene, controller, 1);
             findButton(scene, FULL_DECK_ONE_BUTTON_SELECTOR).fire();
             return null;
         });
+        if (countEvents(soundEffects, RecordingSoundEffects.ORACLE_BLIP_STOP_EVENT) <= stopEventsBeforeNewSpread) {
+            throw new IllegalStateException("Новый расклад не остановил blip-речь предыдущего призыва");
+        }
         waitForAwaitingCovered(controller, ONE_CARD_COUNT);
         waitUntil(
                 "призыв нового расклада после отмены",
@@ -1251,7 +1332,8 @@ public final class UiSmoke {
             OracleText oracleText,
             Path outputDirectory,
             InterfaceLanguagePreferences isolatedLanguagePreferences,
-            SoundSettingsPreferences isolatedSoundPreferences
+            SoundSettingsPreferences isolatedSoundPreferences,
+            RecordingSoundEffects soundEffects
     ) throws Exception {
         SoundSettings soundSettingsBeforeReset = isolatedSoundPreferences.load();
         fireResetAndAssertClean(
@@ -1482,6 +1564,7 @@ public final class UiSmoke {
                     && !chatText.isEmpty()
                     && chatText.length() < oracleText.promptForPosition(SpreadPosition.PAST).length();
         }), SCENARIO_TIMEOUT_MS);
+        long stopEventsBeforeTypingReset = countEvents(soundEffects, RecordingSoundEffects.ORACLE_BLIP_STOP_EVENT);
         fireResetAndAssertClean(
                 scene,
                 controller,
@@ -1490,6 +1573,9 @@ public final class UiSmoke {
                 FULL_DECK_SIZE,
                 "сброс во время раздачи и печати"
         );
+        if (countEvents(soundEffects, RecordingSoundEffects.ORACLE_BLIP_STOP_EVENT) <= stopEventsBeforeTypingReset) {
+            throw new IllegalStateException("Сброс во время печати не остановил blip-речь Оракула");
+        }
         assertResetSettlesCleanly(
                 scene,
                 controller,
@@ -1763,7 +1849,8 @@ public final class UiSmoke {
             TarotController controller,
             Messages russian,
             OracleText oracleText,
-            Path outputDirectory
+            Path outputDirectory,
+            RecordingSoundEffects soundEffects
     ) throws Exception {
         onFxThread(() -> {
             findButton(scene, FULL_DECK_THREE_BUTTON_SELECTOR).fire();
@@ -1862,6 +1949,7 @@ public final class UiSmoke {
             throw new IllegalStateException("Исключённые клики или меню остановили печать предсказания");
         }
 
+        long stopEventsBeforeSkip = countEvents(soundEffects, RecordingSoundEffects.ORACLE_BLIP_STOP_EVENT);
         onFxThread(() -> {
             String predictionBeforeSkip = controller.prediction.getText();
             Event.fireEvent(
@@ -1877,14 +1965,23 @@ public final class UiSmoke {
             assertEquals(TarotPhase.COMPLETE, controller.tarot.phase(), "пропуск не изменил фазу расклада");
             return null;
         });
+        if (countEvents(soundEffects, RecordingSoundEffects.ORACLE_BLIP_STOP_EVENT) <= stopEventsBeforeSkip) {
+            throw new IllegalStateException("Пропуск печати не остановил blip-речь Оракула");
+        }
         String chatAfterSkip = onFxThread(() -> controller.chat.getText());
         String predictionAfterSkip = onFxThread(() -> controller.prediction.getText());
+        long blipsAfterSkip = countEvents(soundEffects, RecordingSoundEffects.ORACLE_BLIP_EVENT);
         assertDeckCounter(
                 scene,
                 russian.deckCounter(DeckKind.FULL, FULL_DECK_SIZE - 3, FULL_DECK_SIZE),
                 "пропуск печати не изменил колоду"
         );
         Thread.sleep(SKIP_STABILITY_DELAY_MS);
+        assertEquals(
+                blipsAfterSkip,
+                countEvents(soundEffects, RecordingSoundEffects.ORACLE_BLIP_EVENT),
+                "после пропуска blip-речь не продолжается"
+        );
         assertEquals(chatAfterSkip, onFxThread(() -> controller.chat.getText()), "вступление не перезапущено");
         assertEquals(
                 predictionAfterSkip,

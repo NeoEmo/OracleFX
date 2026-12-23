@@ -12,7 +12,8 @@ public enum SoundEffect {
     CARD_FLIP_ALTERNATE("/org/fxstudy/oraclefx/sfx/cardSound/card-flip-2.wav"),
     CARD_SHUFFLE("/org/fxstudy/oraclefx/sfx/cardSound/card-shuffle.wav"),
     RESET("/org/fxstudy/oraclefx/sfx/ui/reset.wav"),
-    PREDICTION_REVEAL("/org/fxstudy/oraclefx/sfx/prediction/prediction-reveal.wav"),;
+    PREDICTION_REVEAL("/org/fxstudy/oraclefx/sfx/prediction/prediction-reveal.wav"),
+    ORACLE_BLIP("/org/fxstudy/oraclefx/sfx/oracle/oracle-blip.wav"),;
     private final String resourcePath;
 
     SoundEffect(String resourcePath) {

@@ -3,6 +3,7 @@ package org.fxstudy.oraclefx.controller;
 import java.util.EnumMap;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Random;
 import java.util.function.Consumer;
 import javafx.application.Platform;
 import javafx.event.ActionEvent;
@@ -44,6 +45,8 @@ import org.fxstudy.oraclefx.logic.service.InterfaceLanguagePreferences;
 import org.fxstudy.oraclefx.logic.service.LinkOpener;
 import org.fxstudy.oraclefx.logic.service.Messages;
 import org.fxstudy.oraclefx.logic.service.MusicTheme;
+import org.fxstudy.oraclefx.logic.service.OracleBlipRhythm;
+import org.fxstudy.oraclefx.logic.service.OracleBlipVariation;
 import org.fxstudy.oraclefx.logic.service.OracleTextService;
 import org.fxstudy.oraclefx.logic.service.ResilientLinkOpener;
 import org.fxstudy.oraclefx.logic.service.SilentSoundEffects;
@@ -110,6 +113,7 @@ public class TarotController {
     private final SoundSettingsPreferences soundPreferences;
     private final ResilientLinkOpener linkOpener;
     private final SoundEffects soundEffects;
+    private final Random oracleBlipRandom = new Random();
     private final Map<InterfaceLanguage, RadioMenuItem> languageItems = new EnumMap<>(InterfaceLanguage.class);
     private final Map<MusicTheme, RadioMenuItem> themeItems = new EnumMap<>(MusicTheme.class);
     private final Map<ExternalLink, MenuItem> linkItems = new EnumMap<>(ExternalLink.class);
@@ -129,6 +133,7 @@ public class TarotController {
     private Typewriter chatTypewriter;
     private Typewriter cardTypewriter;
     private Typewriter predictionTypewriter;
+    private OracleBlipRhythm oracleBlipRhythm;
     private DeckKind activeDeck = DeckKind.FULL;
     private SpreadSession currentSession;
     private long interactionGeneration;
@@ -276,8 +281,9 @@ public class TarotController {
         refreshInterfaceTexts();
         AutoHeightTextArea cardAutoHeight = new AutoHeightTextArea(card);
         cardAutoHeight.install();
+        oracleBlipRhythm = new OracleBlipRhythm(oracleBlipRandom);
         Runnable typingTick = oracle == null ? null : oracle::speak;
-        chatTypewriter = new Typewriter(chat, typingTick, typingFrameMillis);
+        chatTypewriter = new Typewriter(chat, this::onChatTypingTick, typingFrameMillis);
         cardTypewriter = new Typewriter(card, typingTick, typingFrameMillis);
         predictionTypewriter = new Typewriter(prediction, typingTick, typingFrameMillis);
         if (tarot != null) {
@@ -602,7 +608,29 @@ public class TarotController {
     @FXML
     protected void welcome() {
         chat.setEditable(false);
-        chatTypewriter.type(oracleText.welcome(), null);
+        startOracleSpeech(oracleText.welcome());
+    }
+
+    private void onChatTypingTick() {
+        if (oracle != null) {
+            oracle.speak();
+        }
+        if (oracleBlipRhythm.onTypedCharacter()) {
+            OracleBlipVariation variation = OracleBlipVariation.random(oracleBlipRandom);
+            soundEffects.playOracleBlip(variation.volumeFactor(), variation.rate());
+        }
+    }
+
+    private void startOracleSpeech(String text) {
+        resetOracleBlip();
+        chatTypewriter.type(text, null);
+    }
+
+    private void resetOracleBlip() {
+        if (oracleBlipRhythm != null) {
+            oracleBlipRhythm.reset();
+        }
+        soundEffects.stopOracleBlip();
     }
 
     @FXML
@@ -676,6 +704,7 @@ public class TarotController {
         if (predictionTypewriter != null) {
             predictionTypewriter.clear();
         }
+        resetOracleBlip();
     }
 
     @FXML
@@ -719,6 +748,9 @@ public class TarotController {
             return false;
         }
         typewriter.skip();
+        if (typewriter == chatTypewriter) {
+            resetOracleBlip();
+        }
         return true;
     }
 
@@ -764,7 +796,7 @@ public class TarotController {
         String prompt = session.hasAutoShuffled()
                 ? oracleText.reshufflePhrase() + RESHUFFLE_PROMPT_SEPARATOR + firstPrompt
                 : firstPrompt;
-        chatTypewriter.type(prompt, null);
+        startOracleSpeech(prompt);
     }
 
     private void beginNewInteraction() {
@@ -774,6 +806,7 @@ public class TarotController {
         if (chatTypewriter != null) {
             chatTypewriter.cancel();
         }
+        resetOracleBlip();
         if (cardTypewriter != null) {
             cardTypewriter.clear();
         }
@@ -804,9 +837,10 @@ public class TarotController {
         chatTypewriter.cancel();
         if (session.isComplete()) {
             chatTypewriter.clear();
+            resetOracleBlip();
         } else {
             SpreadPosition nextPosition = SpreadPosition.byIndex(session.nextPositionIndex());
-            chatTypewriter.type(oracleText.promptForPosition(nextPosition), null);
+            startOracleSpeech(oracleText.promptForPosition(nextPosition));
         }
     }
 
@@ -831,7 +865,7 @@ public class TarotController {
             oracle.vision();
         }
         soundEffects.playPredictionReveal();
-        chatTypewriter.type(oracleText.intro(), null);
+        startOracleSpeech(oracleText.intro());
         predictionTypewriter.type(reading.prediction(), null);
     }
 
