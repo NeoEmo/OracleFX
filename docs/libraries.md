@@ -7,10 +7,10 @@
 
 - **Gson 2.15.0** (`com.google.code.gson:gson`) — чтение JSON-фикстур
   (`cards.json`, `predictions/*`, `text/oracle.json`) и проверка данных
-  каталога. Единственная сторонняя runtime-библиотека приложения.
+  каталога. Единственная сторонняя (не JavaFX) runtime-библиотека приложения.
 
-JavaFX (`javafx-controls`, `javafx-fxml`) относится к платформе и описан в
-[docs/stack.md](stack.md).
+JavaFX (`javafx-controls`, `javafx-fxml`, `javafx-media`) относится к
+платформе и описан в [docs/stack.md](stack.md).
 
 ## Библиотеки тестирования
 
