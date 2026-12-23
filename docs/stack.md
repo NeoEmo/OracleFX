@@ -64,6 +64,12 @@
 - `src/main/resources/org/fxstudy/oraclefx/styles/` — CSS.
 - `src/main/resources/org/fxstudy/oraclefx/fonts/` — шрифты, подключаемые
   через CSS.
+- `src/main/resources/org/fxstudy/oraclefx/cursors/` — PNG-курсоры 32×32 RGBA
+  с прозрачным фоном: `default.png` (спокойный магический указатель) и
+  `interactive.png` (более яркий вариант с дополнительным свечением, искрами
+  и бирюзовым акцентом). Hotspot обоих — (4, 4). Runtime только загружает PNG;
+  воспроизводимая генерация — `utils/CursorAssetGenerator` через JavaFX Canvas
+  и `PngWriter`, без AWT.
 - `src/main/resources/org/fxstudy/oraclefx/music/` — четыре MP3-трека
   двух музыкальных тем (`Nocturnal-Ritual`, `Nocturnal-Ritual-2`,
   `Fortune-Tellers-Chamber`, `Fortune-Tellers-Chamber-2`) и `AUTHORS.md`
@@ -98,6 +104,19 @@
   своих рендерерах по [ADR 0004](adr/0004-mental-programming-and-naming.md);
   общие брендовые цвета берутся из `AppPalette`/`CardPalette` и корневых
   CSS-токенов.
+
+## Контракт курсоров
+
+- `org.fxstudy.oraclefx.ui.internal.AppCursors` лениво загружает PNG через
+  `ResourcePaths.cursor(...)`, кэширует `ImageCursor` с hotspot (4, 4) и при
+  недоступности ресурса откатывается к системному курсору: `default` →
+  `Cursor.DEFAULT`, `interactive` → `Cursor.HAND`.
+- Спокойный `default` применяется глобально к сцене/корню и Canvas карт в
+  покое, раздаче, перевороте, перемешивании, завершённом раскладе и после
+  сброса. Выразительный `interactive` применяется к кнопкам, меню настроек,
+  пунктам и содержимому его popup-меню, ползункам и допустимым обложкам карт.
+  Поля ввода (`questionField`, `chat`, `card`, `prediction`) получают
+  `Cursor.TEXT`. CSS-правило `-fx-cursor: hand` у кнопок не используется.
 
 ## Структура пакетов
 
@@ -158,9 +177,9 @@
   `FadeScheduler`, `FxFadeScheduler` и `OutgoingMusicPlayer`.
 - `org.fxstudy.oraclefx.resources` — `ResourcePaths`: единый источник
   classpath-путей к FXML-разметке, CSS-стилям, фикстурам, шрифтам, музыке,
-  SFX, каталогу курсоров (`cursors/` готовится под PNG-курсоры следующего
-  шага) и имени bundle сообщений; пакет покрывается модульным тестом и не
-  исключается из JaCoCo/Sonar coverage.
+  SFX, каталогу курсоров (`cursors/` с `default.png` и `interactive.png`) и
+  имени bundle сообщений; пакет покрывается модульным тестом и не исключается
+  из JaCoCo/Sonar coverage.
 - `org.fxstudy.oraclefx.controller` — `TarotController`: связка UI и логики,
   язык, единое меню настроек (язык, тема, громкости, mute, ссылки),
   активная колода, интерактивные ходы, независимые `Typewriter` для
@@ -175,7 +194,7 @@
   курсор) и `AppIcon`.
 - `org.fxstudy.oraclefx.ui.internal` — служебные типы UI: `TarotPhase`,
   `Slot`, `SlotRevealState`, `AutoHeightTextArea`, `Typewriter`,
-  `CardHitTester`, `MagicCursor`, `PositionLabel`, `AppPalette`.
+  `CardHitTester`, `AppCursors`, `PositionLabel`, `AppPalette`.
 - `org.fxstudy.oraclefx.ui.internal.art` — отрисовка карт: фасад
   `TarotCardRenderer`, `CardFaceRenderer`, `CardBackRenderer`, палитра
   `CardPalette` (брендовые цвета композиционно из `AppPalette` и карточные
@@ -184,10 +203,10 @@
   и `art.minor` — отдельные иллюстрации старших и младших арканов.
 - `org.fxstudy.oraclefx.ui.internal.oracle` — палитра, метрики, примитивы,
   рендереры сцены Оракула и модель анимации (`OracleAnimationState`, `OraclePose`).
-- `org.fxstudy.oraclefx.utils` — генерация превью, UI-smoke и
-  distribution-smoke; входит в модуль `org.fxstudy.oraclefx`, но не
-  экспортируется другим модулям, исключён из JaCoCo/Sonar coverage и не требует
-  `java.desktop`.
+- `org.fxstudy.oraclefx.utils` — генерация превью, PNG-курсоров
+  (`CursorAssetGenerator`), UI-smoke и distribution-smoke; входит в модуль
+  `org.fxstudy.oraclefx`, но не экспортируется другим модулям, исключён из
+  JaCoCo/Sonar coverage и не требует `java.desktop`.
 
 ## Правила кода
 
