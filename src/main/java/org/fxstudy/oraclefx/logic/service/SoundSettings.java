@@ -29,6 +29,16 @@ public record SoundSettings(int musicVolumePercent, int sfxVolumePercent, boolea
         );
     }
 
+    /**
+     * Громкость эффектов в долях от 0 до 1 с учётом общего mute.
+     */
+    public double effectiveSfxVolume() {
+        if (muted) {
+            return 0.0;
+        }
+        return sfxVolumePercent / (double) MAX_VOLUME_PERCENT;
+    }
+
     private static void validateVolume(int volumePercent, String name) {
         if (volumePercent < MIN_VOLUME_PERCENT || volumePercent > MAX_VOLUME_PERCENT) {
             throw new IllegalArgumentException(name + " must be between 0 and 100");
