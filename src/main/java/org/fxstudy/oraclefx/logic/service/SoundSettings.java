@@ -30,6 +30,34 @@ public record SoundSettings(int musicVolumePercent, int sfxVolumePercent, boolea
     }
 
     /**
+     * Возвращает копию с другой громкостью музыки, сохраняя остальные настройки.
+     */
+    public SoundSettings withMusicVolumePercent(int updatedMusicVolumePercent) {
+        return new SoundSettings(updatedMusicVolumePercent, sfxVolumePercent, muted, musicTheme);
+    }
+
+    /**
+     * Возвращает копию с другой громкостью эффектов, сохраняя остальные настройки.
+     */
+    public SoundSettings withSfxVolumePercent(int updatedSfxVolumePercent) {
+        return new SoundSettings(musicVolumePercent, updatedSfxVolumePercent, muted, musicTheme);
+    }
+
+    /**
+     * Возвращает копию с другим состоянием mute, сохраняя остальные настройки.
+     */
+    public SoundSettings withMuted(boolean updatedMuted) {
+        return new SoundSettings(musicVolumePercent, sfxVolumePercent, updatedMuted, musicTheme);
+    }
+
+    /**
+     * Возвращает копию с другой музыкальной темой, сохраняя остальные настройки.
+     */
+    public SoundSettings withMusicTheme(MusicTheme updatedMusicTheme) {
+        return new SoundSettings(musicVolumePercent, sfxVolumePercent, muted, updatedMusicTheme);
+    }
+
+    /**
      * Громкость музыки в долях от 0 до 1 с учётом общего mute.
      */
     public double effectiveMusicVolume() {

@@ -63,4 +63,9 @@ public final class SilentSoundEffects implements SoundEffects {
     public void stopOracleBlip() {
         // Звук отключён.
     }
+
+    @Override
+    public void shutdown() {
+        // Останавливать нечего.
+    }
 }

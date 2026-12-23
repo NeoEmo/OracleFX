@@ -15,6 +15,11 @@ import org.fxstudy.oraclefx.logic.service.SoundSettings;
  * звук перемешивания — через {@code MediaPlayer}, чтобы плавно менять его
  * громкость во время воспроизведения. Учитывает громкость и mute из настроек
  * звука и деградирует в тишину при ошибках загрузки или аудиоподсистемы.
+ * Изменение громкости эффектов применяется к последующим запускам: уже
+ * играющие короткие {@code AudioClip} нельзя перевести на новую громкость
+ * в полёте, поэтому mute или нулевая громкость останавливают все активные
+ * клипы сразу, а звук перемешивания и последующие запуски получают новую
+ * громкость.
  */
 public final class AudioClipSfxEngine implements SoundEffects {
     private static final double NORMAL_PLAYBACK_RATE = 1.0;
@@ -22,7 +27,7 @@ public final class AudioClipSfxEngine implements SoundEffects {
     private static final double MAX_VOLUME = 1.0;
     private final Map<SoundEffect, AudioClipHandle> clips = new EnumMap<>(SoundEffect.class);
     private final FadeableClipLoader fadeableClipLoader;
-    private final ShuffleFadeScheduler fadeScheduler;
+    private final FadeScheduler fadeScheduler;
     private final Random random;
     private final ShuffleFade shuffleFade = new ShuffleFade();
     private final String shuffleSource;
@@ -30,12 +35,13 @@ public final class AudioClipSfxEngine implements SoundEffects {
     private FadeableClipHandle activeShuffleClip;
     private boolean isShuffleActive;
     private double shuffleFadeFactor = 1.0;
+    private boolean shutdown;
 
     public AudioClipSfxEngine() {
         this(
                 AudioClipSfxEngine::loadJavaFxClip,
                 AudioClipSfxEngine::loadJavaFxFadeableClip,
-                new FxShuffleFadeScheduler(),
+                new FxFadeScheduler(),
                 new Random(),
                 SoundSettings.defaults()
         );
@@ -44,7 +50,7 @@ public final class AudioClipSfxEngine implements SoundEffects {
     AudioClipSfxEngine(
             AudioClipLoader clipLoader,
             FadeableClipLoader fadeableClipLoader,
-            ShuffleFadeScheduler fadeScheduler,
+            FadeScheduler fadeScheduler,
             Random random,
             SoundSettings initialSettings
     ) {
@@ -94,6 +100,9 @@ public final class AudioClipSfxEngine implements SoundEffects {
     @Override
     public void applySettings(SoundSettings settings) {
         soundSettings = Objects.requireNonNull(settings, "settings");
+        if (shutdown) {
+            return;
+        }
         double effectiveVolume = soundSettings.effectiveSfxVolume();
         if (effectiveVolume <= 0.0) {
             stopCardShuffle();
@@ -127,6 +136,9 @@ public final class AudioClipSfxEngine implements SoundEffects {
 
     @Override
     public void playCardShuffle(double fadeDurationSeconds) {
+        if (shutdown) {
+            return;
+        }
         stopCardShuffle();
         double effectiveVolume = soundSettings.effectiveSfxVolume();
         if (effectiveVolume <= 0.0) {
@@ -191,6 +203,17 @@ public final class AudioClipSfxEngine implements SoundEffects {
         stopClip(SoundEffect.ORACLE_BLIP);
     }
 
+    @Override
+    public void shutdown() {
+        if (shutdown) {
+            return;
+        }
+        shutdown = true;
+        stopCardShuffle();
+        stopAllClips();
+        clips.clear();
+    }
+
     private FadeableClipHandle loadShuffleClip() {
         if (shuffleSource == null) {
             return null;
@@ -247,7 +270,7 @@ public final class AudioClipSfxEngine implements SoundEffects {
 
     private void playOneShot(SoundEffect effect) {
         double effectiveVolume = soundSettings.effectiveSfxVolume();
-        if (effectiveVolume <= 0.0) {
+        if (shutdown || effectiveVolume <= 0.0) {
             return;
         }
         AudioClipHandle clip = clips.get(effect);

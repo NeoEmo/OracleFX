@@ -1,6 +1,8 @@
 package org.fxstudy.oraclefx.audio;
 
 import java.net.URL;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Objects;
 import org.fxstudy.oraclefx.logic.service.MusicEngine;
 import org.fxstudy.oraclefx.logic.service.MusicFade;
@@ -19,13 +21,13 @@ public final class JavaFxMusicEngine implements MusicEngine {
     private static final double INITIAL_TRANSITION_PROGRESS = 0.0;
     private static final double COMPLETE_TRANSITION_PROGRESS = 1.0;
     private final MusicPlayerLoader playerLoader;
-    private final MusicFadeScheduler fadeScheduler;
+    private final FadeScheduler fadeScheduler;
     private final MusicFade fadeCurve = new MusicFade();
     private final double fadeDurationSeconds;
     private SoundSettings settings = SoundSettings.defaults();
     private MusicPlaylist playlist;
     private MusicPlayerHandle activePlayer;
-    private MusicPlayerHandle outgoingPlayer;
+    private final List<OutgoingMusicPlayer> outgoingPlayers = new ArrayList<>();
     private boolean started;
     private boolean failed;
     private boolean transitionActive;
@@ -33,10 +35,10 @@ public final class JavaFxMusicEngine implements MusicEngine {
     private long transitionGeneration;
 
     public JavaFxMusicEngine() {
-        this(JavaFxMusicEngine::loadJavaFxPlayer, new FxMusicFadeScheduler(), MusicFade.DEFAULT_FADE_SECONDS);
+        this(JavaFxMusicEngine::loadJavaFxPlayer, new FxFadeScheduler(), MusicFade.DEFAULT_FADE_SECONDS);
     }
 
-    JavaFxMusicEngine(MusicPlayerLoader playerLoader, MusicFadeScheduler fadeScheduler, double fadeDurationSeconds) {
+    JavaFxMusicEngine(MusicPlayerLoader playerLoader, FadeScheduler fadeScheduler, double fadeDurationSeconds) {
         this.playerLoader = Objects.requireNonNull(playerLoader, "playerLoader");
         this.fadeScheduler = Objects.requireNonNull(fadeScheduler, "fadeScheduler");
         this.fadeDurationSeconds = fadeDurationSeconds;
@@ -104,7 +106,7 @@ public final class JavaFxMusicEngine implements MusicEngine {
         playlist = null;
         cancelTransition();
         transitionProgress = COMPLETE_TRANSITION_PROGRESS;
-        disposeOutgoingPlayer();
+        disposeOutgoingPlayers();
         disposeActivePlayer();
     }
 
@@ -134,7 +136,7 @@ public final class JavaFxMusicEngine implements MusicEngine {
         }
         configurePlayer(player);
         cancelTransition();
-        disposeOutgoingPlayer();
+        disposeOutgoingPlayers();
         activePlayer = player;
         transitionActive = true;
         transitionProgress = INITIAL_TRANSITION_PROGRESS;
@@ -153,9 +155,18 @@ public final class JavaFxMusicEngine implements MusicEngine {
             return;
         }
         configurePlayer(nextPlayer);
+        boolean wasTransitionActive = transitionActive;
+        double previousProgress = transitionProgress;
+        if (wasTransitionActive) {
+            double previousOutgoingFactor = fadeCurve.outgoingFactor(previousProgress);
+            for (OutgoingMusicPlayer outgoing : outgoingPlayers) {
+                outgoing.scaleFadeStartLevel(previousOutgoingFactor);
+            }
+        }
+        double activeStartLevel =
+                wasTransitionActive ? fadeCurve.incomingFactor(previousProgress) : COMPLETE_TRANSITION_PROGRESS;
+        outgoingPlayers.add(new OutgoingMusicPlayer(activePlayer, activeStartLevel));
         cancelTransition();
-        disposeOutgoingPlayer();
-        outgoingPlayer = activePlayer;
         activePlayer = nextPlayer;
         transitionActive = true;
         transitionProgress = INITIAL_TRANSITION_PROGRESS;
@@ -187,7 +198,7 @@ public final class JavaFxMusicEngine implements MusicEngine {
         if (!transitionActive || generation != transitionGeneration) {
             return;
         }
-        disposeOutgoingPlayer();
+        disposeOutgoingPlayers();
         transitionActive = false;
         transitionProgress = COMPLETE_TRANSITION_PROGRESS;
         applyVolumesAt(COMPLETE_TRANSITION_PROGRESS);
@@ -199,9 +210,10 @@ public final class JavaFxMusicEngine implements MusicEngine {
             double incomingVolume = fadeCurve.trackVolume(effectiveVolume, fadeCurve.incomingFactor(progress));
             setPlayerVolume(activePlayer, incomingVolume);
         }
-        if (outgoingPlayer != null) {
-            double outgoingVolume = fadeCurve.trackVolume(effectiveVolume, fadeCurve.outgoingFactor(progress));
-            setPlayerVolume(outgoingPlayer, outgoingVolume);
+        double outgoingFadeFactor = fadeCurve.outgoingFactor(progress);
+        for (OutgoingMusicPlayer outgoing : outgoingPlayers) {
+            double outgoingVolume = effectiveVolume * outgoing.fadeStartLevel() * outgoingFadeFactor;
+            setPlayerVolume(outgoing.player(), outgoingVolume);
         }
     }
 
@@ -212,7 +224,7 @@ public final class JavaFxMusicEngine implements MusicEngine {
 
     private void enterSilence() {
         cancelTransition();
-        disposeOutgoingPlayer();
+        disposeOutgoingPlayers();
         transitionProgress = COMPLETE_TRANSITION_PROGRESS;
         if (activePlayer == null) {
             return;
@@ -230,7 +242,7 @@ public final class JavaFxMusicEngine implements MusicEngine {
             return;
         }
         cancelTransition();
-        disposeOutgoingPlayer();
+        disposeOutgoingPlayers();
         transitionActive = false;
         transitionProgress = COMPLETE_TRANSITION_PROGRESS;
         applyVolumesAt(COMPLETE_TRANSITION_PROGRESS);
@@ -248,10 +260,19 @@ public final class JavaFxMusicEngine implements MusicEngine {
         if (!started) {
             return;
         }
-        if (player != activePlayer && player != outgoingPlayer) {
+        if (player != activePlayer && !isOutgoingPlayer(player)) {
             return;
         }
         markFailed();
+    }
+
+    private boolean isOutgoingPlayer(MusicPlayerHandle player) {
+        for (OutgoingMusicPlayer outgoing : outgoingPlayers) {
+            if (outgoing.player() == player) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private void markFailed() {
@@ -261,7 +282,7 @@ public final class JavaFxMusicEngine implements MusicEngine {
 
     private void releaseAllPlayers() {
         cancelTransition();
-        disposeOutgoingPlayer();
+        disposeOutgoingPlayers();
         disposeActivePlayer();
     }
 
@@ -298,10 +319,12 @@ public final class JavaFxMusicEngine implements MusicEngine {
         disposePlayer(player);
     }
 
-    private void disposeOutgoingPlayer() {
-        MusicPlayerHandle player = outgoingPlayer;
-        outgoingPlayer = null;
-        disposePlayer(player);
+    private void disposeOutgoingPlayers() {
+        List<OutgoingMusicPlayer> playersToDispose = List.copyOf(outgoingPlayers);
+        outgoingPlayers.clear();
+        for (OutgoingMusicPlayer outgoing : playersToDispose) {
+            disposePlayer(outgoing.player());
+        }
     }
 
     private void disposePlayer(MusicPlayerHandle player) {

@@ -26,4 +26,9 @@ public interface SoundEffects {
     void playOracleBlip(double volumeFactor, double rate);
 
     void stopOracleBlip();
+
+    /**
+     * Останавливает активные клипы и освобождает ресурсы движка при выходе.
+     */
+    void shutdown();
 }

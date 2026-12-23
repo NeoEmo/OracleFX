@@ -21,6 +21,7 @@ public final class RecordingSoundEffects implements SoundEffects {
     public static final String PREDICTION_REVEAL_EVENT = "prediction-reveal";
     public static final String ORACLE_BLIP_EVENT = "oracle-blip";
     public static final String ORACLE_BLIP_STOP_EVENT = "oracle-blip-stop";
+    public static final String SHUTDOWN_EVENT = "shutdown";
     private final List<String> events = Collections.synchronizedList(new ArrayList<>());
 
     public List<String> events() {
@@ -82,5 +83,10 @@ public final class RecordingSoundEffects implements SoundEffects {
     @Override
     public void stopOracleBlip() {
         events.add(ORACLE_BLIP_STOP_EVENT);
+    }
+
+    @Override
+    public void shutdown() {
+        events.add(SHUTDOWN_EVENT);
     }
 }

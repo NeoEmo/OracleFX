@@ -1,5 +1,6 @@
 package org.fxstudy.oraclefx.logic.service;
 
+import java.util.Arrays;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 
@@ -8,6 +9,14 @@ class MusicThemeTest {
     void exposesStableCodes() {
         Assertions.assertEquals("nocturnal-ritual", MusicTheme.NOCTURNAL_RITUAL.code());
         Assertions.assertEquals("fortune-tellers-chamber", MusicTheme.FORTUNE_TELLERS_CHAMBER.code());
+    }
+
+    @Test
+    void exposesLocalizationKeysForEachTheme() {
+        Assertions.assertEquals("music.theme.nocturnalRitual", MusicTheme.NOCTURNAL_RITUAL.messageKey());
+        Assertions.assertEquals("music.theme.fortuneTellersChamber", MusicTheme.FORTUNE_TELLERS_CHAMBER.messageKey());
+        long distinctKeyCount = Arrays.stream(MusicTheme.values()).map(MusicTheme::messageKey).distinct().count();
+        Assertions.assertEquals(MusicTheme.values().length, distinctKeyCount);
     }
 
     @Test

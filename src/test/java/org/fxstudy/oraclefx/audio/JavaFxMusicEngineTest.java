@@ -19,7 +19,7 @@ class JavaFxMusicEngineTest {
     private static final String CHAMBER_FIRST = "music/Fortune-Tellers-Chamber.mp3";
     private static final String CHAMBER_SECOND = "music/Fortune-Tellers-Chamber-2.mp3";
     private final Map<String, List<FakeMusicPlayer>> playersByTrack = new HashMap<>();
-    private final ManualMusicFadeScheduler scheduler = new ManualMusicFadeScheduler();
+    private final ManualFadeScheduler scheduler = new ManualFadeScheduler();
     private final MusicFade fade = new MusicFade();
 
     private JavaFxMusicEngine createEngine() {
@@ -151,6 +151,76 @@ class JavaFxMusicEngineTest {
     }
 
     @Test
+    void preservesOutgoingVolumeAndKeepsPlayerWhenThemeChangesDuringFadeIn() {
+        JavaFxMusicEngine engine = createEngine();
+        engine.start(DEFAULT_SETTINGS);
+        FakeMusicPlayer first = lastPlayer(NOCTURNAL_FIRST);
+        scheduler.progress(0.5);
+        double fadeInLevel = fade.incomingFactor(0.5);
+        double effectiveVolume = DEFAULT_SETTINGS.effectiveMusicVolume();
+        Assertions.assertEquals(effectiveVolume * fadeInLevel, first.lastVolume(), EPSILON);
+
+        engine.applySettings(new SoundSettings(35, 60, false, MusicTheme.FORTUNE_TELLERS_CHAMBER));
+
+        FakeMusicPlayer chamberFirst = lastPlayer(CHAMBER_FIRST);
+        Assertions.assertEquals(0, first.disposeCount());
+        Assertions.assertEquals(effectiveVolume * fadeInLevel, first.lastVolume(), EPSILON);
+        Assertions.assertEquals(0.0, chamberFirst.lastVolume(), EPSILON);
+
+        scheduler.progress(0.5);
+        Assertions.assertEquals(effectiveVolume * fadeInLevel * fade.outgoingFactor(0.5), first.lastVolume(), EPSILON);
+        Assertions.assertEquals(effectiveVolume * fade.incomingFactor(0.5), chamberFirst.lastVolume(), EPSILON);
+        Assertions.assertEquals(0, first.disposeCount());
+
+        scheduler.complete();
+        Assertions.assertEquals(1, first.disposeCount());
+        Assertions.assertEquals(0.35, chamberFirst.lastVolume(), EPSILON);
+        Assertions.assertEquals(0, chamberFirst.disposeCount());
+    }
+
+    @Test
+    void preservesOutgoingAndActiveVolumesWhenThemeChangesDuringCrossfade() {
+        JavaFxMusicEngine engine = createEngine();
+        engine.start(DEFAULT_SETTINGS);
+        scheduler.complete();
+        FakeMusicPlayer first = lastPlayer(NOCTURNAL_FIRST);
+        first.triggerApproachingEnd();
+        FakeMusicPlayer second = lastPlayer(NOCTURNAL_SECOND);
+        scheduler.progress(0.5);
+        double outgoingLevel = fade.outgoingFactor(0.5);
+        double incomingLevel = fade.incomingFactor(0.5);
+        double effectiveVolume = DEFAULT_SETTINGS.effectiveMusicVolume();
+        Assertions.assertEquals(effectiveVolume * outgoingLevel, first.lastVolume(), EPSILON);
+        Assertions.assertEquals(effectiveVolume * incomingLevel, second.lastVolume(), EPSILON);
+
+        engine.applySettings(new SoundSettings(35, 60, false, MusicTheme.FORTUNE_TELLERS_CHAMBER));
+
+        FakeMusicPlayer chamberFirst = lastPlayer(CHAMBER_FIRST);
+        Assertions.assertEquals(0, first.disposeCount());
+        Assertions.assertEquals(0, second.disposeCount());
+        Assertions.assertEquals(effectiveVolume * outgoingLevel, first.lastVolume(), EPSILON);
+        Assertions.assertEquals(effectiveVolume * incomingLevel, second.lastVolume(), EPSILON);
+        Assertions.assertEquals(0.0, chamberFirst.lastVolume(), EPSILON);
+
+        scheduler.progress(0.5);
+        Assertions.assertEquals(effectiveVolume * outgoingLevel * fade.outgoingFactor(0.5), first.lastVolume(), EPSILON);
+        Assertions.assertEquals(
+                effectiveVolume * incomingLevel * fade.outgoingFactor(0.5),
+                second.lastVolume(),
+                EPSILON
+        );
+        Assertions.assertEquals(effectiveVolume * fade.incomingFactor(0.5), chamberFirst.lastVolume(), EPSILON);
+        Assertions.assertEquals(0, first.disposeCount());
+        Assertions.assertEquals(0, second.disposeCount());
+
+        scheduler.complete();
+        Assertions.assertEquals(1, first.disposeCount());
+        Assertions.assertEquals(1, second.disposeCount());
+        Assertions.assertEquals(0.35, chamberFirst.lastVolume(), EPSILON);
+        Assertions.assertEquals(0, chamberFirst.disposeCount());
+    }
+
+    @Test
     void appliesVolumeAndMuteImmediatelyDuringFadeAndCrossfade() {
         JavaFxMusicEngine engine = createEngine();
         engine.start(DEFAULT_SETTINGS);
@@ -250,6 +320,7 @@ class JavaFxMusicEngineTest {
     void ignoresCallbacksFromCancelledTransitions() {
         JavaFxMusicEngine engine = createEngine();
         engine.start(DEFAULT_SETTINGS);
+        scheduler.complete();
         FakeMusicPlayer first = lastPlayer(NOCTURNAL_FIRST);
 
         first.triggerApproachingEnd();
@@ -388,7 +459,7 @@ class JavaFxMusicEngineTest {
 
     @Test
     void degradesToSilenceWhenFadeSchedulingFails() {
-        ManualMusicFadeScheduler failingScheduler = new ManualMusicFadeScheduler();
+        ManualFadeScheduler failingScheduler = new ManualFadeScheduler();
         failingScheduler.shouldThrowOnStart(true);
         JavaFxMusicEngine engine =
                 new JavaFxMusicEngine(this::loadPlayer, failingScheduler, MusicFade.DEFAULT_FADE_SECONDS);

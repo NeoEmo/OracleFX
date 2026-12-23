@@ -23,20 +23,22 @@ public class TarotApplication extends Application {
     public static final int MIN_WIDTH = 1180;
     public static final int MIN_HEIGHT = 720;
     private MusicEngine musicEngine;
+    private SoundEffects soundEffects;
 
     @Override
     public void start(Stage stage) throws IOException {
         FXMLLoader fxmlLoader = new FXMLLoader(TarotApplication.class.getResource(VIEW_RESOURCE));
         HostServicesLinkOpener linkOpener = new HostServicesLinkOpener(getHostServices());
-        SoundEffects soundEffects = new AudioClipSfxEngine();
+        soundEffects = new AudioClipSfxEngine();
         musicEngine = new JavaFxMusicEngine();
+        SoundEffects applicationSoundEffects = soundEffects;
         fxmlLoader.setControllerFactory(controllerType -> {
             if (controllerType == TarotController.class) {
                 return new TarotController(
                         InterfaceLanguagePreferences.applicationDefaults(),
                         SoundSettingsPreferences.applicationDefaults(),
                         linkOpener,
-                        soundEffects,
+                        applicationSoundEffects,
                         musicEngine
                 );
             }
@@ -53,18 +55,21 @@ public class TarotApplication extends Application {
         stage.setMinHeight(MIN_HEIGHT);
         stage.setScene(scene);
         stage.setMaximized(true);
-        stage.setOnCloseRequest(event -> stopMusic());
+        stage.setOnCloseRequest(event -> stopAudio());
         stage.show();
     }
 
     @Override
     public void stop() {
-        stopMusic();
+        stopAudio();
     }
 
-    private void stopMusic() {
+    private void stopAudio() {
         if (musicEngine != null) {
             musicEngine.stop();
+        }
+        if (soundEffects != null) {
+            soundEffects.shutdown();
         }
     }
 }

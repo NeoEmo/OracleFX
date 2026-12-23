@@ -4,16 +4,22 @@ package org.fxstudy.oraclefx.logic.service;
  * Музыкальная тема приложения. Коды используются для хранения в настройках.
  */
 public enum MusicTheme {
-    NOCTURNAL_RITUAL("nocturnal-ritual"),
-    FORTUNE_TELLERS_CHAMBER("fortune-tellers-chamber"),;
+    NOCTURNAL_RITUAL("nocturnal-ritual", "music.theme.nocturnalRitual"),
+    FORTUNE_TELLERS_CHAMBER("fortune-tellers-chamber", "music.theme.fortuneTellersChamber"),;
     private final String code;
+    private final String messageKey;
 
-    MusicTheme(String code) {
+    MusicTheme(String code, String messageKey) {
         this.code = code;
+        this.messageKey = messageKey;
     }
 
     public String code() {
         return code;
+    }
+
+    public String messageKey() {
+        return messageKey;
     }
 
     /**

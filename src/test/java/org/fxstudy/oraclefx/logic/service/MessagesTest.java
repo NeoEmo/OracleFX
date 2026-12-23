@@ -56,6 +56,27 @@ class MessagesTest {
         Assertions.assertEquals("Комната гадалки", russian.musicThemeName(MusicTheme.FORTUNE_TELLERS_CHAMBER));
         Assertions.assertEquals("Nocturnal Ritual", english.musicThemeName(MusicTheme.NOCTURNAL_RITUAL));
         Assertions.assertEquals("Fortune-Teller's Chamber", english.musicThemeName(MusicTheme.FORTUNE_TELLERS_CHAMBER));
+        for (MusicTheme theme : MusicTheme.values()) {
+            Assertions.assertFalse(russian.musicThemeName(theme).isBlank(), "musicThemeName RU " + theme);
+            Assertions.assertFalse(english.musicThemeName(theme).isBlank(), "musicThemeName EN " + theme);
+        }
+    }
+
+    @Test
+    void exposesLocalizedLinkLabelsForEachExternalLink() {
+        Messages russian = new Messages(InterfaceLanguage.RU);
+        Messages english = new Messages(InterfaceLanguage.EN);
+
+        Assertions.assertEquals("GitHub проекта", russian.linkLabel(ExternalLink.GITHUB));
+        Assertions.assertEquals("Telegram", russian.linkLabel(ExternalLink.TELEGRAM));
+        Assertions.assertEquals("Email", russian.linkLabel(ExternalLink.EMAIL));
+        Assertions.assertEquals("Project GitHub", english.linkLabel(ExternalLink.GITHUB));
+        Assertions.assertEquals("Telegram", english.linkLabel(ExternalLink.TELEGRAM));
+        Assertions.assertEquals("Email", english.linkLabel(ExternalLink.EMAIL));
+        for (ExternalLink link : ExternalLink.values()) {
+            Assertions.assertFalse(russian.linkLabel(link).isBlank(), "linkLabel RU " + link);
+            Assertions.assertFalse(english.linkLabel(link).isBlank(), "linkLabel EN " + link);
+        }
     }
 
     @Test
@@ -86,6 +107,9 @@ class MessagesTest {
                         messages.musicThemeName(theme).isBlank(),
                         "musicThemeName " + theme + ": " + language
                 );
+            }
+            for (ExternalLink link : ExternalLink.values()) {
+                Assertions.assertFalse(messages.linkLabel(link).isBlank(), "linkLabel " + link + ": " + language);
             }
             Assertions.assertFalse(messages.deckName(DeckKind.FULL).isBlank(), "deckName FULL: " + language);
             Assertions.assertFalse(
