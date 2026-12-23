@@ -203,6 +203,21 @@
             </plugin>
 
             <plugin>
+                <groupId>org.codehaus.mojo</groupId>
+                <artifactId>build-helper-maven-plugin</artifactId>
+                <version>3.9.0</version>
+                <executions>
+                    <execution>
+                        <id>parse-version</id>
+                        <phase>initialize</phase>
+                        <goals>
+                            <goal>parse-version</goal>
+                        </goals>
+                    </execution>
+                </executions>
+            </plugin>
+
+            <plugin>
                 <groupId>org.panteleyev</groupId>
                 <artifactId>jpackage-maven-plugin</artifactId>
                 <version>1.9.0</version>
@@ -216,7 +231,7 @@
                         <configuration>
                             <type>APP_IMAGE</type>
                             <name>OracleFX</name>
-                            <appVersion>${project.version}</appVersion>
+                            <appVersion>${parsedVersion.majorVersion}.${parsedVersion.minorVersion}.${parsedVersion.incrementalVersion}</appVersion>
                             <module>org.fxstudy.oraclefx/org.fxstudy.oraclefx.launcher.TarotApplication</module>
                             <runtimeImage>${project.build.directory}/OracleFX</runtimeImage>
                             <destination>${project.build.directory}/installer</destination>

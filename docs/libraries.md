@@ -20,6 +20,8 @@ JavaFX (`javafx-controls`, `javafx-fxml`) относится к платформ
 ## Сборочные плагины и анализаторы
 
 - **Maven Compiler Plugin 3.16.0** — компиляция с `--release 25`.
+- **Build Helper Maven Plugin 3.9.0** — разбор версии проекта для передачи
+  jpackage корректной версии приложения без суффикса `-SNAPSHOT`.
 - **JavaFX Maven Plugin 0.0.8** — запуск приложения (`javafx:run`) и сборка
   минимального runtime-образа через `jlink`.
 - **jpackage Maven Plugin 1.9.0** — сборка установочного образа приложения.

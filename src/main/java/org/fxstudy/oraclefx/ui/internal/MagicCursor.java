@@ -5,7 +5,6 @@ import javafx.scene.ImageCursor;
 import javafx.scene.canvas.Canvas;
 import javafx.scene.canvas.GraphicsContext;
 import javafx.scene.image.Image;
-import javafx.scene.image.WritableImage;
 import javafx.scene.paint.Color;
 import javafx.scene.paint.CycleMethod;
 import javafx.scene.paint.LinearGradient;
@@ -45,7 +44,7 @@ public final class MagicCursor {
                 return Cursor.HAND;
             }
             return new ImageCursor(cursorImage, HOTSPOT_X_PIXELS, HOTSPOT_Y_PIXELS);
-        } catch (RuntimeException | LinkageError failure) {
+        } catch (RuntimeException | LinkageError _) {
             return Cursor.HAND;
         }
     }
@@ -58,8 +57,7 @@ public final class MagicCursor {
         drawSparkle(graphics, 28.0, 9.0, 6.0, POINTER_TIP_COLOR);
         drawSparkle(graphics, 9.0, 31.0, 3.5, SPELL_CYAN_COLOR);
         drawSparkle(graphics, 31.0, 23.0, 2.5, SPELL_CYAN_COLOR);
-        WritableImage cursorImage = canvas.snapshot(null, null);
-        return cursorImage;
+        return canvas.snapshot(null, null);
     }
 
     private static void drawAura(GraphicsContext graphics) {

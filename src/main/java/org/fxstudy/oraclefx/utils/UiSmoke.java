@@ -109,6 +109,14 @@ public final class UiSmoke {
     private static final long HOVER_SETTLE_DELAY_MS = 240L;
     private static final long PRESS_SETTLE_DELAY_MS = 90L;
     private static final String RESHUFFLE_PROMPT_SEPARATOR = " ";
+    private static final String HELLO_VIEW_RESOURCE = "/org/fxstudy/oraclefx/hello-view.fxml";
+    private static final String STYLES_RESOURCE = "/org/fxstudy/oraclefx/styles/Styles.css";
+    private static final String THEME_RESOURCE = "/org/fxstudy/oraclefx/styles/Theme.css";
+    private static final String FULL_DECK_ONE_BUTTON_SELECTOR = "#fullDeckOneButton";
+    private static final String MAJOR_ARCANA_ONE_BUTTON_SELECTOR = "#majorArcanaOneButton";
+    private static final String FULL_DECK_THREE_BUTTON_SELECTOR = "#fullDeckThreeButton";
+    private static final String MAJOR_ARCANA_THREE_BUTTON_SELECTOR = "#majorArcanaThreeButton";
+    private static final String RESET_DECK_BUTTON_SELECTOR = "#resetDeckButton";
 
     private UiSmoke() {
     }
@@ -126,6 +134,31 @@ public final class UiSmoke {
         CountDownLatch startupCompleted = new CountDownLatch(1);
         Preferences isolatedPreferencesNode = Preferences.userRoot().node("oraclefx-ui-smoke-" + UUID.randomUUID());
         InterfaceLanguagePreferences languagePreferences = new InterfaceLanguagePreferences(isolatedPreferencesNode);
+        startFxRuntime(sceneReference, controllerReference, languagePreferences, failure, startupCompleted);
+        startupCompleted.await();
+        Exception scenarioFailure = collectScenarioFailure(
+                outputDirectory,
+                sceneReference,
+                controllerReference,
+                languagePreferences,
+                failure,
+                isolatedPreferencesNode
+        );
+        Platform.exit();
+        if (scenarioFailure != null) {
+            LOGGER.log(System.Logger.Level.ERROR, "UI smoke failed", scenarioFailure);
+            throw new IllegalStateException("UI smoke failed", scenarioFailure);
+        }
+        System.exit(0);
+    }
+
+    private static void startFxRuntime(
+            AtomicReference<Scene> sceneReference,
+            AtomicReference<TarotController> controllerReference,
+            InterfaceLanguagePreferences languagePreferences,
+            AtomicReference<Exception> failure,
+            CountDownLatch startupCompleted
+    ) {
         Platform.startup(() -> {
             Thread
                 .currentThread()
@@ -134,7 +167,7 @@ public final class UiSmoke {
                         uncaughtError
                 ));
             try {
-                FXMLLoader loader = new FXMLLoader(UiSmoke.class.getResource("/org/fxstudy/oraclefx/hello-view.fxml"));
+                FXMLLoader loader = new FXMLLoader(UiSmoke.class.getResource(HELLO_VIEW_RESOURCE));
                 loader.setControllerFactory(controllerType -> {
                     if (controllerType == TarotController.class) {
                         TarotService tarotService = new TarotService(TarotCatalog.standard(), new Random(RANDOM_SEED));
@@ -145,14 +178,8 @@ public final class UiSmoke {
                 Parent root = loader.load();
                 TarotController controller = loader.getController();
                 Scene scene = new Scene(root, SCENE_WIDTH, SCENE_HEIGHT);
-                scene.getStylesheets().add(UiSmoke.class
-                    .getResource("/org/fxstudy/oraclefx/styles/Styles.css")
-                    .toExternalForm()
-                );
-                scene.getStylesheets().add(UiSmoke.class
-                    .getResource("/org/fxstudy/oraclefx/styles/Theme.css")
-                    .toExternalForm()
-                );
+                scene.getStylesheets().add(UiSmoke.class.getResource(STYLES_RESOURCE).toExternalForm());
+                scene.getStylesheets().add(UiSmoke.class.getResource(THEME_RESOURCE).toExternalForm());
                 Stage stage = new Stage();
                 stage.setTitle("OracleFX UI smoke");
                 stage.setScene(scene);
@@ -165,7 +192,16 @@ public final class UiSmoke {
                 startupCompleted.countDown();
             }
         });
-        startupCompleted.await();
+    }
+
+    private static Exception collectScenarioFailure(
+            Path outputDirectory,
+            AtomicReference<Scene> sceneReference,
+            AtomicReference<TarotController> controllerReference,
+            InterfaceLanguagePreferences languagePreferences,
+            AtomicReference<Exception> failure,
+            Preferences isolatedPreferencesNode
+    ) throws Exception {
         Exception scenarioFailure = null;
         try {
             if (failure.get() != null) {
@@ -191,13 +227,7 @@ public final class UiSmoke {
                 }
             }
         }
-        Exception finalFailure = scenarioFailure;
-        Platform.exit();
-        if (finalFailure != null) {
-            finalFailure.printStackTrace();
-            throw new IllegalStateException("UI smoke failed", finalFailure);
-        }
-        System.exit(0);
+        return scenarioFailure;
     }
 
     private static void runScenario(
@@ -244,7 +274,6 @@ public final class UiSmoke {
                 scene,
                 controller,
                 russian,
-                english,
                 oracleText,
                 outputDirectory,
                 isolatedLanguagePreferences,
@@ -271,14 +300,14 @@ public final class UiSmoke {
             Scene scene,
             TarotController controller,
             Messages russian,
-            Messages english,
             OracleText oracleText,
             Path outputDirectory,
             InterfaceLanguagePreferences isolatedLanguagePreferences,
             String realPreferenceBefore
     ) throws Exception {
+        Messages english = new Messages(InterfaceLanguage.EN);
         onFxThread(() -> {
-            findButton(scene, "#fullDeckOneButton").fire();
+            findButton(scene, FULL_DECK_ONE_BUTTON_SELECTOR).fire();
             return null;
         });
         waitUntil(
@@ -515,7 +544,7 @@ public final class UiSmoke {
             double oneCardHeight
     ) throws Exception {
         onFxThread(() -> {
-            findButton(scene, "#fullDeckThreeButton").fire();
+            findButton(scene, FULL_DECK_THREE_BUTTON_SELECTOR).fire();
             return null;
         });
         assertEquals("", onFxThread(() -> controller.card.getText()), "область карт очищена новым раскладом");
@@ -699,7 +728,7 @@ public final class UiSmoke {
             double oneCardHeight
     ) throws Exception {
         onFxThread(() -> {
-            findButton(scene, "#majorArcanaOneButton").fire();
+            findButton(scene, MAJOR_ARCANA_ONE_BUTTON_SELECTOR).fire();
             return null;
         });
         waitForAwaitingCovered(controller, ONE_CARD_COUNT);
@@ -859,13 +888,13 @@ public final class UiSmoke {
     ) throws Exception {
         // Отмена во время переворота и печати названия первой карты.
         onFxThread(() -> {
-            findButton(scene, "#fullDeckThreeButton").fire();
+            findButton(scene, FULL_DECK_THREE_BUTTON_SELECTOR).fire();
             return null;
         });
         waitForAwaitingCovered(controller, THREE_CARD_COUNT);
         onFxThread(() -> {
             fireSlotClickInFx(scene, controller, 1);
-            findButton(scene, "#fullDeckOneButton").fire();
+            findButton(scene, FULL_DECK_ONE_BUTTON_SELECTOR).fire();
             return null;
         });
         waitForAwaitingCovered(controller, ONE_CARD_COUNT);
@@ -910,7 +939,7 @@ public final class UiSmoke {
         );
         // Отмена после раскрытой карты с подписью позиции.
         onFxThread(() -> {
-            findButton(scene, "#fullDeckThreeButton").fire();
+            findButton(scene, FULL_DECK_THREE_BUTTON_SELECTOR).fire();
             return null;
         });
         waitForAwaitingCovered(controller, THREE_CARD_COUNT);
@@ -927,7 +956,7 @@ public final class UiSmoke {
                 "счётчик отменяемого расклада после одного клика"
         );
         onFxThread(() -> {
-            findButton(scene, "#fullDeckOneButton").fire();
+            findButton(scene, FULL_DECK_ONE_BUTTON_SELECTOR).fire();
             return null;
         });
         waitForAwaitingCovered(controller, ONE_CARD_COUNT);
@@ -1011,7 +1040,7 @@ public final class UiSmoke {
         assertHasContent(resetFrame, "сцена после сброса колоды");
 
         onFxThread(() -> {
-            Button resetButton = findButton(scene, "#resetDeckButton");
+            Button resetButton = findButton(scene, RESET_DECK_BUTTON_SELECTOR);
             resetButton.fire();
             resetButton.fire();
             assertResetCleanInFx(scene, controller, russian, "повторный сброс");
@@ -1037,7 +1066,7 @@ public final class UiSmoke {
         assertHasContent(repeatedResetFrame, "сцена после повторного сброса");
 
         onFxThread(() -> {
-            findButton(scene, "#majorArcanaOneButton").fire();
+            findButton(scene, MAJOR_ARCANA_ONE_BUTTON_SELECTOR).fire();
             return null;
         });
         waitForAwaitingCovered(controller, ONE_CARD_COUNT);
@@ -1124,7 +1153,7 @@ public final class UiSmoke {
         );
 
         onFxThread(() -> {
-            findButton(scene, "#fullDeckThreeButton").fire();
+            findButton(scene, FULL_DECK_THREE_BUTTON_SELECTOR).fire();
             return null;
         });
         waitForAwaitingCovered(controller, THREE_CARD_COUNT);
@@ -1183,7 +1212,7 @@ public final class UiSmoke {
         assertHasContent(selectionResetFrame, "сцена после сброса незавершённого выбора");
 
         onFxThread(() -> {
-            findButton(scene, "#fullDeckThreeButton").fire();
+            findButton(scene, FULL_DECK_THREE_BUTTON_SELECTOR).fire();
             return null;
         });
         waitUntil("раздача и частичная печать призыва перед сбросом", () -> onFxThread(() -> {
@@ -1214,7 +1243,7 @@ public final class UiSmoke {
         assertHasContent(dealingResetFrame, "сцена после сброса во время раздачи и печати");
 
         onFxThread(() -> {
-            findButton(scene, "#fullDeckThreeButton").fire();
+            findButton(scene, FULL_DECK_THREE_BUTTON_SELECTOR).fire();
             return null;
         });
         waitForAwaitingCovered(controller, THREE_CARD_COUNT);
@@ -1256,7 +1285,7 @@ public final class UiSmoke {
         assertHasContent(revealResetFrame, "сцена после сброса во время переворота");
 
         onFxThread(() -> {
-            findButton(scene, "#fullDeckOneButton").fire();
+            findButton(scene, FULL_DECK_ONE_BUTTON_SELECTOR).fire();
             return null;
         });
         waitForAwaitingCovered(controller, ONE_CARD_COUNT);
@@ -1373,7 +1402,7 @@ public final class UiSmoke {
             String description
     ) throws Exception {
         onFxThread(() -> {
-            findButton(scene, "#resetDeckButton").fire();
+            findButton(scene, RESET_DECK_BUTTON_SELECTOR).fire();
             assertResetCleanInFx(scene, controller, messages, description);
             return null;
         });
@@ -1476,7 +1505,7 @@ public final class UiSmoke {
             Path outputDirectory
     ) throws Exception {
         onFxThread(() -> {
-            findButton(scene, "#fullDeckThreeButton").fire();
+            findButton(scene, FULL_DECK_THREE_BUTTON_SELECTOR).fire();
             return null;
         });
         waitUntil("частичный призыв во время раздачи", () -> onFxThread(() -> {
@@ -1629,8 +1658,8 @@ public final class UiSmoke {
             String chatBefore = controller.chat.getText();
             String predictionBefore = controller.prediction.getText();
             Node[] excludedTargets = {
-                    findButton(scene, "#fullDeckOneButton"),
-                    findButton(scene, "#resetDeckButton"),
+                    findButton(scene, FULL_DECK_ONE_BUTTON_SELECTOR),
+                    findButton(scene, RESET_DECK_BUTTON_SELECTOR),
                     controller.questionField,
                     controller.chat,
                     controller.card,
@@ -1732,7 +1761,7 @@ public final class UiSmoke {
         AtomicReference<Scene> slowSceneReference = new AtomicReference<>();
         AtomicReference<TarotController> slowControllerReference = new AtomicReference<>();
         Stage slowStage = onFxThread(() -> {
-            FXMLLoader loader = new FXMLLoader(UiSmoke.class.getResource("/org/fxstudy/oraclefx/hello-view.fxml"));
+            FXMLLoader loader = new FXMLLoader(UiSmoke.class.getResource(HELLO_VIEW_RESOURCE));
             loader.setControllerFactory(controllerType -> {
                 if (controllerType == TarotController.class) {
                     TarotService tarotService = new TarotService(TarotCatalog.standard(), new Random(RANDOM_SEED));
@@ -1743,14 +1772,8 @@ public final class UiSmoke {
             Parent root = loader.load();
             TarotController slowController = loader.getController();
             Scene slowScene = new Scene(root, SCENE_WIDTH, SCENE_HEIGHT);
-            slowScene.getStylesheets().add(UiSmoke.class
-                .getResource("/org/fxstudy/oraclefx/styles/Styles.css")
-                .toExternalForm()
-            );
-            slowScene.getStylesheets().add(UiSmoke.class
-                .getResource("/org/fxstudy/oraclefx/styles/Theme.css")
-                .toExternalForm()
-            );
+            slowScene.getStylesheets().add(UiSmoke.class.getResource(STYLES_RESOURCE).toExternalForm());
+            slowScene.getStylesheets().add(UiSmoke.class.getResource(THEME_RESOURCE).toExternalForm());
             Stage stage = new Stage();
             stage.setTitle("OracleFX UI smoke — цепочка пропуска");
             stage.setScene(slowScene);
@@ -1763,7 +1786,7 @@ public final class UiSmoke {
             Scene slowScene = slowSceneReference.get();
             TarotController slowController = slowControllerReference.get();
             onFxThread(() -> {
-                findButton(slowScene, "#fullDeckOneButton").fire();
+                findButton(slowScene, FULL_DECK_ONE_BUTTON_SELECTOR).fire();
                 return null;
             });
             waitForAwaitingCovered(slowController, ONE_CARD_COUNT);
@@ -1834,7 +1857,7 @@ public final class UiSmoke {
     ) throws Exception {
         for (int spreadIndex = 0; spreadIndex < MAJOR_DECK_SIZE; spreadIndex++) {
             onFxThread(() -> {
-                findButton(scene, "#majorArcanaOneButton").fire();
+                findButton(scene, MAJOR_ARCANA_ONE_BUTTON_SELECTOR).fire();
                 return null;
             });
             waitForAwaitingCovered(controller, ONE_CARD_COUNT);
@@ -1846,7 +1869,7 @@ public final class UiSmoke {
                 "колода старших арканов исчерпана перед автоматическим перемешиванием"
         );
         onFxThread(() -> {
-            findButton(scene, "#majorArcanaOneButton").fire();
+            findButton(scene, MAJOR_ARCANA_ONE_BUTTON_SELECTOR).fire();
             return null;
         });
         waitUntil(
@@ -1925,7 +1948,7 @@ public final class UiSmoke {
         save(autoShuffleCompleteFrame, outputDirectory.resolve("12-auto-shuffle-complete.png"));
         assertHasContent(autoShuffleCompleteFrame, "расклад после автоматического перемешивания");
         onFxThread(() -> {
-            findButton(scene, "#resetDeckButton").fire();
+            findButton(scene, RESET_DECK_BUTTON_SELECTOR).fire();
             return null;
         });
         assertEquals(
@@ -1959,7 +1982,7 @@ public final class UiSmoke {
         AtomicReference<Scene> shuffleSceneReference = new AtomicReference<>();
         AtomicReference<TarotController> shuffleControllerReference = new AtomicReference<>();
         Stage shuffleStage = onFxThread(() -> {
-            FXMLLoader loader = new FXMLLoader(UiSmoke.class.getResource("/org/fxstudy/oraclefx/hello-view.fxml"));
+            FXMLLoader loader = new FXMLLoader(UiSmoke.class.getResource(HELLO_VIEW_RESOURCE));
             loader.setControllerFactory(controllerType -> {
                 if (controllerType == TarotController.class) {
                     TarotService tarotService = new TarotService(TarotCatalog.standard(), new Random(RANDOM_SEED));
@@ -1971,12 +1994,8 @@ public final class UiSmoke {
             Parent root = loader.load();
             TarotController shuffleController = loader.getController();
             Scene shuffleScene = new Scene(root, SCENE_WIDTH, SCENE_HEIGHT);
-            shuffleScene
-                .getStylesheets()
-                .add(UiSmoke.class.getResource("/org/fxstudy/oraclefx/styles/Styles.css").toExternalForm());
-            shuffleScene
-                .getStylesheets()
-                .add(UiSmoke.class.getResource("/org/fxstudy/oraclefx/styles/Theme.css").toExternalForm());
+            shuffleScene.getStylesheets().add(UiSmoke.class.getResource(STYLES_RESOURCE).toExternalForm());
+            shuffleScene.getStylesheets().add(UiSmoke.class.getResource(THEME_RESOURCE).toExternalForm());
             Stage stage = new Stage();
             stage.setTitle("OracleFX UI smoke — отмена перемешивания");
             stage.setScene(shuffleScene);
@@ -1991,7 +2010,7 @@ public final class UiSmoke {
             TarotService shuffleService = shuffleServiceReference.get();
             depleteMajorDeck(shuffleService);
             onFxThread(() -> {
-                findButton(shuffleScene, "#majorArcanaOneButton").fire();
+                findButton(shuffleScene, MAJOR_ARCANA_ONE_BUTTON_SELECTOR).fire();
                 return null;
             });
             waitUntil(
@@ -2006,7 +2025,7 @@ public final class UiSmoke {
                     "счётчик старших арканов в перемешивании перед сбросом"
             );
             onFxThread(() -> {
-                findButton(shuffleScene, "#resetDeckButton").fire();
+                findButton(shuffleScene, RESET_DECK_BUTTON_SELECTOR).fire();
                 assertResetCleanInFx(shuffleScene, shuffleController, russian, "сброс во время перемешивания");
                 return null;
             });
@@ -2031,7 +2050,7 @@ public final class UiSmoke {
 
             depleteMajorDeck(shuffleService);
             onFxThread(() -> {
-                findButton(shuffleScene, "#majorArcanaOneButton").fire();
+                findButton(shuffleScene, MAJOR_ARCANA_ONE_BUTTON_SELECTOR).fire();
                 return null;
             });
             waitUntil(
@@ -2040,7 +2059,7 @@ public final class UiSmoke {
                     SCENARIO_TIMEOUT_MS
             );
             onFxThread(() -> {
-                findButton(shuffleScene, "#fullDeckOneButton").fire();
+                findButton(shuffleScene, FULL_DECK_ONE_BUTTON_SELECTOR).fire();
                 return null;
             });
             waitForAwaitingCovered(shuffleController, ONE_CARD_COUNT);
@@ -2178,7 +2197,7 @@ public final class UiSmoke {
         );
         forceLayout(scene);
         onFxThread(() -> {
-            findButton(scene, "#fullDeckThreeButton").fire();
+            findButton(scene, FULL_DECK_THREE_BUTTON_SELECTOR).fire();
             return null;
         });
         waitForAwaitingCovered(controller, THREE_CARD_COUNT);
@@ -2203,120 +2222,147 @@ public final class UiSmoke {
 
     private static void assertMinimumWindowLayout(Scene scene, TarotController controller) throws Exception {
         onFxThread(() -> {
-            Bounds sceneBounds = new BoundingBox(0.0, 0.0, scene.getWidth(), scene.getHeight());
-            Node topPanel = requiredNode(scene.lookup(".top-panel"), "верхняя панель");
-            Node bottomPanel = requiredNode(controller.questionField.getParent(), "нижняя панель");
-            Node rightPanel = requiredNode(controller.chat.getParent(), "правая панель");
-            Node tarotView = controller.tarot;
-            Node canvas = canvasNodeInFx(scene);
-            Bounds topBounds = boundsInScene(topPanel);
-            Bounds bottomBounds = boundsInScene(bottomPanel);
-            Bounds rightBounds = boundsInScene(rightPanel);
-            Bounds tarotBounds = boundsInScene(tarotView);
-            Bounds canvasBounds = boundsInScene(canvas);
-            assertWithin(topBounds, sceneBounds, "верхняя панель внутри окна");
-            assertWithin(bottomBounds, sceneBounds, "нижняя панель внутри окна");
-            assertWithin(rightBounds, sceneBounds, "правая панель внутри окна");
-            assertWithin(tarotBounds, sceneBounds, "сцена карт внутри окна");
-            assertWithin(canvasBounds, tarotBounds, "полотно карт внутри сцены карт");
-            assertNoOverlap(topBounds, bottomBounds, "верхняя и нижняя панели");
-            assertNoOverlap(topBounds, rightBounds, "верхняя и правая панели");
-            assertNoOverlap(topBounds, tarotBounds, "верхняя панель и сцена карт");
-            assertNoOverlap(bottomBounds, rightBounds, "нижняя и правая панели");
-            assertNoOverlap(bottomBounds, tarotBounds, "нижняя панель и сцена карт");
-            assertNoOverlap(rightBounds, tarotBounds, "правая панель и сцена карт");
-
-            Node deckCounter = deckCounterLabelInFx(scene, "на минимальном окне");
-            Node languageMenu = requiredNode(controller.languageMenu, "меню языка");
-            assertWithin(boundsInScene(deckCounter), topBounds, "счётчик внутри верхней панели");
-            assertWithin(boundsInScene(languageMenu), topBounds, "меню языка внутри верхней панели");
-            assertNoOverlap(boundsInScene(deckCounter), boundsInScene(languageMenu), "счётчик и меню языка");
-            assertNotClipped(deckCounter, "счётчик активной колоды");
-
-            Node[] rightChildren = {controller.chat, controller.card, controller.prediction};
-            String[] rightNames = {"чат", "область карт", "предсказание"};
-            for (int childIndex = 0; childIndex < rightChildren.length; childIndex++) {
-                assertWithin(
-                        boundsInScene(rightChildren[childIndex]),
-                        rightBounds,
-                        rightNames[childIndex] + " внутри правой панели"
-                );
-                if (childIndex > 0) {
-                    assertNoOverlap(
-                            boundsInScene(rightChildren[childIndex - 1]),
-                            boundsInScene(rightChildren[childIndex]),
-                            "соседние области правой панели: " + rightNames[childIndex - 1] + " и " + rightNames[childIndex]
-                    );
-                }
-            }
-
-            Node[] bottomChildren = {
-                    findButton(scene, "#fullDeckOneButton"),
-                    findButton(scene, "#majorArcanaOneButton"),
-                    findButton(scene, "#fullDeckThreeButton"),
-                    findButton(scene, "#majorArcanaThreeButton"),
-                    findButton(scene, "#resetDeckButton"),
-                    controller.questionField,
-            };
-            String[] bottomNames = {
-                    "Полная колода",
-                    "Старшие арканы",
-                    "Полная · 3 карты",
-                    "Старшие · 3 карты",
-                    "Сброс колоды",
-                    "поле вопроса",
-            };
-            for (int childIndex = 0; childIndex < bottomChildren.length; childIndex++) {
-                Node child = bottomChildren[childIndex];
-                Bounds childBounds = boundsInScene(child);
-                assertWithin(childBounds, bottomBounds, bottomNames[childIndex] + " внутри нижней панели");
-                if (child == controller.questionField) {
-                    if (childBounds.getWidth() + LAYOUT_TOLERANCE_PIXELS < controller.questionField.getMinWidth()) {
-                        throw new IllegalStateException(
-                                "Поле вопроса сжато меньше минимальной ширины на минимальном окне: " + childBounds.getWidth()
-                        );
-                    }
-                } else {
-                    assertNotClipped(child, "нижняя панель: " + bottomNames[childIndex]);
-                }
-                if (childIndex > 0) {
-                    assertNoOverlap(
-                            boundsInScene(bottomChildren[childIndex - 1]),
-                            childBounds,
-                            "соседние элементы нижней панели: " + bottomNames[childIndex - 1] + " и " + bottomNames[childIndex]
-                    );
-                }
-            }
-
-            for (int slotIndex = 0; slotIndex < THREE_CARD_COUNT; slotIndex++) {
-                Point2D center = controller.tarot.slotCenter(slotIndex);
-                if (center.getX() <= 0.0
-                        || center.getX() >= canvasBounds.getWidth()
-                        || center.getY() <= 0.0
-                        || center.getY() >= canvasBounds.getHeight()) {
-                    throw new IllegalStateException(
-                            "Центр карты " + slotIndex + " вне полотна на минимальном окне: " + center
-                    );
-                }
-                assertEquals(
-                        slotIndex,
-                        controller.tarot.hitTest(center.getX(), center.getY()),
-                        "карта " + slotIndex + " доступна для выбора на минимальном окне"
-                );
-            }
-            List<Label> labels = positionLabelsInFx(scene);
-            if (labels.size() != THREE_CARD_COUNT) {
-                throw new IllegalStateException(
-                        "На минимальном окне ожидались три подписи позиций, получено " + labels.size()
-                );
-            }
-            for (Label label : labels) {
-                assertWithin(boundsInScene(label), canvasBounds, "подпись «"
-                        + label.getText()
-                        + "» внутри сцены карт");
-            }
+            assertPanelsWithinScene(scene, controller);
+            assertTopPanelContents(scene, controller);
+            assertRightPanelContents(controller);
+            assertBottomPanelContents(scene, controller);
+            assertSlotsAvailable(scene, controller);
+            assertPositionLabelsInsideCanvas(scene);
             return null;
         });
+    }
+
+    private static void assertPanelsWithinScene(Scene scene, TarotController controller) {
+        Bounds sceneBounds = new BoundingBox(0.0, 0.0, scene.getWidth(), scene.getHeight());
+        Bounds topBounds = boundsInScene(requiredNode(scene.lookup(".top-panel"), "верхняя панель"));
+        Bounds bottomBounds = boundsInScene(requiredNode(controller.questionField.getParent(), "нижняя панель"));
+        Bounds rightBounds = boundsInScene(requiredNode(controller.chat.getParent(), "правая панель"));
+        Bounds tarotBounds = boundsInScene(controller.tarot);
+        Bounds canvasBounds = boundsInScene(canvasNodeInFx(scene));
+        assertWithin(topBounds, sceneBounds, "верхняя панель внутри окна");
+        assertWithin(bottomBounds, sceneBounds, "нижняя панель внутри окна");
+        assertWithin(rightBounds, sceneBounds, "правая панель внутри окна");
+        assertWithin(tarotBounds, sceneBounds, "сцена карт внутри окна");
+        assertWithin(canvasBounds, tarotBounds, "полотно карт внутри сцены карт");
+        assertNoOverlap(topBounds, bottomBounds, "верхняя и нижняя панели");
+        assertNoOverlap(topBounds, rightBounds, "верхняя и правая панели");
+        assertNoOverlap(topBounds, tarotBounds, "верхняя панель и сцена карт");
+        assertNoOverlap(bottomBounds, rightBounds, "нижняя и правая панели");
+        assertNoOverlap(bottomBounds, tarotBounds, "нижняя панель и сцена карт");
+        assertNoOverlap(rightBounds, tarotBounds, "правая панель и сцена карт");
+    }
+
+    private static void assertTopPanelContents(Scene scene, TarotController controller) {
+        Bounds topBounds = boundsInScene(requiredNode(scene.lookup(".top-panel"), "верхняя панель"));
+        Node deckCounter = deckCounterLabelInFx(scene, "на минимальном окне");
+        Node languageMenu = requiredNode(controller.languageMenu, "меню языка");
+        assertWithin(boundsInScene(deckCounter), topBounds, "счётчик внутри верхней панели");
+        assertWithin(boundsInScene(languageMenu), topBounds, "меню языка внутри верхней панели");
+        assertNoOverlap(boundsInScene(deckCounter), boundsInScene(languageMenu), "счётчик и меню языка");
+        assertNotClipped(deckCounter, "счётчик активной колоды");
+    }
+
+    private static void assertRightPanelContents(TarotController controller) {
+        Bounds rightBounds = boundsInScene(requiredNode(controller.chat.getParent(), "правая панель"));
+        Node[] rightChildren = {controller.chat, controller.card, controller.prediction};
+        String[] rightNames = {"чат", "область карт", "предсказание"};
+        for (int childIndex = 0; childIndex < rightChildren.length; childIndex++) {
+            assertWithin(
+                    boundsInScene(rightChildren[childIndex]),
+                    rightBounds,
+                    rightNames[childIndex] + " внутри правой панели"
+            );
+            if (childIndex > 0) {
+                assertNoOverlap(
+                        boundsInScene(rightChildren[childIndex - 1]),
+                        boundsInScene(rightChildren[childIndex]),
+                        "соседние области правой панели: " + rightNames[childIndex - 1] + " и " + rightNames[childIndex]
+                );
+            }
+        }
+    }
+
+    private static void assertBottomPanelContents(Scene scene, TarotController controller) {
+        Bounds bottomBounds = boundsInScene(requiredNode(controller.questionField.getParent(), "нижняя панель"));
+        Node[] bottomChildren = {
+                findButton(scene, FULL_DECK_ONE_BUTTON_SELECTOR),
+                findButton(scene, MAJOR_ARCANA_ONE_BUTTON_SELECTOR),
+                findButton(scene, FULL_DECK_THREE_BUTTON_SELECTOR),
+                findButton(scene, MAJOR_ARCANA_THREE_BUTTON_SELECTOR),
+                findButton(scene, RESET_DECK_BUTTON_SELECTOR),
+                controller.questionField,
+        };
+        String[] bottomNames = {
+                "Полная колода",
+                "Старшие арканы",
+                "Полная · 3 карты",
+                "Старшие · 3 карты",
+                "Сброс колоды",
+                "поле вопроса",
+        };
+        for (int childIndex = 0; childIndex < bottomChildren.length; childIndex++) {
+            Node child = bottomChildren[childIndex];
+            Bounds childBounds = boundsInScene(child);
+            assertWithin(childBounds, bottomBounds, bottomNames[childIndex] + " внутри нижней панели");
+            assertBottomChildFits(controller, child, childBounds, bottomNames[childIndex]);
+            if (childIndex > 0) {
+                assertNoOverlap(
+                        boundsInScene(bottomChildren[childIndex - 1]),
+                        childBounds,
+                        "соседние элементы нижней панели: " + bottomNames[childIndex - 1] + " и " + bottomNames[childIndex]
+                );
+            }
+        }
+    }
+
+    private static void assertBottomChildFits(
+            TarotController controller,
+            Node child,
+            Bounds childBounds,
+            String childName
+    ) {
+        if (child == controller.questionField) {
+            if (childBounds.getWidth() + LAYOUT_TOLERANCE_PIXELS < controller.questionField.getMinWidth()) {
+                throw new IllegalStateException(
+                        "Поле вопроса сжато меньше минимальной ширины на минимальном окне: " + childBounds.getWidth()
+                );
+            }
+            return;
+        }
+        assertNotClipped(child, "нижняя панель: " + childName);
+    }
+
+    private static void assertSlotsAvailable(Scene scene, TarotController controller) {
+        Bounds canvasBounds = boundsInScene(canvasNodeInFx(scene));
+        for (int slotIndex = 0; slotIndex < THREE_CARD_COUNT; slotIndex++) {
+            Point2D center = controller.tarot.slotCenter(slotIndex);
+            if (center.getX() <= 0.0
+                    || center.getX() >= canvasBounds.getWidth()
+                    || center.getY() <= 0.0
+                    || center.getY() >= canvasBounds.getHeight()) {
+                throw new IllegalStateException(
+                        "Центр карты " + slotIndex + " вне полотна на минимальном окне: " + center
+                );
+            }
+            assertEquals(
+                    slotIndex,
+                    controller.tarot.hitTest(center.getX(), center.getY()),
+                    "карта " + slotIndex + " доступна для выбора на минимальном окне"
+            );
+        }
+    }
+
+    private static void assertPositionLabelsInsideCanvas(Scene scene) {
+        Bounds canvasBounds = boundsInScene(canvasNodeInFx(scene));
+        List<Label> labels = positionLabelsInFx(scene);
+        if (labels.size() != THREE_CARD_COUNT) {
+            throw new IllegalStateException(
+                    "На минимальном окне ожидались три подписи позиций, получено " + labels.size()
+            );
+        }
+        for (Label label : labels) {
+            assertWithin(boundsInScene(label), canvasBounds, "подпись «" + label.getText() + "» внутри сцены карт");
+        }
     }
 
     private static Node requiredNode(Node node, String description) {
@@ -2604,39 +2650,47 @@ public final class UiSmoke {
             throws Exception {
         onFxThread(() -> {
             TextArea card = controller.card;
-            for (Node node : card.lookupAll(".scroll-bar")) {
-                if (node instanceof ScrollBar scrollBar && scrollBar.getOrientation() == Orientation.VERTICAL) {
-                    boolean isVisible = scrollBar.isVisible()
-                            && scrollBar.getOpacity() > 0.0
-                            && scrollBar.getWidth() > 0.0
-                            && scrollBar.getHeight() > 0.0;
-                    if (isVisible) {
-                        throw new IllegalStateException("В области карт виден вертикальный скроллбар: " + description);
-                    }
-                }
-            }
-            Node contentNode = card.lookup(".content");
-            Node viewportNode = card.lookup(".scroll-pane .viewport");
-            if (!(contentNode instanceof Region content) || !(viewportNode instanceof Region viewport)) {
-                throw new IllegalStateException("Не найдены узлы содержимого области карт: " + description);
-            }
-            double contentHeight = content.getLayoutBounds().getHeight();
-            double viewportHeight = viewport.getLayoutBounds().getHeight();
-            if (contentHeight > viewportHeight + FIT_TOLERANCE_PIXELS) {
-                throw new IllegalStateException(
-                        "Текст области карт обрезан ("
-                        + description
-                        + "): содержимое "
-                        + contentHeight
-                        + " больше видимой области "
-                        + viewportHeight
-                );
-            }
+            assertNoVisibleVerticalScrollBar(card, description);
+            assertCardContentFitsViewport(card, description);
             if (card.getScrollTop() != 0.0) {
                 throw new IllegalStateException("Область карт прокручена вниз: " + description);
             }
             return null;
         });
+    }
+
+    private static void assertNoVisibleVerticalScrollBar(TextArea card, String description) {
+        for (Node node : card.lookupAll(".scroll-bar")) {
+            if (node instanceof ScrollBar scrollBar && scrollBar.getOrientation() == Orientation.VERTICAL) {
+                boolean isVisible = scrollBar.isVisible()
+                        && scrollBar.getOpacity() > 0.0
+                        && scrollBar.getWidth() > 0.0
+                        && scrollBar.getHeight() > 0.0;
+                if (isVisible) {
+                    throw new IllegalStateException("В области карт виден вертикальный скроллбар: " + description);
+                }
+            }
+        }
+    }
+
+    private static void assertCardContentFitsViewport(TextArea card, String description) {
+        Node contentNode = card.lookup(".content");
+        Node viewportNode = card.lookup(".scroll-pane .viewport");
+        if (!(contentNode instanceof Region content) || !(viewportNode instanceof Region viewport)) {
+            throw new IllegalStateException("Не найдены узлы содержимого области карт: " + description);
+        }
+        double contentHeight = content.getLayoutBounds().getHeight();
+        double viewportHeight = viewport.getLayoutBounds().getHeight();
+        if (contentHeight > viewportHeight + FIT_TOLERANCE_PIXELS) {
+            throw new IllegalStateException(
+                    "Текст области карт обрезан ("
+                    + description
+                    + "): содержимое "
+                    + contentHeight
+                    + " больше видимой области "
+                    + viewportHeight
+            );
+        }
     }
 
     private static Button findButton(Scene scene, String selector) {
@@ -2656,27 +2710,23 @@ public final class UiSmoke {
             String description
     ) throws Exception {
         assertDeckCounter(scene, expectedDeckCounter, description);
-        assertEquals(
-                expectedMessages.fullDeckOneLabel(),
-                buttonText(scene, controller, "#fullDeckOneButton"),
-                description
-        );
+        assertEquals(expectedMessages.fullDeckOneLabel(), buttonText(scene, FULL_DECK_ONE_BUTTON_SELECTOR), description);
         assertEquals(
                 expectedMessages.majorArcanaOneLabel(),
-                buttonText(scene, controller, "#majorArcanaOneButton"),
+                buttonText(scene, MAJOR_ARCANA_ONE_BUTTON_SELECTOR),
                 description
         );
         assertEquals(
                 expectedMessages.fullDeckThreeLabel(),
-                buttonText(scene, controller, "#fullDeckThreeButton"),
+                buttonText(scene, FULL_DECK_THREE_BUTTON_SELECTOR),
                 description
         );
         assertEquals(
                 expectedMessages.majorArcanaThreeLabel(),
-                buttonText(scene, controller, "#majorArcanaThreeButton"),
+                buttonText(scene, MAJOR_ARCANA_THREE_BUTTON_SELECTOR),
                 description
         );
-        assertEquals(expectedMessages.resetDeckLabel(), buttonText(scene, controller, "#resetDeckButton"), description);
+        assertEquals(expectedMessages.resetDeckLabel(), buttonText(scene, RESET_DECK_BUTTON_SELECTOR), description);
         assertEquals(
                 expectedMessages.languageMenuLabel(),
                 onFxThread(() -> controller.languageMenu.getText()),
@@ -2697,7 +2747,7 @@ public final class UiSmoke {
         );
     }
 
-    private static String buttonText(Scene scene, TarotController controller, String selector) throws Exception {
+    private static String buttonText(Scene scene, String selector) throws Exception {
         Node node = onFxThread(() -> scene.lookup(selector));
         if (!(node instanceof Button button)) {
             throw new IllegalStateException("Не найдена кнопка: " + selector);
@@ -2718,7 +2768,7 @@ public final class UiSmoke {
         onFxThread(() -> {
             for (MenuItem item : controller.languageMenu.getItems()) {
                 if (language.nativeName().equals(item.getText())) {
-                    ((RadioMenuItem) item).fire();
+                    item.fire();
                     return null;
                 }
             }

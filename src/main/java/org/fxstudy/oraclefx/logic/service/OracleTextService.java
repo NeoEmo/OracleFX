@@ -10,6 +10,7 @@ import org.fxstudy.oraclefx.logic.model.prediction.SpreadPosition;
  * Загружает текст Оракула и возвращает безопасный fallback при ошибке.
  */
 public final class OracleTextService {
+    private static final String MESSAGES_PARAMETER = "messages";
     private static final String FALLBACK_DRAW_PROMPT = "Вытяни карту из колоды — пусть она откроет тебе истину...";
     private static final String FALLBACK_PAST_PROMPT =
             "Выбери карту прошлого — она поведает, что привело тебя к этому вопросу...";
@@ -41,12 +42,12 @@ public final class OracleTextService {
     }
 
     public static OracleText load(Messages messages) {
-        Objects.requireNonNull(messages, "messages");
+        Objects.requireNonNull(messages, MESSAGES_PARAMETER);
         return loadFrom(TarotContentLoader::loadOracleText, messages);
     }
 
     static OracleText loadFrom(Supplier<OracleText> source, Messages messages) {
-        Objects.requireNonNull(messages, "messages");
+        Objects.requireNonNull(messages, MESSAGES_PARAMETER);
         try {
             return source.get();
         } catch (IllegalStateException exception) {
@@ -55,7 +56,7 @@ public final class OracleTextService {
     }
 
     static OracleText fallback(Messages messages) {
-        Objects.requireNonNull(messages, "messages");
+        Objects.requireNonNull(messages, MESSAGES_PARAMETER);
         return new OracleText(
                 messages.oracleError(),
                 messages.oracleErrorHint(),

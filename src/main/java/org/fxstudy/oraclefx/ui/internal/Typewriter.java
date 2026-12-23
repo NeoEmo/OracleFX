@@ -1,6 +1,7 @@
 package org.fxstudy.oraclefx.ui.internal;
 
 import java.util.Objects;
+import javafx.animation.Animation;
 import javafx.animation.KeyFrame;
 import javafx.animation.Timeline;
 import javafx.scene.control.TextArea;
@@ -115,8 +116,8 @@ public final class Typewriter {
         isTyping = true;
         long runGeneration = ++generation;
         Timeline typingTimeline =
-                new Timeline(new KeyFrame(Duration.millis(frameMillis), event -> onFrame(runGeneration)));
-        typingTimeline.setCycleCount(Timeline.INDEFINITE);
+                new Timeline(new KeyFrame(Duration.millis((double) frameMillis), event -> onFrame(runGeneration)));
+        typingTimeline.setCycleCount(Animation.INDEFINITE);
         timeline = typingTimeline;
         typingTimeline.play();
     }

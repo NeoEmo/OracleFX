@@ -1,5 +1,6 @@
 package org.fxstudy.oraclefx.ui.internal;
 
+import javafx.animation.Animation;
 import javafx.animation.KeyFrame;
 import javafx.animation.KeyValue;
 import javafx.animation.Timeline;
@@ -56,7 +57,7 @@ public final class PositionLabel {
                 )
         );
         floatTimeline.setAutoReverse(true);
-        floatTimeline.setCycleCount(Timeline.INDEFINITE);
+        floatTimeline.setCycleCount(Animation.INDEFINITE);
     }
 
     public Label node() {
