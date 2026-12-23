@@ -19,8 +19,6 @@ public final class AppCursors {
     public static final double IMAGE_SIZE_PIXELS = 32.0;
     public static final double HOTSPOT_X_PIXELS = 4.0;
     public static final double HOTSPOT_Y_PIXELS = 4.0;
-    private static final String DEFAULT_CURSOR_FILE_NAME = "default.png";
-    private static final String INTERACTIVE_CURSOR_FILE_NAME = "interactive.png";
     private static Cursor defaultCursor;
     private static Cursor interactiveCursor;
 
@@ -32,7 +30,7 @@ public final class AppCursors {
      */
     public static Cursor defaultCursor() {
         if (defaultCursor == null) {
-            defaultCursor = loadCursor(ResourcePaths.cursor(DEFAULT_CURSOR_FILE_NAME), Cursor.DEFAULT);
+            defaultCursor = loadCursor(ResourcePaths.DEFAULT_CURSOR, Cursor.DEFAULT);
         }
         return defaultCursor;
     }
@@ -42,7 +40,7 @@ public final class AppCursors {
      */
     public static Cursor interactiveCursor() {
         if (interactiveCursor == null) {
-            interactiveCursor = loadCursor(ResourcePaths.cursor(INTERACTIVE_CURSOR_FILE_NAME), Cursor.HAND);
+            interactiveCursor = loadCursor(ResourcePaths.INTERACTIVE_CURSOR, Cursor.HAND);
         }
         return interactiveCursor;
     }

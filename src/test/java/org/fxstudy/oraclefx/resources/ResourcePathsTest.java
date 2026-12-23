@@ -75,8 +75,19 @@ class ResourcePathsTest {
 
     @Test
     void buildsCursorPaths() {
-        Assertions.assertEquals(ROOT + "cursors/default.png", ResourcePaths.cursor("default.png"));
-        Assertions.assertEquals(ROOT + "cursors/interactive.png", ResourcePaths.cursor("interactive.png"));
+        Assertions.assertEquals("default.png", ResourcePaths.DEFAULT_CURSOR_FILE);
+        Assertions.assertEquals("interactive.png", ResourcePaths.INTERACTIVE_CURSOR_FILE);
+        Assertions.assertEquals(ROOT + "cursors/default.png", ResourcePaths.DEFAULT_CURSOR);
+        Assertions.assertEquals(ROOT + "cursors/interactive.png", ResourcePaths.INTERACTIVE_CURSOR);
+        Assertions.assertEquals(ResourcePaths.DEFAULT_CURSOR, ResourcePaths.cursor(ResourcePaths.DEFAULT_CURSOR_FILE));
+        Assertions.assertEquals(
+                ResourcePaths.INTERACTIVE_CURSOR,
+                ResourcePaths.cursor(ResourcePaths.INTERACTIVE_CURSOR_FILE)
+        );
+        assertResourceExists(ResourcePaths.DEFAULT_CURSOR);
+        assertResourceExists(ResourcePaths.INTERACTIVE_CURSOR);
+        assertResourceExists(ResourcePaths.cursor("default.png"));
+        assertResourceExists(ResourcePaths.cursor("interactive.png"));
     }
 
     @Test

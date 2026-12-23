@@ -56,15 +56,15 @@ public final class ShuffleSceneRenderer {
         }
         double centerX = layout.centerX();
         double centerY = layout.centerY();
-        double progress = clamp(shuffleElapsedSeconds / motion.shuffleDurationSeconds());
+        double progress = SceneMath.clamp01(shuffleElapsedSeconds / motion.shuffleDurationSeconds());
         double cardWidth = layout.defaultDeckWidth() * PACKET_SCALE;
         double cardHeight = cardWidth / CardSceneLayout.CARD_ASPECT_RATIO;
         double separation = cardWidth * PACKET_SEPARATION_RATIO;
         double arcHeight = cardHeight * ARC_HEIGHT_RATIO;
-        double splitProgress = smoothStep(0.0, SPLIT_END_PROGRESS, progress);
-        double gatherProgress = smoothStep(INTERLEAVE_END_PROGRESS, 1.0, progress);
+        double splitProgress = SceneMath.smoothStep(0.0, SPLIT_END_PROGRESS, progress);
+        double gatherProgress = SceneMath.smoothStep(INTERLEAVE_END_PROGRESS, 1.0, progress);
         double interleaveProgress =
-                clamp((progress - SPLIT_END_PROGRESS) / (INTERLEAVE_END_PROGRESS - SPLIT_END_PROGRESS));
+                SceneMath.clamp01((progress - SPLIT_END_PROGRESS) / (INTERLEAVE_END_PROGRESS - SPLIT_END_PROGRESS));
         double interleaveStrength = Math.sin(Math.PI * interleaveProgress);
         double glowStrength = AURA_ALPHA + GLOW_SWING_ALPHA * Math.sin(Math.PI * progress);
 
@@ -166,17 +166,5 @@ public final class ShuffleSceneRenderer {
         graphics.scale(scale, scale);
         graphics.drawImage(backImage, -width * 0.5, -height * 0.5, width, height);
         graphics.restore();
-    }
-
-    private static double smoothStep(double edgeStart, double edgeEnd, double value) {
-        if (edgeEnd <= edgeStart) {
-            return value >= edgeEnd ? 1.0 : 0.0;
-        }
-        double normalized = clamp((value - edgeStart) / (edgeEnd - edgeStart));
-        return normalized * normalized * (3.0 - 2.0 * normalized);
-    }
-
-    private static double clamp(double value) {
-        return Math.clamp(value, 0.0, 1.0);
     }
 }

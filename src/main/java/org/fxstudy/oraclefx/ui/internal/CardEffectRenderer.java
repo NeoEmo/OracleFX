@@ -18,6 +18,10 @@ public final class CardEffectRenderer {
     private static final double AURA_MIDDLE_ALPHA = 0.75;
     private static final double AURA_OUTER_ALPHA = 0.45;
     private static final double SHADOW_MAX_ALPHA = 0.42;
+    private static final double SHADOW_CENTER_X_OFFSET_RATIO = 0.50;
+    private static final double SHADOW_CENTER_Y_OFFSET_RATIO = 0.36;
+    private static final double SHADOW_WIDTH_RATIO = 1.0;
+    private static final double SHADOW_HEIGHT_RATIO = 0.24;
     private static final double GLOW_MIN_ALPHA = 0.01;
     private static final double GLOW_CENTER_STOP = 0.0;
     private static final double GLOW_MIDDLE_STOP = 0.42;
@@ -94,7 +98,12 @@ public final class CardEffectRenderer {
             double alphaValue
     ) {
         graphics.setFill(alpha(SHADOW_COLOR, SHADOW_MAX_ALPHA * alphaValue));
-        graphics.fillOval(centerX - width * 0.50, centerY + height * 0.36, width * 1.0, height * 0.24);
+        graphics.fillOval(
+                centerX - width * SHADOW_CENTER_X_OFFSET_RATIO,
+                centerY + height * SHADOW_CENTER_Y_OFFSET_RATIO,
+                width * SHADOW_WIDTH_RATIO,
+                height * SHADOW_HEIGHT_RATIO
+        );
     }
 
     public static void drawCardGlow(
@@ -143,7 +152,7 @@ public final class CardEffectRenderer {
             double progress,
             int cardOrder
     ) {
-        double sparkleFade = Math.sin(Math.PI * clamp(progress));
+        double sparkleFade = Math.sin(Math.PI * SceneMath.clamp01(progress));
         if (sparkleFade <= SPARKLE_MIN_FADE) {
             return;
         }
@@ -173,10 +182,6 @@ public final class CardEffectRenderer {
     }
 
     private static Color alpha(Color color, double alphaValue) {
-        return new Color(color.getRed(), color.getGreen(), color.getBlue(), Math.clamp(alphaValue, 0.0, 1.0));
-    }
-
-    private static double clamp(double value) {
-        return Math.clamp(value, 0.0, 1.0);
+        return AppPalette.withAlpha(color, alphaValue);
     }
 }

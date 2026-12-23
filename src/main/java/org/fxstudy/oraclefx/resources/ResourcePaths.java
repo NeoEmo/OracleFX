@@ -13,6 +13,10 @@ public final class ResourcePaths {
     public static final String MUSIC_DIRECTORY = RESOURCE_ROOT + "music/";
     public static final String SFX_DIRECTORY = RESOURCE_ROOT + "sfx/";
     public static final String CURSORS_DIRECTORY = RESOURCE_ROOT + "cursors/";
+    public static final String DEFAULT_CURSOR_FILE = "default.png";
+    public static final String INTERACTIVE_CURSOR_FILE = "interactive.png";
+    public static final String DEFAULT_CURSOR = CURSORS_DIRECTORY + DEFAULT_CURSOR_FILE;
+    public static final String INTERACTIVE_CURSOR = CURSORS_DIRECTORY + INTERACTIVE_CURSOR_FILE;
     public static final String MESSAGES_BUNDLE = "org.fxstudy.oraclefx.messages";
 
     private ResourcePaths() {

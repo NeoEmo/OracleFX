@@ -53,8 +53,8 @@ public final class DistributionSmoke {
             classpathEntry(ResourcePaths.sfx("prediction/prediction-reveal.wav")),
             classpathEntry(ResourcePaths.sfx("oracle/oracle-voice.wav")),
             classpathEntry(ResourcePaths.sfx("oracle/oracle-blip.wav")),
-            classpathEntry(ResourcePaths.cursor("default.png")),
-            classpathEntry(ResourcePaths.cursor("interactive.png"))
+            classpathEntry(ResourcePaths.DEFAULT_CURSOR),
+            classpathEntry(ResourcePaths.INTERACTIVE_CURSOR)
     );
 
     private DistributionSmoke() {
