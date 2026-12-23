@@ -46,6 +46,8 @@ import org.fxstudy.oraclefx.logic.service.Messages;
 import org.fxstudy.oraclefx.logic.service.MusicTheme;
 import org.fxstudy.oraclefx.logic.service.OracleTextService;
 import org.fxstudy.oraclefx.logic.service.ResilientLinkOpener;
+import org.fxstudy.oraclefx.logic.service.SilentSoundEffects;
+import org.fxstudy.oraclefx.logic.service.SoundEffects;
 import org.fxstudy.oraclefx.logic.service.SoundSettings;
 import org.fxstudy.oraclefx.logic.service.SoundSettingsPreferences;
 import org.fxstudy.oraclefx.logic.service.TarotService;
@@ -107,6 +109,7 @@ public class TarotController {
     private final InterfaceLanguagePreferences languagePreferences;
     private final SoundSettingsPreferences soundPreferences;
     private final ResilientLinkOpener linkOpener;
+    private final SoundEffects soundEffects;
     private final Map<InterfaceLanguage, RadioMenuItem> languageItems = new EnumMap<>(InterfaceLanguage.class);
     private final Map<MusicTheme, RadioMenuItem> themeItems = new EnumMap<>(MusicTheme.class);
     private final Map<ExternalLink, MenuItem> linkItems = new EnumMap<>(ExternalLink.class);
@@ -138,7 +141,8 @@ public class TarotController {
                 new TarotService(),
                 TYPING_FRAME_MILLIS,
                 UNAVAILABLE_LINK_OPENER,
-                TarotController::copyLinkToClipboard
+                TarotController::copyLinkToClipboard,
+                SilentSoundEffects.INSTANCE
         );
     }
 
@@ -153,7 +157,8 @@ public class TarotController {
                 new TarotService(),
                 TYPING_FRAME_MILLIS,
                 UNAVAILABLE_LINK_OPENER,
-                TarotController::copyLinkToClipboard
+                TarotController::copyLinkToClipboard,
+                SilentSoundEffects.INSTANCE
         );
     }
 
@@ -168,7 +173,25 @@ public class TarotController {
                 new TarotService(),
                 TYPING_FRAME_MILLIS,
                 linkOpener,
-                TarotController::copyLinkToClipboard
+                TarotController::copyLinkToClipboard,
+                SilentSoundEffects.INSTANCE
+        );
+    }
+
+    public TarotController(
+            InterfaceLanguagePreferences languagePreferences,
+            SoundSettingsPreferences soundPreferences,
+            LinkOpener linkOpener,
+            SoundEffects soundEffects
+    ) {
+        this(
+                languagePreferences,
+                soundPreferences,
+                new TarotService(),
+                TYPING_FRAME_MILLIS,
+                linkOpener,
+                TarotController::copyLinkToClipboard,
+                soundEffects
         );
     }
 
@@ -183,7 +206,8 @@ public class TarotController {
                 tarotService,
                 typingFrameMillis,
                 UNAVAILABLE_LINK_OPENER,
-                TarotController::copyLinkToClipboard
+                TarotController::copyLinkToClipboard,
+                SilentSoundEffects.INSTANCE
         );
     }
 
@@ -200,7 +224,8 @@ public class TarotController {
                 tarotService,
                 typingFrameMillis,
                 linkOpener,
-                TarotController::copyLinkToClipboard
+                TarotController::copyLinkToClipboard,
+                SilentSoundEffects.INSTANCE
         );
     }
 
@@ -212,16 +237,38 @@ public class TarotController {
             LinkOpener linkOpener,
             Consumer<String> linkFallback
     ) {
+        this(
+                languagePreferences,
+                soundPreferences,
+                tarotService,
+                typingFrameMillis,
+                linkOpener,
+                linkFallback,
+                SilentSoundEffects.INSTANCE
+        );
+    }
+
+    public TarotController(
+            InterfaceLanguagePreferences languagePreferences,
+            SoundSettingsPreferences soundPreferences,
+            TarotService tarotService,
+            long typingFrameMillis,
+            LinkOpener linkOpener,
+            Consumer<String> linkFallback,
+            SoundEffects soundEffects
+    ) {
         this.languagePreferences = Objects.requireNonNull(languagePreferences, "languagePreferences");
         this.soundPreferences = Objects.requireNonNull(soundPreferences, "soundPreferences");
         this.tarotService = Objects.requireNonNull(tarotService, "tarotService");
         this.typingFrameMillis = typingFrameMillis;
         this.linkOpener = new ResilientLinkOpener(linkOpener, linkFallback);
+        this.soundEffects = Objects.requireNonNull(soundEffects, "soundEffects");
     }
 
     public void initialize() {
         language = languagePreferences.load();
         soundSettings = soundPreferences.load();
+        soundEffects.applySettings(soundSettings);
         messages = new Messages(language);
         oracleText = OracleTextService.load(messages);
         configureSettingsMenu();
@@ -235,6 +282,7 @@ public class TarotController {
         predictionTypewriter = new Typewriter(prediction, typingTick, typingFrameMillis);
         if (tarot != null) {
             tarot.setOnCardClicked(this::handleCardClicked);
+            tarot.setOnCardDealt(slotIndex -> soundEffects.playCardDrop());
         }
         welcome();
     }
@@ -265,7 +313,10 @@ public class TarotController {
             RadioMenuItem item = new RadioMenuItem(languageOption.nativeName());
             item.setId(LANGUAGE_ITEM_ID_PREFIX + languageOption.code());
             item.setToggleGroup(languageToggleGroup);
-            item.setOnAction(event -> changeLanguage(languageOption));
+            item.setOnAction(event -> {
+                soundEffects.playUiClick();
+                changeLanguage(languageOption);
+            });
             languageItems.put(languageOption, item);
             settingsMenu.getItems().add(item);
         }
@@ -274,7 +325,10 @@ public class TarotController {
             RadioMenuItem item = new RadioMenuItem();
             item.setId(THEME_ITEM_ID_PREFIX + musicTheme.code());
             item.setToggleGroup(musicThemeToggleGroup);
-            item.setOnAction(event -> changeMusicTheme(musicTheme));
+            item.setOnAction(event -> {
+                soundEffects.playUiClick();
+                changeMusicTheme(musicTheme);
+            });
             themeItems.put(musicTheme, item);
             settingsMenu.getItems().add(item);
         }
@@ -299,13 +353,19 @@ public class TarotController {
             .add(createVolumeMenuItem(SFX_VOLUME_ITEM_ID, sfxVolumeCaption, sfxVolumeSlider, sfxVolumeValue));
         muteItem = new CheckMenuItem();
         muteItem.setId(MUTE_ITEM_ID);
-        muteItem.setOnAction(event -> changeMuted(!soundSettings.muted()));
+        muteItem.setOnAction(event -> {
+            soundEffects.playUiClick();
+            changeMuted(!soundSettings.muted());
+        });
         settingsMenu.getItems().add(muteItem);
         settingsMenu.getItems().add(new SeparatorMenuItem());
         for (ExternalLink link : ExternalLink.values()) {
             MenuItem item = new MenuItem();
             item.setId(LINK_ITEM_ID_PREFIX + link.code());
-            item.setOnAction(event -> linkOpener.open(link));
+            item.setOnAction(event -> {
+                soundEffects.playUiClick();
+                linkOpener.open(link);
+            });
             linkItems.put(link, item);
             settingsMenu.getItems().add(item);
         }
@@ -450,6 +510,7 @@ public class TarotController {
     private void updateSoundSettings(SoundSettings updatedSettings) {
         soundSettings = updatedSettings;
         soundPreferences.save(updatedSettings);
+        soundEffects.applySettings(updatedSettings);
     }
 
     private void refreshInterfaceTexts() {
@@ -546,21 +607,25 @@ public class TarotController {
 
     @FXML
     protected void pressFullOne() {
+        soundEffects.playUiClick();
         launchSpread(DeckKind.FULL, SpreadSize.ONE);
     }
 
     @FXML
     protected void pressMajorArcanaOne() {
+        soundEffects.playUiClick();
         launchSpread(DeckKind.MAJOR_ARCANA, SpreadSize.ONE);
     }
 
     @FXML
     protected void pressFullThree() {
+        soundEffects.playUiClick();
         launchSpread(DeckKind.FULL, SpreadSize.THREE);
     }
 
     @FXML
     protected void pressMajorArcanaThree() {
+        soundEffects.playUiClick();
         launchSpread(DeckKind.MAJOR_ARCANA, SpreadSize.THREE);
     }
 
@@ -579,6 +644,8 @@ public class TarotController {
 
     @FXML
     protected void pressResetDeck() {
+        soundEffects.playUiClick();
+        soundEffects.stopCardShuffle();
         interactionGeneration++;
         currentSession = null;
         isQuestionPromptAccepted = false;
@@ -596,6 +663,7 @@ public class TarotController {
         if (oracle != null) {
             oracle.reset();
         }
+        soundEffects.playReset();
     }
 
     private void clearTypewriters() {
@@ -660,6 +728,7 @@ public class TarotController {
             questionField.requestFocus();
             return;
         }
+        soundEffects.playUiClick();
         selectActiveDeck(DeckKind.FULL);
         questionField.clear();
         isQuestionPromptAccepted = true;
@@ -679,8 +748,10 @@ public class TarotController {
                 if (sessionGeneration != interactionGeneration || currentSession != session) {
                     return;
                 }
+                soundEffects.stopCardShuffle();
                 dealAndPrompt(session, cardCount, firstPrompt);
             });
+            soundEffects.playCardShuffle(TarotView.SHUFFLE_DURATION_SECONDS);
             return;
         }
         dealAndPrompt(session, cardCount, firstPrompt);
@@ -699,6 +770,7 @@ public class TarotController {
     private void beginNewInteraction() {
         interactionGeneration++;
         currentSession = null;
+        soundEffects.stopCardShuffle();
         if (chatTypewriter != null) {
             chatTypewriter.cancel();
         }
@@ -715,6 +787,7 @@ public class TarotController {
         if (session == null || session.isComplete()) {
             return;
         }
+        soundEffects.playCardPick();
         long sessionGeneration = interactionGeneration;
         int positionIndex = session.nextPositionIndex();
         Card drawnCard = session.drawNext();
@@ -757,6 +830,7 @@ public class TarotController {
         if (oracle != null) {
             oracle.vision();
         }
+        soundEffects.playPredictionReveal();
         chatTypewriter.type(oracleText.intro(), null);
         predictionTypewriter.type(reading.prediction(), null);
     }
@@ -772,6 +846,7 @@ public class TarotController {
             revealCoordinator.markFlipFinished();
             return;
         }
+        soundEffects.playCardFlip();
         tarot.revealCard(slotIndex, drawnCard, () -> {
             if (!isStaleInteraction(session, sessionGeneration)) {
                 revealCoordinator.markFlipFinished();

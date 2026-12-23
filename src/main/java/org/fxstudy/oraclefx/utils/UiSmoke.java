@@ -154,12 +154,14 @@ public final class UiSmoke {
         InterfaceLanguagePreferences languagePreferences = new InterfaceLanguagePreferences(isolatedPreferencesNode);
         SoundSettingsPreferences soundPreferences = new SoundSettingsPreferences(isolatedPreferencesNode);
         LinkOpenerRecorder linkOpenerRecorder = new LinkOpenerRecorder();
+        RecordingSoundEffects soundEffects = new RecordingSoundEffects();
         startFxRuntime(
                 sceneReference,
                 controllerReference,
                 languagePreferences,
                 soundPreferences,
                 linkOpenerRecorder,
+                soundEffects,
                 failure,
                 startupCompleted
         );
@@ -174,6 +176,13 @@ public final class UiSmoke {
                 failure,
                 isolatedPreferencesNode
         );
+        if (scenarioFailure == null) {
+            try {
+                assertSoundEventsRecorded(soundEffects);
+            } catch (Exception exception) {
+                scenarioFailure = exception;
+            }
+        }
         Platform.exit();
         if (scenarioFailure != null) {
             LOGGER.log(System.Logger.Level.ERROR, "UI smoke failed", scenarioFailure);
@@ -188,6 +197,7 @@ public final class UiSmoke {
             InterfaceLanguagePreferences languagePreferences,
             SoundSettingsPreferences soundPreferences,
             LinkOpenerRecorder linkOpenerRecorder,
+            RecordingSoundEffects soundEffects,
             AtomicReference<Exception> failure,
             CountDownLatch startupCompleted
     ) {
@@ -209,7 +219,8 @@ public final class UiSmoke {
                                 tarotService,
                                 TYPING_FRAME_MILLIS,
                                 linkOpenerRecorder,
-                                linkOpenerRecorder
+                                linkOpenerRecorder,
+                                soundEffects
                         );
                     }
                     throw new IllegalStateException("Неожиданный контроллер FXML: " + controllerType.getName());
@@ -399,6 +410,27 @@ public final class UiSmoke {
         );
         runMinimumWindowFlow(scene, controller, oracleText, outputDirectory);
         LOGGER.log(System.Logger.Level.INFO, "UI smoke OK; кадры сохранены в {0}", outputDirectory.toAbsolutePath());
+    }
+
+    private static void assertSoundEventsRecorded(RecordingSoundEffects soundEffects) {
+        List<String> recordedEvents = soundEffects.events();
+        List<String> requiredEvents = List.of(
+                RecordingSoundEffects.UI_CLICK_EVENT,
+                RecordingSoundEffects.CARD_DROP_EVENT,
+                RecordingSoundEffects.CARD_PICK_EVENT,
+                RecordingSoundEffects.CARD_FLIP_EVENT,
+                RecordingSoundEffects.CARD_SHUFFLE_EVENT,
+                RecordingSoundEffects.CARD_SHUFFLE_STOP_EVENT,
+                RecordingSoundEffects.RESET_EVENT,
+                RecordingSoundEffects.PREDICTION_REVEAL_EVENT
+        );
+        for (String requiredEvent : requiredEvents) {
+            if (!recordedEvents.contains(requiredEvent)) {
+                throw new IllegalStateException(
+                        "UI smoke не записал звуковое событие " + requiredEvent + ": " + recordedEvents
+                );
+            }
+        }
     }
 
     private static void runSettingsMenuFlow(
