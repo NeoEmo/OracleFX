@@ -48,6 +48,38 @@ class MessagesTest {
     }
 
     @Test
+    void exposesLocalizedMusicThemeNames() {
+        Messages russian = new Messages(InterfaceLanguage.RU);
+        Messages english = new Messages(InterfaceLanguage.EN);
+
+        Assertions.assertEquals("Ночной ритуал", russian.musicThemeName(MusicTheme.NOCTURNAL_RITUAL));
+        Assertions.assertEquals("Комната гадалки", russian.musicThemeName(MusicTheme.FORTUNE_TELLERS_CHAMBER));
+        Assertions.assertEquals("Nocturnal Ritual", english.musicThemeName(MusicTheme.NOCTURNAL_RITUAL));
+        Assertions.assertEquals("Fortune-Teller's Chamber", english.musicThemeName(MusicTheme.FORTUNE_TELLERS_CHAMBER));
+        for (MusicTheme theme : MusicTheme.values()) {
+            Assertions.assertFalse(russian.musicThemeName(theme).isBlank(), "musicThemeName RU " + theme);
+            Assertions.assertFalse(english.musicThemeName(theme).isBlank(), "musicThemeName EN " + theme);
+        }
+    }
+
+    @Test
+    void exposesLocalizedLinkLabelsForEachExternalLink() {
+        Messages russian = new Messages(InterfaceLanguage.RU);
+        Messages english = new Messages(InterfaceLanguage.EN);
+
+        Assertions.assertEquals("GitHub проекта", russian.linkLabel(ExternalLink.GITHUB));
+        Assertions.assertEquals("Telegram", russian.linkLabel(ExternalLink.TELEGRAM));
+        Assertions.assertEquals("Email", russian.linkLabel(ExternalLink.EMAIL));
+        Assertions.assertEquals("Project GitHub", english.linkLabel(ExternalLink.GITHUB));
+        Assertions.assertEquals("Telegram", english.linkLabel(ExternalLink.TELEGRAM));
+        Assertions.assertEquals("Email", english.linkLabel(ExternalLink.EMAIL));
+        for (ExternalLink link : ExternalLink.values()) {
+            Assertions.assertFalse(russian.linkLabel(link).isBlank(), "linkLabel RU " + link);
+            Assertions.assertFalse(english.linkLabel(link).isBlank(), "linkLabel EN " + link);
+        }
+    }
+
+    @Test
     void exposesNonBlankInterfaceStringsForBothLanguages() {
         for (InterfaceLanguage language : InterfaceLanguage.values()) {
             Messages messages = new Messages(language);
@@ -62,7 +94,23 @@ class MessagesTest {
             Assertions.assertFalse(messages.fullDeckThreeLabel().isBlank(), "fullDeckThreeLabel: " + language);
             Assertions.assertFalse(messages.majorArcanaThreeLabel().isBlank(), "majorArcanaThreeLabel: " + language);
             Assertions.assertFalse(messages.resetDeckLabel().isBlank(), "resetDeckLabel: " + language);
-            Assertions.assertFalse(messages.languageMenuLabel().isBlank(), "languageMenuLabel: " + language);
+            Assertions.assertFalse(messages.settingsMenuLabel().isBlank(), "settingsMenuLabel: " + language);
+            Assertions.assertFalse(messages.musicVolumeLabel().isBlank(), "musicVolumeLabel: " + language);
+            Assertions.assertFalse(messages.sfxVolumeLabel().isBlank(), "sfxVolumeLabel: " + language);
+            Assertions.assertFalse(messages.muteLabel().isBlank(), "muteLabel: " + language);
+            Assertions.assertFalse(messages.githubLinkLabel().isBlank(), "githubLinkLabel: " + language);
+            Assertions.assertFalse(messages.telegramLinkLabel().isBlank(), "telegramLinkLabel: " + language);
+            Assertions.assertFalse(messages.emailLinkLabel().isBlank(), "emailLinkLabel: " + language);
+            Assertions.assertFalse(messages.volumePercent(35).isBlank(), "volumePercent: " + language);
+            for (MusicTheme theme : MusicTheme.values()) {
+                Assertions.assertFalse(
+                        messages.musicThemeName(theme).isBlank(),
+                        "musicThemeName " + theme + ": " + language
+                );
+            }
+            for (ExternalLink link : ExternalLink.values()) {
+                Assertions.assertFalse(messages.linkLabel(link).isBlank(), "linkLabel " + link + ": " + language);
+            }
             Assertions.assertFalse(messages.deckName(DeckKind.FULL).isBlank(), "deckName FULL: " + language);
             Assertions.assertFalse(
                     messages.deckName(DeckKind.MAJOR_ARCANA).isBlank(),

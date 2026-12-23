@@ -7,10 +7,16 @@
 
 - **Gson 2.15.0** (`com.google.code.gson:gson`) — чтение JSON-фикстур
   (`cards.json`, `predictions/*`, `text/oracle.json`) и проверка данных
-  каталога. Единственная сторонняя runtime-библиотека приложения.
+  каталога. Единственная сторонняя (не JavaFX) runtime-библиотека приложения.
+- **JavaFX Media 25.0.5.1** (`org.openjfx:javafx-media`) — медиамодуль
+  платформы JavaFX: `MediaPlayer` для фоновой музыки, crossfade и плавного
+  затухания `card-shuffle`, `AudioClip` для коротких SFX. Требует
+  `requires javafx.media` в `module-info.java`; модуль и аудиоресурсы входят
+  в JAR, jlink-образ и упакованное приложение и проверяются
+  `make distribution-check`.
 
-JavaFX (`javafx-controls`, `javafx-fxml`) относится к платформе и описан в
-[docs/stack.md](stack.md).
+JavaFX Controls и FXML (`javafx-controls`, `javafx-fxml`) также относятся к
+платформе и описаны в [docs/stack.md](stack.md).
 
 ## Библиотеки тестирования
 

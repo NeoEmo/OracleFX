@@ -18,6 +18,9 @@ if ($LASTEXITCODE -ne 0) {
 if ($moduleDescription -notmatch "org\.fxstudy\.oraclefx" -or $moduleDescription -notmatch "com\.google\.gson") {
     throw "Дескриптор модуля не содержит ожидаемых зависимостей:`n$moduleDescription"
 }
+if ($moduleDescription -notmatch "requires javafx\.media") {
+    throw "Дескриптор модуля должен требовать javafx.media:`n$moduleDescription"
+}
 if ($moduleDescription -match "requires java\.desktop") {
     throw "Дескриптор модуля не должен требовать java.desktop:`n$moduleDescription"
 }
@@ -40,7 +43,23 @@ $required = @(
     "org/fxstudy/oraclefx/fonts/OFL.txt",
     "org/fxstudy/oraclefx/hello-view.fxml",
     "org/fxstudy/oraclefx/styles/Styles.css",
-    "org/fxstudy/oraclefx/styles/Theme.css"
+    "org/fxstudy/oraclefx/styles/Theme.css",
+    "org/fxstudy/oraclefx/music/AUTHORS.md",
+    "org/fxstudy/oraclefx/music/Nocturnal-Ritual.mp3",
+    "org/fxstudy/oraclefx/music/Nocturnal-Ritual-2.mp3",
+    "org/fxstudy/oraclefx/music/Fortune-Tellers-Chamber.mp3",
+    "org/fxstudy/oraclefx/music/Fortune-Tellers-Chamber-2.mp3",
+    "org/fxstudy/oraclefx/sfx/AUTHORS.md",
+    "org/fxstudy/oraclefx/sfx/ui/ui-click.wav",
+    "org/fxstudy/oraclefx/sfx/ui/reset.wav",
+    "org/fxstudy/oraclefx/sfx/cardSound/card-drop.wav",
+    "org/fxstudy/oraclefx/sfx/cardSound/card-pick.wav",
+    "org/fxstudy/oraclefx/sfx/cardSound/card-flip.wav",
+    "org/fxstudy/oraclefx/sfx/cardSound/card-flip-2.wav",
+    "org/fxstudy/oraclefx/sfx/cardSound/card-shuffle.wav",
+    "org/fxstudy/oraclefx/sfx/prediction/prediction-reveal.wav",
+    "org/fxstudy/oraclefx/sfx/oracle/oracle-voice.wav",
+    "org/fxstudy/oraclefx/sfx/oracle/oracle-blip.wav"
 )
 foreach ($entry in $required) {
     if ($entries -notcontains $entry) {
@@ -55,6 +74,9 @@ if (-not (Test-Path $jlinkJava)) {
 $modules = & $jlinkJava --list-modules
 if ($LASTEXITCODE -ne 0 -or -not ($modules -match "com\.google\.gson")) {
     throw "В jlink-образе нет модуля com.google.gson"
+}
+if (-not ($modules -match "javafx\.media")) {
+    throw "В jlink-образе нет модуля javafx.media"
 }
 
 $gson = Get-ChildItem "$env:USERPROFILE\.m2\repository\com\google\code\gson\gson" -Recurse -Filter "gson-*.jar" |
@@ -73,10 +95,35 @@ $exe = "target\installer\OracleFX\OracleFX.exe"
 if (-not (Test-Path $exe)) {
     throw "Не найден упакованный образ: $exe"
 }
+$packagedRuntimeJava = "target\installer\OracleFX\runtime\bin\java.exe"
+if (-not (Test-Path $packagedRuntimeJava)) {
+    throw "Не найден runtime упакованного приложения: $packagedRuntimeJava"
+}
+$packagedModules = & $packagedRuntimeJava --list-modules
+if ($LASTEXITCODE -ne 0 -or -not ($packagedModules -match "javafx\.media")) {
+    throw "В runtime упакованного приложения нет модуля javafx.media"
+}
+if (-not ($packagedModules -match "org\.fxstudy\.oraclefx")) {
+    throw "В runtime упакованного приложения нет модуля org.fxstudy.oraclefx"
+}
+& $packagedRuntimeJava -m org.fxstudy.oraclefx/org.fxstudy.oraclefx.utils.DistributionSmoke
+if ($LASTEXITCODE -ne 0) {
+    throw "DistributionSmoke в runtime упакованного приложения завершился с ошибкой"
+}
 New-Item -ItemType Directory -Force -Path "target\dist-check" | Out-Null
 $outLog = (Join-Path $root "target\dist-check\app-out.log")
 $errLog = (Join-Path $root "target\dist-check\app-err.log")
-$process = Start-Process -FilePath $exe -PassThru -WindowStyle Hidden -RedirectStandardOutput $outLog -RedirectStandardError $errLog
+$previousAudioDisabled = $env:ORACLEFX_AUDIO_DISABLED
+$env:ORACLEFX_AUDIO_DISABLED = "1"
+try {
+    $process = Start-Process -FilePath $exe -PassThru -WindowStyle Hidden -RedirectStandardOutput $outLog -RedirectStandardError $errLog
+} finally {
+    if ($null -eq $previousAudioDisabled) {
+        Remove-Item Env:ORACLEFX_AUDIO_DISABLED -ErrorAction SilentlyContinue
+    } else {
+        $env:ORACLEFX_AUDIO_DISABLED = $previousAudioDisabled
+    }
+}
 Start-Sleep -Seconds 8
 if ($process.HasExited) {
     $errText = if (Test-Path $errLog) { Get-Content $errLog -Raw } else { "" }

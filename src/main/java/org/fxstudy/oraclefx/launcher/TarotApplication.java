@@ -5,6 +5,15 @@ import javafx.application.Application;
 import javafx.fxml.FXMLLoader;
 import javafx.scene.Scene;
 import javafx.stage.Stage;
+import org.fxstudy.oraclefx.audio.AudioClipSfxEngine;
+import org.fxstudy.oraclefx.audio.JavaFxMusicEngine;
+import org.fxstudy.oraclefx.controller.TarotController;
+import org.fxstudy.oraclefx.logic.service.InterfaceLanguagePreferences;
+import org.fxstudy.oraclefx.logic.service.MusicEngine;
+import org.fxstudy.oraclefx.logic.service.SilentMusicEngine;
+import org.fxstudy.oraclefx.logic.service.SilentSoundEffects;
+import org.fxstudy.oraclefx.logic.service.SoundEffects;
+import org.fxstudy.oraclefx.logic.service.SoundSettingsPreferences;
 import org.fxstudy.oraclefx.ui.AppIcon;
 
 public class TarotApplication extends Application {
@@ -15,10 +24,33 @@ public class TarotApplication extends Application {
     private static final int INITIAL_HEIGHT = 800;
     public static final int MIN_WIDTH = 1180;
     public static final int MIN_HEIGHT = 720;
+    private MusicEngine musicEngine;
+    private SoundEffects soundEffects;
 
     @Override
     public void start(Stage stage) throws IOException {
         FXMLLoader fxmlLoader = new FXMLLoader(TarotApplication.class.getResource(VIEW_RESOURCE));
+        HostServicesLinkOpener linkOpener = new HostServicesLinkOpener(getHostServices());
+        if (isAudioDisabled()) {
+            soundEffects = SilentSoundEffects.INSTANCE;
+            musicEngine = SilentMusicEngine.INSTANCE;
+        } else {
+            soundEffects = new AudioClipSfxEngine();
+            musicEngine = new JavaFxMusicEngine();
+        }
+        SoundEffects applicationSoundEffects = soundEffects;
+        fxmlLoader.setControllerFactory(controllerType -> {
+            if (controllerType == TarotController.class) {
+                return new TarotController(
+                        InterfaceLanguagePreferences.applicationDefaults(),
+                        SoundSettingsPreferences.applicationDefaults(),
+                        linkOpener,
+                        applicationSoundEffects,
+                        musicEngine
+                );
+            }
+            throw new IllegalStateException("Unexpected FXML controller: " + controllerType.getName());
+        });
         Scene scene = new Scene(fxmlLoader.load(), INITIAL_WIDTH, INITIAL_HEIGHT);
         scene.getStylesheets().add(getClass().getResource(STYLES_RESOURCE).toExternalForm());
         scene.getStylesheets().add(getClass().getResource(THEME_RESOURCE).toExternalForm());
@@ -30,6 +62,28 @@ public class TarotApplication extends Application {
         stage.setMinHeight(MIN_HEIGHT);
         stage.setScene(scene);
         stage.setMaximized(true);
+        stage.setOnCloseRequest(event -> stopAudio());
         stage.show();
+    }
+
+    @Override
+    public void stop() {
+        stopAudio();
+    }
+
+    private void stopAudio() {
+        if (musicEngine != null) {
+            musicEngine.stop();
+        }
+        if (soundEffects != null) {
+            soundEffects.shutdown();
+        }
+    }
+
+    private static boolean isAudioDisabled() {
+        String environmentValue = System.getenv("ORACLEFX_AUDIO_DISABLED");
+        return Boolean.getBoolean("oraclefx.audio.disabled")
+                || "1".equals(environmentValue)
+                || "true".equalsIgnoreCase(environmentValue);
     }
 }

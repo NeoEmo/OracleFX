@@ -62,8 +62,46 @@ public final class Messages {
         return text("button.resetDeck");
     }
 
-    public String languageMenuLabel() {
-        return text("language.menu");
+    public String settingsMenuLabel() {
+        return text("settings.menu");
+    }
+
+    public String musicThemeName(MusicTheme theme) {
+        Objects.requireNonNull(theme, "theme");
+        return text(theme.messageKey());
+    }
+
+    public String musicVolumeLabel() {
+        return text("sound.musicVolume");
+    }
+
+    public String sfxVolumeLabel() {
+        return text("sound.sfxVolume");
+    }
+
+    public String muteLabel() {
+        return text("sound.mute");
+    }
+
+    public String linkLabel(ExternalLink link) {
+        Objects.requireNonNull(link, "link");
+        return text(link.messageKey());
+    }
+
+    public String githubLinkLabel() {
+        return linkLabel(ExternalLink.GITHUB);
+    }
+
+    public String telegramLinkLabel() {
+        return linkLabel(ExternalLink.TELEGRAM);
+    }
+
+    public String emailLinkLabel() {
+        return linkLabel(ExternalLink.EMAIL);
+    }
+
+    public String volumePercent(int percent) {
+        return String.format("%d%%", percent);
     }
 
     public String deckName(DeckKind kind) {

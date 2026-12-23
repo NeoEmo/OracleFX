@@ -22,7 +22,7 @@
         <top>
             <HBox alignment="CENTER_RIGHT" spacing="10.0" styleClass="top-panel">
                 <Label fx:id="deckCounter" styleClass="deck-counter" />
-                <MenuButton fx:id="languageMenu" styleClass="language-menu" />
+                <MenuButton fx:id="settingsMenu" styleClass="settings-menu" />
             </HBox>
         </top>
         <bottom>
