@@ -7,10 +7,10 @@ import javafx.animation.Timeline;
 import javafx.util.Duration;
 
 /**
- * Планировщик затухания и crossfade музыки на JavaFX {@link Timeline}:
+ * Планировщик плавных переходов громкости на JavaFX {@link Timeline}:
  * периодически сообщает прогресс перехода и завершает его точно в конце.
  */
-final class FxMusicFadeScheduler implements MusicFadeScheduler {
+final class FxFadeScheduler implements FadeScheduler {
     private static final long FADE_TICK_MILLIS = 30L;
     private static final double NANOS_PER_SECOND = 1_000_000_000.0;
     private Timeline timeline;

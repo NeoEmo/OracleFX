@@ -4,7 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.function.DoubleConsumer;
 
-final class ManualMusicFadeScheduler implements MusicFadeScheduler {
+final class ManualFadeScheduler implements FadeScheduler {
     private final List<DoubleConsumer> progressHandlers = new ArrayList<>();
     private final List<Runnable> finishedHandlers = new ArrayList<>();
     private int startCount;

@@ -19,5 +19,6 @@ class SilentSoundEffectsTest {
         Assertions.assertDoesNotThrow(silent::playPredictionReveal);
         Assertions.assertDoesNotThrow(() -> silent.playOracleBlip(0.9, 1.02));
         Assertions.assertDoesNotThrow(silent::stopOracleBlip);
+        Assertions.assertDoesNotThrow(silent::shutdown);
     }
 }

@@ -17,15 +17,19 @@ class AudioClipSfxEngineTest {
     private static final SoundSettings DEFAULT_SETTINGS = SoundSettings.defaults();
     private final Map<String, FakeAudioClip> clipsByFileName = new HashMap<>();
     private final FakeFadeableClip shuffleClip = new FakeFadeableClip();
-    private final ManualShuffleFadeScheduler scheduler = new ManualShuffleFadeScheduler();
+    private final ManualFadeScheduler scheduler = new ManualFadeScheduler();
 
     private AudioClipSfxEngine createEngine(SoundSettings initialSettings, Random random) {
+        registerFakeClips();
+        return new AudioClipSfxEngine(loadFromFakeMap(), loadFakeShuffle(), scheduler, random, initialSettings);
+    }
+
+    private void registerFakeClips() {
         for (SoundEffect effect : SoundEffect.values()) {
             if (effect != SoundEffect.CARD_SHUFFLE) {
                 clipsByFileName.put(resourceFileName(effect), new FakeAudioClip());
             }
         }
-        return new AudioClipSfxEngine(loadFromFakeMap(), loadFakeShuffle(), scheduler, random, initialSettings);
     }
 
     private AudioClipLoader loadFromFakeMap() {
@@ -74,7 +78,7 @@ class AudioClipSfxEngineTest {
     }
 
     @Test
-    void appliesVolumeAndMuteImmediately() {
+    void appliesVolumeForSubsequentPlaysAndStopsActiveClipsOnMute() {
         AudioClipSfxEngine engine = createEngine(DEFAULT_SETTINGS, new FixedBooleanRandom(true));
         SoundSettings quieter = new SoundSettings(35, 25, false, MusicTheme.NOCTURNAL_RITUAL);
 
@@ -82,6 +86,11 @@ class AudioClipSfxEngineTest {
         for (SoundEffect effect : SoundEffect.values()) {
             if (effect != SoundEffect.CARD_SHUFFLE) {
                 Assertions.assertEquals(0.25, clip(effect).lastVolume(), VOLUME_EPSILON);
+                Assertions.assertEquals(
+                        0,
+                        clip(effect).stopCount(),
+                        "Изменение громкости без mute не обрывает уже загруженный клип: " + effect
+                );
             }
         }
         engine.playUiClick();
@@ -177,6 +186,34 @@ class AudioClipSfxEngineTest {
     }
 
     @Test
+    void shutdownStopsActiveClipsDisposesShuffleAndRejectsFurtherPlayback() {
+        AudioClipSfxEngine engine = createEngine(DEFAULT_SETTINGS, new FixedBooleanRandom(true));
+        engine.playUiClick();
+        engine.playCardShuffle(1.0);
+        Assertions.assertTrue(scheduler.isActive());
+
+        engine.shutdown();
+
+        Assertions.assertFalse(scheduler.isActive());
+        Assertions.assertEquals(1, shuffleClip.stopCount());
+        for (SoundEffect effect : SoundEffect.values()) {
+            if (effect != SoundEffect.CARD_SHUFFLE) {
+                Assertions.assertTrue(clip(effect).stopCount() >= 1, "Shutdown должен остановить клип: " + effect);
+            }
+        }
+
+        int uiClickPlays = clip(SoundEffect.UI_CLICK).playedVolumes().size();
+        engine.shutdown();
+        engine.applySettings(new SoundSettings(35, 80, false, MusicTheme.FORTUNE_TELLERS_CHAMBER));
+        engine.playUiClick();
+        engine.playCardShuffle(1.0);
+
+        Assertions.assertEquals(1, shuffleClip.stopCount());
+        Assertions.assertEquals(uiClickPlays, clip(SoundEffect.UI_CLICK).playedVolumes().size());
+        Assertions.assertFalse(scheduler.isActive());
+    }
+
+    @Test
     void appliesSettingsMidShuffleUsingCurrentFadeFactor() {
         AudioClipSfxEngine engine = createEngine(DEFAULT_SETTINGS, new FixedBooleanRandom(true));
 
@@ -267,12 +304,8 @@ class AudioClipSfxEngineTest {
 
     @Test
     void fallsBackToStopWhenFadeSchedulingFails() {
-        for (SoundEffect effect : SoundEffect.values()) {
-            if (effect != SoundEffect.CARD_SHUFFLE) {
-                clipsByFileName.put(resourceFileName(effect), new FakeAudioClip());
-            }
-        }
-        ShuffleFadeScheduler failingScheduler = new ShuffleFadeScheduler() {
+        registerFakeClips();
+        FadeScheduler failingScheduler = new FadeScheduler() {
             @Override
             public void startFade(double durationSeconds, DoubleConsumer onProgress, Runnable onFinished) {
                 throw new IllegalStateException("Нет JavaFX-потока");
