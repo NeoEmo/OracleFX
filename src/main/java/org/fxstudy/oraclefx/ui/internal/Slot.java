@@ -195,7 +195,7 @@ public final class Slot {
     }
 
     private static double smoothStep(double progress) {
-        double clamped = Math.max(0.0, Math.min(1.0, progress));
+        double clamped = Math.clamp(progress, 0.0, 1.0);
         return clamped * clamped * (3.0 - 2.0 * clamped);
     }
 }

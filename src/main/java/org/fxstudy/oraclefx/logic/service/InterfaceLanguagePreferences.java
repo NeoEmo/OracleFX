@@ -21,7 +21,7 @@ public final class InterfaceLanguagePreferences {
     public InterfaceLanguage load() {
         try {
             return InterfaceLanguage.fromCode(preferences.get(LANGUAGE_KEY, InterfaceLanguage.RU.code()));
-        } catch (IllegalStateException | IllegalArgumentException | SecurityException exception) {
+        } catch (IllegalStateException | IllegalArgumentException | SecurityException _) {
             return InterfaceLanguage.RU;
         }
     }
@@ -30,7 +30,7 @@ public final class InterfaceLanguagePreferences {
         Objects.requireNonNull(language, "language");
         try {
             preferences.put(LANGUAGE_KEY, language.code());
-        } catch (IllegalStateException | SecurityException exception) {
+        } catch (IllegalStateException | SecurityException _) {
             // Настройки недоступны: выбранный язык продолжает действовать в текущем сеансе.
         }
     }

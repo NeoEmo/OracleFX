@@ -68,7 +68,7 @@ public final class Messages {
 
     public String deckName(DeckKind kind) {
         Objects.requireNonNull(kind, "kind");
-        return kind == DeckKind.FULL ? text("deck.full") : text("deck.majorArcana");
+        return text(kind == DeckKind.FULL ? "deck.full" : "deck.majorArcana");
     }
 
     public String deckCounter(DeckKind kind, int remaining, int total) {
