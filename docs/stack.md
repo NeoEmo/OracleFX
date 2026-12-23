@@ -84,18 +84,26 @@
 - `org.fxstudy.oraclefx.logic.model.spread` — доменный ход расклада
   `SpreadSession` (вытягивание по одной карте на клик, позиции по порядку
   кликов, сборка итогового предсказания) и `ReadingComposer`.
-- `org.fxstudy.oraclefx.logic.service` — загрузка контента, каталог,
-  `TarotService`, `OracleTextService`; локализация `Messages`,
-  `InterfaceLanguage` и `InterfaceLanguagePreferences` (хранение языка в
-  `Preferences`, по умолчанию и при повреждённом значении — русский);
-  настройки звука `SoundSettings`, `MusicTheme` и `SoundSettingsPreferences`
-  (громкость музыки 35%, эффектов 60%, mute off, тема «Ночной ритуал» по
-  умолчанию, повреждённые значения откатываются к дефолтам); звуковой слой
-  `SoundEffect`, `SoundEffects`, `SilentSoundEffects` и кривая затухания
-  `ShuffleFade`, ритм и вариация blip-речи Оракула `OracleBlipRhythm`,
-  `OracleBlipVariation`; музыкальный слой `MusicEngine`, `SilentMusicEngine`,
-  плейлист `MusicPlaylist` и кривая появления/crossfade `MusicFade`;
-  внешние ссылки `ExternalLink`, `LinkOpener` и `ResilientLinkOpener`.
+- `org.fxstudy.oraclefx.logic.service.content` — загрузка контента: каталог
+  `TarotCatalog`, загрузчик `TarotContentLoader`, JSON-форма `OracleTextJson` и
+  сервис текста Оракула `OracleTextService`.
+- `org.fxstudy.oraclefx.logic.service.game` — `TarotService`: гадание на двух
+  колодах, ходы расклада и ответы на вопросы.
+- `org.fxstudy.oraclefx.logic.service.settings` — хранение языка интерфейса в
+  `InterfaceLanguagePreferences` (`Preferences`, по умолчанию и при
+  повреждённом значении — русский); настройки звука `SoundSettings`,
+  `MusicTheme` и `SoundSettingsPreferences` (громкость музыки 35%, эффектов
+  60%, mute off, тема «Ночной ритуал» по умолчанию, повреждённые значения
+  откатываются к дефолтам).
+- `org.fxstudy.oraclefx.logic.service.audio` — звуковой и музыкальный слой:
+  `SoundEffect`, `SoundEffects`, `SilentSoundEffects`, `MusicEngine`,
+  `SilentMusicEngine`, плейлист `MusicPlaylist`, кривые затухания `ShuffleFade`
+  и появления/crossfade `MusicFade`, ритм и вариация blip-речи Оракула
+  `OracleBlipRhythm`, `OracleBlipVariation`.
+- `org.fxstudy.oraclefx.logic.service.link` — внешние ссылки `ExternalLink`,
+  `LinkOpener` и `ResilientLinkOpener`.
+- `org.fxstudy.oraclefx.logic.service.i18n` — локализация `Messages` и
+  `InterfaceLanguage`.
 - `org.fxstudy.oraclefx.audio` — SFX-движок на `javafx-media`:
   `AudioClipSfxEngine` загружает короткие WAV-ресурсы через `AudioClip`,
   применяет громкость эффектов и mute, заменяет предыдущий экземпляр
