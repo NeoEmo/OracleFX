@@ -70,7 +70,7 @@ public final class CardDrawingPrimitives {
                         centerX + Math.cos(angle) * radius * 0.76,
                         centerY + Math.sin(angle) * radius * 0.76,
                         radius * 0.065,
-                        CardPalette.rgbaColor(89, 224, 210, 0.85)
+                        CardPalette.withAlpha(CardPalette.TEAL, 0.85)
                 );
             }
         } else {
@@ -124,7 +124,7 @@ public final class CardDrawingPrimitives {
         graphics.closePath();
         graphics.fill();
         // Вода/блик у кромки
-        graphics.setFill(CardPalette.rgbaColor(89, 224, 210, 0.75));
+        graphics.setFill(CardPalette.withAlpha(CardPalette.TEAL, 0.75));
         graphics.fillOval(centerX - rimHalf * 0.92, cupTop - scale * 0.13, rimHalf * 1.84, scale * 0.30);
         graphics.setStroke(CardPalette.goldColor(0.92));
         graphics.setLineWidth(Math.max(1.1, scale * 0.09));

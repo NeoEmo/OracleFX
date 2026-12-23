@@ -19,6 +19,7 @@ import javafx.scene.shape.ArcType;
 import javafx.scene.shape.FillRule;
 import javafx.scene.shape.StrokeLineCap;
 import javafx.scene.shape.StrokeLineJoin;
+import org.fxstudy.oraclefx.ui.internal.AppPalette;
 
 /**
  * Иконка приложения OracleFX, нарисованная кодом на Canvas в палитре колоды:
@@ -31,8 +32,6 @@ public final class AppIcon {
      * Логический размер холста иконки.
      */
     private static final double LOGICAL_SIZE = 256.0;
-    private static final Color GOLD = Color.rgb(230, 195, 106);
-    private static final Color TEAL = Color.web("#59e0d2");
 
     private AppIcon() {
     }
@@ -115,8 +114,8 @@ public final class AppIcon {
         roundRectPath(graphics, 4, 4, 248, 248, 56);
         graphics.clip();
         // Свечение позади шара
-        drawGlow(graphics, 128, 128, 124, "#59e0d2", 0.24);
-        drawGlow(graphics, 128, 126, 96, "#8b6bff", 0.12);
+        drawGlow(graphics, 128, 128, 124, AppPalette.TEAL, 0.24);
+        drawGlow(graphics, 128, 126, 96, Color.web("#8b6bff"), 0.12);
         // Полумесяц и звёзды-искры
         drawCrescent(graphics, 72, 66, isCompact ? 23 : 19, goldColor(0.94));
         drawSparkle(graphics, 196, 60, isCompact ? 13 : 11, goldColor(0.92));
@@ -124,10 +123,10 @@ public final class AppIcon {
         drawSparkle(graphics, 46, 186, isCompact ? 10 : 8, goldColor(0.78));
         if (!isCompact) {
             drawSparkle(graphics, 126, 38, 5.5, goldColor(0.70));
-            drawSparkle(graphics, 208, 112, 4.5, withAlpha(TEAL, 0.85));
+            drawSparkle(graphics, 208, 112, 4.5, AppPalette.withAlpha(AppPalette.TEAL, 0.85));
             drawDot(graphics, 36, 116, 2.4, goldColor(0.70));
-            drawDot(graphics, 222, 148, 2.2, withAlpha(TEAL, 0.85));
-            drawDot(graphics, 52, 152, 1.8, withAlpha(TEAL, 0.65));
+            drawDot(graphics, 222, 148, 2.2, AppPalette.withAlpha(AppPalette.TEAL, 0.85));
+            drawDot(graphics, 52, 152, 1.8, AppPalette.withAlpha(AppPalette.TEAL, 0.65));
             drawDot(graphics, 98, 36, 1.8, goldColor(0.65));
         }
         // Подставка: шейка и основание
@@ -140,7 +139,7 @@ public final class AppIcon {
                         false,
                         CycleMethod.NO_CYCLE,
                         new Stop(0, Color.web("#b8893c")),
-                        new Stop(0.45, Color.web("#ffe6a6")),
+                        new Stop(0.45, AppPalette.SOFT_GOLD),
                         new Stop(1, Color.web("#8c6428"))
                 )
         );
@@ -152,7 +151,7 @@ public final class AppIcon {
             graphics.strokeLine(84, 209, 172, 209);
         }
         // Свечение и хрустальный шар
-        drawGlow(graphics, 128, 132, 114, "#59e0d2", 0.46);
+        drawGlow(graphics, 128, 132, 114, AppPalette.TEAL, 0.46);
         double ballRadius = 64;
         graphics.setFill(
                 new RadialGradient(
@@ -165,7 +164,7 @@ public final class AppIcon {
                         CycleMethod.NO_CYCLE,
                         new Stop(0, Color.web("#f2fffd")),
                         new Stop(0.22, Color.web("#b7f5ee")),
-                        new Stop(0.50, Color.web("#59e0d2")),
+                        new Stop(0.50, AppPalette.TEAL),
                         new Stop(0.78, Color.web("#2389a8")),
                         new Stop(1, Color.web("#123a72"))
                 )
@@ -204,12 +203,12 @@ public final class AppIcon {
         graphics.strokePolygon(starXCoordinates, starYCoordinates, starXCoordinates.length);
         // Центр звезды — бирюзовая точка с ободком
         drawDot(graphics, 128, 132, 6.2, rgbaColor(120, 84, 28, 0.75));
-        drawDot(graphics, 128, 132, 4.6, TEAL);
+        drawDot(graphics, 128, 132, 4.6, AppPalette.TEAL);
         if (!isCompact) {
             drawDot(graphics, 126.8, 130.8, 1.6, rgbaColor(255, 255, 255, 0.92));
         }
         // Золотой обод шара
-        graphics.setStroke(GOLD);
+        graphics.setStroke(AppPalette.GOLD);
         graphics.setLineWidth(5.2 * Math.min(lineBoost, 1.35));
         graphics.strokeOval(128 - ballRadius, 132 - ballRadius, ballRadius * 2, ballRadius * 2);
         // Золотая «люлька», охватывающая шар снизу
@@ -222,8 +221,8 @@ public final class AppIcon {
                         false,
                         CycleMethod.NO_CYCLE,
                         new Stop(0, Color.web("#9d7333")),
-                        new Stop(0.35, Color.web("#ffe6a6")),
-                        new Stop(0.65, Color.web("#e6c36a")),
+                        new Stop(0.35, AppPalette.SOFT_GOLD),
+                        new Stop(0.65, AppPalette.GOLD),
                         new Stop(1, Color.web("#8c6428"))
                 )
         );
@@ -269,10 +268,9 @@ public final class AppIcon {
             double centerX,
             double centerY,
             double radius,
-            String colorHex,
+            Color color,
             double alphaValue
     ) {
-        Color color = Color.web(colorHex);
         graphics.setFill(
                 new RadialGradient(
                         0,
@@ -282,9 +280,9 @@ public final class AppIcon {
                         radius,
                         false,
                         CycleMethod.NO_CYCLE,
-                        new Stop(0, withAlpha(color, alphaValue)),
-                        new Stop(0.5, withAlpha(color, alphaValue * 0.35)),
-                        new Stop(1, withAlpha(color, 0.0))
+                        new Stop(0, AppPalette.withAlpha(color, alphaValue)),
+                        new Stop(0.5, AppPalette.withAlpha(color, alphaValue * 0.35)),
+                        new Stop(1, AppPalette.withAlpha(color, 0.0))
                 )
         );
         graphics.fillOval(centerX - radius, centerY - radius, radius * 2, radius * 2);
@@ -360,11 +358,7 @@ public final class AppIcon {
     }
 
     private static Color goldColor(double alphaValue) {
-        return Color.color(GOLD.getRed(), GOLD.getGreen(), GOLD.getBlue(), alphaValue);
-    }
-
-    private static Color withAlpha(Color color, double alphaValue) {
-        return Color.color(color.getRed(), color.getGreen(), color.getBlue(), alphaValue);
+        return AppPalette.withAlpha(AppPalette.GOLD, alphaValue);
     }
 
     private static Color rgbaColor(int red, int green, int blue, double alphaValue) {

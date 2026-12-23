@@ -19,6 +19,7 @@ import org.fxstudy.oraclefx.logic.model.card.Card;
 import org.fxstudy.oraclefx.logic.model.deck.DeckKind;
 import org.fxstudy.oraclefx.logic.service.content.TarotCatalog;
 import org.fxstudy.oraclefx.resources.ResourcePaths;
+import org.fxstudy.oraclefx.ui.internal.AppPalette;
 import org.fxstudy.oraclefx.ui.internal.art.TarotCardRenderer;
 
 /**
@@ -33,7 +34,7 @@ public final class PreviewGenerator {
     private static final int ROW_COUNT = 3;
     private static final int CARDS_PER_SHEET = COLUMN_COUNT * ROW_COUNT;
     private static final Color BACKGROUND_COLOR = Color.web("#0B0620");
-    private static final Color CAPTION_COLOR = Color.web("#E6C36A");
+    private static final Color CAPTION_COLOR = AppPalette.GOLD;
     private static final int BACK_WIDTH = 660;
     private static final int BACK_HEIGHT = 1100;
     private static final int CARD_TOP_PADDING = 24;
