@@ -48,6 +48,17 @@ class MessagesTest {
     }
 
     @Test
+    void exposesLocalizedMusicThemeNames() {
+        Messages russian = new Messages(InterfaceLanguage.RU);
+        Messages english = new Messages(InterfaceLanguage.EN);
+
+        Assertions.assertEquals("Ночной ритуал", russian.musicThemeName(MusicTheme.NOCTURNAL_RITUAL));
+        Assertions.assertEquals("Комната гадалки", russian.musicThemeName(MusicTheme.FORTUNE_TELLERS_CHAMBER));
+        Assertions.assertEquals("Nocturnal Ritual", english.musicThemeName(MusicTheme.NOCTURNAL_RITUAL));
+        Assertions.assertEquals("Fortune-Teller's Chamber", english.musicThemeName(MusicTheme.FORTUNE_TELLERS_CHAMBER));
+    }
+
+    @Test
     void exposesNonBlankInterfaceStringsForBothLanguages() {
         for (InterfaceLanguage language : InterfaceLanguage.values()) {
             Messages messages = new Messages(language);
@@ -62,7 +73,20 @@ class MessagesTest {
             Assertions.assertFalse(messages.fullDeckThreeLabel().isBlank(), "fullDeckThreeLabel: " + language);
             Assertions.assertFalse(messages.majorArcanaThreeLabel().isBlank(), "majorArcanaThreeLabel: " + language);
             Assertions.assertFalse(messages.resetDeckLabel().isBlank(), "resetDeckLabel: " + language);
-            Assertions.assertFalse(messages.languageMenuLabel().isBlank(), "languageMenuLabel: " + language);
+            Assertions.assertFalse(messages.settingsMenuLabel().isBlank(), "settingsMenuLabel: " + language);
+            Assertions.assertFalse(messages.musicVolumeLabel().isBlank(), "musicVolumeLabel: " + language);
+            Assertions.assertFalse(messages.sfxVolumeLabel().isBlank(), "sfxVolumeLabel: " + language);
+            Assertions.assertFalse(messages.muteLabel().isBlank(), "muteLabel: " + language);
+            Assertions.assertFalse(messages.githubLinkLabel().isBlank(), "githubLinkLabel: " + language);
+            Assertions.assertFalse(messages.telegramLinkLabel().isBlank(), "telegramLinkLabel: " + language);
+            Assertions.assertFalse(messages.emailLinkLabel().isBlank(), "emailLinkLabel: " + language);
+            Assertions.assertFalse(messages.volumePercent(35).isBlank(), "volumePercent: " + language);
+            for (MusicTheme theme : MusicTheme.values()) {
+                Assertions.assertFalse(
+                        messages.musicThemeName(theme).isBlank(),
+                        "musicThemeName " + theme + ": " + language
+                );
+            }
             Assertions.assertFalse(messages.deckName(DeckKind.FULL).isBlank(), "deckName FULL: " + language);
             Assertions.assertFalse(
                     messages.deckName(DeckKind.MAJOR_ARCANA).isBlank(),
