@@ -6,8 +6,10 @@ import javafx.fxml.FXMLLoader;
 import javafx.scene.Scene;
 import javafx.stage.Stage;
 import org.fxstudy.oraclefx.audio.AudioClipSfxEngine;
+import org.fxstudy.oraclefx.audio.JavaFxMusicEngine;
 import org.fxstudy.oraclefx.controller.TarotController;
 import org.fxstudy.oraclefx.logic.service.InterfaceLanguagePreferences;
+import org.fxstudy.oraclefx.logic.service.MusicEngine;
 import org.fxstudy.oraclefx.logic.service.SoundEffects;
 import org.fxstudy.oraclefx.logic.service.SoundSettingsPreferences;
 import org.fxstudy.oraclefx.ui.AppIcon;
@@ -20,19 +22,22 @@ public class TarotApplication extends Application {
     private static final int INITIAL_HEIGHT = 800;
     public static final int MIN_WIDTH = 1180;
     public static final int MIN_HEIGHT = 720;
+    private MusicEngine musicEngine;
 
     @Override
     public void start(Stage stage) throws IOException {
         FXMLLoader fxmlLoader = new FXMLLoader(TarotApplication.class.getResource(VIEW_RESOURCE));
         HostServicesLinkOpener linkOpener = new HostServicesLinkOpener(getHostServices());
         SoundEffects soundEffects = new AudioClipSfxEngine();
+        musicEngine = new JavaFxMusicEngine();
         fxmlLoader.setControllerFactory(controllerType -> {
             if (controllerType == TarotController.class) {
                 return new TarotController(
                         InterfaceLanguagePreferences.applicationDefaults(),
                         SoundSettingsPreferences.applicationDefaults(),
                         linkOpener,
-                        soundEffects
+                        soundEffects,
+                        musicEngine
                 );
             }
             throw new IllegalStateException("Unexpected FXML controller: " + controllerType.getName());
@@ -48,6 +53,18 @@ public class TarotApplication extends Application {
         stage.setMinHeight(MIN_HEIGHT);
         stage.setScene(scene);
         stage.setMaximized(true);
+        stage.setOnCloseRequest(event -> stopMusic());
         stage.show();
+    }
+
+    @Override
+    public void stop() {
+        stopMusic();
+    }
+
+    private void stopMusic() {
+        if (musicEngine != null) {
+            musicEngine.stop();
+        }
     }
 }

@@ -30,6 +30,16 @@ public record SoundSettings(int musicVolumePercent, int sfxVolumePercent, boolea
     }
 
     /**
+     * Громкость музыки в долях от 0 до 1 с учётом общего mute.
+     */
+    public double effectiveMusicVolume() {
+        if (muted) {
+            return 0.0;
+        }
+        return musicVolumePercent / (double) MAX_VOLUME_PERCENT;
+    }
+
+    /**
      * Громкость эффектов в долях от 0 до 1 с учётом общего mute.
      */
     public double effectiveSfxVolume() {

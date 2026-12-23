@@ -41,6 +41,26 @@ class SoundSettingsTest {
     }
 
     @Test
+    void computesEffectiveMusicVolumeTakingMuteIntoAccount() {
+        Assertions.assertEquals(0.35, SoundSettings.defaults().effectiveMusicVolume(), 1.0e-9);
+        Assertions.assertEquals(
+                1.0,
+                new SoundSettings(100, 60, false, MusicTheme.NOCTURNAL_RITUAL).effectiveMusicVolume(),
+                1.0e-9
+        );
+        Assertions.assertEquals(
+                0.0,
+                new SoundSettings(0, 60, false, MusicTheme.NOCTURNAL_RITUAL).effectiveMusicVolume(),
+                1.0e-9
+        );
+        Assertions.assertEquals(
+                0.0,
+                new SoundSettings(35, 60, true, MusicTheme.NOCTURNAL_RITUAL).effectiveMusicVolume(),
+                1.0e-9
+        );
+    }
+
+    @Test
     void computesEffectiveSfxVolumeTakingMuteIntoAccount() {
         Assertions.assertEquals(0.6, SoundSettings.defaults().effectiveSfxVolume(), 1.0e-9);
         Assertions.assertEquals(
