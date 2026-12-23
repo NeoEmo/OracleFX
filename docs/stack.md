@@ -50,6 +50,9 @@
 - `src/main/resources/org/fxstudy/oraclefx/styles/` — CSS.
 - `src/main/resources/org/fxstudy/oraclefx/fonts/` — шрифты, подключаемые
   через CSS.
+- `src/main/resources/org/fxstudy/oraclefx/music/` — четыре MP3-трека
+  двух музыкальных тем (`Nocturnal-Ritual`, `Nocturnal-Ritual-2`,
+  `Fortune-Tellers-Chamber`, `Fortune-Tellers-Chamber-2`).
 - `src/main/resources/org/fxstudy/oraclefx/sfx/` — WAV-эффекты и
   `oracle/oracle-blip.wav` (короткий фрагмент, вырезанный локально из
   `oracle-voice.wav`).
@@ -76,13 +79,19 @@
   умолчанию, повреждённые значения откатываются к дефолтам); звуковой слой
   `SoundEffect`, `SoundEffects`, `SilentSoundEffects` и кривая затухания
   `ShuffleFade`, ритм и вариация blip-речи Оракула `OracleBlipRhythm`,
-  `OracleBlipVariation`; внешние ссылки `ExternalLink`, `LinkOpener` и
-  `ResilientLinkOpener`.
+  `OracleBlipVariation`; музыкальный слой `MusicEngine`, `SilentMusicEngine`,
+  плейлист `MusicPlaylist` и кривая появления/crossfade `MusicFade`;
+  внешние ссылки `ExternalLink`, `LinkOpener` и `ResilientLinkOpener`.
 - `org.fxstudy.oraclefx.audio` — SFX-движок на `javafx-media`:
   `AudioClipSfxEngine` загружает WAV-ресурсы через `AudioClip`, применяет
   громкость эффектов и mute, плавно затухает при перемешивании, заменяет
   предыдущий экземпляр `card-shuffle`/`reset` и blip-речи; ошибки загрузки и
-  аудиоподсистемы деградируют в тишину.
+  аудиоподсистемы деградируют в тишину. Музыкальный движок
+  `JavaFxMusicEngine` играет плейлист выбранной темы по кругу на
+  `MediaPlayer`, плавно появляется при старте, делает crossfade между
+  треками и при смене темы, немедленно применяет громкость и mute (пауза и
+  возобновление без потери трека), освобождает плееры при остановке и
+  деградирует в тишину при ошибках ресурсов/аудио.
 - `org.fxstudy.oraclefx.controller` — `TarotController`: связка UI и логики,
   язык, единое меню настроек (язык, тема, громкости, mute, ссылки),
   активная колода, интерактивные ходы, независимые `Typewriter` для
