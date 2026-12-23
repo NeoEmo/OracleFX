@@ -51,6 +51,7 @@ import javafx.stage.PopupWindow;
 import javafx.stage.Stage;
 import javafx.stage.Window;
 import org.fxstudy.oraclefx.controller.TarotController;
+import org.fxstudy.oraclefx.controller.TarotControllerDependencies;
 import org.fxstudy.oraclefx.launcher.TarotApplication;
 import org.fxstudy.oraclefx.logic.model.deck.DeckKind;
 import org.fxstudy.oraclefx.logic.model.prediction.OracleText;
@@ -58,6 +59,8 @@ import org.fxstudy.oraclefx.logic.model.prediction.QuestionText;
 import org.fxstudy.oraclefx.logic.model.prediction.SpreadPosition;
 import org.fxstudy.oraclefx.logic.model.prediction.SpreadSize;
 import org.fxstudy.oraclefx.logic.service.audio.OracleBlipRhythm;
+import org.fxstudy.oraclefx.logic.service.audio.SilentMusicEngine;
+import org.fxstudy.oraclefx.logic.service.audio.SilentSoundEffects;
 import org.fxstudy.oraclefx.logic.service.content.OracleTextService;
 import org.fxstudy.oraclefx.logic.service.content.TarotCatalog;
 import org.fxstudy.oraclefx.logic.service.game.TarotService;
@@ -217,7 +220,7 @@ public final class UiSmoke {
                 loader.setControllerFactory(controllerType -> {
                     if (controllerType == TarotController.class) {
                         TarotService tarotService = new TarotService(TarotCatalog.standard(), new Random(RANDOM_SEED));
-                        return new TarotController(
+                        TarotControllerDependencies dependencies = new TarotControllerDependencies(
                                 languagePreferences,
                                 soundPreferences,
                                 tarotService,
@@ -227,6 +230,7 @@ public final class UiSmoke {
                                 soundEffects,
                                 musicEngine
                         );
+                        return new TarotController(dependencies);
                     }
                     throw new IllegalStateException("Неожиданный контроллер FXML: " + controllerType.getName());
                 });
@@ -2255,14 +2259,17 @@ public final class UiSmoke {
             loader.setControllerFactory(controllerType -> {
                 if (controllerType == TarotController.class) {
                     TarotService tarotService = new TarotService(TarotCatalog.standard(), new Random(RANDOM_SEED));
-                    return new TarotController(
+                    TarotControllerDependencies dependencies = new TarotControllerDependencies(
                             isolatedLanguagePreferences,
                             isolatedSoundPreferences,
                             tarotService,
                             SLOW_TYPING_FRAME_MILLIS,
                             linkOpenerRecorder,
-                            linkOpenerRecorder
+                            linkOpenerRecorder,
+                            SilentSoundEffects.INSTANCE,
+                            SilentMusicEngine.INSTANCE
                     );
+                    return new TarotController(dependencies);
                 }
                 throw new IllegalStateException("Неожиданный контроллер FXML: " + controllerType.getName());
             });
@@ -2487,14 +2494,17 @@ public final class UiSmoke {
                 if (controllerType == TarotController.class) {
                     TarotService tarotService = new TarotService(TarotCatalog.standard(), new Random(RANDOM_SEED));
                     shuffleServiceReference.set(tarotService);
-                    return new TarotController(
+                    TarotControllerDependencies dependencies = new TarotControllerDependencies(
                             isolatedLanguagePreferences,
                             isolatedSoundPreferences,
                             tarotService,
                             TYPING_FRAME_MILLIS,
                             linkOpenerRecorder,
-                            linkOpenerRecorder
+                            linkOpenerRecorder,
+                            SilentSoundEffects.INSTANCE,
+                            SilentMusicEngine.INSTANCE
                     );
+                    return new TarotController(dependencies);
                 }
                 throw new IllegalStateException("Неожиданный контроллер FXML: " + controllerType.getName());
             });
