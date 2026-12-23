@@ -8,12 +8,11 @@ import javafx.stage.Stage;
 import org.fxstudy.oraclefx.audio.AudioClipSfxEngine;
 import org.fxstudy.oraclefx.audio.JavaFxMusicEngine;
 import org.fxstudy.oraclefx.controller.TarotController;
+import org.fxstudy.oraclefx.controller.TarotControllerDependencies;
 import org.fxstudy.oraclefx.logic.service.audio.MusicEngine;
 import org.fxstudy.oraclefx.logic.service.audio.SilentMusicEngine;
 import org.fxstudy.oraclefx.logic.service.audio.SilentSoundEffects;
 import org.fxstudy.oraclefx.logic.service.audio.SoundEffects;
-import org.fxstudy.oraclefx.logic.service.settings.InterfaceLanguagePreferences;
-import org.fxstudy.oraclefx.logic.service.settings.SoundSettingsPreferences;
 import org.fxstudy.oraclefx.resources.ResourcePaths;
 import org.fxstudy.oraclefx.ui.AppIcon;
 import org.fxstudy.oraclefx.ui.internal.AppCursors;
@@ -37,16 +36,13 @@ public class TarotApplication extends Application {
             soundEffects = new AudioClipSfxEngine();
             musicEngine = new JavaFxMusicEngine();
         }
-        SoundEffects applicationSoundEffects = soundEffects;
+        TarotControllerDependencies dependencies = TarotControllerDependencies
+            .applicationDefaults()
+            .withLinkOpener(linkOpener)
+            .withAudio(soundEffects, musicEngine);
         fxmlLoader.setControllerFactory(controllerType -> {
             if (controllerType == TarotController.class) {
-                return new TarotController(
-                        InterfaceLanguagePreferences.applicationDefaults(),
-                        SoundSettingsPreferences.applicationDefaults(),
-                        linkOpener,
-                        applicationSoundEffects,
-                        musicEngine
-                );
+                return new TarotController(dependencies);
             }
             throw new IllegalStateException("Unexpected FXML controller: " + controllerType.getName());
         });
