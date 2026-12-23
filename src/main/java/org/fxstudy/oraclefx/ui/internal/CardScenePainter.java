@@ -93,7 +93,7 @@ public final class CardScenePainter {
         double centerY = layout.centerY();
         double pulse = switch (phase) {
             case SHUFFLING -> {
-                double shuffleProgress = clamp(shuffleElapsedSeconds / motion.shuffleDurationSeconds());
+                double shuffleProgress = SceneMath.clamp01(shuffleElapsedSeconds / motion.shuffleDurationSeconds());
                 yield SHUFFLE_PULSE_BASE + SHUFFLE_PULSE_AMOUNT * Math.sin(Math.PI * shuffleProgress);
             }
             case DEALING -> Math.min(1.0, DEAL_AURA_PULSE_START + dealElapsedSeconds * DEAL_AURA_PULSE_RATE);
@@ -204,7 +204,7 @@ public final class CardScenePainter {
             TarotMotion motion,
             Image backImage
     ) {
-        double progress = clamp((dealElapsedSeconds - slot.delaySeconds()) / motion.dealDurationSeconds());
+        double progress = SceneMath.clamp01((dealElapsedSeconds - slot.delaySeconds()) / motion.dealDurationSeconds());
         if (progress <= 0.0) {
             return;
         }
@@ -217,7 +217,7 @@ public final class CardScenePainter {
         double cardCenterY = startCenterY + (slot.centerY() - startCenterY) * eased;
         double cardRotation = startRotation + (slot.rotationDegrees() - startRotation) * eased;
         double cardScale = DEAL_START_SCALE + (1.0 - DEAL_START_SCALE) * eased;
-        double fadeProgress = clamp((progress - DEAL_GLOW_FADE_START) / DEAL_GLOW_FADE_RANGE);
+        double fadeProgress = SceneMath.clamp01((progress - DEAL_GLOW_FADE_START) / DEAL_GLOW_FADE_RANGE);
         double glowStrength = Math.min(
                 1.0,
                 (DEAL_GLOW_BASE + progress * DEAL_GLOW_SWING) * (1.0 - DEAL_GLOW_FADE_STRENGTH * fadeProgress)
@@ -251,7 +251,7 @@ public final class CardScenePainter {
             TarotMotion motion,
             Image backImage
     ) {
-        double progress = clamp(revealElapsedSeconds / motion.revealDurationSeconds());
+        double progress = SceneMath.clamp01(revealElapsedSeconds / motion.revealDurationSeconds());
         double flipAngle = Math.PI * progress;
         boolean isFaceUp = flipAngle > Math.PI * FLIP_FACE_SWITCH_RATIO;
         double flipScale = Math.max(FLIP_MIN_SCALE, Math.abs(Math.cos(flipAngle)));
@@ -364,9 +364,5 @@ public final class CardScenePainter {
         graphics.scale(scaleX, scaleY);
         graphics.drawImage(image, -slot.width() * 0.5, -slot.height() * 0.5, slot.width(), slot.height());
         graphics.restore();
-    }
-
-    private static double clamp(double value) {
-        return Math.clamp(value, 0.0, 1.0);
     }
 }

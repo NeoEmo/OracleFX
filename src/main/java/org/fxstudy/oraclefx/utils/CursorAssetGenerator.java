@@ -16,6 +16,7 @@ import javafx.scene.paint.LinearGradient;
 import javafx.scene.paint.RadialGradient;
 import javafx.scene.paint.Stop;
 import javafx.scene.shape.StrokeLineJoin;
+import org.fxstudy.oraclefx.resources.ResourcePaths;
 import org.fxstudy.oraclefx.ui.internal.AppPalette;
 
 /**
@@ -25,9 +26,8 @@ import org.fxstudy.oraclefx.ui.internal.AppPalette;
  */
 public final class CursorAssetGenerator {
     private static final int IMAGE_SIZE_PIXELS = 32;
-    private static final Path DEFAULT_OUTPUT_DIRECTORY = Path.of("src/main/resources/org/fxstudy/oraclefx/cursors");
-    private static final String DEFAULT_FILE_NAME = "default.png";
-    private static final String INTERACTIVE_FILE_NAME = "interactive.png";
+    private static final Path DEFAULT_OUTPUT_DIRECTORY = Path.of("src/main/resources"
+            + ResourcePaths.CURSORS_DIRECTORY);
     private static final Color OUTLINE_COLOR = Color.web("#fff8e1");
     private static final Color INTERACTIVE_TAIL_COLOR = AppPalette.TEAL;
     private static final Color DEFAULT_TAIL_COLOR = AppPalette.VIOLET;
@@ -67,8 +67,8 @@ public final class CursorAssetGenerator {
 
     private static void render(Path outputDirectory) throws IOException {
         Files.createDirectories(outputDirectory);
-        PngWriter.write(outputDirectory.resolve(DEFAULT_FILE_NAME), renderDefaultCursor());
-        PngWriter.write(outputDirectory.resolve(INTERACTIVE_FILE_NAME), renderInteractiveCursor());
+        PngWriter.write(outputDirectory.resolve(ResourcePaths.DEFAULT_CURSOR_FILE), renderDefaultCursor());
+        PngWriter.write(outputDirectory.resolve(ResourcePaths.INTERACTIVE_CURSOR_FILE), renderInteractiveCursor());
     }
 
     private static WritableImage renderDefaultCursor() {

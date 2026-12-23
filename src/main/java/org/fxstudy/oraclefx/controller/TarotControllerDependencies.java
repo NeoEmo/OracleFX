@@ -34,8 +34,8 @@ public record TarotControllerDependencies(
         Objects.requireNonNull(languagePreferences, "languagePreferences");
         Objects.requireNonNull(soundPreferences, "soundPreferences");
         Objects.requireNonNull(tarotService, "tarotService");
-        if (typingFrameMillis < 0L) {
-            throw new IllegalArgumentException("Интервал печати не может быть отрицательным: " + typingFrameMillis);
+        if (typingFrameMillis <= 0L) {
+            throw new IllegalArgumentException("Интервал печати должен быть положительным: " + typingFrameMillis);
         }
         Objects.requireNonNull(linkOpener, "linkOpener");
         Objects.requireNonNull(linkFallback, "linkFallback");

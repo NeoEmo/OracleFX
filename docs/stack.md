@@ -110,7 +110,8 @@
 ## Контракт курсоров
 
 - `org.fxstudy.oraclefx.ui.internal.AppCursors` лениво загружает PNG через
-  `ResourcePaths.cursor(...)`, кэширует `ImageCursor` с hotspot (4, 4) и при
+  `ResourcePaths.DEFAULT_CURSOR`/`INTERACTIVE_CURSOR` (построенные из
+  `ResourcePaths.cursor(...)`), кэширует `ImageCursor` с hotspot (4, 4) и при
   недоступности ресурса откатывается к системному курсору: `default` →
   `Cursor.DEFAULT`, `interactive` → `Cursor.HAND`.
 - Спокойный `default` применяется глобально к сцене/корню и Canvas карт в
@@ -211,7 +212,8 @@
   `CardHitTester`, `AppCursors`, `PositionLabel`, `AppPalette`, а также
   разложенная карточная сцена: `TarotMotion` (тайминги анимаций и отклика),
   `CardSceneLayout` и `SlotPlacement` (чистая геометрия 1–3 карт и колоды),
-  `CardImageCache` (LRU-кэш лиц и обложки), `CardScenePainter`,
+  `CardImageCache` (LRU-кэш лиц и обложки), `SceneMath` (чистые помощники
+  ограничения прогресса и сглаживания), `CardScenePainter`,
   `ShuffleSceneRenderer` и `CardEffectRenderer` (отрисовка сцены,
   перемешивания и эффектов ауры/тени/свечения/искр), `CardPointerInteraction`
   (pointer, hover/press-отклик, hit-test и курсор по обложкам).

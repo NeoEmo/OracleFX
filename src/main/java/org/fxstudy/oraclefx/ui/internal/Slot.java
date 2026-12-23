@@ -132,7 +132,7 @@ public final class Slot {
      * Плавно сглаженная доля hover-отклика; у раскрытой карты отклик отсутствует.
      */
     public double hoverAmount() {
-        return isCovered() ? smoothStep(hoverProgress) : 0.0;
+        return isCovered() ? SceneMath.smoothStep(hoverProgress) : 0.0;
     }
 
     public void setHoverProgress(double hoverProgress) {
@@ -147,7 +147,7 @@ public final class Slot {
      * Плавно сглаженная доля press-отклика; у раскрытой карты отклик отсутствует.
      */
     public double pressAmount() {
-        return isCovered() ? smoothStep(pressProgress) : 0.0;
+        return isCovered() ? SceneMath.smoothStep(pressProgress) : 0.0;
     }
 
     public void setPressProgress(double pressProgress) {
@@ -192,10 +192,5 @@ public final class Slot {
         this.rotationDegrees = rotationDegrees;
         this.zOrder = zOrder;
         this.delaySeconds = delaySeconds;
-    }
-
-    private static double smoothStep(double progress) {
-        double clamped = Math.clamp(progress, 0.0, 1.0);
-        return clamped * clamped * (3.0 - 2.0 * clamped);
     }
 }

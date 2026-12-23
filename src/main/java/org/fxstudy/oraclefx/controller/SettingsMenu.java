@@ -51,6 +51,7 @@ final class SettingsMenu {
     private static final double VOLUME_VALUE_MIN_WIDTH = 44.0;
     private static final double VOLUME_ROW_SPACING = 8.0;
     private static final double SETTINGS_MENU_WINDOW_MARGIN = 16.0;
+    private static final int SETTINGS_MENU_LAYOUT_RETRY_LIMIT = 120;
     private final MenuButton settingsMenu;
     private final SettingsMenuActions actions;
     private final Map<InterfaceLanguage, RadioMenuItem> languageItems = new EnumMap<>(InterfaceLanguage.class);
@@ -74,7 +75,7 @@ final class SettingsMenu {
             .showingProperty()
             .addListener((observable, wasShowing, isShowing) -> {
                 if (isShowing) {
-                    Platform.runLater(this::keepSettingsMenuInsideWindow);
+                    Platform.runLater(() -> keepSettingsMenuInsideWindow(SETTINGS_MENU_LAYOUT_RETRY_LIMIT));
                 }
             });
         settingsMenu.getItems().clear();
@@ -177,16 +178,19 @@ final class SettingsMenu {
         sfxVolumeValue.setText(messages.volumePercent(soundSettings.sfxVolumePercent()));
     }
 
-    private void keepSettingsMenuInsideWindow() {
-        if (settingsMenu == null
-                || !settingsMenu.isShowing()
+    private void keepSettingsMenuInsideWindow(int remainingAttempts) {
+        if (!settingsMenu.isShowing()
                 || settingsMenu.getScene() == null
                 || settingsMenu.getScene().getWindow() == null) {
             return;
         }
         ContextMenu menuPopup = findOwnSettingsMenuPopup();
         if (!hasLaidOutPopup(menuPopup)) {
-            Platform.runLater(this::keepSettingsMenuInsideWindow);
+            if (remainingAttempts > 1) {
+                Platform.runLater(() -> keepSettingsMenuInsideWindow(remainingAttempts - 1));
+            } else if (menuPopup != null) {
+                applySettingsMenuCursors(menuPopup);
+            }
             return;
         }
         clampPopupInsideWindow(menuPopup, settingsMenu.getScene().getWindow());
@@ -295,7 +299,6 @@ final class SettingsMenu {
         VBox content = new VBox(VOLUME_ROW_SPACING, caption, sliderRow);
         content.getStyleClass().add("settings-volume-control");
         AppCursors.applyInteractiveCursor(content);
-        AppCursors.applyInteractiveCursor(slider);
         CustomMenuItem item = new CustomMenuItem(content, false);
         item.setId(itemId);
         return item;
