@@ -16,6 +16,7 @@ import org.fxstudy.oraclefx.logic.service.settings.InterfaceLanguagePreferences;
 import org.fxstudy.oraclefx.logic.service.settings.SoundSettingsPreferences;
 import org.fxstudy.oraclefx.resources.ResourcePaths;
 import org.fxstudy.oraclefx.ui.AppIcon;
+import org.fxstudy.oraclefx.ui.internal.AppCursors;
 
 public class TarotApplication extends Application {
     private static final int INITIAL_WIDTH = 1400;
@@ -52,6 +53,7 @@ public class TarotApplication extends Application {
         Scene scene = new Scene(fxmlLoader.load(), INITIAL_WIDTH, INITIAL_HEIGHT);
         scene.getStylesheets().add(getClass().getResource(ResourcePaths.STYLES_CSS).toExternalForm());
         scene.getStylesheets().add(getClass().getResource(ResourcePaths.THEME_CSS).toExternalForm());
+        AppCursors.applyDefaultCursor(scene);
         System.setProperty("prism.allowhidpi", "false");
         // Иконка рисуется кодом в палитре колоды (AppIcon), без внешнего файла
         stage.getIcons().addAll(AppIcon.createIcons());

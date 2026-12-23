@@ -21,9 +21,9 @@ import javafx.scene.paint.CycleMethod;
 import javafx.scene.paint.RadialGradient;
 import javafx.scene.paint.Stop;
 import org.fxstudy.oraclefx.logic.model.card.Card;
+import org.fxstudy.oraclefx.ui.internal.AppCursors;
 import org.fxstudy.oraclefx.ui.internal.AppPalette;
 import org.fxstudy.oraclefx.ui.internal.CardHitTester;
-import org.fxstudy.oraclefx.ui.internal.MagicCursor;
 import org.fxstudy.oraclefx.ui.internal.PositionLabel;
 import org.fxstudy.oraclefx.ui.internal.Slot;
 import org.fxstudy.oraclefx.ui.internal.SlotRevealState;
@@ -214,8 +214,6 @@ public class TarotView extends Region {
     private double pointerX;
     private double pointerY;
     private boolean isPointerInside;
-    private Cursor magicCursor;
-    private boolean isMagicCursorResolved;
     private Runnable flipCompletion;
     private Runnable shuffleCompletion;
     private boolean isFlipCallbackNotified = true;
@@ -230,7 +228,7 @@ public class TarotView extends Region {
         setPickOnBounds(false);
         canvas.setMouseTransparent(false);
         canvas.setId(CANVAS_ID);
-        canvas.setCursor(Cursor.DEFAULT);
+        canvas.setCursor(AppCursors.defaultCursor());
         canvas.setOnMouseMoved(this::handleMouseMoved);
         canvas.setOnMouseDragged(this::handleMouseDragged);
         canvas.setOnMouseExited(this::handleMouseExited);
@@ -620,21 +618,10 @@ public class TarotView extends Region {
     }
 
     private void updateCursorForHover(int slotIndex) {
-        Cursor targetCursor = slotIndex >= 0 ? resolveMagicCursor() : Cursor.DEFAULT;
+        Cursor targetCursor = slotIndex >= 0 ? AppCursors.interactiveCursor() : AppCursors.defaultCursor();
         if (!Objects.equals(canvas.getCursor(), targetCursor)) {
             canvas.setCursor(targetCursor);
         }
-    }
-
-    private Cursor resolveMagicCursor() {
-        if (!isMagicCursorResolved) {
-            magicCursor = MagicCursor.createCursor();
-            if (magicCursor == null) {
-                magicCursor = Cursor.HAND;
-            }
-            isMagicCursorResolved = true;
-        }
-        return magicCursor;
     }
 
     private boolean updateFeedbackFrame(long now) {

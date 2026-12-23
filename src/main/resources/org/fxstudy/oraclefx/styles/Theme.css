@@ -197,7 +197,6 @@
     -fx-font-size: 14px;
     -fx-font-weight: bold;
     -fx-padding: 7 20 7 20;
-    -fx-cursor: hand;
     -fx-effect: dropshadow(gaussian, rgba(4, 2, 14, 0.6), 10, 0.1, 0, 3);
 }
 
