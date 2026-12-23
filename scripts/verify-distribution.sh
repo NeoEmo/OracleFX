@@ -47,6 +47,7 @@ required=(
   "org/fxstudy/oraclefx/sfx/cardSound/card-shuffle.wav"
   "org/fxstudy/oraclefx/sfx/prediction/prediction-reveal.wav"
   "org/fxstudy/oraclefx/sfx/oracle/oracle-voice.wav"
+  "org/fxstudy/oraclefx/sfx/oracle/oracle-blip.wav"
 )
 for entry in "${required[@]}"; do
   if ! echo "$entries" | grep -qxF "$entry"; then

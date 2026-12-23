@@ -52,7 +52,8 @@ $required = @(
     "org/fxstudy/oraclefx/sfx/cardSound/card-flip-2.wav",
     "org/fxstudy/oraclefx/sfx/cardSound/card-shuffle.wav",
     "org/fxstudy/oraclefx/sfx/prediction/prediction-reveal.wav",
-    "org/fxstudy/oraclefx/sfx/oracle/oracle-voice.wav"
+    "org/fxstudy/oraclefx/sfx/oracle/oracle-voice.wav",
+    "org/fxstudy/oraclefx/sfx/oracle/oracle-blip.wav"
 )
 foreach ($entry in $required) {
     if ($entries -notcontains $entry) {
