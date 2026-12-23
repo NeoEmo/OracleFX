@@ -1,5 +1,40 @@
 # Changelog
 
+## [0.7.0](https://github.com/NeoEmo/OracleFX/compare/v0.6.0...v0.7.0) (2026-12-23)
+
+
+### Features
+
+* add JavaFX music engine with fade and crossfade ([#56](https://github.com/NeoEmo/OracleFX/issues/56)) ([dc05ce8](https://github.com/NeoEmo/OracleFX/commit/dc05ce82fada70741c6176ab3465fbae23c4f023))
+* add music playlist and fade logic ([#56](https://github.com/NeoEmo/OracleFX/issues/56)) ([344aada](https://github.com/NeoEmo/OracleFX/commit/344aada47873ddb00e7d38addab46d57f2684e52))
+* add oracle blip resource and rhythm logic ([#55](https://github.com/NeoEmo/OracleFX/issues/55)) ([7cf5484](https://github.com/NeoEmo/OracleFX/commit/7cf54846c1194c6669a7b2035217c1c17af23209))
+* add SFX abstraction and AudioClip engine ([#54](https://github.com/NeoEmo/OracleFX/issues/54)) ([93cf27e](https://github.com/NeoEmo/OracleFX/commit/93cf27e957e5a071ff2b46d9d214b8d2bef0300b))
+* add sound settings preferences and external links ([#53](https://github.com/NeoEmo/OracleFX/issues/53)) ([b84268d](https://github.com/NeoEmo/OracleFX/commit/b84268d61339df09f596c68cb70cd1506e2c2575))
+* add unified settings menu with sound controls and links ([#53](https://github.com/NeoEmo/OracleFX/issues/53)) ([d40ea63](https://github.com/NeoEmo/OracleFX/commit/d40ea63183a9e2a09936b1b484545ce4173b3a37))
+* play oracle blips during oracle chat typing ([#55](https://github.com/NeoEmo/OracleFX/issues/55)) ([4354a66](https://github.com/NeoEmo/OracleFX/commit/4354a669ef0bce12b90fb2e4b6f3ff1aae3049e7))
+* wire background music into app and UI smoke ([#56](https://github.com/NeoEmo/OracleFX/issues/56)) ([f7d5d21](https://github.com/NeoEmo/OracleFX/commit/f7d5d2173b5132797b51322a57923db30d3781e6))
+* wire SFX engine into interface events ([#54](https://github.com/NeoEmo/OracleFX/issues/54)) ([eae309f](https://github.com/NeoEmo/OracleFX/commit/eae309f27f82a1a31ec3c5d20de17bd3ebe3fed0))
+* звуковой движок, меню настроек, музыка и SFX ([7e40f35](https://github.com/NeoEmo/OracleFX/commit/7e40f355f16ba16c8608d5b2b371cffd025a3d83))
+
+
+### Bug Fixes
+
+* clamp settings menu after layout and stabilize UI smoke checks ([#52](https://github.com/NeoEmo/OracleFX/issues/52), [#56](https://github.com/NeoEmo/OracleFX/issues/56)) ([9c8e951](https://github.com/NeoEmo/OracleFX/commit/9c8e9515537cd9be934e2ca8697f31f133892d43))
+* disable audio in packaged distribution smoke ([#57](https://github.com/NeoEmo/OracleFX/issues/57)) ([fa0e857](https://github.com/NeoEmo/OracleFX/commit/fa0e85784e7a40654eea312ddfd7e1418ad98e8e))
+* fade card shuffle smoothly in flight ([#57](https://github.com/NeoEmo/OracleFX/issues/57)) ([6cb1250](https://github.com/NeoEmo/OracleFX/commit/6cb12501882ab5dce9be8978ccc182fb4979adaf))
+* restore final newlines in message bundles ([#52](https://github.com/NeoEmo/OracleFX/issues/52)) ([56ac48a](https://github.com/NeoEmo/OracleFX/commit/56ac48a23bf1a57bed3582f7839a204d7e2dd829))
+* unify fade scheduling and harden audio engine lifecycle ([#54](https://github.com/NeoEmo/OracleFX/issues/54), [#56](https://github.com/NeoEmo/OracleFX/issues/56), [#57](https://github.com/NeoEmo/OracleFX/issues/57)) ([55f7064](https://github.com/NeoEmo/OracleFX/commit/55f706408853bd66a304ca8fa261cdfb2d2ce27a))
+
+
+### Documentation
+
+* clarify SFX limits, lifecycle checks and music license action ([#54](https://github.com/NeoEmo/OracleFX/issues/54), [#57](https://github.com/NeoEmo/OracleFX/issues/57)) ([e2fe923](https://github.com/NeoEmo/OracleFX/commit/e2fe923672c399a7500e5ca1f0f4e33d762976e1))
+* describe oracle blip speech ([#55](https://github.com/NeoEmo/OracleFX/issues/55)) ([db60f7f](https://github.com/NeoEmo/OracleFX/commit/db60f7fb6fb475bc07481df4228cda8ef4978863))
+* describe settings menu and sound settings ([#53](https://github.com/NeoEmo/OracleFX/issues/53)) ([4d41aaf](https://github.com/NeoEmo/OracleFX/commit/4d41aaf195e054ed83a3c8e9227fcc83dbc7fdb0))
+* describe SFX engine and sound events ([#54](https://github.com/NeoEmo/OracleFX/issues/54)) ([c58ec2c](https://github.com/NeoEmo/OracleFX/commit/c58ec2c2a2cb3d141925b023bebe631ddbe7028f))
+* document sound layer, audio licenses and release policy ([#57](https://github.com/NeoEmo/OracleFX/issues/57)) ([429ad47](https://github.com/NeoEmo/OracleFX/commit/429ad4762b4b20c8a68495907dfdd5f04be1fc94))
+* mark card art pilot as awaiting approval ([#52](https://github.com/NeoEmo/OracleFX/issues/52)) ([f02a008](https://github.com/NeoEmo/OracleFX/commit/f02a008c30667438a86333f5c482334c14ce6f45))
+
 ## [0.6.0](https://github.com/NeoEmo/OracleFX/compare/v0.5.0...v0.6.0) (2026-12-23)
 
 
