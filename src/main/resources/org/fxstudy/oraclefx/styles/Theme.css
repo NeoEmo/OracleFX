@@ -213,7 +213,7 @@
     -fx-effect: dropshadow(gaussian, rgba(89, 224, 210, 0.35), 14, 0.2, 0, 0);
 }
 
-/* ---- Верхняя панель и меню языка ---- */
+/* ---- Верхняя панель и меню настроек ---- */
 
 .top-panel {
     -fx-background-color: linear-gradient(to bottom, rgba(32, 18, 70, 0.78), rgba(12, 7, 30, 0.58));
@@ -240,7 +240,7 @@
                 dropshadow(gaussian, rgba(89, 224, 210, 0.16), 12, 0.2, 0, 0);
 }
 
-.language-menu {
+.settings-menu {
     -fx-background-color: linear-gradient(to bottom, rgba(58, 30, 110, 0.88), rgba(36, 17, 71, 0.92));
     -fx-background-radius: 18;
     -fx-border-color: rgba(230, 195, 106, 0.65);
@@ -250,25 +250,25 @@
     -fx-effect: dropshadow(gaussian, rgba(4, 2, 14, 0.45), 10, 0.12, 0, 2);
 }
 
-.language-menu:hover,
-.language-menu:showing {
+.settings-menu:hover,
+.settings-menu:showing {
     -fx-background-color: linear-gradient(to bottom, rgba(80, 48, 143, 0.94), rgba(50, 24, 101, 0.96));
     -fx-border-color: #59e0d2;
 }
 
-.language-menu > .label {
+.settings-menu > .label {
     -fx-text-fill: #f6dfa0;
     -fx-font-family: "PT Serif", serif;
     -fx-font-size: 14px;
     -fx-font-weight: bold;
 }
 
-.language-menu > .arrow-button > .arrow {
+.settings-menu > .arrow-button > .arrow {
     -fx-background-color: #e6c36a;
 }
 
-.language-menu .context-menu {
-    -fx-background-color: rgba(20, 11, 46, 0.96);
+.settings-menu .context-menu {
+    -fx-background-color: rgba(20, 11, 46, 0.97);
     -fx-background-radius: 14;
     -fx-border-color: rgba(230, 195, 106, 0.48);
     -fx-border-radius: 14;
@@ -277,39 +277,92 @@
     -fx-effect: dropshadow(gaussian, rgba(4, 2, 14, 0.65), 16, 0.18, 0, 4);
 }
 
-.language-menu .menu-item {
+.settings-menu .menu-item {
     -fx-background-color: transparent;
     -fx-background-radius: 10;
     -fx-padding: 7 14 7 10;
 }
 
-.language-menu .menu-item > .label {
+.settings-menu .menu-item > .label {
     -fx-text-fill: #efe6ff;
     -fx-font-family: "PT Serif", serif;
     -fx-font-size: 14px;
 }
 
-.language-menu .menu-item:focused,
-.language-menu .menu-item:hover {
+.settings-menu .menu-item:focused,
+.settings-menu .menu-item:hover {
     -fx-background-color: rgba(89, 224, 210, 0.18);
 }
 
-.language-menu .menu-item:focused > .label,
-.language-menu .menu-item:hover > .label {
+.settings-menu .menu-item:focused > .label,
+.settings-menu .menu-item:hover > .label {
     -fx-text-fill: #fff3c4;
 }
 
-.language-menu .radio-menu-item:checked {
+.settings-menu .radio-menu-item:checked {
     -fx-background-color: rgba(230, 195, 106, 0.16);
 }
 
-.language-menu .radio-menu-item:checked > .label {
+.settings-menu .radio-menu-item:checked > .label {
     -fx-text-fill: #f6dfa0;
     -fx-font-weight: bold;
 }
 
-.language-menu .radio-menu-item:checked > .left-container > .radio {
+.settings-menu .radio-menu-item:checked > .left-container > .radio,
+.settings-menu .check-menu-item:checked > .left-container > .check {
     -fx-background-color: #f6dfa0;
+}
+
+.settings-menu .separator:horizontal .line {
+    -fx-border-color: rgba(230, 195, 106, 0.28) transparent transparent transparent;
+    -fx-border-width: 1 0 0 0;
+    -fx-padding: 4 0 4 0;
+}
+
+.settings-menu .custom-menu-item:focused,
+.settings-menu .custom-menu-item:hover {
+    -fx-background-color: rgba(89, 224, 210, 0.08);
+}
+
+.settings-volume-control {
+    -fx-padding: 2 4 2 4;
+    -fx-spacing: 6;
+}
+
+.settings-volume-caption {
+    -fx-text-fill: #dcd0ff;
+    -fx-font-family: "PT Serif", serif;
+    -fx-font-size: 13px;
+}
+
+.settings-volume-value {
+    -fx-text-fill: #f6dfa0;
+    -fx-font-family: "PT Serif", serif;
+    -fx-font-size: 13px;
+    -fx-font-weight: bold;
+}
+
+.settings-slider .track {
+    -fx-background-color: rgba(12, 8, 30, 0.92);
+    -fx-background-radius: 6;
+    -fx-border-color: rgba(230, 195, 106, 0.42);
+    -fx-border-radius: 6;
+    -fx-border-width: 1;
+    -fx-pref-height: 6;
+}
+
+.settings-slider .thumb {
+    -fx-background-color: radial-gradient(center 50% 50%, radius 60%, #fff3c4, #e6c36a);
+    -fx-background-radius: 50%;
+    -fx-background-insets: 0;
+    -fx-effect: dropshadow(gaussian, rgba(230, 195, 106, 0.55), 8, 0.2, 0, 0);
+    -fx-padding: 7;
+}
+
+.settings-slider .thumb:hover,
+.settings-slider:focused .thumb {
+    -fx-background-color: radial-gradient(center 50% 50%, radius 60%, #e8fffb, #59e0d2);
+    -fx-effect: dropshadow(gaussian, rgba(89, 224, 210, 0.65), 10, 0.25, 0, 0);
 }
 
 /* ---- Парящие подписи позиций над картами ---- */
