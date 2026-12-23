@@ -1,0 +1,37 @@
+package org.fxstudy.oraclefx.logic.service;
+
+import java.util.Objects;
+
+/**
+ * Пользовательские настройки звука: громкость музыки и эффектов в процентах,
+ * общий mute и выбранная музыкальная тема.
+ */
+public record SoundSettings(int musicVolumePercent, int sfxVolumePercent, boolean muted, MusicTheme musicTheme) {
+    public static final int MIN_VOLUME_PERCENT = 0;
+    public static final int MAX_VOLUME_PERCENT = 100;
+    public static final int DEFAULT_MUSIC_VOLUME_PERCENT = 35;
+    public static final int DEFAULT_SFX_VOLUME_PERCENT = 60;
+    public static final boolean DEFAULT_MUTED = false;
+    public static final MusicTheme DEFAULT_MUSIC_THEME = MusicTheme.NOCTURNAL_RITUAL;
+
+    public SoundSettings {
+        Objects.requireNonNull(musicTheme, "musicTheme");
+        validateVolume(musicVolumePercent, "musicVolumePercent");
+        validateVolume(sfxVolumePercent, "sfxVolumePercent");
+    }
+
+    public static SoundSettings defaults() {
+        return new SoundSettings(
+                DEFAULT_MUSIC_VOLUME_PERCENT,
+                DEFAULT_SFX_VOLUME_PERCENT,
+                DEFAULT_MUTED,
+                DEFAULT_MUSIC_THEME
+        );
+    }
+
+    private static void validateVolume(int volumePercent, String name) {
+        if (volumePercent < MIN_VOLUME_PERCENT || volumePercent > MAX_VOLUME_PERCENT) {
+            throw new IllegalArgumentException(name + " must be between 0 and 100");
+        }
+    }
+}
