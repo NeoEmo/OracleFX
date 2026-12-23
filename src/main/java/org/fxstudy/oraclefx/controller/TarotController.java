@@ -10,6 +10,8 @@ import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
+import javafx.scene.Parent;
+import javafx.scene.Scene;
 import javafx.scene.control.Button;
 import javafx.scene.control.CheckMenuItem;
 import javafx.scene.control.ContextMenu;
@@ -58,6 +60,7 @@ import org.fxstudy.oraclefx.logic.service.settings.SoundSettings;
 import org.fxstudy.oraclefx.logic.service.settings.SoundSettingsPreferences;
 import org.fxstudy.oraclefx.ui.OracleView;
 import org.fxstudy.oraclefx.ui.TarotView;
+import org.fxstudy.oraclefx.ui.internal.AppCursors;
 import org.fxstudy.oraclefx.ui.internal.AutoHeightTextArea;
 import org.fxstudy.oraclefx.ui.internal.Typewriter;
 
@@ -322,6 +325,7 @@ public class TarotController {
         musicEngine.start(soundSettings);
         messages = new Messages(language);
         oracleText = OracleTextService.load(messages);
+        applyCursorPolicy();
         configureSettingsMenu();
         installQuestionLengthLimit();
         refreshInterfaceTexts();
@@ -337,6 +341,19 @@ public class TarotController {
             tarot.setOnCardDealt(slotIndex -> soundEffects.playCardDrop());
         }
         welcome();
+    }
+
+    private void applyCursorPolicy() {
+        AppCursors.applyInteractiveCursor(fullDeckOneButton);
+        AppCursors.applyInteractiveCursor(majorArcanaOneButton);
+        AppCursors.applyInteractiveCursor(fullDeckThreeButton);
+        AppCursors.applyInteractiveCursor(majorArcanaThreeButton);
+        AppCursors.applyInteractiveCursor(resetDeckButton);
+        AppCursors.applyInteractiveCursor(settingsMenu);
+        AppCursors.applyTextCursor(questionField);
+        AppCursors.applyTextCursor(chat);
+        AppCursors.applyTextCursor(card);
+        AppCursors.applyTextCursor(prediction);
     }
 
     private void installQuestionLengthLimit() {
@@ -436,6 +453,26 @@ public class TarotController {
             return;
         }
         clampPopupInsideWindow(menuPopup, settingsMenu.getScene().getWindow());
+        applySettingsMenuCursors(menuPopup);
+    }
+
+    private void applySettingsMenuCursors(ContextMenu menuPopup) {
+        Scene popupScene = menuPopup.getScene();
+        if (popupScene == null) {
+            return;
+        }
+        Parent popupRoot = popupScene.getRoot();
+        if (popupRoot == null) {
+            return;
+        }
+        popupRoot.applyCss();
+        popupRoot.layout();
+        AppCursors.applyDefaultCursor(popupScene);
+        for (Node menuItemNode : popupRoot.lookupAll(".menu-item")) {
+            AppCursors.applyInteractiveCursor(menuItemNode);
+        }
+        AppCursors.applyInteractiveCursor(popupRoot.lookup("#" + MUSIC_VOLUME_SLIDER_ID));
+        AppCursors.applyInteractiveCursor(popupRoot.lookup("#" + SFX_VOLUME_SLIDER_ID));
     }
 
     private ContextMenu findOwnSettingsMenuPopup() {
@@ -511,6 +548,7 @@ public class TarotController {
         slider.setMinorTickCount(0);
         slider.setPrefWidth(VOLUME_SLIDER_PREF_WIDTH);
         slider.getStyleClass().add("settings-slider");
+        AppCursors.applyInteractiveCursor(slider);
         return slider;
     }
 
@@ -519,6 +557,8 @@ public class TarotController {
         sliderRow.setAlignment(Pos.CENTER_LEFT);
         VBox content = new VBox(VOLUME_ROW_SPACING, caption, sliderRow);
         content.getStyleClass().add("settings-volume-control");
+        AppCursors.applyInteractiveCursor(content);
+        AppCursors.applyInteractiveCursor(slider);
         CustomMenuItem item = new CustomMenuItem(content, false);
         item.setId(itemId);
         return item;
