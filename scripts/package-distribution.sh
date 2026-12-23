@@ -1,13 +1,24 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-if [ "$#" -ne 1 ]; then
-  echo "Использование: $0 <version>" >&2
+if [ "$#" -lt 1 ] || [ "$#" -gt 2 ]; then
+  echo "Использование: $0 <version> [project-root]" >&2
   exit 1
 fi
 
 version="$1"
-cd "$(dirname "$0")/.."
+script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+project_root="${2:-${ORACLEFX_PROJECT_ROOT:-$script_dir/..}}"
+if [ ! -d "$project_root" ]; then
+  echo "Каталог проекта не найден: $project_root" >&2
+  exit 1
+fi
+project_root="$(cd "$project_root" && pwd)"
+if [ ! -f "$project_root/pom.xml" ]; then
+  echo "В каталоге проекта нет pom.xml: $project_root" >&2
+  exit 1
+fi
+cd "$project_root"
 
 if ! [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
   echo "Версия должна иметь вид X.Y.Z, получено: $version" >&2

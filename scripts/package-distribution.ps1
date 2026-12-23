@@ -1,11 +1,23 @@
 param(
-    [Parameter(Mandatory = $true)]
-    [string]$Version
+    [Parameter(Mandatory = $true, Position = 0)]
+    [string]$Version,
+
+    [Parameter(Mandatory = $false, Position = 1)]
+    [string]$ProjectRoot = $env:ORACLEFX_PROJECT_ROOT
 )
 
 $ErrorActionPreference = "Stop"
 
-$root = Split-Path -Parent $PSScriptRoot
+if ([string]::IsNullOrWhiteSpace($ProjectRoot)) {
+    $ProjectRoot = Split-Path -Parent $PSScriptRoot
+}
+if (-not (Test-Path -LiteralPath $ProjectRoot -PathType Container)) {
+    throw "Каталог проекта не найден: $ProjectRoot"
+}
+$root = (Resolve-Path -LiteralPath $ProjectRoot).Path
+if (-not (Test-Path -LiteralPath (Join-Path $root "pom.xml") -PathType Leaf)) {
+    throw "В каталоге проекта нет pom.xml: $root"
+}
 Set-Location $root
 
 if ($Version -notmatch '^[0-9]+\.[0-9]+\.[0-9]+$') {
@@ -26,16 +38,23 @@ foreach ($required in @($exe, $appConfig, $runtimeJava, $runtimeModules)) {
 $dist = "target\dist"
 New-Item -ItemType Directory -Force -Path $dist | Out-Null
 
-$archive = Join-Path $dist "OracleFX-$Version-windows-x64.zip"
-if (Test-Path $archive) {
-    Remove-Item $archive -Force
+$archivePath = Join-Path $dist "OracleFX-$Version-windows-x64.zip"
+if (Test-Path -LiteralPath $archivePath) {
+    Remove-Item -LiteralPath $archivePath -Force
 }
 
 # bsdtar из состава Windows создаёт zip с корректными прямыми слешами и папкой OracleFX/ сверху.
-$archivePath = Join-Path (Resolve-Path $dist).Path "OracleFX-$Version-windows-x64.zip"
-& tar.exe -a -c -f $archivePath -C "target\installer" OracleFX
+$tar = if ($env:SystemRoot) { Join-Path $env:SystemRoot "System32\tar.exe" } else { $null }
+if (-not $tar -or -not (Test-Path -LiteralPath $tar -PathType Leaf)) {
+    $tarCommand = Get-Command tar.exe -ErrorAction SilentlyContinue
+    if (-not $tarCommand) {
+        throw "Не найден tar.exe (ни в $env:SystemRoot\System32, ни в PATH)"
+    }
+    $tar = $tarCommand.Source
+}
+& $tar -a -c -f $archivePath -C "target\installer" OracleFX
 if ($LASTEXITCODE -ne 0) {
-    throw "tar.exe не смог создать архив: $archivePath"
+    throw "$tar не смог создать архив: $archivePath"
 }
 
 Add-Type -AssemblyName System.IO.Compression.FileSystem

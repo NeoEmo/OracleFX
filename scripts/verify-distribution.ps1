@@ -1,6 +1,20 @@
+param(
+    [Parameter(Mandatory = $false, Position = 0)]
+    [string]$ProjectRoot = $env:ORACLEFX_PROJECT_ROOT
+)
+
 $ErrorActionPreference = "Stop"
 
-$root = Split-Path -Parent $PSScriptRoot
+if ([string]::IsNullOrWhiteSpace($ProjectRoot)) {
+    $ProjectRoot = Split-Path -Parent $PSScriptRoot
+}
+if (-not (Test-Path -LiteralPath $ProjectRoot -PathType Container)) {
+    throw "Каталог проекта не найден: $ProjectRoot"
+}
+$root = (Resolve-Path -LiteralPath $ProjectRoot).Path
+if (-not (Test-Path -LiteralPath (Join-Path $root "pom.xml") -PathType Leaf)) {
+    throw "В каталоге проекта нет pom.xml: $root"
+}
 Set-Location $root
 
 $jar = Get-ChildItem target -Filter "OracleFX-*.jar" |
