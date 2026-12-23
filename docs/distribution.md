@@ -48,8 +48,9 @@ OracleFX/
 (например, `OracleFX.cfg` и `.jpackage.xml`). Runtime (`runtime/` или
 `lib/runtime/`) —
 это урезанный jlink-runtime с JavaFX, `javafx.media`, Gson и модулем
-`org.fxstudy.oraclefx` вместе с ресурсами приложения, включая музыку и SFX;
-модули и ресурсы находятся внутри runtime (`lib/modules`), а не в `app/`.
+`org.fxstudy.oraclefx` вместе с ресурсами приложения, включая музыку, SFX и
+PNG-курсоры; модули и ресурсы находятся внутри runtime (`lib/modules`), а не
+в `app/`.
 В Linux-архиве сохраняются исполняемые права на `bin/OracleFX` и
 `runtime/bin/java`.
 
@@ -89,8 +90,8 @@ OracleFX/
    (Spotless, тесты, JaCoCo, JAR, jlink, jpackage app-image), затем запускает
    `verify-distribution.ps1` / `verify-distribution.sh` из `ci/scripts` с
    каталогом проекта (tagged checkout): проверяются JAR, jlink-runtime,
-   модули и аудиоресурсы app-image. После этого app-image упаковывается
-   скриптами `scripts/package-distribution.ps1` /
+   модули, аудиоресурсы и PNG-курсоры app-image. После этого app-image
+   упаковывается скриптами `scripts/package-distribution.ps1` /
    `scripts/package-distribution.sh` из `ci/scripts`. Каждый архив
    загружается как промежуточный artifact (`OracleFX-windows-x64`,
    `OracleFX-linux-x64`).
