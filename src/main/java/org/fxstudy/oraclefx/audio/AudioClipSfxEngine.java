@@ -11,37 +11,50 @@ import org.fxstudy.oraclefx.logic.service.SoundEffects;
 import org.fxstudy.oraclefx.logic.service.SoundSettings;
 
 /**
- * SFX-движок на JavaFX {@code AudioClip}: один раз загружает WAV-ресурсы,
- * воспроизводит эффекты с учётом громкости и mute из настроек звука и
- * деградирует в тишину при ошибках загрузки или аудиоподсистемы.
+ * SFX-движок на JavaFX: короткие эффекты играет через {@code AudioClip}, а
+ * звук перемешивания — через {@code MediaPlayer}, чтобы плавно менять его
+ * громкость во время воспроизведения. Учитывает громкость и mute из настроек
+ * звука и деградирует в тишину при ошибках загрузки или аудиоподсистемы.
  */
 public final class AudioClipSfxEngine implements SoundEffects {
     private static final double NORMAL_PLAYBACK_RATE = 1.0;
     private static final double MIN_VOLUME = 0.0;
     private static final double MAX_VOLUME = 1.0;
     private final Map<SoundEffect, AudioClipHandle> clips = new EnumMap<>(SoundEffect.class);
+    private final FadeableClipLoader fadeableClipLoader;
     private final ShuffleFadeScheduler fadeScheduler;
     private final Random random;
     private final ShuffleFade shuffleFade = new ShuffleFade();
+    private final String shuffleSource;
     private SoundSettings soundSettings;
+    private FadeableClipHandle activeShuffleClip;
     private boolean isShuffleActive;
     private double shuffleFadeFactor = 1.0;
 
     public AudioClipSfxEngine() {
-        this(AudioClipSfxEngine::loadJavaFxClip, new FxShuffleFadeScheduler(), new Random(), SoundSettings.defaults());
+        this(
+                AudioClipSfxEngine::loadJavaFxClip,
+                AudioClipSfxEngine::loadJavaFxFadeableClip,
+                new FxShuffleFadeScheduler(),
+                new Random(),
+                SoundSettings.defaults()
+        );
     }
 
     AudioClipSfxEngine(
             AudioClipLoader clipLoader,
+            FadeableClipLoader fadeableClipLoader,
             ShuffleFadeScheduler fadeScheduler,
             Random random,
             SoundSettings initialSettings
     ) {
         Objects.requireNonNull(clipLoader, "clipLoader");
+        this.fadeableClipLoader = Objects.requireNonNull(fadeableClipLoader, "fadeableClipLoader");
         this.fadeScheduler = Objects.requireNonNull(fadeScheduler, "fadeScheduler");
         this.random = Objects.requireNonNull(random, "random");
         this.soundSettings = Objects.requireNonNull(initialSettings, "initialSettings");
         loadClips(clipLoader);
+        shuffleSource = resolveResourceSource(SoundEffect.CARD_SHUFFLE);
         applyVolumeToLoadedClips(soundSettings.effectiveSfxVolume());
     }
 
@@ -49,14 +62,26 @@ public final class AudioClipSfxEngine implements SoundEffects {
         return new JavaFxAudioClip(source);
     }
 
+    private static FadeableClipHandle loadJavaFxFadeableClip(String source) {
+        return new JavaFxFadeableClip(source);
+    }
+
+    private static String resolveResourceSource(SoundEffect effect) {
+        URL resource = AudioClipSfxEngine.class.getResource(effect.resourcePath());
+        return resource == null ? null : resource.toExternalForm();
+    }
+
     private void loadClips(AudioClipLoader clipLoader) {
         for (SoundEffect effect : SoundEffect.values()) {
-            URL resource = AudioClipSfxEngine.class.getResource(effect.resourcePath());
-            if (resource == null) {
+            if (effect == SoundEffect.CARD_SHUFFLE) {
+                continue;
+            }
+            String source = resolveResourceSource(effect);
+            if (source == null) {
                 continue;
             }
             try {
-                AudioClipHandle clip = clipLoader.load(resource.toExternalForm());
+                AudioClipHandle clip = clipLoader.load(source);
                 if (clip != null) {
                     clips.put(effect, clip);
                 }
@@ -104,13 +129,17 @@ public final class AudioClipSfxEngine implements SoundEffects {
     public void playCardShuffle(double fadeDurationSeconds) {
         stopCardShuffle();
         double effectiveVolume = soundSettings.effectiveSfxVolume();
-        AudioClipHandle clip = clips.get(SoundEffect.CARD_SHUFFLE);
-        if (clip == null || effectiveVolume <= 0.0) {
+        if (effectiveVolume <= 0.0) {
+            return;
+        }
+        FadeableClipHandle clip = loadShuffleClip();
+        if (clip == null) {
             return;
         }
         isShuffleActive = true;
         shuffleFadeFactor = 1.0;
-        playClip(clip, effectiveVolume, NORMAL_PLAYBACK_RATE);
+        activeShuffleClip = clip;
+        runAudioAction(() -> clip.play(effectiveVolume));
         try {
             fadeScheduler.startFade(fadeDurationSeconds, this::updateShuffleFade, this::completeShuffle);
         } catch (RuntimeException | LinkageError _) {
@@ -124,8 +153,10 @@ public final class AudioClipSfxEngine implements SoundEffects {
         boolean wasActive = isShuffleActive;
         isShuffleActive = false;
         shuffleFadeFactor = 1.0;
-        if (wasActive) {
-            stopClip(SoundEffect.CARD_SHUFFLE);
+        FadeableClipHandle clip = activeShuffleClip;
+        activeShuffleClip = null;
+        if (wasActive && clip != null) {
+            stopFadeableClip(clip);
         }
     }
 
@@ -160,6 +191,17 @@ public final class AudioClipSfxEngine implements SoundEffects {
         stopClip(SoundEffect.ORACLE_BLIP);
     }
 
+    private FadeableClipHandle loadShuffleClip() {
+        if (shuffleSource == null) {
+            return null;
+        }
+        try {
+            return fadeableClipLoader.load(shuffleSource);
+        } catch (Exception | LinkageError _) {
+            return null;
+        }
+    }
+
     private void updateShuffleFade(double progress) {
         if (!isShuffleActive) {
             return;
@@ -174,15 +216,17 @@ public final class AudioClipSfxEngine implements SoundEffects {
         }
         isShuffleActive = false;
         shuffleFadeFactor = 0.0;
-        stopClip(SoundEffect.CARD_SHUFFLE);
+        FadeableClipHandle clip = activeShuffleClip;
+        activeShuffleClip = null;
+        if (clip != null) {
+            runAudioAction(() -> clip.setVolume(MIN_VOLUME));
+            stopFadeableClip(clip);
+        }
     }
 
     private void applyShuffleVolume(double effectiveVolume) {
-        if (!isShuffleActive) {
-            return;
-        }
-        AudioClipHandle clip = clips.get(SoundEffect.CARD_SHUFFLE);
-        if (clip == null) {
+        FadeableClipHandle clip = activeShuffleClip;
+        if (!isShuffleActive || clip == null) {
             return;
         }
         double fadeVolume = effectiveVolume * shuffleFadeFactor;
@@ -222,6 +266,10 @@ public final class AudioClipSfxEngine implements SoundEffects {
         if (clip == null) {
             return;
         }
+        runAudioAction(clip::stop);
+    }
+
+    private void stopFadeableClip(FadeableClipHandle clip) {
         runAudioAction(clip::stop);
     }
 

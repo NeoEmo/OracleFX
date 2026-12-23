@@ -44,10 +44,12 @@ $required = @(
     "org/fxstudy/oraclefx/hello-view.fxml",
     "org/fxstudy/oraclefx/styles/Styles.css",
     "org/fxstudy/oraclefx/styles/Theme.css",
+    "org/fxstudy/oraclefx/music/AUTHORS.md",
     "org/fxstudy/oraclefx/music/Nocturnal-Ritual.mp3",
     "org/fxstudy/oraclefx/music/Nocturnal-Ritual-2.mp3",
     "org/fxstudy/oraclefx/music/Fortune-Tellers-Chamber.mp3",
     "org/fxstudy/oraclefx/music/Fortune-Tellers-Chamber-2.mp3",
+    "org/fxstudy/oraclefx/sfx/AUTHORS.md",
     "org/fxstudy/oraclefx/sfx/ui/ui-click.wav",
     "org/fxstudy/oraclefx/sfx/ui/reset.wav",
     "org/fxstudy/oraclefx/sfx/cardSound/card-drop.wav",
@@ -92,6 +94,21 @@ if ($LASTEXITCODE -ne 0) {
 $exe = "target\installer\OracleFX\OracleFX.exe"
 if (-not (Test-Path $exe)) {
     throw "Не найден упакованный образ: $exe"
+}
+$packagedRuntimeJava = "target\installer\OracleFX\runtime\bin\java.exe"
+if (-not (Test-Path $packagedRuntimeJava)) {
+    throw "Не найден runtime упакованного приложения: $packagedRuntimeJava"
+}
+$packagedModules = & $packagedRuntimeJava --list-modules
+if ($LASTEXITCODE -ne 0 -or -not ($packagedModules -match "javafx\.media")) {
+    throw "В runtime упакованного приложения нет модуля javafx.media"
+}
+if (-not ($packagedModules -match "org\.fxstudy\.oraclefx")) {
+    throw "В runtime упакованного приложения нет модуля org.fxstudy.oraclefx"
+}
+& $packagedRuntimeJava -m org.fxstudy.oraclefx/org.fxstudy.oraclefx.utils.DistributionSmoke
+if ($LASTEXITCODE -ne 0) {
+    throw "DistributionSmoke в runtime упакованного приложения завершился с ошибкой"
 }
 New-Item -ItemType Directory -Force -Path "target\dist-check" | Out-Null
 $outLog = (Join-Path $root "target\dist-check\app-out.log")

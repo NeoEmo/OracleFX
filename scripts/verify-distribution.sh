@@ -38,10 +38,12 @@ required=(
   "org/fxstudy/oraclefx/hello-view.fxml"
   "org/fxstudy/oraclefx/styles/Styles.css"
   "org/fxstudy/oraclefx/styles/Theme.css"
+  "org/fxstudy/oraclefx/music/AUTHORS.md"
   "org/fxstudy/oraclefx/music/Nocturnal-Ritual.mp3"
   "org/fxstudy/oraclefx/music/Nocturnal-Ritual-2.mp3"
   "org/fxstudy/oraclefx/music/Fortune-Tellers-Chamber.mp3"
   "org/fxstudy/oraclefx/music/Fortune-Tellers-Chamber-2.mp3"
+  "org/fxstudy/oraclefx/sfx/AUTHORS.md"
   "org/fxstudy/oraclefx/sfx/ui/ui-click.wav"
   "org/fxstudy/oraclefx/sfx/ui/reset.wav"
   "org/fxstudy/oraclefx/sfx/cardSound/card-drop.wav"
@@ -80,6 +82,28 @@ if [ -z "$gson" ]; then
   exit 1
 fi
 java -cp "$jar_file:$gson" org.fxstudy.oraclefx.utils.DistributionSmoke
+
+packaged_runtime_java=""
+for candidate in "target/installer/OracleFX/runtime/bin/java" "target/installer/OracleFX/lib/runtime/bin/java"; do
+  if [ -x "$candidate" ]; then
+    packaged_runtime_java="$candidate"
+    break
+  fi
+done
+if [ -z "$packaged_runtime_java" ]; then
+  echo "Не найден runtime упакованного приложения" >&2
+  exit 1
+fi
+packaged_modules="$("$packaged_runtime_java" --list-modules)"
+if ! echo "$packaged_modules" | grep -q "javafx.media"; then
+  echo "В runtime упакованного приложения нет модуля javafx.media" >&2
+  exit 1
+fi
+if ! echo "$packaged_modules" | grep -q "org.fxstudy.oraclefx"; then
+  echo "В runtime упакованного приложения нет модуля org.fxstudy.oraclefx" >&2
+  exit 1
+fi
+"$packaged_runtime_java" -m org.fxstudy.oraclefx/org.fxstudy.oraclefx.utils.DistributionSmoke
 
 app="target/installer/OracleFX/bin/OracleFX"
 if [ -x "$app" ]; then
