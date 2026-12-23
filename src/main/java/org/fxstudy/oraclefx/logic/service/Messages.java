@@ -68,11 +68,7 @@ public final class Messages {
 
     public String musicThemeName(MusicTheme theme) {
         Objects.requireNonNull(theme, "theme");
-        String key =
-                theme == MusicTheme.NOCTURNAL_RITUAL
-                ? "music.theme.nocturnalRitual"
-                : "music.theme.fortuneTellersChamber";
-        return text(key);
+        return text(theme.messageKey());
     }
 
     public String musicVolumeLabel() {
@@ -87,16 +83,21 @@ public final class Messages {
         return text("sound.mute");
     }
 
+    public String linkLabel(ExternalLink link) {
+        Objects.requireNonNull(link, "link");
+        return text(link.messageKey());
+    }
+
     public String githubLinkLabel() {
-        return text("link.github");
+        return linkLabel(ExternalLink.GITHUB);
     }
 
     public String telegramLinkLabel() {
-        return text("link.telegram");
+        return linkLabel(ExternalLink.TELEGRAM);
     }
 
     public String emailLinkLabel() {
-        return text("link.email");
+        return linkLabel(ExternalLink.EMAIL);
     }
 
     public String volumePercent(int percent) {
