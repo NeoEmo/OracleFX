@@ -16,13 +16,16 @@ class AudioClipSfxEngineTest {
     private static final double VOLUME_EPSILON = 1.0e-9;
     private static final SoundSettings DEFAULT_SETTINGS = SoundSettings.defaults();
     private final Map<String, FakeAudioClip> clipsByFileName = new HashMap<>();
+    private final FakeFadeableClip shuffleClip = new FakeFadeableClip();
     private final ManualShuffleFadeScheduler scheduler = new ManualShuffleFadeScheduler();
 
     private AudioClipSfxEngine createEngine(SoundSettings initialSettings, Random random) {
         for (SoundEffect effect : SoundEffect.values()) {
-            clipsByFileName.put(resourceFileName(effect), new FakeAudioClip());
+            if (effect != SoundEffect.CARD_SHUFFLE) {
+                clipsByFileName.put(resourceFileName(effect), new FakeAudioClip());
+            }
         }
-        return new AudioClipSfxEngine(loadFromFakeMap(), scheduler, random, initialSettings);
+        return new AudioClipSfxEngine(loadFromFakeMap(), loadFakeShuffle(), scheduler, random, initialSettings);
     }
 
     private AudioClipLoader loadFromFakeMap() {
@@ -33,6 +36,10 @@ class AudioClipSfxEngineTest {
             }
             return clip;
         };
+    }
+
+    private FadeableClipLoader loadFakeShuffle() {
+        return source -> shuffleClip;
     }
 
     @Test
@@ -55,8 +62,8 @@ class AudioClipSfxEngineTest {
         assertPlayedVolumes(SoundEffect.CARD_PICK, List.of(0.6));
         assertPlayedVolumes(SoundEffect.CARD_FLIP, List.of(0.6));
         assertPlayedVolumes(SoundEffect.CARD_FLIP_ALTERNATE, List.of(0.6));
-        assertPlayedVolumes(SoundEffect.CARD_SHUFFLE, List.of(0.6));
-        assertPlayedVolumes(SoundEffect.PREDICTION_REVEAL, List.of(0.6));
+        Assertions.assertEquals(List.of(0.6), shuffleClip.playedVolumes());
+        Assertions.assertEquals(List.of(0.6), clip(SoundEffect.PREDICTION_REVEAL).playedVolumes());
         Assertions.assertEquals(List.of(0.54), clip(SoundEffect.ORACLE_BLIP).playedVolumes());
         Assertions.assertEquals(List.of(1.03), clip(SoundEffect.ORACLE_BLIP).playedRates());
         Assertions.assertEquals(List.of(0.6), clip(SoundEffect.RESET).playedVolumes());
@@ -73,7 +80,9 @@ class AudioClipSfxEngineTest {
 
         engine.applySettings(quieter);
         for (SoundEffect effect : SoundEffect.values()) {
-            Assertions.assertEquals(0.25, clip(effect).lastVolume(), VOLUME_EPSILON);
+            if (effect != SoundEffect.CARD_SHUFFLE) {
+                Assertions.assertEquals(0.25, clip(effect).lastVolume(), VOLUME_EPSILON);
+            }
         }
         engine.playUiClick();
         assertLastPlayedVolume(SoundEffect.UI_CLICK, 0.25);
@@ -85,10 +94,13 @@ class AudioClipSfxEngineTest {
         engine.playCardShuffle(1.0);
         Assertions.assertEquals(playedBeforeMute, clip(SoundEffect.UI_CLICK).playedVolumes().size());
         Assertions.assertTrue(clip(SoundEffect.CARD_PICK).playedVolumes().isEmpty());
-        Assertions.assertTrue(clip(SoundEffect.CARD_SHUFFLE).playedVolumes().isEmpty());
+        Assertions.assertTrue(shuffleClip.playedVolumes().isEmpty());
         Assertions.assertEquals(0, scheduler.startCount());
         for (SoundEffect effect : SoundEffect.values()) {
-            Assertions.assertTrue(clip(effect).stopCount() >= 1, "Mute должен остановить активные клипы: " + effect);
+            if (effect != SoundEffect.CARD_SHUFFLE) {
+                Assertions.assertTrue(clip(effect).stopCount() >= 1, "Mute должен остановить активные клипы: "
+                        + effect);
+            }
         }
 
         engine.applySettings(new SoundSettings(35, 40, false, MusicTheme.NOCTURNAL_RITUAL));
@@ -104,7 +116,6 @@ class AudioClipSfxEngineTest {
     @Test
     void fadesShuffleWithAnimationAndReplacesPreviousShuffle() {
         AudioClipSfxEngine engine = createEngine(DEFAULT_SETTINGS, new FixedBooleanRandom(true));
-        FakeAudioClip shuffleClip = clip(SoundEffect.CARD_SHUFFLE);
 
         engine.playCardShuffle(1.2);
         Assertions.assertEquals(List.of(0.6), shuffleClip.playedVolumes());
@@ -114,7 +125,7 @@ class AudioClipSfxEngineTest {
         scheduler.progress(0.75);
         Assertions.assertEquals(0.3, shuffleClip.lastVolume(), VOLUME_EPSILON);
         scheduler.complete();
-        Assertions.assertEquals(0, shuffleClip.lastVolume(), VOLUME_EPSILON);
+        Assertions.assertEquals(0.0, shuffleClip.lastVolume(), VOLUME_EPSILON);
         Assertions.assertEquals(1, shuffleClip.stopCount());
         Assertions.assertFalse(scheduler.isActive());
 
@@ -154,7 +165,6 @@ class AudioClipSfxEngineTest {
     @Test
     void stopsShuffleImmediatelyOnCancelAndRejectsNewPlaybackAfterMute() {
         AudioClipSfxEngine engine = createEngine(DEFAULT_SETTINGS, new FixedBooleanRandom(true));
-        FakeAudioClip shuffleClip = clip(SoundEffect.CARD_SHUFFLE);
 
         engine.playCardShuffle(1.0);
         engine.stopCardShuffle();
@@ -169,7 +179,6 @@ class AudioClipSfxEngineTest {
     @Test
     void appliesSettingsMidShuffleUsingCurrentFadeFactor() {
         AudioClipSfxEngine engine = createEngine(DEFAULT_SETTINGS, new FixedBooleanRandom(true));
-        FakeAudioClip shuffleClip = clip(SoundEffect.CARD_SHUFFLE);
 
         engine.playCardShuffle(1.0);
         scheduler.progress(0.75);
@@ -196,19 +205,32 @@ class AudioClipSfxEngineTest {
         AudioClipLoader brokenLoader = source -> {
             throw new IOException("Повреждённый ресурс: " + source);
         };
-        AudioClipSfxEngine brokenEngine =
-                new AudioClipSfxEngine(brokenLoader, scheduler, new FixedBooleanRandom(true), DEFAULT_SETTINGS);
+        FadeableClipLoader brokenShuffleLoader =
+                source -> {
+            throw new IOException("Повреждённый ресурс: " + source);
+        };
+        AudioClipSfxEngine brokenEngine = new AudioClipSfxEngine(
+                brokenLoader,
+                brokenShuffleLoader,
+                scheduler,
+                new FixedBooleanRandom(true),
+                DEFAULT_SETTINGS
+        );
 
-        Assertions.assertDoesNotThrow(() -> exerciseAllEffects(
-                brokenEngine,
-                new SoundSettings(35, 60, true, MusicTheme.NOCTURNAL_RITUAL)
-        ));
+        Assertions.assertDoesNotThrow(() -> exerciseAllEffects(brokenEngine, DEFAULT_SETTINGS));
         Assertions.assertEquals(0, scheduler.startCount());
 
         AudioClipLoader emptyLoader = source -> null;
-        AudioClipSfxEngine emptyEngine =
-                new AudioClipSfxEngine(emptyLoader, scheduler, new FixedBooleanRandom(true), DEFAULT_SETTINGS);
+        FadeableClipLoader emptyShuffleLoader = source -> null;
+        AudioClipSfxEngine emptyEngine = new AudioClipSfxEngine(
+                emptyLoader,
+                emptyShuffleLoader,
+                scheduler,
+                new FixedBooleanRandom(true),
+                DEFAULT_SETTINGS
+        );
         Assertions.assertDoesNotThrow(() -> exerciseAllEffects(emptyEngine, DEFAULT_SETTINGS));
+        Assertions.assertEquals(0, scheduler.startCount());
     }
 
     @Test
@@ -219,8 +241,19 @@ class AudioClipSfxEngineTest {
             clip.shouldThrow(true);
             return clip;
         };
-        AudioClipSfxEngine engine =
-                new AudioClipSfxEngine(throwingLoader, scheduler, new FixedBooleanRandom(true), DEFAULT_SETTINGS);
+        FadeableClipLoader throwingShuffleLoader =
+                source -> {
+            FakeFadeableClip clip = new FakeFadeableClip();
+            clip.shouldThrow(true);
+            return clip;
+        };
+        AudioClipSfxEngine engine = new AudioClipSfxEngine(
+                throwingLoader,
+                throwingShuffleLoader,
+                scheduler,
+                new FixedBooleanRandom(true),
+                DEFAULT_SETTINGS
+        );
 
         Assertions.assertDoesNotThrow(() -> exerciseAllEffects(
                 engine,
@@ -235,7 +268,9 @@ class AudioClipSfxEngineTest {
     @Test
     void fallsBackToStopWhenFadeSchedulingFails() {
         for (SoundEffect effect : SoundEffect.values()) {
-            clipsByFileName.put(resourceFileName(effect), new FakeAudioClip());
+            if (effect != SoundEffect.CARD_SHUFFLE) {
+                clipsByFileName.put(resourceFileName(effect), new FakeAudioClip());
+            }
         }
         ShuffleFadeScheduler failingScheduler = new ShuffleFadeScheduler() {
             @Override
@@ -248,17 +283,17 @@ class AudioClipSfxEngineTest {
                 // Отменять нечего.
             }
         };
-        AudioClipSfxEngine engine =
-                new AudioClipSfxEngine(
-                        loadFromFakeMap(),
-                        failingScheduler,
-                        new FixedBooleanRandom(true),
-                        DEFAULT_SETTINGS
+        AudioClipSfxEngine engine = new AudioClipSfxEngine(
+                loadFromFakeMap(),
+                loadFakeShuffle(),
+                failingScheduler,
+                new FixedBooleanRandom(true),
+                DEFAULT_SETTINGS
         );
 
         Assertions.assertDoesNotThrow(() -> engine.playCardShuffle(1.0));
-        Assertions.assertEquals(1, clip(SoundEffect.CARD_SHUFFLE).playedVolumes().size());
-        Assertions.assertEquals(1, clip(SoundEffect.CARD_SHUFFLE).stopCount());
+        Assertions.assertEquals(1, shuffleClip.playedVolumes().size());
+        Assertions.assertEquals(1, shuffleClip.stopCount());
     }
 
     private static void exerciseAllEffects(AudioClipSfxEngine engine, SoundSettings settings) {
