@@ -48,8 +48,8 @@ final class CardBackRenderer {
                         190,
                         false,
                         CycleMethod.NO_CYCLE,
-                        new Stop(0, CardPalette.rgbaColor(89, 224, 210, 0.22)),
-                        new Stop(0.45, CardPalette.rgbaColor(155, 123, 255, 0.20)),
+                        new Stop(0, CardPalette.withAlpha(CardPalette.TEAL, 0.22)),
+                        new Stop(0.45, CardPalette.withAlpha(CardPalette.VIOLET, 0.20)),
                         new Stop(1, CardPalette.rgbaColor(10, 6, 26, 0.0))
                 )
         );
@@ -142,7 +142,7 @@ final class CardBackRenderer {
                 44,
                 7,
                 22.5,
-                CardPalette.rgbaColor(89, 224, 210, 0.35)
+                CardPalette.withAlpha(CardPalette.TEAL, 0.35)
         );
         CardDrawingPrimitives.drawRing(graphics, centerX, centerY, 18, CardPalette.goldColor(0.85), 1.6);
         CardDrawingPrimitives.drawDot(graphics, centerX, centerY, 6.5, CardPalette.goldColor(0.95));

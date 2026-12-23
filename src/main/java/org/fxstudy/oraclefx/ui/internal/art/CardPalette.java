@@ -1,17 +1,18 @@
 package org.fxstudy.oraclefx.ui.internal.art;
 
 import javafx.scene.paint.Color;
+import org.fxstudy.oraclefx.ui.internal.AppPalette;
 
 /**
  * Палитра карт и операции смешивания цветов.
  */
 public final class CardPalette {
-    public static final Color GOLD = Color.web("#e6c36a");
-    public static final Color TEAL = Color.web("#59e0d2");
+    public static final Color GOLD = AppPalette.GOLD;
+    public static final Color TEAL = AppPalette.TEAL;
     public static final Color EMBER = Color.web("#ff9a4d");
     public static final Color STEEL = Color.web("#bfe9f2");
     public static final Color BRIGHT_GOLD = Color.web("#ffd166");
-    public static final Color SOFT_GOLD = Color.web("#ffe6a6");
+    public static final Color SOFT_GOLD = AppPalette.SOFT_GOLD;
     public static final Color CREAM = Color.web("#f0e6d2");
     public static final Color DARK_PLUM = Color.web("#3a2233");
     public static final Color PALE_PINK = Color.web("#ffd9e2");
@@ -24,7 +25,7 @@ public final class CardPalette {
     public static final Color SILVER_LAVENDER = Color.web("#c3cade");
     public static final Color GLOW_YELLOW = Color.web("#ffe08a");
     public static final Color DARK_WINE = Color.web("#2a1424");
-    public static final Color PALE_CREAM = Color.web("#fff3c4");
+    public static final Color PALE_CREAM = AppPalette.PALE_CREAM;
     public static final Color AMBER = Color.web("#e0a537");
     public static final Color SEA_GREEN = Color.web("#3fb3ad");
     public static final Color BLUE_VIOLET = Color.web("#7f9bd6");
@@ -32,7 +33,7 @@ public final class CardPalette {
     public static final Color PENTACLE_GOLD = Color.web("#f0c96a");
     public static final Color IVORY = Color.web("#f4ecd8");
     public static final Color SKIN = Color.web("#f0c8a0");
-    public static final Color VIOLET = Color.web("#9b7bff");
+    public static final Color VIOLET = AppPalette.VIOLET;
     public static final Color CRIMSON = Color.web("#c94b63");
     public static final Color EMERALD = Color.web("#6fd39a");
     public static final Color[] MAJOR_ARCANA_ACCENTS = {
@@ -64,7 +65,7 @@ public final class CardPalette {
     }
 
     public static Color goldColor(double alpha) {
-        return Color.rgb(230, 195, 106, clampColorValue(alpha));
+        return AppPalette.withAlpha(GOLD, alpha);
     }
 
     public static Color rgbaColor(int red, int green, int blue, double alpha) {
@@ -72,7 +73,7 @@ public final class CardPalette {
     }
 
     public static Color withAlpha(Color color, double alpha) {
-        return new Color(color.getRed(), color.getGreen(), color.getBlue(), clampColorValue(alpha));
+        return AppPalette.withAlpha(color, alpha);
     }
 
     public static Color mixColors(Color firstColor, Color secondColor, double mixAmount) {

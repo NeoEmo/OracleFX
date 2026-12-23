@@ -3,6 +3,7 @@ package org.fxstudy.oraclefx.ui.internal.oracle;
 import java.util.List;
 import javafx.scene.canvas.GraphicsContext;
 import javafx.scene.paint.Color;
+import org.fxstudy.oraclefx.ui.internal.AppPalette;
 
 /**
  * Отрисовка реквизита Оракула: стол, хрустальный шар, свечи, искры.
@@ -155,7 +156,7 @@ public final class OraclePropsRenderer {
             double sparkY = centerY + Math.sin(angle) * sparkRadius * 0.75;
             double sparkAlpha = 0.35 + 0.35 * Math.sin(elapsedSeconds * 3.0 + sparkIndex);
             graphics.setGlobalAlpha(sparkAlpha * (0.7 + 0.3 * pulse));
-            graphics.setFill(sparkIndex % 2 == 0 ? Color.web("#d6fff9") : Color.web("#ffe6a6"));
+            graphics.setFill(sparkIndex % 2 == 0 ? Color.web("#d6fff9") : AppPalette.SOFT_GOLD);
             graphics.fillOval(sparkX - 1.8, sparkY - 1.8, 3.6, 3.6);
         }
         graphics.setGlobalAlpha(1.0);

@@ -21,10 +21,10 @@ public final class MagicCursor {
     public static final double IMAGE_SIZE_PIXELS = 36.0;
     public static final double HOTSPOT_X_PIXELS = 4.0;
     public static final double HOTSPOT_Y_PIXELS = 4.0;
-    private static final Color POINTER_TIP_COLOR = Color.web("#fff3c4");
-    private static final Color POINTER_MIDDLE_COLOR = Color.web("#f6dfa0");
-    private static final Color POINTER_TAIL_COLOR = Color.web("#9b7bff");
-    private static final Color SPELL_CYAN_COLOR = Color.web("#59e0d2");
+    private static final Color POINTER_TIP_COLOR = AppPalette.PALE_CREAM;
+    private static final Color POINTER_MIDDLE_COLOR = AppPalette.TEXT_GOLD;
+    private static final Color POINTER_TAIL_COLOR = AppPalette.VIOLET;
+    private static final Color SPELL_CYAN_COLOR = AppPalette.TEAL;
     private static final Color OUTLINE_COLOR = Color.web("#fff8e1");
     private static final double AURA_CYAN_ALPHA = 0.55;
     private static final double AURA_VIOLET_ALPHA = 0.32;
@@ -73,9 +73,9 @@ public final class MagicCursor {
                         radius,
                         false,
                         CycleMethod.NO_CYCLE,
-                        new Stop(0.0, withAlpha(SPELL_CYAN_COLOR, AURA_CYAN_ALPHA)),
-                        new Stop(0.45, withAlpha(POINTER_TAIL_COLOR, AURA_VIOLET_ALPHA)),
-                        new Stop(1.0, withAlpha(POINTER_TAIL_COLOR, 0.0))
+                        new Stop(0.0, AppPalette.withAlpha(SPELL_CYAN_COLOR, AURA_CYAN_ALPHA)),
+                        new Stop(0.45, AppPalette.withAlpha(POINTER_TAIL_COLOR, AURA_VIOLET_ALPHA)),
+                        new Stop(1.0, AppPalette.withAlpha(POINTER_TAIL_COLOR, 0.0))
                 )
         );
         graphics.fillOval(centerX - radius, centerY - radius, radius * 2.0, radius * 2.0);
@@ -102,13 +102,9 @@ public final class MagicCursor {
         graphics.setLineWidth(1.4);
         graphics.setLineJoin(StrokeLineJoin.ROUND);
         graphics.strokePolygon(pointX, pointY, pointX.length);
-        graphics.setStroke(withAlpha(Color.WHITE, INNER_OUTLINE_ALPHA));
+        graphics.setStroke(AppPalette.withAlpha(Color.WHITE, INNER_OUTLINE_ALPHA));
         graphics.setLineWidth(1.0);
         graphics.strokeLine(8.0, 8.0, 17.5, 20.0);
-    }
-
-    private static Color withAlpha(Color color, double alphaValue) {
-        return Color.color(color.getRed(), color.getGreen(), color.getBlue(), alphaValue);
     }
 
     private static void drawSparkle(

@@ -19,7 +19,7 @@ public final class MoonArt implements CardArt {
         // Луна с профилем
         CardDrawingPrimitives.drawCrescent(graphics, 150, 140, 56, -90, CardPalette.goldColor(0.95));
         CardDrawingPrimitives.drawDot(graphics, 156, 142, 37, Color.web("#fff3d6"));
-        CardDrawingPrimitives.drawDot(graphics, 156, 142, 37, CardPalette.rgbaColor(230, 195, 106, 0.25));
+        CardDrawingPrimitives.drawDot(graphics, 156, 142, 37, CardPalette.withAlpha(CardPalette.GOLD, 0.25));
         // Профиль лица
         graphics.setStroke(Color.web("#a9854a"));
         graphics.setLineWidth(2.0);
