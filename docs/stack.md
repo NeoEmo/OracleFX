@@ -80,6 +80,25 @@
 - `tarot-preview/` обновляется командой `make preview`; UI-сценарии
   проверяются `make ui-smoke`, дистрибутив — `make distribution-check`.
 
+## Контракт палитры
+
+- Брендовые цвета Java-кода объявлены один раз в
+  `org.fxstudy.oraclefx.ui.internal.AppPalette`: `GOLD`, `TEAL`, `PALE_CREAM`,
+  `SOFT_GOLD`, `VIOLET` и `TEXT_GOLD`; прозрачность задаётся
+  `AppPalette.withAlpha(color, alpha)` с ограничением диапазона 0..1.
+- `CardPalette` не наследует `AppPalette`, а композиционно использует её как
+  источник брендовых цветов: алиасы и операции `goldColor`/`withAlpha`
+  делегируют в `AppPalette`, а в `CardPalette` остаются только карточные
+  оттенки и смешивание цветов.
+- В CSS темы `Theme.css` корневой блок `.root` объявляет looked-up colors
+  `-app-gold`, `-app-teal`, `-app-cream`, `-app-text-gold`, `-app-violet` и
+  семантические alpha-токены для повторяющихся брендовых `rgba`; правила
+  ссылаются на эти токены вместо повторения hex-литералов.
+- Иллюстративные градиенты и уникальные локальные оттенки могут оставаться в
+  своих рендерерах по [ADR 0004](adr/0004-mental-programming-and-naming.md);
+  общие брендовые цвета берутся из `AppPalette`/`CardPalette` и корневых
+  CSS-токенов.
+
 ## Структура пакетов
 
 - `org.fxstudy.oraclefx.logic.model.card` — модель карт.
@@ -156,10 +175,11 @@
   курсор) и `AppIcon`.
 - `org.fxstudy.oraclefx.ui.internal` — служебные типы UI: `TarotPhase`,
   `Slot`, `SlotRevealState`, `AutoHeightTextArea`, `Typewriter`,
-  `CardHitTester`, `MagicCursor`, `PositionLabel`.
+  `CardHitTester`, `MagicCursor`, `PositionLabel`, `AppPalette`.
 - `org.fxstudy.oraclefx.ui.internal.art` — отрисовка карт: фасад
   `TarotCardRenderer`, `CardFaceRenderer`, `CardBackRenderer`, палитра
-  `CardPalette`, шрифты `CardFonts`, геометрия `CardGeometry`, визуальные
+  `CardPalette` (брендовые цвета композиционно из `AppPalette` и карточные
+  оттенки), шрифты `CardFonts`, геометрия `CardGeometry`, визуальные
   метаданные `CardVisuals` и примитивы `CardDrawingPrimitives`; `art.major`
   и `art.minor` — отдельные иллюстрации старших и младших арканов.
 - `org.fxstudy.oraclefx.ui.internal.oracle` — палитра, метрики, примитивы,
