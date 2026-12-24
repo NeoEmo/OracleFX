@@ -8,18 +8,16 @@ import javafx.stage.Stage;
 import org.fxstudy.oraclefx.audio.AudioClipSfxEngine;
 import org.fxstudy.oraclefx.audio.JavaFxMusicEngine;
 import org.fxstudy.oraclefx.controller.TarotController;
-import org.fxstudy.oraclefx.logic.service.InterfaceLanguagePreferences;
-import org.fxstudy.oraclefx.logic.service.MusicEngine;
-import org.fxstudy.oraclefx.logic.service.SilentMusicEngine;
-import org.fxstudy.oraclefx.logic.service.SilentSoundEffects;
-import org.fxstudy.oraclefx.logic.service.SoundEffects;
-import org.fxstudy.oraclefx.logic.service.SoundSettingsPreferences;
+import org.fxstudy.oraclefx.controller.TarotControllerDependencies;
+import org.fxstudy.oraclefx.logic.service.audio.MusicEngine;
+import org.fxstudy.oraclefx.logic.service.audio.SilentMusicEngine;
+import org.fxstudy.oraclefx.logic.service.audio.SilentSoundEffects;
+import org.fxstudy.oraclefx.logic.service.audio.SoundEffects;
+import org.fxstudy.oraclefx.resources.ResourcePaths;
 import org.fxstudy.oraclefx.ui.AppIcon;
+import org.fxstudy.oraclefx.ui.internal.AppCursors;
 
 public class TarotApplication extends Application {
-    private static final String VIEW_RESOURCE = "/org/fxstudy/oraclefx/hello-view.fxml";
-    private static final String STYLES_RESOURCE = "/org/fxstudy/oraclefx/styles/Styles.css";
-    private static final String THEME_RESOURCE = "/org/fxstudy/oraclefx/styles/Theme.css";
     private static final int INITIAL_WIDTH = 1400;
     private static final int INITIAL_HEIGHT = 800;
     public static final int MIN_WIDTH = 1180;
@@ -29,7 +27,7 @@ public class TarotApplication extends Application {
 
     @Override
     public void start(Stage stage) throws IOException {
-        FXMLLoader fxmlLoader = new FXMLLoader(TarotApplication.class.getResource(VIEW_RESOURCE));
+        FXMLLoader fxmlLoader = new FXMLLoader(TarotApplication.class.getResource(ResourcePaths.FXML_VIEW));
         HostServicesLinkOpener linkOpener = new HostServicesLinkOpener(getHostServices());
         if (isAudioDisabled()) {
             soundEffects = SilentSoundEffects.INSTANCE;
@@ -38,22 +36,20 @@ public class TarotApplication extends Application {
             soundEffects = new AudioClipSfxEngine();
             musicEngine = new JavaFxMusicEngine();
         }
-        SoundEffects applicationSoundEffects = soundEffects;
+        TarotControllerDependencies dependencies = TarotControllerDependencies
+            .applicationDefaults()
+            .withLinkOpener(linkOpener)
+            .withAudio(soundEffects, musicEngine);
         fxmlLoader.setControllerFactory(controllerType -> {
             if (controllerType == TarotController.class) {
-                return new TarotController(
-                        InterfaceLanguagePreferences.applicationDefaults(),
-                        SoundSettingsPreferences.applicationDefaults(),
-                        linkOpener,
-                        applicationSoundEffects,
-                        musicEngine
-                );
+                return new TarotController(dependencies);
             }
             throw new IllegalStateException("Unexpected FXML controller: " + controllerType.getName());
         });
         Scene scene = new Scene(fxmlLoader.load(), INITIAL_WIDTH, INITIAL_HEIGHT);
-        scene.getStylesheets().add(getClass().getResource(STYLES_RESOURCE).toExternalForm());
-        scene.getStylesheets().add(getClass().getResource(THEME_RESOURCE).toExternalForm());
+        scene.getStylesheets().add(getClass().getResource(ResourcePaths.STYLES_CSS).toExternalForm());
+        scene.getStylesheets().add(getClass().getResource(ResourcePaths.THEME_CSS).toExternalForm());
+        AppCursors.applyDefaultCursor(scene);
         System.setProperty("prism.allowhidpi", "false");
         // Иконка рисуется кодом в палитре колоды (AppIcon), без внешнего файла
         stage.getIcons().addAll(AppIcon.createIcons());

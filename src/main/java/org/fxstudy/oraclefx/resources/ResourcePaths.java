@@ -1,0 +1,44 @@
+package org.fxstudy.oraclefx.resources;
+
+/**
+ * Централизованные пути к classpath-ресурсам приложения.
+ */
+public final class ResourcePaths {
+    private static final String RESOURCE_ROOT = "/org/fxstudy/oraclefx/";
+    public static final String FXML_VIEW = RESOURCE_ROOT + "hello-view.fxml";
+    public static final String STYLES_CSS = RESOURCE_ROOT + "styles/Styles.css";
+    public static final String THEME_CSS = RESOURCE_ROOT + "styles/Theme.css";
+    public static final String FIXTURES_DIRECTORY = RESOURCE_ROOT + "fixtures/";
+    public static final String FONTS_DIRECTORY = RESOURCE_ROOT + "fonts/";
+    public static final String MUSIC_DIRECTORY = RESOURCE_ROOT + "music/";
+    public static final String SFX_DIRECTORY = RESOURCE_ROOT + "sfx/";
+    public static final String CURSORS_DIRECTORY = RESOURCE_ROOT + "cursors/";
+    public static final String DEFAULT_CURSOR_FILE = "default.png";
+    public static final String INTERACTIVE_CURSOR_FILE = "interactive.png";
+    public static final String DEFAULT_CURSOR = CURSORS_DIRECTORY + DEFAULT_CURSOR_FILE;
+    public static final String INTERACTIVE_CURSOR = CURSORS_DIRECTORY + INTERACTIVE_CURSOR_FILE;
+    public static final String MESSAGES_BUNDLE = "org.fxstudy.oraclefx.messages";
+
+    private ResourcePaths() {
+    }
+
+    public static String fixture(String relativePath) {
+        return FIXTURES_DIRECTORY + relativePath;
+    }
+
+    public static String font(String fileName) {
+        return FONTS_DIRECTORY + fileName;
+    }
+
+    public static String music(String fileName) {
+        return MUSIC_DIRECTORY + fileName;
+    }
+
+    public static String sfx(String relativePath) {
+        return SFX_DIRECTORY + relativePath;
+    }
+
+    public static String cursor(String fileName) {
+        return CURSORS_DIRECTORY + fileName;
+    }
+}

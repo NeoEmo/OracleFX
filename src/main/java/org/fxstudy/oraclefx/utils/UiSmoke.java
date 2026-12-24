@@ -51,25 +51,29 @@ import javafx.stage.PopupWindow;
 import javafx.stage.Stage;
 import javafx.stage.Window;
 import org.fxstudy.oraclefx.controller.TarotController;
+import org.fxstudy.oraclefx.controller.TarotControllerDependencies;
 import org.fxstudy.oraclefx.launcher.TarotApplication;
 import org.fxstudy.oraclefx.logic.model.deck.DeckKind;
 import org.fxstudy.oraclefx.logic.model.prediction.OracleText;
 import org.fxstudy.oraclefx.logic.model.prediction.QuestionText;
 import org.fxstudy.oraclefx.logic.model.prediction.SpreadPosition;
 import org.fxstudy.oraclefx.logic.model.prediction.SpreadSize;
-import org.fxstudy.oraclefx.logic.service.ExternalLink;
-import org.fxstudy.oraclefx.logic.service.InterfaceLanguage;
-import org.fxstudy.oraclefx.logic.service.InterfaceLanguagePreferences;
-import org.fxstudy.oraclefx.logic.service.Messages;
-import org.fxstudy.oraclefx.logic.service.MusicTheme;
-import org.fxstudy.oraclefx.logic.service.OracleBlipRhythm;
-import org.fxstudy.oraclefx.logic.service.OracleTextService;
-import org.fxstudy.oraclefx.logic.service.SoundSettings;
-import org.fxstudy.oraclefx.logic.service.SoundSettingsPreferences;
-import org.fxstudy.oraclefx.logic.service.TarotCatalog;
-import org.fxstudy.oraclefx.logic.service.TarotService;
+import org.fxstudy.oraclefx.logic.service.audio.OracleBlipRhythm;
+import org.fxstudy.oraclefx.logic.service.audio.SilentMusicEngine;
+import org.fxstudy.oraclefx.logic.service.audio.SilentSoundEffects;
+import org.fxstudy.oraclefx.logic.service.content.OracleTextService;
+import org.fxstudy.oraclefx.logic.service.content.TarotCatalog;
+import org.fxstudy.oraclefx.logic.service.game.TarotService;
+import org.fxstudy.oraclefx.logic.service.i18n.InterfaceLanguage;
+import org.fxstudy.oraclefx.logic.service.i18n.Messages;
+import org.fxstudy.oraclefx.logic.service.link.ExternalLink;
+import org.fxstudy.oraclefx.logic.service.settings.InterfaceLanguagePreferences;
+import org.fxstudy.oraclefx.logic.service.settings.MusicTheme;
+import org.fxstudy.oraclefx.logic.service.settings.SoundSettings;
+import org.fxstudy.oraclefx.logic.service.settings.SoundSettingsPreferences;
+import org.fxstudy.oraclefx.resources.ResourcePaths;
 import org.fxstudy.oraclefx.ui.TarotView;
-import org.fxstudy.oraclefx.ui.internal.MagicCursor;
+import org.fxstudy.oraclefx.ui.internal.AppCursors;
 import org.fxstudy.oraclefx.ui.internal.SlotRevealState;
 import org.fxstudy.oraclefx.ui.internal.TarotPhase;
 
@@ -117,9 +121,6 @@ public final class UiSmoke {
     private static final long HOVER_SETTLE_DELAY_MS = 240L;
     private static final long PRESS_SETTLE_DELAY_MS = 90L;
     private static final String RESHUFFLE_PROMPT_SEPARATOR = " ";
-    private static final String HELLO_VIEW_RESOURCE = "/org/fxstudy/oraclefx/hello-view.fxml";
-    private static final String STYLES_RESOURCE = "/org/fxstudy/oraclefx/styles/Styles.css";
-    private static final String THEME_RESOURCE = "/org/fxstudy/oraclefx/styles/Theme.css";
     private static final String FULL_DECK_ONE_BUTTON_SELECTOR = "#fullDeckOneButton";
     private static final String MAJOR_ARCANA_ONE_BUTTON_SELECTOR = "#majorArcanaOneButton";
     private static final String FULL_DECK_THREE_BUTTON_SELECTOR = "#fullDeckThreeButton";
@@ -215,11 +216,11 @@ public final class UiSmoke {
                         uncaughtError
                 ));
             try {
-                FXMLLoader loader = new FXMLLoader(UiSmoke.class.getResource(HELLO_VIEW_RESOURCE));
+                FXMLLoader loader = new FXMLLoader(UiSmoke.class.getResource(ResourcePaths.FXML_VIEW));
                 loader.setControllerFactory(controllerType -> {
                     if (controllerType == TarotController.class) {
                         TarotService tarotService = new TarotService(TarotCatalog.standard(), new Random(RANDOM_SEED));
-                        return new TarotController(
+                        TarotControllerDependencies dependencies = new TarotControllerDependencies(
                                 languagePreferences,
                                 soundPreferences,
                                 tarotService,
@@ -229,14 +230,16 @@ public final class UiSmoke {
                                 soundEffects,
                                 musicEngine
                         );
+                        return new TarotController(dependencies);
                     }
                     throw new IllegalStateException("Неожиданный контроллер FXML: " + controllerType.getName());
                 });
                 Parent root = loader.load();
                 TarotController controller = loader.getController();
                 Scene scene = new Scene(root, SCENE_WIDTH, SCENE_HEIGHT);
-                scene.getStylesheets().add(UiSmoke.class.getResource(STYLES_RESOURCE).toExternalForm());
-                scene.getStylesheets().add(UiSmoke.class.getResource(THEME_RESOURCE).toExternalForm());
+                scene.getStylesheets().add(UiSmoke.class.getResource(ResourcePaths.STYLES_CSS).toExternalForm());
+                scene.getStylesheets().add(UiSmoke.class.getResource(ResourcePaths.THEME_CSS).toExternalForm());
+                AppCursors.applyDefaultCursor(scene);
                 Stage stage = new Stage();
                 stage.setTitle("OracleFX UI smoke");
                 stage.setScene(scene);
@@ -331,6 +334,7 @@ public final class UiSmoke {
                 russian.deckCounter(DeckKind.FULL, FULL_DECK_SIZE, FULL_DECK_SIZE),
                 "стартовый русский интерфейс"
         );
+        assertGlobalCursorPolicy(scene, controller);
         assertSelectedLanguage(controller, InterfaceLanguage.RU);
         assertEquals(
                 InterfaceLanguage.RU,
@@ -661,7 +665,7 @@ public final class UiSmoke {
         Node oneCardCanvasNode = canvasNode(scene);
         Point2D dealingSlotCenter = onFxThread(() -> controller.tarot.slotCenter(0));
         movePointerTo(scene, dealingSlotCenter.getX(), dealingSlotCenter.getY());
-        assertCursor(oneCardCanvasNode, Cursor.DEFAULT, "курсор во время раздачи");
+        assertDefaultMagicCursor(oneCardCanvasNode, "курсор во время раздачи");
         assertEquals(-1, onFxThread(controller.tarot::hoveredSlotIndex), "hover во время раздачи отсутствует");
         assertEquals(-1, onFxThread(controller.tarot::pressedSlotIndex), "нажатие во время раздачи отсутствует");
         movePointerTo(scene, FREE_SPACE_POINT_INSET_PIXELS, FREE_SPACE_POINT_INSET_PIXELS);
@@ -756,7 +760,7 @@ public final class UiSmoke {
                 "отпускание без клика не переворачивает карту"
         );
         movePointerTo(scene, FREE_SPACE_POINT_INSET_PIXELS, FREE_SPACE_POINT_INSET_PIXELS);
-        assertCursor(oneCardCanvasNode, Cursor.DEFAULT, "курсор над пустым местом");
+        assertDefaultMagicCursor(oneCardCanvasNode, "курсор над пустым местом");
         assertEquals(-1, onFxThread(controller.tarot::hoveredSlotIndex), "hover снят при уходе с карты");
         Thread.sleep(HOVER_SETTLE_DELAY_MS);
         WritableImage hoverExitFrame = snapshot(scene);
@@ -772,7 +776,7 @@ public final class UiSmoke {
                 MouseButton.NONE,
                 false
         );
-        assertCursor(oneCardCanvasNode, Cursor.DEFAULT, "курсор после выхода мыши из сцены карт");
+        assertDefaultMagicCursor(oneCardCanvasNode, "курсор после выхода мыши из сцены карт");
         assertEquals(-1, onFxThread(controller.tarot::hoveredSlotIndex), "hover снят при выходе мыши");
         assertEquals(
                 TarotPhase.AWAITING_CHOICE,
@@ -783,7 +787,7 @@ public final class UiSmoke {
         fireSlotClick(scene, controller, 0);
         long blipsBeforeCardName = countEvents(soundEffects, RecordingSoundEffects.ORACLE_BLIP_EVENT);
         long predictionRevealsBeforeCardName = countEvents(soundEffects, RecordingSoundEffects.PREDICTION_REVEAL_EVENT);
-        assertEquals(Cursor.DEFAULT, onFxThread(oneCardCanvasNode::getCursor), "курсор обычный во время переворота");
+        assertDefaultMagicCursor(oneCardCanvasNode, "курсор во время переворота");
         assertEquals(-1, onFxThread(controller.tarot::hoveredSlotIndex), "hover снят во время переворота");
         assertDeckCounter(
                 scene,
@@ -815,13 +819,8 @@ public final class UiSmoke {
         save(oneCardFrame, outputDirectory.resolve("03-one-card.png"));
         assertHasContent(oneCardFrame, "расклад на одну карту");
         movePointerTo(scene, coveredSlotCenter.getX(), coveredSlotCenter.getY());
-        assertCursor(oneCardCanvasNode, Cursor.DEFAULT, "курсор над раскрытой картой");
+        assertDefaultMagicCursor(oneCardCanvasNode, "курсор над раскрытой картой");
         assertEquals(-1, onFxThread(controller.tarot::hoveredSlotIndex), "hover над раскрытой картой отсутствует");
-        assertEquals(
-                false,
-                onFxThread(oneCardCanvasNode::getCursor) instanceof ImageCursor,
-                "над раскрытой картой не используется магический курсор"
-        );
         assertDeckCounter(
                 scene,
                 russian.deckCounter(DeckKind.FULL, FULL_DECK_SIZE - 1, FULL_DECK_SIZE),
@@ -931,7 +930,7 @@ public final class UiSmoke {
         Node threeCardCanvasNode = canvasNode(scene);
         Point2D otherCoveredCenter = onFxThread(() -> controller.tarot.slotCenter(1));
         movePointerTo(scene, otherCoveredCenter.getX(), otherCoveredCenter.getY());
-        assertCursor(threeCardCanvasNode, Cursor.DEFAULT, "курсор над обложкой во время переворота");
+        assertDefaultMagicCursor(threeCardCanvasNode, "курсор над обложкой во время переворота");
         assertEquals(-1, onFxThread(controller.tarot::hoveredSlotIndex), "hover во время переворота отсутствует");
         waitForRevealedAndAwaiting(controller, 2);
         waitUntil(
@@ -1586,7 +1585,7 @@ public final class UiSmoke {
                 FULL_DECK_SIZE,
                 "сброс во время незавершённого выбора"
         );
-        assertCursor(selectionCanvasNode, Cursor.DEFAULT, "курсор после сброса во время наведения и нажатия");
+        assertDefaultMagicCursor(selectionCanvasNode, "курсор после сброса во время наведения и нажатия");
         assertResetSettlesCleanly(
                 scene,
                 controller,
@@ -1826,7 +1825,7 @@ public final class UiSmoke {
         assertEquals(-1, controller.tarot.hoveredSlotIndex(), description + ": hover сброшен");
         assertEquals(-1, controller.tarot.pressedSlotIndex(), description + ": нажатие сброшено");
         Node canvas = canvasNodeInFx(scene);
-        assertEquals(Cursor.DEFAULT, canvas.getCursor(), description + ": курсор обычный");
+        assertDefaultMagicCursorValueInFx(canvas.getCursor(), description + ": курсор по умолчанию");
         assertEquals(true, controller.oracle.isCalm(), description + ": Оракул спокоен сразу после сброса");
     }
 
@@ -2111,10 +2110,12 @@ public final class UiSmoke {
         });
         waitUntil("открытое меню настроек", () -> onFxThread(controller.settingsMenu::isShowing), SCENARIO_TIMEOUT_MS);
         PopupWindow popupWindow = waitForPopupWindow();
+        waitForSettingsMenuPopupCursors(popupWindow);
         onFxThread(() -> {
             Parent popupRoot = popupWindow.getScene().getRoot();
             popupRoot.applyCss();
             popupRoot.layout();
+            assertSettingsMenuPopupCursorsInFx(popupRoot, "открытое меню настроек");
             Node popupTarget = popupRoot.lookup(".menu-item");
             if (popupTarget == null) {
                 popupTarget = popupRoot;
@@ -2157,10 +2158,12 @@ public final class UiSmoke {
                 () -> onFxThread(() -> isPopupInsideSceneBounds(popupWindow, scene)),
                 SCENARIO_TIMEOUT_MS
         );
+        waitForSettingsMenuPopupCursors(popupWindow);
         onFxThread(() -> {
             Parent popupRoot = popupWindow.getScene().getRoot();
             popupRoot.applyCss();
             popupRoot.layout();
+            assertSettingsMenuPopupCursorsInFx(popupRoot, "меню настроек на минимальном окне");
             double popupWidth = popupWindow.getWidth();
             double popupHeight = popupWindow.getHeight();
             double stageX = scene.getWindow().getX();
@@ -2252,26 +2255,30 @@ public final class UiSmoke {
         AtomicReference<Scene> slowSceneReference = new AtomicReference<>();
         AtomicReference<TarotController> slowControllerReference = new AtomicReference<>();
         Stage slowStage = onFxThread(() -> {
-            FXMLLoader loader = new FXMLLoader(UiSmoke.class.getResource(HELLO_VIEW_RESOURCE));
+            FXMLLoader loader = new FXMLLoader(UiSmoke.class.getResource(ResourcePaths.FXML_VIEW));
             loader.setControllerFactory(controllerType -> {
                 if (controllerType == TarotController.class) {
                     TarotService tarotService = new TarotService(TarotCatalog.standard(), new Random(RANDOM_SEED));
-                    return new TarotController(
+                    TarotControllerDependencies dependencies = new TarotControllerDependencies(
                             isolatedLanguagePreferences,
                             isolatedSoundPreferences,
                             tarotService,
                             SLOW_TYPING_FRAME_MILLIS,
                             linkOpenerRecorder,
-                            linkOpenerRecorder
+                            linkOpenerRecorder,
+                            SilentSoundEffects.INSTANCE,
+                            SilentMusicEngine.INSTANCE
                     );
+                    return new TarotController(dependencies);
                 }
                 throw new IllegalStateException("Неожиданный контроллер FXML: " + controllerType.getName());
             });
             Parent root = loader.load();
             TarotController slowController = loader.getController();
             Scene slowScene = new Scene(root, SCENE_WIDTH, SCENE_HEIGHT);
-            slowScene.getStylesheets().add(UiSmoke.class.getResource(STYLES_RESOURCE).toExternalForm());
-            slowScene.getStylesheets().add(UiSmoke.class.getResource(THEME_RESOURCE).toExternalForm());
+            slowScene.getStylesheets().add(UiSmoke.class.getResource(ResourcePaths.STYLES_CSS).toExternalForm());
+            slowScene.getStylesheets().add(UiSmoke.class.getResource(ResourcePaths.THEME_CSS).toExternalForm());
+            AppCursors.applyDefaultCursor(slowScene);
             Stage stage = new Stage();
             stage.setTitle("OracleFX UI smoke — цепочка пропуска");
             stage.setScene(slowScene);
@@ -2384,7 +2391,7 @@ public final class UiSmoke {
         assertEquals("", onFxThread(() -> controller.chat.getText()), "призыв не начат до конца перемешивания");
         Node shuffleCanvasNode = canvasNode(scene);
         movePointerTo(scene, FREE_SPACE_POINT_INSET_PIXELS, FREE_SPACE_POINT_INSET_PIXELS);
-        assertCursor(shuffleCanvasNode, Cursor.DEFAULT, "курсор во время перемешивания");
+        assertDefaultMagicCursor(shuffleCanvasNode, "курсор во время перемешивания");
         assertEquals(-1, onFxThread(controller.tarot::hoveredSlotIndex), "hover во время перемешивания отсутствует");
         WritableImage shuffleStartFrame = snapshot(scene);
         save(shuffleStartFrame, outputDirectory.resolve("12-auto-shuffle-start.png"));
@@ -2482,27 +2489,31 @@ public final class UiSmoke {
         AtomicReference<Scene> shuffleSceneReference = new AtomicReference<>();
         AtomicReference<TarotController> shuffleControllerReference = new AtomicReference<>();
         Stage shuffleStage = onFxThread(() -> {
-            FXMLLoader loader = new FXMLLoader(UiSmoke.class.getResource(HELLO_VIEW_RESOURCE));
+            FXMLLoader loader = new FXMLLoader(UiSmoke.class.getResource(ResourcePaths.FXML_VIEW));
             loader.setControllerFactory(controllerType -> {
                 if (controllerType == TarotController.class) {
                     TarotService tarotService = new TarotService(TarotCatalog.standard(), new Random(RANDOM_SEED));
                     shuffleServiceReference.set(tarotService);
-                    return new TarotController(
+                    TarotControllerDependencies dependencies = new TarotControllerDependencies(
                             isolatedLanguagePreferences,
                             isolatedSoundPreferences,
                             tarotService,
                             TYPING_FRAME_MILLIS,
                             linkOpenerRecorder,
-                            linkOpenerRecorder
+                            linkOpenerRecorder,
+                            SilentSoundEffects.INSTANCE,
+                            SilentMusicEngine.INSTANCE
                     );
+                    return new TarotController(dependencies);
                 }
                 throw new IllegalStateException("Неожиданный контроллер FXML: " + controllerType.getName());
             });
             Parent root = loader.load();
             TarotController shuffleController = loader.getController();
             Scene shuffleScene = new Scene(root, SCENE_WIDTH, SCENE_HEIGHT);
-            shuffleScene.getStylesheets().add(UiSmoke.class.getResource(STYLES_RESOURCE).toExternalForm());
-            shuffleScene.getStylesheets().add(UiSmoke.class.getResource(THEME_RESOURCE).toExternalForm());
+            shuffleScene.getStylesheets().add(UiSmoke.class.getResource(ResourcePaths.STYLES_CSS).toExternalForm());
+            shuffleScene.getStylesheets().add(UiSmoke.class.getResource(ResourcePaths.THEME_CSS).toExternalForm());
+            AppCursors.applyDefaultCursor(shuffleScene);
             Stage stage = new Stage();
             stage.setTitle("OracleFX UI smoke — отмена перемешивания");
             stage.setScene(shuffleScene);
@@ -3036,41 +3047,200 @@ public final class UiSmoke {
         });
     }
 
-    private static void assertCursor(Node canvasNode, Cursor expectedCursor, String description) throws Exception {
-        Cursor actualCursor = onFxThread(canvasNode::getCursor);
-        if (!Objects.equals(expectedCursor, actualCursor)) {
-            throw new IllegalStateException(
-                    "Неожиданный курсор: " + description + ": ожидался " + expectedCursor + ", получен " + actualCursor
+    private static void assertGlobalCursorPolicy(Scene scene, TarotController controller) throws Exception {
+        onFxThread(() -> {
+            assertDefaultMagicCursorValueInFx(scene.getCursor(), "курсор сцены по умолчанию");
+            assertDefaultMagicCursorValueInFx(scene.getRoot().getCursor(), "курсор корня сцены по умолчанию");
+            assertDefaultMagicCursorValueInFx(canvasNodeInFx(scene).getCursor(), "курсор Canvas в покое");
+            List<Button> buttons = List.of(
+                    controller.fullDeckOneButton,
+                    controller.majorArcanaOneButton,
+                    controller.fullDeckThreeButton,
+                    controller.majorArcanaThreeButton,
+                    controller.resetDeckButton
             );
-        }
+            for (Button button : buttons) {
+                assertInteractiveCursorValueInFx(button.getCursor(), "курсор кнопки #" + button.getId());
+            }
+            assertInteractiveCursorValueInFx(controller.settingsMenu.getCursor(), "курсор меню настроек");
+            assertInteractiveCursorValueInFx(
+                    sliderInFx(controller, MUSIC_VOLUME_SLIDER_ID).getCursor(),
+                    "курсор ползунка громкости музыки"
+            );
+            assertInteractiveCursorValueInFx(
+                    sliderInFx(controller, SFX_VOLUME_SLIDER_ID).getCursor(),
+                    "курсор ползунка громкости эффектов"
+            );
+            assertEquals(Cursor.TEXT, controller.questionField.getCursor(), "текстовый курсор поля вопроса");
+            assertEquals(Cursor.TEXT, controller.chat.getCursor(), "текстовый курсор чата");
+            assertEquals(Cursor.TEXT, controller.card.getCursor(), "текстовый курсор области карт");
+            assertEquals(Cursor.TEXT, controller.prediction.getCursor(), "текстовый курсор предсказания");
+            assertDistinctDefaultAndInteractiveCursorsInFx("глобальные курсоры приложения");
+            return null;
+        });
+    }
+
+    private static void assertDefaultMagicCursor(Node canvasNode, String description) throws Exception {
+        Cursor cursor = onFxThread(canvasNode::getCursor);
+        assertDefaultMagicCursorValueInFx(cursor, description);
     }
 
     private static void assertInteractiveCursor(Node canvasNode, String description) throws Exception {
         Cursor cursor = onFxThread(canvasNode::getCursor);
-        if (cursor instanceof ImageCursor imageCursor) {
-            Image cursorImage = imageCursor.getImage();
-            if (cursorImage == null || cursorImage.isError()) {
-                throw new IllegalStateException("Изображение магического курсора недоступно: " + description);
-            }
-            if (imageCursor.getHotspotX() != MagicCursor.HOTSPOT_X_PIXELS
-                    || imageCursor.getHotspotY() != MagicCursor.HOTSPOT_Y_PIXELS) {
-                throw new IllegalStateException(
-                        "Неверный hotspot магического курсора: " + imageCursor.getHotspotX() + ", " + imageCursor.getHotspotY()
-                );
-            }
-            if (Math.abs(cursorImage.getWidth() - MagicCursor.IMAGE_SIZE_PIXELS) > 0.5
-                    || Math.abs(cursorImage.getHeight() - MagicCursor.IMAGE_SIZE_PIXELS) > 0.5) {
-                throw new IllegalStateException(
-                        "Неверный размер изображения магического курсора: " + cursorImage.getWidth() + "x" + cursorImage.getHeight()
-                );
-            }
-            return;
-        }
-        if (!Cursor.HAND.equals(cursor)) {
+        assertInteractiveCursorValueInFx(cursor, description);
+    }
+
+    private static void assertDefaultMagicCursorValueInFx(Cursor cursor, String description) {
+        Cursor expectedCursor = AppCursors.defaultCursor();
+        if (!Objects.equals(expectedCursor, cursor)) {
             throw new IllegalStateException(
-                    "Над интерактивной обложкой ожидался магический курсор или fallback-рука: " + description + ", получен " + cursor
+                    "Неожиданный курсор: " + description + ": ожидался " + expectedCursor + ", получен " + cursor
             );
         }
+        if (cursor instanceof ImageCursor imageCursor) {
+            assertMagicCursorImageInFx(imageCursor, description);
+        } else if (!Cursor.DEFAULT.equals(cursor)) {
+            throw new IllegalStateException(
+                    "Курсор по умолчанию должен быть магическим ImageCursor или fallback-стрелкой: "
+                    + description
+                    + ", получен "
+                    + cursor
+            );
+        }
+    }
+
+    private static void assertInteractiveCursorValueInFx(Cursor cursor, String description) {
+        Cursor expectedCursor = AppCursors.interactiveCursor();
+        if (!Objects.equals(expectedCursor, cursor)) {
+            throw new IllegalStateException(
+                    "Неожиданный курсор: " + description + ": ожидался " + expectedCursor + ", получен " + cursor
+            );
+        }
+        if (cursor instanceof ImageCursor imageCursor) {
+            assertMagicCursorImageInFx(imageCursor, description);
+        } else if (!Cursor.HAND.equals(cursor)) {
+            throw new IllegalStateException(
+                    "Интерактивный курсор должен быть магическим ImageCursor или fallback-рукой: " + description + ", получен " + cursor
+            );
+        }
+    }
+
+    private static void assertMagicCursorImageInFx(ImageCursor imageCursor, String description) {
+        Image cursorImage = imageCursor.getImage();
+        if (cursorImage == null || cursorImage.isError()) {
+            throw new IllegalStateException("Изображение магического курсора недоступно: " + description);
+        }
+        if (Math.abs(imageCursor.getHotspotX() - AppCursors.HOTSPOT_X_PIXELS) > 0.001
+                || Math.abs(imageCursor.getHotspotY() - AppCursors.HOTSPOT_Y_PIXELS) > 0.001) {
+            throw new IllegalStateException(
+                    "Неверный hotspot магического курсора: "
+                    + imageCursor.getHotspotX()
+                    + ", "
+                    + imageCursor.getHotspotY()
+                    + ": "
+                    + description
+            );
+        }
+        if (Math.abs(cursorImage.getWidth() - AppCursors.IMAGE_SIZE_PIXELS) > 0.5
+                || Math.abs(cursorImage.getHeight() - AppCursors.IMAGE_SIZE_PIXELS) > 0.5) {
+            throw new IllegalStateException(
+                    "Неверный размер изображения магического курсора: "
+                    + cursorImage.getWidth()
+                    + "x"
+                    + cursorImage.getHeight()
+                    + ": "
+                    + description
+            );
+        }
+    }
+
+    private static void assertDistinctDefaultAndInteractiveCursorsInFx(String description) {
+        Cursor defaultCursor = AppCursors.defaultCursor();
+        Cursor interactiveCursor = AppCursors.interactiveCursor();
+        if (Objects.equals(defaultCursor, interactiveCursor)) {
+            throw new IllegalStateException(description + ": курсоры по умолчанию и интерактивный совпадают");
+        }
+        if (defaultCursor instanceof ImageCursor defaultImageCursor && interactiveCursor instanceof ImageCursor interactiveImageCursor) {
+            Image defaultImage = defaultImageCursor.getImage();
+            Image interactiveImage = interactiveImageCursor.getImage();
+            if (defaultImage == interactiveImage) {
+                throw new IllegalStateException(description + ": изображения курсоров совпадают по ссылке");
+            }
+            if (!cursorImagesDiffer(defaultImage, interactiveImage)) {
+                throw new IllegalStateException(description + ": изображения курсоров визуально не отличаются");
+            }
+        }
+    }
+
+    private static boolean cursorImagesDiffer(Image defaultImage, Image interactiveImage) {
+        if (defaultImage.getWidth() != interactiveImage.getWidth()
+                || defaultImage.getHeight() != interactiveImage.getHeight()) {
+            return true;
+        }
+        PixelReader defaultPixels = defaultImage.getPixelReader();
+        PixelReader interactivePixels = interactiveImage.getPixelReader();
+        if (defaultPixels == null || interactivePixels == null) {
+            return true;
+        }
+        int width = (int) defaultImage.getWidth();
+        int height = (int) defaultImage.getHeight();
+        for (int rowIndex = 0; rowIndex < height; rowIndex++) {
+            for (int columnIndex = 0; columnIndex < width; columnIndex++) {
+                if (defaultPixels.getArgb(columnIndex, rowIndex) != interactivePixels.getArgb(columnIndex, rowIndex)) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    private static void assertSettingsMenuPopupCursorsInFx(Parent popupRoot, String description) {
+        assertDefaultMagicCursorValueInFx(
+                popupRoot.getScene().getCursor(),
+                description + ": курсор сцены всплывающего меню"
+        );
+        assertDefaultMagicCursorValueInFx(popupRoot.getCursor(), description + ": курсор корня всплывающего меню");
+        List<Node> menuItemNodes = new ArrayList<>(popupRoot.lookupAll(".menu-item"));
+        if (menuItemNodes.isEmpty()) {
+            throw new IllegalStateException(description + ": не найдены пункты всплывающего меню .menu-item");
+        }
+        for (Node menuItemNode : menuItemNodes) {
+            assertInteractiveCursorValueInFx(menuItemNode.getCursor(), description + ": пункт меню настроек");
+        }
+        Node musicSlider = popupRoot.lookup("#" + MUSIC_VOLUME_SLIDER_ID);
+        if (!(musicSlider instanceof Slider)) {
+            throw new IllegalStateException(description + ": не найден ползунок музыки");
+        }
+        assertInteractiveCursorValueInFx(musicSlider.getCursor(), description + ": ползунок громкости музыки");
+        Node sfxSlider = popupRoot.lookup("#" + SFX_VOLUME_SLIDER_ID);
+        if (!(sfxSlider instanceof Slider)) {
+            throw new IllegalStateException(description + ": не найден ползунок эффектов");
+        }
+        assertInteractiveCursorValueInFx(sfxSlider.getCursor(), description + ": ползунок громкости эффектов");
+    }
+
+    private static void waitForSettingsMenuPopupCursors(PopupWindow popupWindow) throws Exception {
+        waitUntil("курсоры всплывающего меню настроек", () -> onFxThread(() -> {
+            if (popupWindow.getScene() == null) {
+                return false;
+            }
+            Parent popupRoot = popupWindow.getScene().getRoot();
+            if (popupRoot == null) {
+                return false;
+            }
+            popupRoot.applyCss();
+            popupRoot.layout();
+            Node menuItemNode = popupRoot.lookup(".menu-item");
+            Node musicSlider = popupRoot.lookup("#" + MUSIC_VOLUME_SLIDER_ID);
+            Node sfxSlider = popupRoot.lookup("#" + SFX_VOLUME_SLIDER_ID);
+            return Objects.equals(popupWindow.getScene().getCursor(), AppCursors.defaultCursor())
+                    && menuItemNode != null
+                    && Objects.equals(menuItemNode.getCursor(), AppCursors.interactiveCursor())
+                    && musicSlider != null
+                    && Objects.equals(musicSlider.getCursor(), AppCursors.interactiveCursor())
+                    && sfxSlider != null
+                    && Objects.equals(sfxSlider.getCursor(), AppCursors.interactiveCursor());
+        }), SCENARIO_TIMEOUT_MS);
     }
 
     private static MouseEvent createMouseEvent(

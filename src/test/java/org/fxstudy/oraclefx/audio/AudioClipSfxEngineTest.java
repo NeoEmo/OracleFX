@@ -6,9 +6,12 @@ import java.util.List;
 import java.util.Map;
 import java.util.Random;
 import java.util.function.DoubleConsumer;
-import org.fxstudy.oraclefx.logic.service.MusicTheme;
-import org.fxstudy.oraclefx.logic.service.SoundEffect;
-import org.fxstudy.oraclefx.logic.service.SoundSettings;
+import org.fxstudy.oraclefx.audio.internal.AudioClipLoader;
+import org.fxstudy.oraclefx.audio.internal.FadeScheduler;
+import org.fxstudy.oraclefx.audio.internal.FadeableClipLoader;
+import org.fxstudy.oraclefx.logic.service.audio.SoundEffect;
+import org.fxstudy.oraclefx.logic.service.settings.MusicTheme;
+import org.fxstudy.oraclefx.logic.service.settings.SoundSettings;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 

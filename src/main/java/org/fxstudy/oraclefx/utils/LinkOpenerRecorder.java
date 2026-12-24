@@ -4,7 +4,7 @@ import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
-import org.fxstudy.oraclefx.logic.service.LinkOpener;
+import org.fxstudy.oraclefx.logic.service.link.LinkOpener;
 
 /**
  * Записывает вызовы открытия ссылок в UI-smoke без запуска браузера и почтового клиента.

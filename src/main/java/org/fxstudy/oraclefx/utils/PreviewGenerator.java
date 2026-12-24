@@ -17,7 +17,9 @@ import javafx.scene.text.Font;
 import javafx.scene.text.Text;
 import org.fxstudy.oraclefx.logic.model.card.Card;
 import org.fxstudy.oraclefx.logic.model.deck.DeckKind;
-import org.fxstudy.oraclefx.logic.service.TarotCatalog;
+import org.fxstudy.oraclefx.logic.service.content.TarotCatalog;
+import org.fxstudy.oraclefx.resources.ResourcePaths;
+import org.fxstudy.oraclefx.ui.internal.AppPalette;
 import org.fxstudy.oraclefx.ui.internal.art.TarotCardRenderer;
 
 /**
@@ -32,13 +34,13 @@ public final class PreviewGenerator {
     private static final int ROW_COUNT = 3;
     private static final int CARDS_PER_SHEET = COLUMN_COUNT * ROW_COUNT;
     private static final Color BACKGROUND_COLOR = Color.web("#0B0620");
-    private static final Color CAPTION_COLOR = Color.web("#E6C36A");
+    private static final Color CAPTION_COLOR = AppPalette.GOLD;
     private static final int BACK_WIDTH = 660;
     private static final int BACK_HEIGHT = 1100;
     private static final int CARD_TOP_PADDING = 24;
     private static final double CAPTION_GAP = 30.0;
     private static final double CAPTION_FONT_SIZE = 18.0;
-    private static final String CAPTION_FONT_RESOURCE = "/org/fxstudy/oraclefx/fonts/PT_Serif-Web-Regular.ttf";
+    private static final String CAPTION_FONT_FILE = "PT_Serif-Web-Regular.ttf";
     private static final System.Logger LOGGER = System.getLogger(PreviewGenerator.class.getName());
 
     private PreviewGenerator() {
@@ -78,7 +80,7 @@ public final class PreviewGenerator {
     }
 
     private static Font loadCaptionFont() throws IOException {
-        try (InputStream stream = PreviewGenerator.class.getResourceAsStream(CAPTION_FONT_RESOURCE)) {
+        try (InputStream stream = PreviewGenerator.class.getResourceAsStream(ResourcePaths.font(CAPTION_FONT_FILE))) {
             if (stream == null) {
                 throw new IllegalStateException("Не найден шрифт PT Serif");
             }

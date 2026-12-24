@@ -32,6 +32,35 @@
  */
 
 .root {
+    /* Брендовая палитра темы: базовые цвета синхронизированы с AppPalette. */
+    -app-gold: #e6c36a;
+    -app-teal: #59e0d2;
+    -app-cream: #fff3c4;
+    -app-text-gold: #f6dfa0;
+    -app-violet: #9b7bff;
+    -app-gold-border-soft: rgba(230, 195, 106, 0.42);
+    -app-gold-scrollbar-thumb: rgba(230, 195, 106, 0.42);
+    -app-gold-scrollbar-thumb-hover: rgba(230, 195, 106, 0.72);
+    -app-gold-border-strong: rgba(230, 195, 106, 0.75);
+    -app-gold-button-glow: rgba(230, 195, 106, 0.25);
+    -app-gold-input-border: rgba(230, 195, 106, 0.45);
+    -app-gold-counter-border: rgba(230, 195, 106, 0.55);
+    -app-gold-thumb-glow: rgba(230, 195, 106, 0.55);
+    -app-gold-menu-border: rgba(230, 195, 106, 0.65);
+    -app-gold-menu-border-soft: rgba(230, 195, 106, 0.48);
+    -app-gold-checked-background: rgba(230, 195, 106, 0.16);
+    -app-gold-separator: rgba(230, 195, 106, 0.28);
+    -app-gold-label-glow: rgba(230, 195, 106, 0.35);
+    -app-teal-highlight: rgba(89, 224, 210, 0.35);
+    -app-teal-focus-glow: rgba(89, 224, 210, 0.35);
+    -app-teal-panel-glow: rgba(89, 224, 210, 0.14);
+    -app-teal-button-glow: rgba(89, 224, 210, 0.55);
+    -app-teal-focus-border: rgba(89, 224, 210, 0.85);
+    -app-teal-counter-glow: rgba(89, 224, 210, 0.16);
+    -app-teal-menu-highlight: rgba(89, 224, 210, 0.18);
+    -app-teal-menu-hover: rgba(89, 224, 210, 0.08);
+    -app-teal-thumb-glow: rgba(89, 224, 210, 0.65);
+    -app-violet-label-glow: rgba(155, 123, 255, 0.85);
     -fx-background-color: linear-gradient(to bottom right, #120b2b 0%, #0a0618 55%, #100928 100%);
     -fx-font-family: "PT Serif", serif;
     -fx-font-size: 14px;
@@ -54,7 +83,7 @@
     -fx-background-color: transparent;
     -fx-font-family: "PT Serif", serif;
     -fx-font-size: 14.5px;
-    -fx-highlight-fill: rgba(89, 224, 210, 0.35);
+    -fx-highlight-fill: -app-teal-highlight;
     -fx-highlight-text-fill: #ffffff;
 }
 
@@ -71,12 +100,12 @@
 #chat, #card, #prediction {
     -fx-background-color: linear-gradient(to bottom, rgba(28, 17, 62, 0.80), rgba(13, 8, 32, 0.90));
     -fx-background-radius: 16;
-    -fx-border-color: rgba(230, 195, 106, 0.42);
+    -fx-border-color: -app-gold-border-soft;
     -fx-border-radius: 16;
     -fx-border-width: 1;
     -fx-padding: 4;
     -fx-effect: dropshadow(gaussian, rgba(4, 2, 14, 0.65), 18, 0.15, 0, 4),
-                dropshadow(gaussian, rgba(89, 224, 210, 0.14), 16, 0.2, 0, 0);
+                dropshadow(gaussian, -app-teal-panel-glow, 16, 0.2, 0, 0);
 }
 
 #chat {
@@ -118,13 +147,13 @@
 }
 
 .scroll-bar .thumb {
-    -fx-background-color: rgba(230, 195, 106, 0.42);
+    -fx-background-color: -app-gold-scrollbar-thumb;
     -fx-background-radius: 6;
     -fx-background-insets: 1;
 }
 
 .scroll-bar .thumb:hover {
-    -fx-background-color: rgba(230, 195, 106, 0.72);
+    -fx-background-color: -app-gold-scrollbar-thumb-hover;
 }
 
 .scroll-bar .increment-button,
@@ -160,24 +189,23 @@
 .button {
     -fx-background-color: linear-gradient(to bottom, #3a1e6e, #241147);
     -fx-background-radius: 20;
-    -fx-border-color: rgba(230, 195, 106, 0.75);
+    -fx-border-color: -app-gold-border-strong;
     -fx-border-radius: 20;
     -fx-border-width: 1.2;
-    -fx-text-fill: #f6dfa0;
+    -fx-text-fill: -app-text-gold;
     -fx-font-family: "PT Serif", serif;
     -fx-font-size: 14px;
     -fx-font-weight: bold;
     -fx-padding: 7 20 7 20;
-    -fx-cursor: hand;
     -fx-effect: dropshadow(gaussian, rgba(4, 2, 14, 0.6), 10, 0.1, 0, 3);
 }
 
 .button:hover {
     -fx-background-color: linear-gradient(to bottom, #50308f, #321865);
-    -fx-border-color: #59e0d2;
-    -fx-text-fill: #fff3c4;
-    -fx-effect: dropshadow(gaussian, rgba(89, 224, 210, 0.55), 16, 0.25, 0, 0),
-                dropshadow(gaussian, rgba(230, 195, 106, 0.25), 12, 0.2, 0, 0);
+    -fx-border-color: -app-teal;
+    -fx-text-fill: -app-cream;
+    -fx-effect: dropshadow(gaussian, -app-teal-button-glow, 16, 0.25, 0, 0),
+                dropshadow(gaussian, -app-gold-button-glow, 12, 0.2, 0, 0);
 }
 
 .button:pressed {
@@ -187,7 +215,7 @@
 }
 
 .button:focused {
-    -fx-border-color: #59e0d2;
+    -fx-border-color: -app-teal;
 }
 
 /* ---- Поле вопроса ---- */
@@ -195,7 +223,7 @@
 .text-field {
     -fx-background-color: rgba(12, 8, 30, 0.88);
     -fx-background-radius: 22;
-    -fx-border-color: rgba(230, 195, 106, 0.45);
+    -fx-border-color: -app-gold-input-border;
     -fx-border-radius: 22;
     -fx-border-width: 1.2;
     -fx-text-fill: #f4ecff;
@@ -203,14 +231,14 @@
     -fx-font-family: "PT Serif", serif;
     -fx-font-size: 14px;
     -fx-padding: 8 20 8 20;
-    -fx-highlight-fill: rgba(89, 224, 210, 0.35);
+    -fx-highlight-fill: -app-teal-highlight;
     -fx-highlight-text-fill: #ffffff;
     -fx-effect: dropshadow(gaussian, rgba(4, 2, 14, 0.55), 10, 0.1, 0, 2);
 }
 
 .text-field:focused {
-    -fx-border-color: rgba(89, 224, 210, 0.85);
-    -fx-effect: dropshadow(gaussian, rgba(89, 224, 210, 0.35), 14, 0.2, 0, 0);
+    -fx-border-color: -app-teal-focus-border;
+    -fx-effect: dropshadow(gaussian, -app-teal-focus-glow, 14, 0.2, 0, 0);
 }
 
 /* ---- Верхняя панель и меню настроек ---- */
@@ -218,7 +246,7 @@
 .top-panel {
     -fx-background-color: linear-gradient(to bottom, rgba(32, 18, 70, 0.78), rgba(12, 7, 30, 0.58));
     -fx-background-radius: 0 0 20 20;
-    -fx-border-color: transparent transparent rgba(230, 195, 106, 0.42) transparent;
+    -fx-border-color: transparent transparent -app-gold-border-soft transparent;
     -fx-border-width: 0 0 1 0;
     -fx-border-radius: 0 0 20 20;
     -fx-padding: 8 22 8 22;
@@ -228,22 +256,22 @@
 .deck-counter {
     -fx-background-color: linear-gradient(to bottom, rgba(58, 30, 110, 0.72), rgba(20, 12, 46, 0.84));
     -fx-background-radius: 18;
-    -fx-border-color: rgba(230, 195, 106, 0.55);
+    -fx-border-color: -app-gold-counter-border;
     -fx-border-radius: 18;
     -fx-border-width: 1.1;
     -fx-padding: 5 16 5 16;
-    -fx-text-fill: #f6dfa0;
+    -fx-text-fill: -app-text-gold;
     -fx-font-family: "PT Serif", serif;
     -fx-font-size: 14px;
     -fx-font-weight: bold;
     -fx-effect: dropshadow(gaussian, rgba(4, 2, 14, 0.45), 10, 0.12, 0, 2),
-                dropshadow(gaussian, rgba(89, 224, 210, 0.16), 12, 0.2, 0, 0);
+                dropshadow(gaussian, -app-teal-counter-glow, 12, 0.2, 0, 0);
 }
 
 .settings-menu {
     -fx-background-color: linear-gradient(to bottom, rgba(58, 30, 110, 0.88), rgba(36, 17, 71, 0.92));
     -fx-background-radius: 18;
-    -fx-border-color: rgba(230, 195, 106, 0.65);
+    -fx-border-color: -app-gold-menu-border;
     -fx-border-radius: 18;
     -fx-border-width: 1.1;
     -fx-padding: 5 8 5 14;
@@ -253,24 +281,24 @@
 .settings-menu:hover,
 .settings-menu:showing {
     -fx-background-color: linear-gradient(to bottom, rgba(80, 48, 143, 0.94), rgba(50, 24, 101, 0.96));
-    -fx-border-color: #59e0d2;
+    -fx-border-color: -app-teal;
 }
 
 .settings-menu > .label {
-    -fx-text-fill: #f6dfa0;
+    -fx-text-fill: -app-text-gold;
     -fx-font-family: "PT Serif", serif;
     -fx-font-size: 14px;
     -fx-font-weight: bold;
 }
 
 .settings-menu > .arrow-button > .arrow {
-    -fx-background-color: #e6c36a;
+    -fx-background-color: -app-gold;
 }
 
 .settings-menu .context-menu {
     -fx-background-color: rgba(20, 11, 46, 0.97);
     -fx-background-radius: 14;
-    -fx-border-color: rgba(230, 195, 106, 0.48);
+    -fx-border-color: -app-gold-menu-border-soft;
     -fx-border-radius: 14;
     -fx-border-width: 1;
     -fx-padding: 6;
@@ -291,37 +319,37 @@
 
 .settings-menu .menu-item:focused,
 .settings-menu .menu-item:hover {
-    -fx-background-color: rgba(89, 224, 210, 0.18);
+    -fx-background-color: -app-teal-menu-highlight;
 }
 
 .settings-menu .menu-item:focused > .label,
 .settings-menu .menu-item:hover > .label {
-    -fx-text-fill: #fff3c4;
+    -fx-text-fill: -app-cream;
 }
 
 .settings-menu .radio-menu-item:checked {
-    -fx-background-color: rgba(230, 195, 106, 0.16);
+    -fx-background-color: -app-gold-checked-background;
 }
 
 .settings-menu .radio-menu-item:checked > .label {
-    -fx-text-fill: #f6dfa0;
+    -fx-text-fill: -app-text-gold;
     -fx-font-weight: bold;
 }
 
 .settings-menu .radio-menu-item:checked > .left-container > .radio,
 .settings-menu .check-menu-item:checked > .left-container > .check {
-    -fx-background-color: #f6dfa0;
+    -fx-background-color: -app-text-gold;
 }
 
 .settings-menu .separator:horizontal .line {
-    -fx-border-color: rgba(230, 195, 106, 0.28) transparent transparent transparent;
+    -fx-border-color: -app-gold-separator transparent transparent transparent;
     -fx-border-width: 1 0 0 0;
     -fx-padding: 4 0 4 0;
 }
 
 .settings-menu .custom-menu-item:focused,
 .settings-menu .custom-menu-item:hover {
-    -fx-background-color: rgba(89, 224, 210, 0.08);
+    -fx-background-color: -app-teal-menu-hover;
 }
 
 .settings-volume-control {
@@ -336,7 +364,7 @@
 }
 
 .settings-volume-value {
-    -fx-text-fill: #f6dfa0;
+    -fx-text-fill: -app-text-gold;
     -fx-font-family: "PT Serif", serif;
     -fx-font-size: 13px;
     -fx-font-weight: bold;
@@ -345,24 +373,24 @@
 .settings-slider .track {
     -fx-background-color: rgba(12, 8, 30, 0.92);
     -fx-background-radius: 6;
-    -fx-border-color: rgba(230, 195, 106, 0.42);
+    -fx-border-color: -app-gold-border-soft;
     -fx-border-radius: 6;
     -fx-border-width: 1;
     -fx-pref-height: 6;
 }
 
 .settings-slider .thumb {
-    -fx-background-color: radial-gradient(center 50% 50%, radius 60%, #fff3c4, #e6c36a);
+    -fx-background-color: radial-gradient(center 50% 50%, radius 60%, -app-cream, -app-gold);
     -fx-background-radius: 50%;
     -fx-background-insets: 0;
-    -fx-effect: dropshadow(gaussian, rgba(230, 195, 106, 0.55), 8, 0.2, 0, 0);
+    -fx-effect: dropshadow(gaussian, -app-gold-thumb-glow, 8, 0.2, 0, 0);
     -fx-padding: 7;
 }
 
 .settings-slider .thumb:hover,
 .settings-slider:focused .thumb {
-    -fx-background-color: radial-gradient(center 50% 50%, radius 60%, #e8fffb, #59e0d2);
-    -fx-effect: dropshadow(gaussian, rgba(89, 224, 210, 0.65), 10, 0.25, 0, 0);
+    -fx-background-color: radial-gradient(center 50% 50%, radius 60%, #e8fffb, -app-teal);
+    -fx-effect: dropshadow(gaussian, -app-teal-thumb-glow, 10, 0.25, 0, 0);
 }
 
 /* ---- Парящие подписи позиций над картами ---- */
@@ -375,6 +403,6 @@
     -fx-text-fill: #f2d98a;
     -fx-background-color: transparent;
     -fx-padding: 0 4 0 4;
-    -fx-effect: dropshadow(gaussian, rgba(155, 123, 255, 0.85), 14, 0.35, 0, 0),
-                dropshadow(gaussian, rgba(230, 195, 106, 0.35), 8, 0.2, 0, 1);
+    -fx-effect: dropshadow(gaussian, -app-violet-label-glow, 14, 0.35, 0, 0),
+                dropshadow(gaussian, -app-gold-label-glow, 8, 0.2, 0, 1);
 }

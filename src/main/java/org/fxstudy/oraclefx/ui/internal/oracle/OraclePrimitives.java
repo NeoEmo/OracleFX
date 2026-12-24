@@ -3,6 +3,7 @@ package org.fxstudy.oraclefx.ui.internal.oracle;
 import javafx.scene.canvas.GraphicsContext;
 import javafx.scene.paint.Color;
 import javafx.scene.shape.FillRule;
+import org.fxstudy.oraclefx.ui.internal.AppPalette;
 
 /**
  * Мелкие декоративные примитивы сцены Оракула.
@@ -12,7 +13,7 @@ public final class OraclePrimitives {
     }
 
     public static Color goldColor(double alpha) {
-        return Color.rgb(230, 195, 106, Math.max(0.0, Math.min(1.0, alpha)));
+        return AppPalette.withAlpha(AppPalette.GOLD, alpha);
     }
 
     public static void drawFourPointStar(

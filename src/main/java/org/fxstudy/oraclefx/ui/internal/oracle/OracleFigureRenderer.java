@@ -2,6 +2,7 @@ package org.fxstudy.oraclefx.ui.internal.oracle;
 
 import javafx.scene.canvas.GraphicsContext;
 import javafx.scene.paint.Color;
+import org.fxstudy.oraclefx.ui.internal.AppPalette;
 
 /**
  * Отрисовка фигуры Оракула: одежда, руки, голова, украшения.
@@ -369,7 +370,7 @@ public final class OracleFigureRenderer {
         double gemX = 380, gemY = 498;
         graphics.setFill(OraclePrimitives.goldColor(0.95));
         graphics.fillOval(gemX - 8.5, gemY - 8.5, 17, 17);
-        graphics.setFill(Color.web("#59e0d2"));
+        graphics.setFill(AppPalette.TEAL);
         graphics.fillOval(gemX - 4.8, gemY - 4.8, 9.6, 9.6);
         graphics.setFill(Color.rgb(255, 255, 255, 0.8));
         graphics.fillOval(gemX - 2.6, gemY - 3.0, 2.8, 2.8);

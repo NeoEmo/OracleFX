@@ -6,7 +6,7 @@ import org.fxstudy.oraclefx.logic.model.card.Card;
 import org.fxstudy.oraclefx.logic.model.card.MajorArcana;
 import org.fxstudy.oraclefx.logic.model.card.MinorArcana;
 import org.fxstudy.oraclefx.logic.model.card.Suit;
-import org.fxstudy.oraclefx.logic.service.TarotCatalog;
+import org.fxstudy.oraclefx.logic.service.content.TarotCatalog;
 
 /**
  * Визуальные метаданные карты: номер, масть, подписи и акцентный цвет.

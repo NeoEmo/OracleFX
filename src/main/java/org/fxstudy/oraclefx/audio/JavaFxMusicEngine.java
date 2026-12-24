@@ -4,10 +4,16 @@ import java.net.URL;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
-import org.fxstudy.oraclefx.logic.service.MusicEngine;
-import org.fxstudy.oraclefx.logic.service.MusicFade;
-import org.fxstudy.oraclefx.logic.service.MusicPlaylist;
-import org.fxstudy.oraclefx.logic.service.SoundSettings;
+import org.fxstudy.oraclefx.audio.internal.FadeScheduler;
+import org.fxstudy.oraclefx.audio.internal.FxFadeScheduler;
+import org.fxstudy.oraclefx.audio.internal.JavaFxMusicPlayer;
+import org.fxstudy.oraclefx.audio.internal.MusicPlayerHandle;
+import org.fxstudy.oraclefx.audio.internal.MusicPlayerLoader;
+import org.fxstudy.oraclefx.audio.internal.OutgoingMusicPlayer;
+import org.fxstudy.oraclefx.logic.service.audio.MusicEngine;
+import org.fxstudy.oraclefx.logic.service.audio.MusicFade;
+import org.fxstudy.oraclefx.logic.service.audio.MusicPlaylist;
+import org.fxstudy.oraclefx.logic.service.settings.SoundSettings;
 
 /**
  * Музыкальный движок на JavaFX {@code MediaPlayer}: играет плейлист выбранной
@@ -16,7 +22,6 @@ import org.fxstudy.oraclefx.logic.service.SoundSettings;
  * загрузки и аудиоподсистемы деградируют в тишину без исключений.
  */
 public final class JavaFxMusicEngine implements MusicEngine {
-    private static final String MUSIC_RESOURCE_ROOT = "/org/fxstudy/oraclefx/";
     private static final double SILENT_VOLUME = 0.0;
     private static final double INITIAL_TRANSITION_PROGRESS = 0.0;
     private static final double COMPLETE_TRANSITION_PROGRESS = 1.0;
@@ -45,7 +50,7 @@ public final class JavaFxMusicEngine implements MusicEngine {
     }
 
     private static MusicPlayerHandle loadJavaFxPlayer(String trackResourcePath) throws Exception {
-        URL resource = JavaFxMusicEngine.class.getResource(MUSIC_RESOURCE_ROOT + trackResourcePath);
+        URL resource = JavaFxMusicEngine.class.getResource(trackResourcePath);
         if (resource == null) {
             return null;
         }

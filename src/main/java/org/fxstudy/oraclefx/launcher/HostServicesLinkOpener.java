@@ -2,7 +2,7 @@ package org.fxstudy.oraclefx.launcher;
 
 import java.util.Objects;
 import javafx.application.HostServices;
-import org.fxstudy.oraclefx.logic.service.LinkOpener;
+import org.fxstudy.oraclefx.logic.service.link.LinkOpener;
 
 /**
  * Открывает внешние ссылки средствами JavaFX {@link HostServices#showDocument(String)}.

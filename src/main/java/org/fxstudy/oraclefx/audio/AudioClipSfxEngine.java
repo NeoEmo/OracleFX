@@ -5,10 +5,18 @@ import java.util.EnumMap;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Random;
-import org.fxstudy.oraclefx.logic.service.ShuffleFade;
-import org.fxstudy.oraclefx.logic.service.SoundEffect;
-import org.fxstudy.oraclefx.logic.service.SoundEffects;
-import org.fxstudy.oraclefx.logic.service.SoundSettings;
+import org.fxstudy.oraclefx.audio.internal.AudioClipHandle;
+import org.fxstudy.oraclefx.audio.internal.AudioClipLoader;
+import org.fxstudy.oraclefx.audio.internal.FadeScheduler;
+import org.fxstudy.oraclefx.audio.internal.FadeableClipHandle;
+import org.fxstudy.oraclefx.audio.internal.FadeableClipLoader;
+import org.fxstudy.oraclefx.audio.internal.FxFadeScheduler;
+import org.fxstudy.oraclefx.audio.internal.JavaFxAudioClip;
+import org.fxstudy.oraclefx.audio.internal.JavaFxFadeableClip;
+import org.fxstudy.oraclefx.logic.service.audio.ShuffleFade;
+import org.fxstudy.oraclefx.logic.service.audio.SoundEffect;
+import org.fxstudy.oraclefx.logic.service.audio.SoundEffects;
+import org.fxstudy.oraclefx.logic.service.settings.SoundSettings;
 
 /**
  * SFX-движок на JavaFX: короткие эффекты играет через {@code AudioClip}, а

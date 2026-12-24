@@ -49,6 +49,11 @@
 
 ## Раскладка ресурсов
 
+Пути к ресурсам в Java-коде централизованы в
+`org.fxstudy.oraclefx.resources.ResourcePaths`: FXML-разметка, CSS-стили,
+корни фикстур, шрифтов, музыки, SFX и курсоров, а также имя bundle сообщений.
+Ниже — фактическая раскладка файлов.
+
 - `src/main/resources/org/fxstudy/oraclefx/fixtures/` — JSON-контент:
   `cards.json`, режимы в `predictions/` и текст Оракула в `text/oracle.json`;
   старые постраничные фикстуры удалены.
@@ -59,6 +64,14 @@
 - `src/main/resources/org/fxstudy/oraclefx/styles/` — CSS.
 - `src/main/resources/org/fxstudy/oraclefx/fonts/` — шрифты, подключаемые
   через CSS.
+- `src/main/resources/org/fxstudy/oraclefx/cursors/` — PNG-курсоры 32×32 RGBA
+  с прозрачным фоном: `default.png` (спокойный магический указатель) и
+  `interactive.png` (более яркий вариант с дополнительным свечением, искрами
+  и бирюзовым акцентом). Hotspot обоих — (4, 4). Runtime только загружает PNG;
+  воспроизводимая генерация — `utils/CursorAssetGenerator` через JavaFX Canvas
+  и `PngWriter`, без AWT. Оба PNG входят в JAR, jlink-образ и упакованное
+  приложение; их наличие проверяют `DistributionSmoke` и
+  `make distribution-check`.
 - `src/main/resources/org/fxstudy/oraclefx/music/` — четыре MP3-трека
   двух музыкальных тем (`Nocturnal-Ritual`, `Nocturnal-Ritual-2`,
   `Fortune-Tellers-Chamber`, `Fortune-Tellers-Chamber-2`) и `AUTHORS.md`
@@ -75,6 +88,39 @@
 - `tarot-preview/` обновляется командой `make preview`; UI-сценарии
   проверяются `make ui-smoke`, дистрибутив — `make distribution-check`.
 
+## Контракт палитры
+
+- Брендовые цвета Java-кода объявлены один раз в
+  `org.fxstudy.oraclefx.ui.internal.AppPalette`: `GOLD`, `TEAL`, `PALE_CREAM`,
+  `SOFT_GOLD`, `VIOLET` и `TEXT_GOLD`; прозрачность задаётся
+  `AppPalette.withAlpha(color, alpha)` с ограничением диапазона 0..1.
+- `CardPalette` не наследует `AppPalette`, а композиционно использует её как
+  источник брендовых цветов: алиасы и операции `goldColor`/`withAlpha`
+  делегируют в `AppPalette`, а в `CardPalette` остаются только карточные
+  оттенки и смешивание цветов.
+- В CSS темы `Theme.css` корневой блок `.root` объявляет looked-up colors
+  `-app-gold`, `-app-teal`, `-app-cream`, `-app-text-gold`, `-app-violet` и
+  семантические alpha-токены для повторяющихся брендовых `rgba`; правила
+  ссылаются на эти токены вместо повторения hex-литералов.
+- Иллюстративные градиенты и уникальные локальные оттенки могут оставаться в
+  своих рендерерах по [ADR 0004](adr/0004-mental-programming-and-naming.md);
+  общие брендовые цвета берутся из `AppPalette`/`CardPalette` и корневых
+  CSS-токенов.
+
+## Контракт курсоров
+
+- `org.fxstudy.oraclefx.ui.internal.AppCursors` лениво загружает PNG через
+  `ResourcePaths.DEFAULT_CURSOR`/`INTERACTIVE_CURSOR` (построенные из
+  `ResourcePaths.cursor(...)`), кэширует `ImageCursor` с hotspot (4, 4) и при
+  недоступности ресурса откатывается к системному курсору: `default` →
+  `Cursor.DEFAULT`, `interactive` → `Cursor.HAND`.
+- Спокойный `default` применяется глобально к сцене/корню и Canvas карт в
+  покое, раздаче, перевороте, перемешивании, завершённом раскладе и после
+  сброса. Выразительный `interactive` применяется к кнопкам, меню настроек,
+  пунктам и содержимому его popup-меню, ползункам и допустимым обложкам карт.
+  Поля ввода (`questionField`, `chat`, `card`, `prediction`) получают
+  `Cursor.TEXT`. CSS-правило `-fx-cursor: hand` у кнопок не используется.
+
 ## Структура пакетов
 
 - `org.fxstudy.oraclefx.logic.model.card` — модель карт.
@@ -84,19 +130,29 @@
 - `org.fxstudy.oraclefx.logic.model.spread` — доменный ход расклада
   `SpreadSession` (вытягивание по одной карте на клик, позиции по порядку
   кликов, сборка итогового предсказания) и `ReadingComposer`.
-- `org.fxstudy.oraclefx.logic.service` — загрузка контента, каталог,
-  `TarotService`, `OracleTextService`; локализация `Messages`,
-  `InterfaceLanguage` и `InterfaceLanguagePreferences` (хранение языка в
-  `Preferences`, по умолчанию и при повреждённом значении — русский);
-  настройки звука `SoundSettings`, `MusicTheme` и `SoundSettingsPreferences`
-  (громкость музыки 35%, эффектов 60%, mute off, тема «Ночной ритуал» по
-  умолчанию, повреждённые значения откатываются к дефолтам); звуковой слой
-  `SoundEffect`, `SoundEffects`, `SilentSoundEffects` и кривая затухания
-  `ShuffleFade`, ритм и вариация blip-речи Оракула `OracleBlipRhythm`,
-  `OracleBlipVariation`; музыкальный слой `MusicEngine`, `SilentMusicEngine`,
-  плейлист `MusicPlaylist` и кривая появления/crossfade `MusicFade`;
-  внешние ссылки `ExternalLink`, `LinkOpener` и `ResilientLinkOpener`.
-- `org.fxstudy.oraclefx.audio` — SFX-движок на `javafx-media`:
+- `org.fxstudy.oraclefx.logic.service` — корневой пакет без production-классов;
+  сервисы разложены по подпакетам ниже.
+- `org.fxstudy.oraclefx.logic.service.content` — загрузка контента: каталог
+  `TarotCatalog`, загрузчик `TarotContentLoader`, JSON-форма `OracleTextJson` и
+  сервис текста Оракула `OracleTextService`.
+- `org.fxstudy.oraclefx.logic.service.game` — `TarotService`: гадание на двух
+  колодах, ходы расклада и ответы на вопросы.
+- `org.fxstudy.oraclefx.logic.service.settings` — хранение языка интерфейса в
+  `InterfaceLanguagePreferences` (`Preferences`, по умолчанию и при
+  повреждённом значении — русский); настройки звука `SoundSettings`,
+  `MusicTheme` и `SoundSettingsPreferences` (громкость музыки 35%, эффектов
+  60%, mute off, тема «Ночной ритуал» по умолчанию, повреждённые значения
+  откатываются к дефолтам).
+- `org.fxstudy.oraclefx.logic.service.audio` — звуковой и музыкальный слой:
+  `SoundEffect`, `SoundEffects`, `SilentSoundEffects`, `MusicEngine`,
+  `SilentMusicEngine`, плейлист `MusicPlaylist`, кривые затухания `ShuffleFade`
+  и появления/crossfade `MusicFade`, ритм и вариация blip-речи Оракула
+  `OracleBlipRhythm`, `OracleBlipVariation`.
+- `org.fxstudy.oraclefx.logic.service.link` — внешние ссылки `ExternalLink`,
+  `LinkOpener` и `ResilientLinkOpener`.
+- `org.fxstudy.oraclefx.logic.service.i18n` — локализация `Messages` и
+  `InterfaceLanguage`.
+- `org.fxstudy.oraclefx.audio` — публичные движки на `javafx-media`:
   `AudioClipSfxEngine` загружает короткие WAV-ресурсы через `AudioClip`,
   применяет громкость эффектов и mute, заменяет предыдущий экземпляр
   `reset` и blip-речи; ошибки загрузки и аудиоподсистемы деградируют в
@@ -117,32 +173,62 @@
   обрывает их до завершения перехода), немедленно применяет громкость и mute
   (пауза и возобновление без потери трека), освобождает плееры при
   остановке и деградирует в тишину при ошибках ресурсов/аудио.
-- `org.fxstudy.oraclefx.controller` — `TarotController`: связка UI и логики,
-  язык, единое меню настроек (язык, тема, громкости, mute, ссылки),
-  активная колода, интерактивные ходы, независимые `Typewriter` для
-  чата/карт/предсказания, blip-речь только на репликах Оракула в чате
-  (приветствие, призывы, вступление, фраза о перемешивании), отмена устаревших
-  колбэков по поколению взаимодействия, пропуск печати и полный сброс
-  состояния; пропуск, отмена, новая реплика, сброс и новый расклад
-  останавливают blip-речь.
+- `org.fxstudy.oraclefx.audio.internal` — неэкспортируемый служебный слой
+  аудио: общий контракт `ClipHandle` (`setVolume`, `stop`) и его наследники
+  `AudioClipHandle` (`play(volume, rate)`) и `FadeableClipHandle`
+  (`play(volume)`), `MusicPlayerHandle`, загрузчики `AudioClipLoader`,
+  `FadeableClipLoader`, `MusicPlayerLoader`, JavaFX-адаптеры
+  `JavaFxAudioClip`, `JavaFxFadeableClip`, `JavaFxMusicPlayer`, планировщики
+  `FadeScheduler`, `FxFadeScheduler` и `OutgoingMusicPlayer`.
+- `org.fxstudy.oraclefx.resources` — `ResourcePaths`: единый источник
+  classpath-путей к FXML-разметке, CSS-стилям, фикстурам, шрифтам, музыке,
+  SFX, каталогу курсоров (`cursors/` с `default.png` и `interactive.png`) и
+  имени bundle сообщений; пакет покрывается модульным тестом и не исключается
+  из JaCoCo/Sonar coverage.
+- `org.fxstudy.oraclefx.controller` — `TarotController` как координатор
+  UI и логики: FXML-поля и основной конструктор с record
+  `TarotControllerDependencies` (фабрика дефолтов `applicationDefaults()`),
+  язык и тексты интерфейса, preferences, применение звука/музыки, курсоры
+  статических элементов и делегирование сценарию. Ответственности вынесены
+  в отдельные типы: `SettingsMenu` строит и обновляет единое меню настроек
+  (язык, тема, громкости, mute, ссылки) с сохранением id/порядка пунктов,
+  удерживает popup внутри окна и назначает интерактивные курсоры пунктам и
+  ползункам; `OracleBlipSpeaker` ведёт ритм, вариацию и сброс blip-речи
+  Оракула; `ReadingFlowCoordinator` хранит активную колоду, текущий ход,
+  поколение взаимодействия и независимые `Typewriter` для
+  чата/карт/предсказания, запускает/раскрывает/сбрасывает расклад, отвечает
+  на вопрос, пропускает печать и отменяет устаревшие колбэки;
+  `ClipboardLinkFallback` копирует URL в буфер обмена как fallback ссылок;
+  `RevealCoordinator` синхронизирует завершение переворота и печати названия
+  карты; взаимодействие с контроллером идёт через пакетные интерфейсы
+  `ReadingFlowActions` и `SettingsMenuActions`. Пропуск, отмена, новая реплика,
+  сброс и новый расклад останавливают blip-речь.
 - `org.fxstudy.oraclefx.ui` — публичные JavaFX-компоненты: `OracleView`,
-  `TarotView` (интерактивная сцена карт: раздача обложкой вверх, раскрытие по
-  клику, подписи позиций, перемешивание, наведение/нажатие и магический
-  курсор) и `AppIcon`.
+  `TarotView` (интерактивная сцена карт: публичный API, фазы, таймер, подписи
+  позиций и координация раздачи/раскрытия/перемешивания; рендеринг, layout,
+  кэш и pointer-логика делегированы типам `ui.internal`) и `AppIcon`.
 - `org.fxstudy.oraclefx.ui.internal` — служебные типы UI: `TarotPhase`,
   `Slot`, `SlotRevealState`, `AutoHeightTextArea`, `Typewriter`,
-  `CardHitTester`, `MagicCursor`, `PositionLabel`.
+  `CardHitTester`, `AppCursors`, `PositionLabel`, `AppPalette`, а также
+  разложенная карточная сцена: `TarotMotion` (тайминги анимаций и отклика),
+  `CardSceneLayout` и `SlotPlacement` (чистая геометрия 1–3 карт и колоды),
+  `CardImageCache` (LRU-кэш лиц и обложки), `SceneMath` (чистые помощники
+  ограничения прогресса и сглаживания), `CardScenePainter`,
+  `ShuffleSceneRenderer` и `CardEffectRenderer` (отрисовка сцены,
+  перемешивания и эффектов ауры/тени/свечения/искр), `CardPointerInteraction`
+  (pointer, hover/press-отклик, hit-test и курсор по обложкам).
 - `org.fxstudy.oraclefx.ui.internal.art` — отрисовка карт: фасад
   `TarotCardRenderer`, `CardFaceRenderer`, `CardBackRenderer`, палитра
-  `CardPalette`, шрифты `CardFonts`, геометрия `CardGeometry`, визуальные
+  `CardPalette` (брендовые цвета композиционно из `AppPalette` и карточные
+  оттенки), шрифты `CardFonts`, геометрия `CardGeometry`, визуальные
   метаданные `CardVisuals` и примитивы `CardDrawingPrimitives`; `art.major`
   и `art.minor` — отдельные иллюстрации старших и младших арканов.
 - `org.fxstudy.oraclefx.ui.internal.oracle` — палитра, метрики, примитивы,
   рендереры сцены Оракула и модель анимации (`OracleAnimationState`, `OraclePose`).
-- `org.fxstudy.oraclefx.utils` — генерация превью, UI-smoke и
-  distribution-smoke; входит в модуль `org.fxstudy.oraclefx`, но не
-  экспортируется другим модулям, исключён из JaCoCo/Sonar coverage и не требует
-  `java.desktop`.
+- `org.fxstudy.oraclefx.utils` — генерация превью, PNG-курсоров
+  (`CursorAssetGenerator`), UI-smoke и distribution-smoke; входит в модуль
+  `org.fxstudy.oraclefx`, но не экспортируется другим модулям, исключён из
+  JaCoCo/Sonar coverage и не требует `java.desktop`.
 
 ## Правила кода
 
@@ -152,6 +238,8 @@
 - Лямбды и анонимные классы допустимы.
 - Служебные типы UI — в неэкспортируемом пакете `org.fxstudy.oraclefx.ui.internal`
   и его подпакетах.
+- Служебные типы аудио — в неэкспортируемом пакете
+  `org.fxstudy.oraclefx.audio.internal`.
 - Локализуется только интерфейс: кнопки, меню, подписи счётчика, подсказки
   поля вопроса, шаблон ответа на вопрос и сообщения об ошибке/fallback Оракула.
   Контент карт, толкования, предсказания, приветствие, вступление, призывы,
