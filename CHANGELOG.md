@@ -1,5 +1,35 @@
 # Changelog
 
+## [0.8.0](https://github.com/NeoEmo/OracleFX/compare/v0.7.0...v0.8.0) (2026-12-24)
+
+
+### Features
+
+* add centralized ResourcePaths ([#70](https://github.com/NeoEmo/OracleFX/issues/70)) ([99ebd66](https://github.com/NeoEmo/OracleFX/commit/99ebd6689fb546c7d442f84a6dd2800b1953c40f))
+* add transparent PNG cursor assets and generator ([#72](https://github.com/NeoEmo/OracleFX/issues/72)) ([e5f7c3e](https://github.com/NeoEmo/OracleFX/commit/e5f7c3ee6b2abbdec1be0f0bd908682f956afb49))
+* apply global and interactive PNG cursor policy ([#72](https://github.com/NeoEmo/OracleFX/issues/72)) ([ae819c0](https://github.com/NeoEmo/OracleFX/commit/ae819c0e7befbbd05c7b27a4626e4192447f06e8))
+* дистрибуция — релизные архивы Windows/Linux и SHA256 ([74e0d88](https://github.com/NeoEmo/OracleFX/commit/74e0d8877fcab3f0d153d8c09e12b12b3c7c74b7))
+* рефакторинг этапа 6 — пакеты, палитра, курсоры и разгрузка UI ([9c114ee](https://github.com/NeoEmo/OracleFX/commit/9c114ee9f60c7648fbfc8c1e4e0248592dd51ad2))
+
+
+### Bug Fixes
+
+* address refactor stage review findings ([#67](https://github.com/NeoEmo/OracleFX/issues/67)) ([34496e4](https://github.com/NeoEmo/OracleFX/commit/34496e4a7f5662cc6804a64b86367b3c16e933f9))
+
+
+### Documentation
+
+* add distribution guide and roadmap status ([#64](https://github.com/NeoEmo/OracleFX/issues/64)) ([353d3cc](https://github.com/NeoEmo/OracleFX/commit/353d3cc3b1ef1868e2b684b98e44ac58103ff47d))
+* align distribution guide with workflow and runtime layout ([#61](https://github.com/NeoEmo/OracleFX/issues/61), [#64](https://github.com/NeoEmo/OracleFX/issues/64)) ([401c88a](https://github.com/NeoEmo/OracleFX/commit/401c88aed36f92672b28108bf7526a4f5cfce3c2))
+* describe controller decomposition in stack docs ([#74](https://github.com/NeoEmo/OracleFX/issues/74)) ([4379e54](https://github.com/NeoEmo/OracleFX/commit/4379e545ce76fdb9dd22bb00de735d9a0173f01a))
+* document AppPalette and CSS palette contract ([#71](https://github.com/NeoEmo/OracleFX/issues/71)) ([012c5be](https://github.com/NeoEmo/OracleFX/commit/012c5becadda28b47c465fdd81a1af7cbb468b15))
+* document audio.internal package ([#69](https://github.com/NeoEmo/OracleFX/issues/69)) ([aa2df6c](https://github.com/NeoEmo/OracleFX/commit/aa2df6c3652f0d7f902e2884e8da96a70d1586f3))
+* document cursor assets and global cursor policy ([#72](https://github.com/NeoEmo/OracleFX/issues/72)) ([c8f4eee](https://github.com/NeoEmo/OracleFX/commit/c8f4eeecbb1141f06c86189538e42e1ec11bfa7c))
+* document logic.service subpackages ([#68](https://github.com/NeoEmo/OracleFX/issues/68)) ([8a2da03](https://github.com/NeoEmo/OracleFX/commit/8a2da03ec8b06f2c3b2bbb39f3496e5c636efe9e))
+* document ResourcePaths package ([#70](https://github.com/NeoEmo/OracleFX/issues/70)) ([a5dd8b1](https://github.com/NeoEmo/OracleFX/commit/a5dd8b159c31fe3ac4c19b395fb855707ac64069))
+* update AGENTS.md ([20ce1c3](https://github.com/NeoEmo/OracleFX/commit/20ce1c30f7477c072f8feff4c9224808fe6f435b))
+* wrap up refactor stage and verify ([#75](https://github.com/NeoEmo/OracleFX/issues/75)) ([480ebfa](https://github.com/NeoEmo/OracleFX/commit/480ebfa0b24616c357f097ef2a831526503e51f5))
+
 ## [0.7.0](https://github.com/NeoEmo/OracleFX/compare/v0.6.0...v0.7.0) (2026-12-23)
 
 
