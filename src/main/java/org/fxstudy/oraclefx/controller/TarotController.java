@@ -3,10 +3,13 @@ package org.fxstudy.oraclefx.controller;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.function.Consumer;
 import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
+import javafx.geometry.Point2D;
 import javafx.scene.Node;
+import javafx.scene.Scene;
 import javafx.scene.control.Button;
 import javafx.scene.control.Control;
 import javafx.scene.control.Label;
@@ -32,6 +35,8 @@ import org.fxstudy.oraclefx.ui.OracleView;
 import org.fxstudy.oraclefx.ui.TarotView;
 import org.fxstudy.oraclefx.ui.internal.AppCursors;
 import org.fxstudy.oraclefx.ui.internal.AutoHeightTextArea;
+import org.fxstudy.oraclefx.ui.internal.magic.KeyboardNavigationService;
+import org.fxstudy.oraclefx.ui.internal.magic.MagicButtonOverlay;
 
 public class TarotController implements AppMenuActions, SettingsWindowActions, ReadingFlowActions {
     public TextArea chat;
@@ -62,6 +67,8 @@ public class TarotController implements AppMenuActions, SettingsWindowActions, R
     private AppMenu appMenu;
     private SettingsWindow settingsWindow;
     private ReadingFlowCoordinator readingFlow;
+    private MainMagicContext magicContext;
+    private MagicButtonOverlay magicOverlay;
     private SoundSettings soundSettings;
     private GraphicsSettings graphicsSettings;
     private KeyBindings keyBindings;
@@ -107,10 +114,54 @@ public class TarotController implements AppMenuActions, SettingsWindowActions, R
                 oracleTextService
         );
         readingFlow.setOracleSpeechEnabled(soundSettings.oracleSpeechEnabled());
+        magicContext = new MainMagicContext(this, appMenu, settingsWindow, readingFlow, this::refreshMagicOverlay);
+        settingsMenu
+            .sceneProperty()
+            .addListener((observable, oldScene, newScene) -> {
+                if (newScene != null) {
+                    attachMagicNavigation(newScene);
+                }
+            });
+        if (settingsMenu.getScene() != null) {
+            attachMagicNavigation(settingsMenu.getScene());
+        }
         refreshInterfaceTexts();
         AutoHeightTextArea cardAutoHeight = new AutoHeightTextArea(card);
         cardAutoHeight.install();
         welcome();
+    }
+
+    public MagicButtonOverlay magicOverlay() {
+        return magicOverlay;
+    }
+
+    public Optional<Point2D> magicButtonCenter(int slotIndex) {
+        return magicOverlay == null ? Optional.empty() : magicOverlay.buttonCenter(slotIndex);
+    }
+
+    public int magicButtonCount() {
+        return magicOverlay == null ? 0 : magicOverlay.buttonCount();
+    }
+
+    public boolean hasActiveReading() {
+        return readingFlow != null && readingFlow.hasActiveReading();
+    }
+
+    private void attachMagicNavigation(Scene scene) {
+        if (magicOverlay != null) {
+            return;
+        }
+        magicOverlay = new MagicButtonOverlay(scene, magicContext, this::keyBindings);
+        appMenu.setMagicButtonClickTester(magicOverlay::isClickOnBadge);
+        appMenu.setOnVisibilityChanged(this::refreshMagicOverlay);
+        new KeyboardNavigationService(scene, this::keyBindings, magicOverlay::activateSlot, magicContext::focusTargets, magicContext::handleBack, magicContext::handleConfirm, event -> settingsWindow.isShowing());
+        magicOverlay.refreshNow();
+    }
+
+    private void refreshMagicOverlay() {
+        if (magicOverlay != null) {
+            magicOverlay.refreshNow();
+        }
     }
 
     public AppMenu appMenu() {
@@ -227,6 +278,7 @@ public class TarotController implements AppMenuActions, SettingsWindowActions, R
         for (Consumer<KeyBindings> listener : List.copyOf(keyBindingsListeners)) {
             listener.accept(updatedKeyBindings);
         }
+        refreshMagicOverlay();
     }
 
     @Override
@@ -245,6 +297,7 @@ public class TarotController implements AppMenuActions, SettingsWindowActions, R
         settingsWindow.refreshParticlesSelection(graphicsSettings.particlesEnabled());
         settingsWindow.selectTab(SettingsTab.SOUND);
         settingsWindow.show(owner);
+        refreshMagicOverlay();
     }
 
     private void changeLanguage(InterfaceLanguage selectedLanguage) {
@@ -351,6 +404,7 @@ public class TarotController implements AppMenuActions, SettingsWindowActions, R
         settingsWindow.refresh(messages, language, soundSettings, keyBindings);
         settingsWindow.refreshParticlesSelection(graphicsSettings.particlesEnabled());
         refreshQuestionPrompt();
+        refreshMagicOverlay();
     }
 
     @Override

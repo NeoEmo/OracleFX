@@ -245,7 +245,12 @@
   `RevealCoordinator` синхронизирует завершение переворота и печати названия
   карты; взаимодействие с контроллером идёт через пакетные интерфейсы
   `ReadingFlowActions` и `SettingsMenuActions`. Пропуск, отмена, новая реплика,
-  сброс и новый расклад останавливают blip-речь.
+  сброс и новый расклад останавливают blip-речь. `MainMagicContext` задаёт цели
+  магических кнопок главного окна, обложек и открытого меню, порядок фокуса и
+  иерархию `BACK`; `AppMenu` предоставляет пункты меню как узлы, принимает
+  фокус первого пункта и игнорирует клики по хитбоксам магических кнопок.
+  `ReadingFlowCoordinator.hasActiveReading()` и `cancelActiveReading()` отменяют
+  незавершённое гадание без сброса колод.
 - `org.fxstudy.oraclefx.ui` — публичные JavaFX-компоненты: `OracleView`,
   `TarotView` (интерактивная сцена карт: публичный API, фазы, таймер, подписи
   позиций и координация раздачи/раскрытия/перемешивания; рендеринг, layout,
@@ -272,6 +277,15 @@
   `CardDrawingPrimitives`. Старые процедурные `CardFaceRenderer`,
   `art.major.*` и `art.minor.*` помечены `@Deprecated(forRemoval = true)` и в
   рантайме не используются.
+- `org.fxstudy.oraclefx.ui.internal.magic` — общий неэкспортируемый слой
+  магических кнопок и клавиатуры: `MagicTarget`/`MagicTargetProvider`
+  (позиционный слот 0–9, свежие границы сцены, `MagicPlacement` `ABOVE`/`LEFT`,
+  действие и необязательный узел фокуса), `MagicButtonLayout` (чистая геометрия
+  и хитбокс), `MagicButtonOverlay` (Canvas поверх корня сцены, левитация,
+  перехват только своих кликов, тестовый доступ к центрам/символам),
+  `MagicButtonRenderer`, `MagicSlotActivator` и `KeyboardNavigationService`
+  (магические клавиши с подавлением в полях ввода, `FOCUS_TRAVERSAL`,
+  `CONFIRM`, `BACK` по текущей `KeyBindings` через callbacks контекста).
 - `org.fxstudy.oraclefx.ui.internal.oracle` — палитра, метрики, примитивы,
   рендереры сцены Оракула и модель анимации (`OracleAnimationState`, `OraclePose`).
 - `org.fxstudy.oraclefx.utils` — генерация превью, PNG-курсоров

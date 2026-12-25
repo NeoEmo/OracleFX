@@ -19,6 +19,7 @@ import java.util.prefs.Preferences;
 import javafx.application.Platform;
 import javafx.event.ActionEvent;
 import javafx.event.Event;
+import javafx.event.EventHandler;
 import javafx.event.EventType;
 import javafx.fxml.FXMLLoader;
 import javafx.geometry.BoundingBox;
@@ -51,6 +52,7 @@ import javafx.scene.input.KeyEvent;
 import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.input.PickResult;
+import javafx.scene.layout.Pane;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 import javafx.stage.Modality;
@@ -94,6 +96,8 @@ import org.fxstudy.oraclefx.ui.internal.AppCursors;
 import org.fxstudy.oraclefx.ui.internal.KeySymbol;
 import org.fxstudy.oraclefx.ui.internal.SlotRevealState;
 import org.fxstudy.oraclefx.ui.internal.TarotPhase;
+import org.fxstudy.oraclefx.ui.internal.magic.MagicButtonLayout;
+import org.fxstudy.oraclefx.ui.internal.magic.MagicButtonOverlay;
 
 /**
  * Прогоняет основные интерактивные сценарии интерфейса и сохраняет контрольные кадры.
@@ -142,6 +146,10 @@ public final class UiSmoke {
     private static final long SHUFFLE_CANCEL_SETTLE_DELAY_MS = 1400L;
     private static final long HOVER_SETTLE_DELAY_MS = 240L;
     private static final long PRESS_SETTLE_DELAY_MS = 90L;
+    private static final long MAGIC_BOB_DELAY_MS = 320L;
+    private static final List<Integer> MAIN_MAGIC_SLOTS = List.of(0, 1, 2, 3, 4, 5, 6);
+    private static final List<Integer> THREE_CARD_MAGIC_SLOTS = List.of(0, 1, 2);
+    private static final List<Integer> MENU_MAGIC_SLOTS = List.of(0, 1, 2, 3, 4);
     private static final String RESHUFFLE_PROMPT_SEPARATOR = " ";
     private static final String FULL_DECK_ONE_BUTTON_SELECTOR = "#fullDeckOneButton";
     private static final String MAJOR_ARCANA_ONE_BUTTON_SELECTOR = "#majorArcanaOneButton";
@@ -518,6 +526,16 @@ public final class UiSmoke {
         );
         runMinimumWindowFlow(scene, controller, oracleService, outputDirectory);
         runSettingsWindowClosePreservesReadingFlow(scene, controller);
+        runMagicButtonsAndKeyboardFlow(
+                scene,
+                controller,
+                russian,
+                oracleService,
+                isolatedKeyBindingsPreferences,
+                linkOpenerRecorder,
+                soundEffects,
+                outputDirectory
+        );
         runOracleSpeechToggleFlow(linkOpenerRecorder);
         LOGGER.log(System.Logger.Level.INFO, "UI smoke OK; кадры сохранены в {0}", outputDirectory.toAbsolutePath());
     }
@@ -3351,6 +3369,653 @@ public final class UiSmoke {
                 onFxThread(() -> controller.deckCounter.getText()),
                 description + ": счётчик колоды"
         );
+    }
+
+    private static void runMagicButtonsAndKeyboardFlow(
+            Scene scene,
+            TarotController controller,
+            Messages russian,
+            OracleTextService oracleService,
+            KeyBindingsPreferences isolatedKeyBindingsPreferences,
+            LinkOpenerRecorder linkOpenerRecorder,
+            RecordingSoundEffects soundEffects,
+            Path outputDirectory
+    ) throws Exception {
+        OracleTextVariants oracleText = oracleService.variants(InterfaceLanguage.RU);
+        restoreDefaultWindowSize(scene);
+        onFxThread(() -> {
+            controller.appMenu().hide();
+            findButton(scene, RESET_DECK_BUTTON_SELECTOR).fire();
+            return null;
+        });
+        waitUntil(
+                "стартовое состояние после сброса перед магическими кнопками",
+                () -> onFxThread(() -> controller.tarot.phase() == TarotPhase.EMPTY
+                && !controller.hasActiveReading()
+                && russian
+                            .deckCounter(DeckKind.FULL, FULL_DECK_SIZE, FULL_DECK_SIZE)
+                            .equals(controller.deckCounter.getText())),
+                SCENARIO_TIMEOUT_MS
+        );
+        waitForWelcomeText(controller, oracleText);
+        forceLayout(scene);
+        waitForMagicTargets(controller, 7, MAIN_MAGIC_SLOTS, "магические кнопки главного окна");
+        assertMainMagicButtons(scene, controller);
+        assertClickOutsideMagicButtonsNotIntercepted(scene, controller);
+        WritableImage mainMagicFrame = snapshot(scene);
+        save(mainMagicFrame, outputDirectory.resolve("16-magic-main.png"));
+        assertHasContent(mainMagicFrame, "магические кнопки главного окна");
+
+        double centerYBeforeBob = onFxThread(() -> controller.magicButtonCenter(0).orElseThrow().getY());
+        Thread.sleep(MAGIC_BOB_DELAY_MS);
+        double centerYAfterBob = onFxThread(() -> controller.magicButtonCenter(0).orElseThrow().getY());
+        if (Math.abs(centerYAfterBob - centerYBeforeBob) < 0.05) {
+            throw new IllegalStateException("Магическая кнопка не левитирует: y не изменился");
+        }
+
+        long clicksBeforeMagicMouseClick = countEvents(soundEffects, RecordingSoundEffects.UI_CLICK_EVENT);
+        fireMagicButtonMouseClick(scene, controller, 2);
+        waitForAwaitingCovered(controller, THREE_CARD_COUNT);
+        assertEquals(
+                clicksBeforeMagicMouseClick + 1,
+                countEvents(soundEffects, RecordingSoundEffects.UI_CLICK_EVENT),
+                "клик по магической кнопке запускает ровно одно действие без двойного звука"
+        );
+        waitForMagicTargets(controller, 3, THREE_CARD_MAGIC_SLOTS, "кнопки над обложками трёх карт");
+        onFxThread(() -> {
+            MagicButtonOverlay overlay = requiredMagicOverlay(controller);
+            for (int slotIndex = 0; slotIndex < THREE_CARD_COUNT; slotIndex++) {
+                Bounds slotBounds = controller.tarot.slotBoundsInScene(slotIndex);
+                Point2D center = overlay.buttonCenter(slotIndex).orElseThrow();
+                if (Math.abs(center.getX() - (slotBounds.getMinX() + slotBounds.getWidth() * 0.5)) > 0.5) {
+                    throw new IllegalStateException("Кнопка слота " + slotIndex + " не над центром обложки");
+                }
+                if (center.getY() >= slotBounds.getMinY() - MagicButtonLayout.BOB_AMPLITUDE) {
+                    throw new IllegalStateException("Кнопка слота " + slotIndex + " не над верхней гранью обложки");
+                }
+                if (slotIndex > 0) {
+                    Point2D previousCenter = overlay.buttonCenter(slotIndex - 1).orElseThrow();
+                    if (previousCenter.getX() >= center.getX()) {
+                        throw new IllegalStateException("Кнопки над обложками не упорядочены слева направо");
+                    }
+                }
+            }
+            return null;
+        });
+        WritableImage cardMagicFrame = snapshot(scene);
+        save(cardMagicFrame, outputDirectory.resolve("16-magic-cards.png"));
+        assertHasContent(cardMagicFrame, "магические кнопки над обложками карт");
+
+        onFxThread(() -> {
+            controller.settingsMenu.requestFocus();
+            return null;
+        });
+        waitForFocus(scene, controller.settingsMenu, "фокус вне поля ввода перед магической клавишей");
+        long picksBeforeMagicKey = countEvents(soundEffects, RecordingSoundEffects.CARD_PICK_EVENT);
+        long flipsBeforeMagicKey = countEvents(soundEffects, RecordingSoundEffects.CARD_FLIP_EVENT);
+        fireSceneKey(scene, KeyCode.DIGIT2, false);
+        waitForRevealedAndAwaiting(controller, 1);
+        waitUntil(
+                "подпись позиции после выбора средней карты",
+                () -> positionLabels(scene).size() == 1,
+                SCENARIO_TIMEOUT_MS
+        );
+        assertEquals(
+                picksBeforeMagicKey + 1,
+                countEvents(soundEffects, RecordingSoundEffects.CARD_PICK_EVENT),
+                "магическая клавиша выбирает карту одним действием"
+        );
+        assertEquals(
+                flipsBeforeMagicKey + 1,
+                countEvents(soundEffects, RecordingSoundEffects.CARD_FLIP_EVENT),
+                "магическая клавиша запускает один переворот"
+        );
+        waitForMagicTargets(controller, 2, List.of(0, 2), "оставшиеся обложки сохраняют номера слотов 0 и 2");
+        assertNoMagicButtonOverlapsLabels(scene, controller, "после выбора средней карты");
+        assertDeckCounter(
+                scene,
+                russian.deckCounter(DeckKind.FULL, FULL_DECK_SIZE - 1, FULL_DECK_SIZE),
+                "счётчик после выбора средней карты магической клавишей"
+        );
+        fireSceneKey(scene, KeyCode.DIGIT3, false);
+        waitForRevealedAndAwaiting(controller, 2);
+        waitForMagicTargets(controller, 1, List.of(0), "после выбора правой карты остаётся слот 0");
+        fireSceneKey(scene, KeyCode.DIGIT1, false);
+        waitUntil(
+                "завершение расклада тремя магическими клавишами",
+                () -> onFxThread(() -> controller.tarot.phase() == TarotPhase.COMPLETE),
+                SCENARIO_TIMEOUT_MS
+        );
+        waitForMagicTargets(controller, 7, MAIN_MAGIC_SLOTS, "главный контекст после завершения расклада");
+        assertDeckCounter(
+                scene,
+                russian.deckCounter(DeckKind.FULL, FULL_DECK_SIZE - 3, FULL_DECK_SIZE),
+                "счётчик после завершённого расклада магическими клавишами"
+        );
+
+        long clicksBeforeKeyboardSpread = countEvents(soundEffects, RecordingSoundEffects.UI_CLICK_EVENT);
+        fireSceneKey(scene, KeyCode.DIGIT3, false);
+        waitForAwaitingCovered(controller, THREE_CARD_COUNT);
+        assertEquals(
+                clicksBeforeKeyboardSpread + 1,
+                countEvents(soundEffects, RecordingSoundEffects.UI_CLICK_EVENT),
+                "магическая клавиша запускает расклад без двойного звука"
+        );
+        waitForMagicTargets(controller, 3, THREE_CARD_MAGIC_SLOTS, "обложки перед отменой гадания");
+        long picksBeforeCancel = countEvents(soundEffects, RecordingSoundEffects.CARD_PICK_EVENT);
+        fireMagicButtonMouseClick(scene, controller, 0);
+        waitForRevealedAndAwaiting(controller, 0);
+        assertEquals(
+                picksBeforeCancel + 1,
+                countEvents(soundEffects, RecordingSoundEffects.CARD_PICK_EVENT),
+                "клик по магической кнопке обложки выбирает карту без двойного действия"
+        );
+        assertDeckCounter(
+                scene,
+                russian.deckCounter(DeckKind.FULL, FULL_DECK_SIZE - 4, FULL_DECK_SIZE),
+                "счётчик перед отменой активного гадания"
+        );
+        fireSceneKey(scene, KeyCode.ESCAPE, false);
+        waitUntil(
+                "отмена активного гадания по ESC",
+                () -> onFxThread(() -> !controller.hasActiveReading()
+                && controller.tarot.phase() == TarotPhase.EMPTY
+                && controller.tarot.slotCount() == 0),
+                SCENARIO_TIMEOUT_MS
+        );
+        waitForMagicTargets(controller, 7, MAIN_MAGIC_SLOTS, "главные кнопки после отмены гадания");
+        assertDeckCounter(
+                scene,
+                russian.deckCounter(DeckKind.FULL, FULL_DECK_SIZE - 4, FULL_DECK_SIZE),
+                "отмена гадания не сбрасывает колоду"
+        );
+        onFxThread(() -> {
+            assertEquals("", controller.card.getText(), "область карт очищена отменой");
+            assertEquals("", controller.prediction.getText(), "предсказание очищено отменой");
+            assertEquals("", controller.questionField.getText(), "поле вопроса очищено отменой");
+            assertEquals(
+                    russian.questionPlaceholder(),
+                    controller.questionField.getPromptText(),
+                    "подсказка вопроса сброшена"
+            );
+            return null;
+        });
+        waitForWelcomeText(controller, oracleText);
+        Thread.sleep(CANCEL_STALE_CALLBACK_DELAY_MS);
+        onFxThread(() -> {
+            assertEquals("", controller.card.getText(), "запоздавший колбэк не вернул название карты после отмены");
+            assertEquals("", controller.prediction.getText(), "запоздавший колбэк не вернул предсказание после отмены");
+            assertEquals(TarotPhase.EMPTY, controller.tarot.phase(), "фаза сцены карт после отмены");
+            return null;
+        });
+
+        fireSceneKey(scene, KeyCode.DIGIT1, false);
+        waitForAwaitingCovered(controller, ONE_CARD_COUNT);
+        waitForMagicTargets(controller, 1, List.of(0), "обложка нового расклада после отмены");
+        fireSceneKey(scene, KeyCode.DIGIT1, false);
+        waitUntil(
+                "завершение нового расклада после отмены",
+                () -> onFxThread(() -> controller.tarot.phase() == TarotPhase.COMPLETE),
+                SCENARIO_TIMEOUT_MS
+        );
+        assertNonBlank(onFxThread(() -> controller.card.getText()), "карта после отмены и нового расклада");
+        assertDeckCounter(
+                scene,
+                russian.deckCounter(DeckKind.FULL, FULL_DECK_SIZE - 5, FULL_DECK_SIZE),
+                "новый расклад после отмены вытянул ровно одну карту"
+        );
+        waitForMagicTargets(controller, 7, MAIN_MAGIC_SLOTS, "главный контекст перед меню");
+
+        fireSceneKey(scene, KeyCode.ESCAPE, false);
+        waitUntil(
+                "меню открыто по ESC в главном окне",
+                () -> onFxThread(() -> controller.appMenu().isOpen()),
+                SCENARIO_TIMEOUT_MS
+        );
+        forceLayout(scene);
+        waitForMagicTargets(controller, 5, MENU_MAGIC_SLOTS, "магические кнопки открытого меню");
+        onFxThread(() -> {
+            MagicButtonOverlay overlay = requiredMagicOverlay(controller);
+            double previousY = Double.NEGATIVE_INFINITY;
+            List<Button> itemButtons = controller.appMenu().itemButtons();
+            for (int itemIndex = 0; itemIndex < itemButtons.size(); itemIndex++) {
+                Point2D center = overlay.buttonCenter(itemIndex).orElseThrow();
+                Bounds itemBounds = boundsInScene(itemButtons.get(itemIndex));
+                if (center.getX() >= itemBounds.getMinX()) {
+                    throw new IllegalStateException(
+                            "Кнопка меню "
+                            + itemIndex
+                            + " перекрывает пункт меню: centerX="
+                            + center.getX()
+                            + ", itemMinX="
+                            + itemBounds.getMinX()
+                            + ", itemBounds="
+                            + itemBounds
+                            + ", panelBounds="
+                            + boundsInScene(controller.appMenu().panel())
+                            + ", sceneWidth="
+                            + scene.getWidth()
+                    );
+                }
+                if (center.getY() <= previousY) {
+                    throw new IllegalStateException("Кнопки меню не упорядочены сверху вниз");
+                }
+                previousY = center.getY();
+            }
+            Pane rootPane = (Pane) scene.getRoot();
+            Node menuPanel = controller.appMenu().panel();
+            Node overlayCanvas = overlay.canvas();
+            if (rootPane.getChildren().indexOf(overlayCanvas) <= rootPane.getChildren().indexOf(menuPanel)) {
+                throw new IllegalStateException("Canvas магических кнопок должен быть выше панели меню");
+            }
+            return null;
+        });
+        WritableImage menuMagicFrame = snapshot(scene);
+        save(menuMagicFrame, outputDirectory.resolve("16-magic-menu.png"));
+        assertHasContent(menuMagicFrame, "магические кнопки открытого меню");
+
+        fireSceneKey(scene, KeyCode.ESCAPE, false);
+        waitUntil("меню закрыто по ESC", () -> onFxThread(() -> !controller.appMenu().isOpen()), SCENARIO_TIMEOUT_MS);
+        waitForFocus(scene, controller.settingsMenu, "фокус возвращён кнопке меню после ESC");
+        waitForMagicTargets(controller, 7, MAIN_MAGIC_SLOTS, "главный контекст после закрытия меню");
+
+        int openedLinksBeforeMagicLink = linkOpenerRecorder.openedLocations().size();
+        long clicksBeforeMagicLink = countEvents(soundEffects, RecordingSoundEffects.UI_CLICK_EVENT);
+        fireSceneKey(scene, KeyCode.ESCAPE, false);
+        waitUntil(
+                "меню открыто перед выбором ссылки магической клавишей",
+                () -> onFxThread(() -> controller.appMenu().isOpen()),
+                SCENARIO_TIMEOUT_MS
+        );
+        waitForMagicTargets(controller, 5, MENU_MAGIC_SLOTS, "кнопки меню перед выбором ссылки");
+        fireSceneKey(scene, KeyCode.DIGIT5, false);
+        waitUntil(
+                "меню закрыто после выбора ссылки магической клавишей",
+                () -> onFxThread(() -> !controller.appMenu().isOpen()),
+                SCENARIO_TIMEOUT_MS
+        );
+        assertEquals(
+                openedLinksBeforeMagicLink + 1,
+                linkOpenerRecorder.openedLocations().size(),
+                "магическая клавиша открыла ровно одну ссылку"
+        );
+        assertEquals(
+                ExternalLink.EMAIL.url(),
+                linkOpenerRecorder.openedLocations().getLast(),
+                "магическая клавиша выбрала пункт Email"
+        );
+        assertEquals(
+                clicksBeforeMagicLink + 1,
+                countEvents(soundEffects, RecordingSoundEffects.UI_CLICK_EVENT),
+                "выбор пункта меню магической клавишей вызвал один звук клика"
+        );
+        waitForMagicTargets(controller, 7, MAIN_MAGIC_SLOTS, "главный контекст после выбора ссылки");
+
+        onFxThread(() -> {
+            controller.settingsMenu.requestFocus();
+            return null;
+        });
+        waitForFocus(scene, controller.settingsMenu, "фокус на кнопке меню перед TAB");
+        fireSceneKey(scene, KeyCode.TAB, false);
+        waitForFocus(scene, controller.fullDeckOneButton, "TAB перевёл фокус на первую кнопку");
+        fireSceneKey(scene, KeyCode.TAB, true);
+        waitForFocus(scene, controller.settingsMenu, "SHIFT+TAB вернул фокус на кнопку меню");
+        for (int step = 0; step < 5; step++) {
+            fireSceneKey(scene, KeyCode.TAB, false);
+        }
+        waitForFocus(scene, controller.resetDeckButton, "TAB дошли до кнопки сброса колоды");
+        fireSceneKey(scene, KeyCode.TAB, false);
+        waitForFocus(scene, controller.questionField, "TAB перевёл фокус в поле вопроса");
+        fireSceneKey(scene, KeyCode.TAB, false);
+        waitForFocus(scene, controller.settingsMenu, "TAB циклически вернул фокус на кнопку меню");
+        fireSceneKey(scene, KeyCode.TAB, true);
+        waitForFocus(scene, controller.questionField, "SHIFT+TAB циклически вернул фокус в поле вопроса");
+
+        onFxThread(() -> {
+            controller.questionField.clear();
+            return null;
+        });
+        long clicksBeforeQuestionDigit = countEvents(soundEffects, RecordingSoundEffects.UI_CLICK_EVENT);
+        fireKeyPressAt(controller.questionField, KeyCode.DIGIT2, false);
+        onFxThread(() -> {
+            Event.fireEvent(
+                    controller.questionField,
+                    new KeyEvent(KeyEvent.KEY_TYPED, "2", "2", KeyCode.UNDEFINED, false, false, false, false)
+            );
+            return null;
+        });
+        assertEquals("2", onFxThread(() -> controller.questionField.getText()), "цифра вводится в поле вопроса");
+        assertEquals(
+                clicksBeforeQuestionDigit,
+                countEvents(soundEffects, RecordingSoundEffects.UI_CLICK_EVENT),
+                "магическая клавиша в поле вопроса не запускает действие"
+        );
+        onFxThread(() -> {
+            controller.questionField.setText(QUESTION);
+            controller.questionField.requestFocus();
+            controller.questionField.positionCaret(controller.questionField.getText().length());
+            return null;
+        });
+        waitForFocus(scene, controller.questionField, "фокус в поле вопроса перед ENTER");
+        fireKeyPressAt(controller.questionField, KeyCode.ENTER, false);
+        waitUntil(
+                "ENTER в поле вопроса отправил вопрос",
+                () -> onFxThread(() -> controller.hasActiveReading()),
+                SCENARIO_TIMEOUT_MS
+        );
+        waitForAwaitingCovered(controller, ONE_CARD_COUNT);
+        fireSceneKey(scene, KeyCode.ESCAPE, false);
+        waitUntil(
+                "отмена вопроса по ESC",
+                () -> onFxThread(() -> !controller.hasActiveReading()
+                && controller.tarot.phase() == TarotPhase.EMPTY),
+                SCENARIO_TIMEOUT_MS
+        );
+        waitForMagicTargets(controller, 7, MAIN_MAGIC_SLOTS, "главный контекст после отмены вопроса");
+
+        onFxThread(() -> {
+            controller.settingsMenu.requestFocus();
+            return null;
+        });
+        fireSceneKey(scene, KeyCode.ESCAPE, false);
+        waitUntil(
+                "меню открыто перед открытием настроек магической кнопкой",
+                () -> onFxThread(() -> controller.appMenu().isOpen()),
+                SCENARIO_TIMEOUT_MS
+        );
+        forceLayout(scene);
+        waitForMagicTargets(controller, 5, MENU_MAGIC_SLOTS, "кнопки меню перед открытием настроек");
+        long clicksBeforeMenuSettings = countEvents(soundEffects, RecordingSoundEffects.UI_CLICK_EVENT);
+        fireMagicButtonMouseClick(scene, controller, 0);
+        waitUntil(
+                "окно настроек открыто магической кнопкой пункта Настройки",
+                () -> onFxThread(() -> controller.settingsWindow().isShowing()),
+                SCENARIO_TIMEOUT_MS
+        );
+        assertEquals(
+                clicksBeforeMenuSettings + 1,
+                countEvents(soundEffects, RecordingSoundEffects.UI_CLICK_EVENT),
+                "клик по магической кнопке пункта Настройки вызвал один звук"
+        );
+        waitForMagicTargets(controller, 0, List.of(), "окно настроек скрывает магические кнопки главного окна");
+        onFxThread(() -> {
+            controller.settingsWindow().selectTab(SettingsTab.CONTROLS);
+            return null;
+        });
+        startKeyBindingCapture(controller, KeyBindingAction.MAGIC_SLOT_1);
+        pressSettingsKey(controller, KeyCode.Q);
+        KeyBindings rebound = KeyBindings.defaults().withKey(KeyBindingAction.MAGIC_SLOT_1, KeyCode.Q);
+        assertEquals(rebound, isolatedKeyBindingsPreferences.load(), "новая клавиша магического слота сохранена");
+        onFxThread(() -> {
+            assertEquals(rebound, controller.keyBindings(), "новая раскладка применена сразу");
+            return null;
+        });
+        pressSettingsKey(controller, KeyCode.ESCAPE);
+        waitUntil(
+                "окно настроек закрыто после переназначения клавиши",
+                () -> onFxThread(() -> !controller.settingsWindow().isShowing()),
+                SCENARIO_TIMEOUT_MS
+        );
+        waitForMagicTargets(controller, 7, MAIN_MAGIC_SLOTS, "главный контекст после закрытия окна настроек");
+        onFxThread(() -> {
+            MagicButtonOverlay overlay = requiredMagicOverlay(controller);
+            assertEquals(
+                    "Q",
+                    overlay.buttonSymbol(0).orElseThrow(),
+                    "символ магической кнопки обновился после переназначения"
+            );
+            return null;
+        });
+        long clicksBeforeOldKey = countEvents(soundEffects, RecordingSoundEffects.UI_CLICK_EVENT);
+        fireSceneKey(scene, KeyCode.DIGIT1, false);
+        Thread.sleep(PRESS_SETTLE_DELAY_MS);
+        onFxThread(() -> {
+            assertEquals(false, controller.hasActiveReading(), "старая клавиша магического слота освобождена");
+            assertEquals(
+                    clicksBeforeOldKey,
+                    countEvents(soundEffects, RecordingSoundEffects.UI_CLICK_EVENT),
+                    "старая клавиша не запускает действие"
+            );
+            return null;
+        });
+        fireSceneKey(scene, KeyCode.Q, false);
+        waitUntil(
+                "новая клавиша магического слота запустила расклад",
+                () -> onFxThread(() -> controller.hasActiveReading()),
+                SCENARIO_TIMEOUT_MS
+        );
+        waitForAwaitingCovered(controller, ONE_CARD_COUNT);
+        fireSceneKey(scene, KeyCode.ESCAPE, false);
+        waitUntil(
+                "отмена расклада после проверки новой клавиши",
+                () -> onFxThread(() -> !controller.hasActiveReading()
+                && controller.tarot.phase() == TarotPhase.EMPTY),
+                SCENARIO_TIMEOUT_MS
+        );
+        onFxThread(() -> {
+            controller.onKeyBindingsChanged(KeyBindings.defaults());
+            return null;
+        });
+        waitForMagicTargets(controller, 7, MAIN_MAGIC_SLOTS, "главный контекст после сброса раскладки клавиш");
+        onFxThread(() -> {
+            MagicButtonOverlay overlay = requiredMagicOverlay(controller);
+            assertEquals("1", overlay.buttonSymbol(0).orElseThrow(), "символ кнопки вернулся после сброса раскладки");
+            return null;
+        });
+    }
+
+    private static void restoreDefaultWindowSize(Scene scene) throws Exception {
+        Stage stage = onFxThread(() -> {
+            if (scene.getWindow() instanceof Stage mainStage) {
+                return mainStage;
+            }
+            throw new IllegalStateException("Сцена UI smoke не привязана к окну");
+        });
+        onFxThread(() -> {
+            stage.setWidth(SCENE_WIDTH);
+            stage.setHeight(SCENE_HEIGHT);
+            return null;
+        });
+        waitUntil(
+                "окно возвращено к исходному размеру",
+                () -> onFxThread(() -> Math.abs(stage.getWidth() - SCENE_WIDTH) <= LAYOUT_TOLERANCE_PIXELS
+                && Math.abs(stage.getHeight() - SCENE_HEIGHT) <= LAYOUT_TOLERANCE_PIXELS),
+                SCENARIO_TIMEOUT_MS
+        );
+        forceLayout(scene);
+    }
+
+    private static void assertMainMagicButtons(Scene scene, TarotController controller) throws Exception {
+        onFxThread(() -> {
+            MagicButtonOverlay overlay = requiredMagicOverlay(controller);
+            KeyBindings defaults = KeyBindings.defaults();
+            double previousX = Double.NEGATIVE_INFINITY;
+            for (int slotIndex = 0; slotIndex < MAIN_MAGIC_SLOTS.size(); slotIndex++) {
+                Point2D center = overlay.buttonCenter(slotIndex).orElseThrow();
+                if (center.getX() <= previousX) {
+                    throw new IllegalStateException("Магические кнопки главного окна не упорядочены слева направо");
+                }
+                previousX = center.getX();
+                KeyCode expectedKey =
+                        defaults.keyFor(KeyBindingAction.forMagicSlotIndex(slotIndex).orElseThrow()).orElseThrow();
+                assertEquals(
+                        KeySymbol.symbolFor(expectedKey),
+                        overlay.buttonSymbol(slotIndex).orElseThrow(),
+                        "символ магической кнопки главного окна " + slotIndex
+                );
+                if (slotIndex <= 5) {
+                    Node targetNode = mainMagicTargetNode(controller, slotIndex);
+                    Bounds targetBounds = boundsInScene(targetNode);
+                    if (center.getY() >= targetBounds.getMinY() - MagicButtonLayout.BOB_AMPLITUDE) {
+                        throw new IllegalStateException("Кнопка главного окна " + slotIndex + " не над целью");
+                    }
+                }
+            }
+            return null;
+        });
+    }
+
+    private static Node mainMagicTargetNode(TarotController controller, int slotIndex) {
+        return switch (slotIndex) {
+            case 0 -> controller.fullDeckOneButton;
+            case 1 -> controller.majorArcanaOneButton;
+            case 2 -> controller.fullDeckThreeButton;
+            case 3 -> controller.majorArcanaThreeButton;
+            case 4 -> controller.resetDeckButton;
+            case 5 -> controller.questionField;
+            default -> controller.settingsMenu;
+        };
+    }
+
+    private static void assertClickOutsideMagicButtonsNotIntercepted(Scene scene, TarotController controller)
+            throws Exception {
+        onFxThread(() -> {
+            Node root = scene.getRoot();
+            AtomicInteger receivedClicks = new AtomicInteger();
+            EventHandler<MouseEvent> clickHandler = event -> receivedClicks.incrementAndGet();
+            root.addEventHandler(MouseEvent.MOUSE_CLICKED, clickHandler);
+            MouseEvent outsideClick =
+                    createMouseClick(root, FREE_SPACE_POINT_INSET_PIXELS, FREE_SPACE_POINT_INSET_PIXELS);
+            try {
+                Event.fireEvent(root, outsideClick);
+                assertEquals(1, receivedClicks.get(), "клик вне магических кнопок доходит до интерфейса");
+                assertEquals(false, outsideClick.isConsumed(), "клик вне хитбокса не поглощается");
+            } finally {
+                root.removeEventHandler(MouseEvent.MOUSE_CLICKED, clickHandler);
+            }
+            return null;
+        });
+    }
+
+    private static void assertNoMagicButtonOverlapsLabels(Scene scene, TarotController controller, String description)
+            throws Exception {
+        onFxThread(() -> {
+            MagicButtonOverlay overlay = requiredMagicOverlay(controller);
+            List<Label> labels = positionLabelsInFx(scene);
+            if (labels.isEmpty()) {
+                throw new IllegalStateException(description + ": не найдена подпись позиции");
+            }
+            for (Integer slotIndex : overlay.visibleSlotIndices()) {
+                Point2D center = overlay.buttonCenter(slotIndex).orElseThrow();
+                Bounds badgeBounds = new BoundingBox(
+                        center.getX() - MagicButtonLayout.BUTTON_RADIUS,
+                        center.getY() - MagicButtonLayout.BUTTON_RADIUS,
+                        MagicButtonLayout.BUTTON_RADIUS * 2.0,
+                        MagicButtonLayout.BUTTON_RADIUS * 2.0
+                );
+                for (Label label : labels) {
+                    if (badgeBounds.intersects(boundsInScene(label))) {
+                        throw new IllegalStateException(
+                                description + ": магическая кнопка слота " + slotIndex + " перекрывает подпись позиции"
+                        );
+                    }
+                }
+            }
+            return null;
+        });
+    }
+
+    private static MagicButtonOverlay requiredMagicOverlay(TarotController controller) {
+        MagicButtonOverlay overlay = controller.magicOverlay();
+        if (overlay == null) {
+            throw new IllegalStateException("Слой магических кнопок не создан");
+        }
+        return overlay;
+    }
+
+    private static void waitForMagicTargets(
+            TarotController controller,
+            int expectedCount,
+            List<Integer> expectedSlots,
+            String description
+    ) throws Exception {
+        waitUntil(description, () -> onFxThread(() -> {
+            MagicButtonOverlay overlay = controller.magicOverlay();
+            if (overlay == null || overlay.buttonCount() != expectedCount) {
+                return false;
+            }
+            if (!overlay.visibleSlotIndices().equals(expectedSlots)) {
+                return false;
+            }
+            for (Integer slotIndex : expectedSlots) {
+                if (overlay.buttonCenter(slotIndex).isEmpty()) {
+                    return false;
+                }
+            }
+            return true;
+        }), SCENARIO_TIMEOUT_MS);
+    }
+
+    private static void waitForWelcomeText(TarotController controller, OracleTextVariants oracleText) throws Exception {
+        waitUntil("приветствие Оракула напечатано", () -> onFxThread(() -> {
+            String chatText = controller.chat.getText();
+            return !chatText.isBlank() && oracleText.welcome().contains(chatText);
+        }), SCENARIO_TIMEOUT_MS);
+    }
+
+    private static void waitForFocus(Scene scene, Node expectedFocusOwner, String description) throws Exception {
+        waitUntil(
+                description,
+                () -> onFxThread(() -> scene.getFocusOwner() == expectedFocusOwner || expectedFocusOwner.isFocused()),
+                SCENARIO_TIMEOUT_MS
+        );
+    }
+
+    private static void fireMagicButtonMouseClick(Scene scene, TarotController controller, int slotIndex)
+            throws Exception {
+        onFxThread(() -> {
+            MagicButtonOverlay overlay = requiredMagicOverlay(controller);
+            Point2D center = overlay
+                .buttonCenter(slotIndex)
+                .orElseThrow(() -> new IllegalStateException("Нет магической кнопки в слоте " + slotIndex));
+            Node root = scene.getRoot();
+            Event.fireEvent(
+                    root,
+                    createMouseEvent(
+                            root,
+                            MouseEvent.MOUSE_PRESSED,
+                            center.getX(),
+                            center.getY(),
+                            MouseButton.PRIMARY,
+                            true
+                    )
+            );
+            Event.fireEvent(
+                    root,
+                    createMouseEvent(
+                            root,
+                            MouseEvent.MOUSE_RELEASED,
+                            center.getX(),
+                            center.getY(),
+                            MouseButton.PRIMARY,
+                            false
+                    )
+            );
+            Event.fireEvent(
+                    root,
+                    createMouseEvent(
+                            root,
+                            MouseEvent.MOUSE_CLICKED,
+                            center.getX(),
+                            center.getY(),
+                            MouseButton.PRIMARY,
+                            false
+                    )
+            );
+            return null;
+        });
+    }
+
+    private static void fireSceneKey(Scene scene, KeyCode keyCode, boolean shiftDown) throws Exception {
+        fireKeyPressAt(scene.getRoot(), keyCode, shiftDown);
+    }
+
+    private static KeyEvent fireKeyPressAt(Node target, KeyCode keyCode, boolean shiftDown) throws Exception {
+        return onFxThread(() -> {
+            KeyEvent keyEvent = new KeyEvent(KeyEvent.KEY_PRESSED, "", "", keyCode, shiftDown, false, false, false);
+            Event.fireEvent(target, keyEvent);
+            return keyEvent;
+        });
     }
 
     private static void runChainedSkipFlow(

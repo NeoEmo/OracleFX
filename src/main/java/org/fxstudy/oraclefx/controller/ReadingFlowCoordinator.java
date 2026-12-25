@@ -162,6 +162,43 @@ final class ReadingFlowCoordinator {
         }
     }
 
+    /**
+     * Есть ли незавершённый активный ход расклада или вопроса.
+     */
+    public boolean hasActiveReading() {
+        return currentSession != null && !currentSession.hasCompletedReading();
+    }
+
+    /**
+     * Отменяет текущее незавершённое гадание без сброса колод: останавливает
+     * печать, анимации и звук перемешивания, очищает сцену и тексты, возвращает
+     * приветствие Оракула и сохраняет активную колоду и израсходованные карты.
+     */
+    public boolean cancelActiveReading() {
+        if (!hasActiveReading()) {
+            return false;
+        }
+        soundEffects.stopCardShuffle();
+        interactionGeneration++;
+        currentSession = null;
+        pendingCardReveal = null;
+        isQuestionPromptAccepted = false;
+        positionBySlot.clear();
+        currentSpeech = List.of();
+        if (tarot != null) {
+            tarot.clear();
+        }
+        clearTypewriters();
+        actions.clearQuestionInput();
+        actions.refreshQuestionPrompt();
+        actions.refreshDeckCounter(activeDeck);
+        welcome();
+        if (oracle != null) {
+            oracle.reset();
+        }
+        return true;
+    }
+
     void skipActiveTypewriters() {
         boolean hasSkippedRun;
         do {

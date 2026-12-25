@@ -1,8 +1,11 @@
 package org.fxstudy.oraclefx.controller;
 
+import java.util.ArrayList;
 import java.util.EnumMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.function.Predicate;
 import javafx.application.Platform;
 import javafx.css.PseudoClass;
 import javafx.event.EventHandler;
@@ -15,11 +18,10 @@ import javafx.scene.Scene;
 import javafx.scene.control.Button;
 import javafx.scene.control.MenuButton;
 import javafx.scene.control.Separator;
-import javafx.scene.input.KeyCode;
-import javafx.scene.input.KeyEvent;
 import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.Pane;
+import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import org.fxstudy.oraclefx.logic.service.i18n.Messages;
@@ -48,11 +50,13 @@ public final class AppMenu {
     private final Button settingsItem;
     private final Button exitItem;
     private final Map<ExternalLink, Button> linkItems = new EnumMap<>(ExternalLink.class);
+    private final List<Button> itemButtons = new ArrayList<>();
     private Scene attachedScene;
     private boolean isOpen;
     private boolean isUpdatingTriggerShowing;
+    private Predicate<MouseEvent> magicButtonClickTester = event -> false;
+    private Runnable onVisibilityChanged = () -> {};
     private final EventHandler<MouseEvent> outsideClickFilter = this::handleSceneMousePressed;
-    private final EventHandler<KeyEvent> sceneKeyFilter = this::handleSceneKeyPressed;
 
     AppMenu(MenuButton trigger, AppMenuActions actions) {
         this.trigger = Objects.requireNonNull(trigger, "trigger");
@@ -64,14 +68,18 @@ public final class AppMenu {
         panel.setVisible(false);
         panel.setManaged(false);
         panel.setFillWidth(true);
+        panel.setMaxSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
         settingsItem = createMenuItem(SETTINGS_ITEM_ID, actions::onSettingsRequested);
         exitItem = createMenuItem(EXIT_ITEM_ID, actions::onExitRequested);
+        itemButtons.add(settingsItem);
+        itemButtons.add(exitItem);
         Separator separator = new Separator();
         separator.setId(SEPARATOR_ID);
         panel.getChildren().addAll(settingsItem, exitItem, separator);
         for (ExternalLink link : ExternalLink.values()) {
             Button linkItem = createMenuItem(LINK_ITEM_ID_PREFIX + link.code(), () -> actions.onLinkSelected(link));
             linkItems.put(link, linkItem);
+            itemButtons.add(linkItem);
             panel.getChildren().add(linkItem);
         }
         installTriggerInterception();
@@ -103,8 +111,14 @@ public final class AppMenu {
         panel.setMouseTransparent(false);
         panel.applyCss();
         positionPanel();
+        if (attachedScene != null && attachedScene.getRoot() != null) {
+            attachedScene.getRoot().applyCss();
+            attachedScene.getRoot().layout();
+        }
         panel.toFront();
         trigger.pseudoClassStateChanged(SHOWING_PSEUDO_CLASS, true);
+        focusFirstItem();
+        notifyVisibilityChanged();
     }
 
     public void hide() {
@@ -115,6 +129,7 @@ public final class AppMenu {
         panel.setVisible(false);
         panel.setManaged(false);
         trigger.pseudoClassStateChanged(SHOWING_PSEUDO_CLASS, false);
+        notifyVisibilityChanged();
     }
 
     public void toggle() {
@@ -131,6 +146,31 @@ public final class AppMenu {
 
     public VBox panel() {
         return panel;
+    }
+
+    public MenuButton trigger() {
+        return trigger;
+    }
+
+    /**
+     * Пункты меню сверху вниз в порядке отображения, без разделителя.
+     */
+    public List<Button> itemButtons() {
+        return List.copyOf(itemButtons);
+    }
+
+    public void focusTrigger() {
+        if (trigger.getScene() != null) {
+            trigger.requestFocus();
+        }
+    }
+
+    void setMagicButtonClickTester(Predicate<MouseEvent> tester) {
+        magicButtonClickTester = Objects.requireNonNull(tester, "tester");
+    }
+
+    void setOnVisibilityChanged(Runnable listener) {
+        onVisibilityChanged = Objects.requireNonNull(listener, "listener");
     }
 
     public void refresh(Messages messages) {
@@ -152,6 +192,7 @@ public final class AppMenu {
         AppCursors.applyInteractiveCursor(item);
         item.setOnAction(event -> {
             hide();
+            focusTrigger();
             action.run();
         });
         return item;
@@ -172,12 +213,6 @@ public final class AppMenu {
         trigger.addEventFilter(MouseEvent.MOUSE_CLICKED, event -> {
             if (event.getButton() == MouseButton.PRIMARY) {
                 event.consume();
-            }
-        });
-        trigger.addEventFilter(KeyEvent.KEY_PRESSED, event -> {
-            if (event.getCode() == KeyCode.SPACE || event.getCode() == KeyCode.ENTER) {
-                event.consume();
-                toggle();
             }
         });
         trigger
@@ -202,7 +237,6 @@ public final class AppMenu {
         }
         attachedScene = scene;
         scene.addEventFilter(MouseEvent.MOUSE_PRESSED, outsideClickFilter);
-        scene.addEventFilter(KeyEvent.KEY_PRESSED, sceneKeyFilter);
         if (scene.getRoot() != null) {
             attachPanelToRoot();
         } else {
@@ -247,6 +281,9 @@ public final class AppMenu {
         if (!isOpen) {
             return;
         }
+        if (magicButtonClickTester.test(event)) {
+            return;
+        }
         if (!(event.getTarget() instanceof Node target)) {
             hide();
             event.consume();
@@ -259,11 +296,21 @@ public final class AppMenu {
         event.consume();
     }
 
-    private void handleSceneKeyPressed(KeyEvent event) {
-        if (isOpen && event.getCode() == KeyCode.ESCAPE) {
-            hide();
-            event.consume();
-        }
+    private void focusFirstItem() {
+        settingsItem.requestFocus();
+        Platform.runLater(() -> {
+            if (!isOpen || attachedScene == null) {
+                return;
+            }
+            Node focusOwner = attachedScene.getFocusOwner();
+            if (focusOwner == null || !isDescendantOf(focusOwner, panel)) {
+                settingsItem.requestFocus();
+            }
+        });
+    }
+
+    private void notifyVisibilityChanged() {
+        onVisibilityChanged.run();
     }
 
     private static boolean isDescendantOf(Node node, Node ancestor) {

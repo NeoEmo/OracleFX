@@ -216,6 +216,8 @@
 
 .button:focused {
     -fx-border-color: -app-teal;
+    -fx-effect: dropshadow(gaussian, -app-teal-focus-glow, 14, 0.25, 0, 0),
+                dropshadow(gaussian, -app-gold-button-glow, 12, 0.2, 0, 0);
 }
 
 /* ---- Поле вопроса ---- */
@@ -279,9 +281,15 @@
 }
 
 .settings-menu:hover,
-.settings-menu:showing {
+.settings-menu:showing,
+.settings-menu:focused {
     -fx-background-color: linear-gradient(to bottom, rgba(80, 48, 143, 0.94), rgba(50, 24, 101, 0.96));
     -fx-border-color: -app-teal;
+}
+
+.settings-menu:focused {
+    -fx-effect: dropshadow(gaussian, -app-teal-focus-glow, 14, 0.25, 0, 0),
+                dropshadow(gaussian, -app-gold-button-glow, 12, 0.2, 0, 0);
 }
 
 .settings-menu > .label {
