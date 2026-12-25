@@ -11,7 +11,8 @@ import javafx.scene.shape.StrokeLineJoin;
 import org.fxstudy.oraclefx.logic.model.card.Card;
 
 /**
- * Публичный фасад отрисовки карт Таро.
+ * Публичный фасад отрисовки карт Таро: лицо карты собирается из PNG-ассета
+ * и рантайм-подписей, рубашка остаётся процедурной.
  */
 public final class TarotCardRenderer {
     public static final double CARD_WIDTH = CardGeometry.CARD_WIDTH;
@@ -22,8 +23,11 @@ public final class TarotCardRenderer {
     }
 
     public static Image render(Card card, double pixelWidth, double pixelHeight) {
+        Image cardFaceAsset = CardFaceAssetCache.load(card.id());
         Canvas canvas = createCanvas(pixelWidth, pixelHeight);
-        CardFaceRenderer.drawCard(canvas.getGraphicsContext2D(), card);
+        GraphicsContext graphics = canvas.getGraphicsContext2D();
+        graphics.drawImage(cardFaceAsset, 0, 0, CARD_WIDTH, CARD_HEIGHT);
+        CardFaceLabels.draw(graphics, card);
         return snapshot(canvas);
     }
 
