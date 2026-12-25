@@ -8,6 +8,7 @@ import org.fxstudy.oraclefx.logic.model.deck.TarotDeck;
 import org.fxstudy.oraclefx.logic.model.prediction.QuestionText;
 import org.fxstudy.oraclefx.logic.model.prediction.Reading;
 import org.fxstudy.oraclefx.logic.model.prediction.SpreadPosition;
+import org.fxstudy.oraclefx.logic.model.prediction.VariantIndices;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 
@@ -116,6 +117,34 @@ class SpreadSessionTest {
         Assertions.assertEquals(21, deck.remaining());
         Assertions.assertThrows(IllegalStateException.class, session::drawNext);
         Assertions.assertSame(session.complete(), session.complete());
+    }
+
+    @Test
+    void replaceComposerAffectsFutureCompletionAndRecomposeKeepsCards() {
+        TarotDeck deck = new TarotDeck(DeckKind.MAJOR_ARCANA, new Random(4L));
+        SpreadSession session =
+                new SpreadSession(deck, DeckKind.MAJOR_ARCANA, 1, Optional.empty(), false, EMPTY_COMPOSER);
+        session.replaceReadingComposer(s -> new Reading(
+                s.drawnCards(),
+                "cards-v1",
+                "prediction-v1",
+                VariantIndices.of(1)
+        ));
+        session.drawNext();
+        Reading firstReading = session.complete();
+        Assertions.assertEquals("prediction-v1", firstReading.prediction());
+        Assertions.assertEquals(VariantIndices.of(1), firstReading.variantIndices());
+
+        Reading recomposed =
+                session.recompose(s -> new Reading(s.drawnCards(), "cards-v2", "prediction-v2", VariantIndices.of(1)));
+        Assertions.assertSame(recomposed, session.complete());
+        Assertions.assertEquals("prediction-v2", recomposed.prediction());
+        Assertions.assertEquals(firstReading.cards(), recomposed.cards());
+        Assertions.assertThrows(IllegalArgumentException.class, () -> session.recompose(s -> new Reading(
+                List.of(),
+                "cards",
+                "prediction"
+        )));
     }
 
     @Test

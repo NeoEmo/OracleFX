@@ -62,20 +62,43 @@ public final class OracleTextService {
         return variantsByLanguage.get(Objects.requireNonNull(language, "language"));
     }
 
+    /**
+     * Выбирает индекс варианта из списка указанного размера внедрённым генератором.
+     */
+    public int pickVariantIndex(int variantCount) {
+        return selector.pickIndex(variantCount);
+    }
+
     public String welcome(InterfaceLanguage language) {
         return selector.pick(variants(language).welcome());
+    }
+
+    public String welcome(InterfaceLanguage language, int variantIndex) {
+        return variantAt(variants(language).welcome(), variantIndex);
     }
 
     public String intro(InterfaceLanguage language) {
         return selector.pick(variants(language).intro());
     }
 
+    public String intro(InterfaceLanguage language, int variantIndex) {
+        return variantAt(variants(language).intro(), variantIndex);
+    }
+
     public String drawPrompt(InterfaceLanguage language) {
         return selector.pick(variants(language).drawPrompt());
     }
 
+    public String drawPrompt(InterfaceLanguage language, int variantIndex) {
+        return variantAt(variants(language).drawPrompt(), variantIndex);
+    }
+
     public String positionPrompt(InterfaceLanguage language, SpreadPosition position) {
         return selector.pick(variants(language).promptsForPosition(position));
+    }
+
+    public String positionPrompt(InterfaceLanguage language, SpreadPosition position, int variantIndex) {
+        return variantAt(variants(language).promptsForPosition(position), variantIndex);
     }
 
     public String positionLabel(InterfaceLanguage language, SpreadPosition position) {
@@ -84,6 +107,17 @@ public final class OracleTextService {
 
     public String reshufflePhrase(InterfaceLanguage language) {
         return selector.pick(variants(language).reshufflePhrase());
+    }
+
+    public String reshufflePhrase(InterfaceLanguage language, int variantIndex) {
+        return variantAt(variants(language).reshufflePhrase(), variantIndex);
+    }
+
+    private static String variantAt(List<String> variants, int variantIndex) {
+        if (variantIndex < 0 || variantIndex >= variants.size()) {
+            throw new IllegalArgumentException("Неизвестный вариант Оракула: " + variantIndex);
+        }
+        return variants.get(variantIndex);
     }
 
     private static OracleTextVariants loadOrDefault(

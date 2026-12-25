@@ -22,6 +22,18 @@ class ReadingTest {
     }
 
     @Test
+    void storesVariantIndicesAndDefaultsToEmpty() {
+        List<Card> cards = List.of(new MajorArcana(0));
+
+        Reading withIndices = new Reading(cards, "cards", "prediction", VariantIndices.of(2));
+        Reading withoutIndices = new Reading(cards, "cards", "prediction");
+
+        Assertions.assertEquals(VariantIndices.of(2), withIndices.variantIndices());
+        Assertions.assertEquals(VariantIndices.empty(), withoutIndices.variantIndices());
+        Assertions.assertThrows(NullPointerException.class, () -> new Reading(cards, "cards", "prediction", null));
+    }
+
+    @Test
     void rejectsDuplicateCards() {
         List<Card> cards = List.of(new MajorArcana(0), new MajorArcana(0));
 

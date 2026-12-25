@@ -119,6 +119,35 @@ class OracleTextServiceTest {
     }
 
     @Test
+    void selectsRequestedVariantByIndexInCurrentLanguage() {
+        OracleTextService service =
+                new OracleTextService(new FixedIndexRandom(1), OracleTextServiceTest::syntheticVariants);
+
+        Assertions.assertEquals(1, service.pickVariantIndex(3));
+        Assertions.assertEquals("ru-welcome-2", service.welcome(InterfaceLanguage.RU, 1));
+        Assertions.assertEquals("en-welcome-2", service.welcome(InterfaceLanguage.EN, 1));
+        Assertions.assertEquals("ru-intro-2", service.intro(InterfaceLanguage.RU, 1));
+        Assertions.assertEquals("en-intro-2", service.intro(InterfaceLanguage.EN, 1));
+        Assertions.assertEquals("ru-draw-2", service.drawPrompt(InterfaceLanguage.RU, 1));
+        Assertions.assertEquals("en-draw-2", service.drawPrompt(InterfaceLanguage.EN, 1));
+        for (SpreadPosition position : SpreadPosition.values()) {
+            String expectedSuffix = position.name().toLowerCase();
+            Assertions.assertEquals(
+                    "ru-" + expectedSuffix + "-2",
+                    service.positionPrompt(InterfaceLanguage.RU, position, 1)
+            );
+            Assertions.assertEquals(
+                    "en-" + expectedSuffix + "-2",
+                    service.positionPrompt(InterfaceLanguage.EN, position, 1)
+            );
+        }
+        Assertions.assertEquals("ru-reshuffle-2", service.reshufflePhrase(InterfaceLanguage.RU, 1));
+        Assertions.assertEquals("en-reshuffle-2", service.reshufflePhrase(InterfaceLanguage.EN, 1));
+        Assertions.assertThrows(IllegalArgumentException.class, () -> service.welcome(InterfaceLanguage.RU, -1));
+        Assertions.assertThrows(IllegalArgumentException.class, () -> service.welcome(InterfaceLanguage.RU, 3));
+    }
+
+    @Test
     void loadFromReturnsLocalizedFallbackWhenOnlyOneLanguageFails() {
         OracleTextService service = new OracleTextService(new Random(1L), language -> {
             if (language == InterfaceLanguage.EN) {
