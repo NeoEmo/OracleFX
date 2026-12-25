@@ -13,6 +13,7 @@ import java.util.List;
 import java.util.Objects;
 import org.fxstudy.oraclefx.logic.model.card.CardData;
 import org.fxstudy.oraclefx.logic.model.prediction.MajorPrediction;
+import org.fxstudy.oraclefx.logic.model.prediction.MajorPredictionVariant;
 import org.fxstudy.oraclefx.logic.model.prediction.TextPrediction;
 import org.fxstudy.oraclefx.logic.model.prediction.ThreeCardPrediction;
 import org.fxstudy.oraclefx.logic.service.i18n.InterfaceLanguage;
@@ -78,7 +79,7 @@ class TarotCatalogTest {
                 Assertions.assertEquals(3, entry.variants().size());
                 Assertions.assertEquals(entry.variants(), catalog.majorPredictionVariants(entry.id()));
                 for (int variantIndex = 0; variantIndex < entry.variants().size(); variantIndex++) {
-                    MajorPrediction.Variant variant = entry.variants().get(variantIndex);
+                    MajorPredictionVariant variant = entry.variants().get(variantIndex);
                     Assertions.assertEquals(
                             variant.energy() + "\n" + variant.action(),
                             catalog.majorPrediction(entry.id(), variantIndex)
@@ -395,7 +396,7 @@ class TarotCatalogTest {
                         0,
                         List.of(
                                 firstMajor.variants().get(0),
-                                new MajorPrediction.Variant(" ", firstMajor.variants().get(1).action()),
+                                new MajorPredictionVariant(" ", firstMajor.variants().get(1).action()),
                                 firstMajor.variants().get(2)
                         )
                 )
@@ -416,7 +417,7 @@ class TarotCatalogTest {
                         0,
                         List.of(
                                 majorWithBlankAction.variants().get(0),
-                                new MajorPrediction.Variant(majorWithBlankAction.variants().get(1).energy(), " "),
+                                new MajorPredictionVariant(majorWithBlankAction.variants().get(1).energy(), " "),
                                 majorWithBlankAction.variants().get(2)
                         )
                 )

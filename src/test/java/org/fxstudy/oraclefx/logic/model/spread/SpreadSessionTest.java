@@ -148,6 +148,32 @@ class SpreadSessionTest {
     }
 
     @Test
+    void recomposeRejectsInvalidInputAndLeavesPreviousReadingIntact() {
+        TarotDeck deck = new TarotDeck(DeckKind.MAJOR_ARCANA, new Random(4L));
+        SpreadSession session =
+                new SpreadSession(deck, DeckKind.MAJOR_ARCANA, 1, Optional.empty(), false, EMPTY_COMPOSER);
+        session.replaceReadingComposer(s -> new Reading(
+                s.drawnCards(),
+                "cards-v1",
+                "prediction-v1",
+                VariantIndices.of(0)
+        ));
+        Assertions.assertThrows(IllegalStateException.class, () -> session.recompose(EMPTY_COMPOSER));
+        session.drawNext();
+        Reading reading = session.complete();
+
+        Assertions.assertThrows(NullPointerException.class, () -> session.recompose(null));
+        Assertions.assertThrows(IllegalArgumentException.class, () -> session.recompose(s -> new Reading(
+                List.of(),
+                "cards",
+                "prediction",
+                VariantIndices.of(0)
+        )));
+        Assertions.assertSame(reading, session.complete());
+        Assertions.assertEquals("prediction-v1", session.complete().prediction());
+    }
+
+    @Test
     void spreadSessionDoesNotExposeQuestionOrAutoShuffleWhenNotQuestion() {
         TarotDeck deck = new TarotDeck(DeckKind.MAJOR_ARCANA, new Random(3L));
         SpreadSession session =

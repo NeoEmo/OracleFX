@@ -1,5 +1,7 @@
 package org.fxstudy.oraclefx.logic.service.content;
 
+import java.io.StringReader;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.EnumMap;
 import java.util.List;
@@ -175,6 +177,84 @@ class OracleTextServiceTest {
                 english.reshufflePhrase().getFirst()
         );
         assertAllVariantsNonBlank(english);
+    }
+
+    @Test
+    void loadsEachLanguageLazilyOnce() {
+        List<InterfaceLanguage> loadedLanguages = new ArrayList<>();
+        OracleTextService service = new OracleTextService(new FixedIndexRandom(0), language -> {
+            loadedLanguages.add(language);
+            return syntheticVariants(language);
+        });
+
+        Assertions.assertTrue(loadedLanguages.isEmpty());
+        Assertions.assertEquals("en-welcome-1", service.welcome(InterfaceLanguage.EN));
+        Assertions.assertEquals(List.of(InterfaceLanguage.EN), loadedLanguages);
+        Assertions.assertEquals("en-welcome-1", service.welcome(InterfaceLanguage.EN));
+        Assertions.assertEquals(List.of(InterfaceLanguage.EN), loadedLanguages);
+
+        Assertions.assertEquals("ru-welcome-1", service.welcome(InterfaceLanguage.RU));
+        Assertions.assertEquals(List.of(InterfaceLanguage.EN, InterfaceLanguage.RU), loadedLanguages);
+        Assertions.assertEquals("ru-welcome-1", service.welcome(InterfaceLanguage.RU));
+        Assertions.assertEquals(List.of(InterfaceLanguage.EN, InterfaceLanguage.RU), loadedLanguages);
+    }
+
+    @Test
+    void invalidLoadedVariantsUseLocalizedFallback() {
+        OracleTextService service = new OracleTextService(new Random(1L), language -> {
+            OracleTextVariants valid = syntheticVariants(language);
+            if (language == InterfaceLanguage.RU) {
+                return new OracleTextVariants(
+                        List.of("only-one", "only-two"),
+                        valid.intro(),
+                        valid.drawPrompt(),
+                        valid.positionPrompts(),
+                        valid.positionLabels(),
+                        valid.reshufflePhrase()
+                );
+            }
+            return withPositionLabel(valid, SpreadPosition.FUTURE, " ");
+        });
+
+        Messages russian = new Messages(InterfaceLanguage.RU);
+        OracleTextVariants ru = service.variants(InterfaceLanguage.RU);
+        Assertions.assertEquals(russian.oracleError(), ru.welcome().getFirst());
+        Assertions.assertEquals(russian.oracleErrorHint(), ru.intro().getFirst());
+        Assertions.assertEquals("Прошлое", ru.labelForPosition(SpreadPosition.PAST));
+        assertAllVariantsNonBlank(ru);
+
+        Messages english = new Messages(InterfaceLanguage.EN);
+        OracleTextVariants en = service.variants(InterfaceLanguage.EN);
+        Assertions.assertEquals(english.oracleError(), en.welcome().getFirst());
+        Assertions.assertEquals("Future", en.labelForPosition(SpreadPosition.FUTURE));
+        assertAllVariantsNonBlank(en);
+    }
+
+    @Test
+    void loaderRejectsMalformedAndEmptyJson() {
+        Assertions.assertThrows(IllegalStateException.class, () -> TarotContentLoader.parseJson(
+                new StringReader(""),
+                OracleTextJson.class,
+                "empty"
+        ));
+        Assertions.assertThrows(IllegalStateException.class, () -> TarotContentLoader.parseJson(
+                new StringReader("   "),
+                OracleTextJson.class,
+                "blank"
+        ));
+        Assertions.assertThrows(IllegalStateException.class, () -> TarotContentLoader.parseJson(
+                new StringReader("{"),
+                OracleTextJson.class,
+                "broken"
+        ));
+        Assertions.assertThrows(IllegalStateException.class, () -> TarotContentLoader.parseJson(
+                new StringReader("null"),
+                OracleTextJson.class,
+                "null"
+        ));
+        OracleTextJson emptyFields =
+                TarotContentLoader.parseJson(new StringReader("{}"), OracleTextJson.class, "empty-fields");
+        Assertions.assertThrows(IllegalStateException.class, emptyFields::toOracleTextVariants);
     }
 
     @Test
