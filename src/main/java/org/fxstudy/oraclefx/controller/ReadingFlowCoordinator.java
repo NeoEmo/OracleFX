@@ -51,6 +51,7 @@ final class ReadingFlowCoordinator {
     private long interactionGeneration;
     private boolean isQuestionPromptAccepted;
     private List<SpeechPart> currentSpeech = List.of();
+    private PendingCardReveal pendingCardReveal;
 
     ReadingFlowCoordinator(
             TarotControllerDependencies dependencies,
@@ -92,12 +93,19 @@ final class ReadingFlowCoordinator {
      */
     void relocalize(Messages messages) {
         this.messages = Objects.requireNonNull(messages, "messages");
-        skipActiveTypewriters();
+        boolean wasCardNameTyping = cardTypewriter.isTyping();
+        cancelActiveTypewriters();
         if (currentSession != null) {
             tarotService.relocalize(currentSession, this.messages);
         }
         updateChatForLanguage();
-        updateCardForLanguage();
+        String cardText = renderCardText();
+        PendingCardReveal pendingReveal = pendingCardReveal;
+        if (wasCardNameTyping && pendingReveal != null && !cardText.isEmpty()) {
+            cardTypewriter.type(cardText, () -> markNameFinished(pendingReveal));
+        } else {
+            cardArea.setText(cardText);
+        }
         updatePredictionForLanguage();
         updatePositionLabelsForLanguage();
         blipSpeaker.reset();
@@ -136,6 +144,7 @@ final class ReadingFlowCoordinator {
         soundEffects.stopCardShuffle();
         interactionGeneration++;
         currentSession = null;
+        pendingCardReveal = null;
         isQuestionPromptAccepted = false;
         positionBySlot.clear();
         currentSpeech = List.of();
@@ -177,16 +186,15 @@ final class ReadingFlowCoordinator {
         chatArea.setScrollTop(Double.MAX_VALUE);
     }
 
-    private void updateCardForLanguage() {
+    private String renderCardText() {
         if (currentSession == null) {
-            return;
+            return "";
         }
-        String cardText = currentSession
+        return currentSession
             .drawnCards()
             .stream()
             .map(tarotService::cardName)
             .collect(Collectors.joining(CARDS_TEXT_SEPARATOR));
-        cardArea.setText(cardText);
     }
 
     private void updatePredictionForLanguage() {
@@ -229,6 +237,12 @@ final class ReadingFlowCoordinator {
         blipSpeaker.reset();
     }
 
+    private void cancelActiveTypewriters() {
+        chatTypewriter.cancel();
+        cardTypewriter.cancel();
+        predictionTypewriter.cancel();
+    }
+
     private boolean skipIfTyping(Typewriter typewriter) {
         if (!typewriter.isTyping()) {
             return false;
@@ -238,6 +252,12 @@ final class ReadingFlowCoordinator {
             blipSpeaker.reset();
         }
         return true;
+    }
+
+    private void markNameFinished(PendingCardReveal pendingReveal) {
+        if (!isStaleInteraction(pendingReveal.session(), pendingReveal.sessionGeneration())) {
+            pendingReveal.revealCoordinator().markNameFinished();
+        }
     }
 
     private void selectActiveDeck(DeckKind deckKind) {
@@ -258,8 +278,11 @@ final class ReadingFlowCoordinator {
         updateChatPromptAfterDraw(session);
         RevealCoordinator revealCoordinator =
                 new RevealCoordinator(() -> completeReveal(session, sessionGeneration, slotIndex, positionIndex));
+        PendingCardReveal pendingReveal =
+                new PendingCardReveal(session, sessionGeneration, slotIndex, positionIndex, revealCoordinator);
+        pendingCardReveal = pendingReveal;
         startCardReveal(session, sessionGeneration, slotIndex, drawnCard, revealCoordinator);
-        appendDrawnCardName(session, sessionGeneration, positionIndex, drawnCard, revealCoordinator);
+        appendDrawnCardName(pendingReveal, drawnCard);
     }
 
     private void updateChatPromptAfterDraw(SpreadSession session) {
@@ -311,6 +334,7 @@ final class ReadingFlowCoordinator {
     private void beginNewInteraction() {
         interactionGeneration++;
         currentSession = null;
+        pendingCardReveal = null;
         positionBySlot.clear();
         soundEffects.stopCardShuffle();
         chatTypewriter.cancel();
@@ -322,6 +346,10 @@ final class ReadingFlowCoordinator {
     private void completeReveal(SpreadSession session, long sessionGeneration, int slotIndex, int positionIndex) {
         if (isStaleInteraction(session, sessionGeneration)) {
             return;
+        }
+        PendingCardReveal pendingReveal = pendingCardReveal;
+        if (pendingReveal != null && pendingReveal.session() == session && pendingReveal.slotIndex() == slotIndex) {
+            pendingCardReveal = null;
         }
         if (tarot != null) {
             tarot.finishReveal();
@@ -365,20 +393,10 @@ final class ReadingFlowCoordinator {
         });
     }
 
-    private void appendDrawnCardName(
-            SpreadSession session,
-            long sessionGeneration,
-            int positionIndex,
-            Card drawnCard,
-            RevealCoordinator revealCoordinator
-    ) {
+    private void appendDrawnCardName(PendingCardReveal pendingReveal, Card drawnCard) {
         String cardName = tarotService.cardName(drawnCard);
-        String namePrefix = positionIndex == SpreadPosition.PAST.index() ? "" : CARDS_TEXT_SEPARATOR;
-        cardTypewriter.append(namePrefix + cardName, () -> {
-            if (!isStaleInteraction(session, sessionGeneration)) {
-                revealCoordinator.markNameFinished();
-            }
-        });
+        String namePrefix = pendingReveal.positionIndex() == SpreadPosition.PAST.index() ? "" : CARDS_TEXT_SEPARATOR;
+        cardTypewriter.append(namePrefix + cardName, () -> markNameFinished(pendingReveal));
     }
 
     private boolean isStaleInteraction(SpreadSession session, long sessionGeneration) {
@@ -414,14 +432,4 @@ final class ReadingFlowCoordinator {
             case RESHUFFLE -> oracleTextService.reshufflePhrase(language, part.variantIndex());
         };
     }
-
-    private enum SpeechKind {
-        WELCOME,
-        INTRO,
-        DRAW_PROMPT,
-        POSITION_PROMPT,
-        RESHUFFLE,
-    }
-
-    private record SpeechPart(SpeechKind kind, SpreadPosition position, int variantIndex) {}
 }

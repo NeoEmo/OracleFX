@@ -42,7 +42,8 @@ public final class OracleTextService {
     private static final String FALLBACK_RESHUFFLE_PHRASE_EN =
             "The cards in the deck have run out — I am shuffling it anew...";
     private final RandomVariantSelector selector;
-    private final Map<InterfaceLanguage, OracleTextVariants> variantsByLanguage;
+    private final Function<InterfaceLanguage, OracleTextVariants> loader;
+    private final Map<InterfaceLanguage, OracleTextVariants> variantsByLanguage = new EnumMap<>(InterfaceLanguage.class);
 
     public OracleTextService(RandomGenerator random) {
         this(random, TarotContentLoader::loadOracleText);
@@ -50,16 +51,19 @@ public final class OracleTextService {
 
     OracleTextService(RandomGenerator random, Function<InterfaceLanguage, OracleTextVariants> loader) {
         this.selector = new RandomVariantSelector(Objects.requireNonNull(random, "random"));
-        Objects.requireNonNull(loader, "loader");
-        EnumMap<InterfaceLanguage, OracleTextVariants> loaded = new EnumMap<>(InterfaceLanguage.class);
-        for (InterfaceLanguage language : InterfaceLanguage.values()) {
-            loaded.put(language, loadOrDefault(language, loader));
-        }
-        this.variantsByLanguage = Map.copyOf(loaded);
+        this.loader = Objects.requireNonNull(loader, "loader");
     }
 
     public OracleTextVariants variants(InterfaceLanguage language) {
-        return variantsByLanguage.get(Objects.requireNonNull(language, "language"));
+        Objects.requireNonNull(language, "language");
+        synchronized (variantsByLanguage) {
+            OracleTextVariants variants = variantsByLanguage.get(language);
+            if (variants == null) {
+                variants = loadOrDefault(language, loader);
+                variantsByLanguage.put(language, variants);
+            }
+            return variants;
+        }
     }
 
     /**
@@ -128,7 +132,7 @@ public final class OracleTextService {
             OracleTextVariants loaded = loader.apply(language);
             TarotContentLoader.validateOracleText(loaded);
             return loaded;
-        } catch (IllegalStateException exception) {
+        } catch (RuntimeException exception) {
             return fallback(language);
         }
     }

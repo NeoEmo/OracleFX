@@ -8,6 +8,7 @@ import java.util.Map;
 import java.util.Objects;
 import org.fxstudy.oraclefx.logic.model.card.CardData;
 import org.fxstudy.oraclefx.logic.model.prediction.MajorPrediction;
+import org.fxstudy.oraclefx.logic.model.prediction.MajorPredictionVariant;
 import org.fxstudy.oraclefx.logic.model.prediction.TextPrediction;
 import org.fxstudy.oraclefx.logic.model.prediction.ThreeCardPrediction;
 import org.fxstudy.oraclefx.logic.service.i18n.InterfaceLanguage;
@@ -31,7 +32,7 @@ public final class TarotCatalog {
     private final Map<Integer, String> cardNames;
     private final Map<Integer, List<String>> predictions;
     private final Map<Integer, List<String>> userPredictions;
-    private final Map<Integer, List<MajorPrediction.Variant>> majorPredictions;
+    private final Map<Integer, List<MajorPredictionVariant>> majorPredictions;
     private final Map<Integer, ThreeCardPrediction> threeCardPredictions;
 
     private TarotCatalog(
@@ -104,7 +105,7 @@ public final class TarotCatalog {
         return userPredictionVariants(cardId).getFirst();
     }
 
-    public List<MajorPrediction.Variant> majorPredictionVariants(int cardId) {
+    public List<MajorPredictionVariant> majorPredictionVariants(int cardId) {
         return required(majorPredictions, cardId, MAJOR_DESCRIPTION);
     }
 
@@ -113,11 +114,11 @@ public final class TarotCatalog {
     }
 
     public String majorPrediction(int cardId, int variantIndex) {
-        List<MajorPrediction.Variant> variants = majorPredictionVariants(cardId);
+        List<MajorPredictionVariant> variants = majorPredictionVariants(cardId);
         if (variantIndex < 0 || variantIndex >= variants.size()) {
             throw new IllegalArgumentException("Неизвестный вариант старшего аркана: " + variantIndex);
         }
-        MajorPrediction.Variant prediction = variants.get(variantIndex);
+        MajorPredictionVariant prediction = variants.get(variantIndex);
         return prediction.energy() + "\n" + prediction.action();
     }
 
@@ -163,14 +164,14 @@ public final class TarotCatalog {
         return Map.copyOf(result);
     }
 
-    private static Map<Integer, List<MajorPrediction.Variant>> indexMajorPredictions(List<MajorPrediction> entries) {
+    private static Map<Integer, List<MajorPredictionVariant>> indexMajorPredictions(List<MajorPrediction> entries) {
         String resource = MAJOR_ONE_RESOURCE;
         requireList(entries, resource);
-        Map<Integer, List<MajorPrediction.Variant>> result = new HashMap<>();
+        Map<Integer, List<MajorPredictionVariant>> result = new HashMap<>();
         for (MajorPrediction entry : entries) {
             requireEntry(entry, resource);
             requireId(entry.id(), MAJOR_COUNT, resource);
-            List<MajorPrediction.Variant> variants = requireMajorVariants(entry, resource);
+            List<MajorPredictionVariant> variants = requireMajorVariants(entry, resource);
             if (result.put(entry.id(), variants) != null) {
                 throw new IllegalStateException("Дублируется id " + entry.id() + " в " + resource);
             }
@@ -179,12 +180,12 @@ public final class TarotCatalog {
         return Map.copyOf(result);
     }
 
-    private static List<MajorPrediction.Variant> requireMajorVariants(MajorPrediction entry, String resource) {
+    private static List<MajorPredictionVariant> requireMajorVariants(MajorPrediction entry, String resource) {
         String field = resource + " id " + entry.id();
         requireVariantCount(entry.variants(), field);
-        List<MajorPrediction.Variant> variants = new ArrayList<>(VARIANT_COUNT);
+        List<MajorPredictionVariant> variants = new ArrayList<>(VARIANT_COUNT);
         for (int variantIndex = 0; variantIndex < entry.variants().size(); variantIndex++) {
-            MajorPrediction.Variant variant = entry.variants().get(variantIndex);
+            MajorPredictionVariant variant = entry.variants().get(variantIndex);
             if (variant == null) {
                 throw new IllegalStateException("Пустой вариант: " + field + " variants[" + variantIndex + "]");
             }

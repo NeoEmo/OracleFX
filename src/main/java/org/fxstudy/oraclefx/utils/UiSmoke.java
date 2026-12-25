@@ -55,7 +55,7 @@ import org.fxstudy.oraclefx.controller.TarotControllerDependencies;
 import org.fxstudy.oraclefx.launcher.TarotApplication;
 import org.fxstudy.oraclefx.logic.model.card.Card;
 import org.fxstudy.oraclefx.logic.model.deck.DeckKind;
-import org.fxstudy.oraclefx.logic.model.prediction.MajorPrediction;
+import org.fxstudy.oraclefx.logic.model.prediction.MajorPredictionVariant;
 import org.fxstudy.oraclefx.logic.model.prediction.OracleTextVariants;
 import org.fxstudy.oraclefx.logic.model.prediction.QuestionText;
 import org.fxstudy.oraclefx.logic.model.prediction.SpreadPosition;
@@ -118,6 +118,9 @@ public final class UiSmoke {
     private static final long SLOW_TYPING_FRAME_MILLIS = 200L;
     private static final long SLOW_REVEAL_SETTLE_DELAY_MS = 800L;
     private static final long SLOW_SKIP_STABILITY_DELAY_MS = 350L;
+    private static final long LANGUAGE_SWITCH_TYPING_FRAME_MILLIS = 150L;
+    private static final long LANGUAGE_SWITCH_FLIP_SETTLE_DELAY_MS = 700L;
+    private static final long LANGUAGE_SWITCH_STABILITY_DELAY_MS = 450L;
     private static final long SHUFFLE_MID_DELAY_MS = 220L;
     private static final long SHUFFLE_CANCEL_SETTLE_DELAY_MS = 1400L;
     private static final long HOVER_SETTLE_DELAY_MS = 240L;
@@ -438,6 +441,12 @@ public final class UiSmoke {
                 isolatedSoundPreferences,
                 linkOpenerRecorder,
                 oracleService,
+                outputDirectory
+        );
+        runLanguageSwitchDuringTypingFlow(
+                isolatedLanguagePreferences,
+                isolatedSoundPreferences,
+                linkOpenerRecorder,
                 outputDirectory
         );
         runMinimumWindowFlow(scene, controller, oracleService, outputDirectory);
@@ -2651,6 +2660,238 @@ public final class UiSmoke {
         }
     }
 
+    private static void runLanguageSwitchDuringTypingFlow(
+            InterfaceLanguagePreferences isolatedLanguagePreferences,
+            SoundSettingsPreferences isolatedSoundPreferences,
+            LinkOpenerRecorder linkOpenerRecorder,
+            Path outputDirectory
+    ) throws Exception {
+        OracleTextService flowOracleService = deterministicOracleService();
+        OracleTextVariants russianOracle = flowOracleService.variants(InterfaceLanguage.RU);
+        OracleTextVariants englishOracle = flowOracleService.variants(InterfaceLanguage.EN);
+        RecordingSoundEffects flowSoundEffects = new RecordingSoundEffects();
+        AtomicReference<Scene> sceneReference = new AtomicReference<>();
+        AtomicReference<TarotController> controllerReference = new AtomicReference<>();
+        Stage stage = onFxThread(() -> {
+            FXMLLoader loader = new FXMLLoader(UiSmoke.class.getResource(ResourcePaths.FXML_VIEW));
+            loader.setControllerFactory(controllerType -> {
+                if (controllerType == TarotController.class) {
+                    TarotControllerDependencies dependencies = new TarotControllerDependencies(
+                            isolatedLanguagePreferences,
+                            isolatedSoundPreferences,
+                            new TarotService(new Random(RANDOM_SEED)),
+                            flowOracleService,
+                            LANGUAGE_SWITCH_TYPING_FRAME_MILLIS,
+                            linkOpenerRecorder,
+                            linkOpenerRecorder,
+                            flowSoundEffects,
+                            SilentMusicEngine.INSTANCE
+                    );
+                    return new TarotController(dependencies);
+                }
+                throw new IllegalStateException("Неожиданный контроллер FXML: " + controllerType.getName());
+            });
+            Parent root = loader.load();
+            TarotController flowController = loader.getController();
+            Scene flowScene = new Scene(root, SCENE_WIDTH, SCENE_HEIGHT);
+            flowScene.getStylesheets().add(UiSmoke.class.getResource(ResourcePaths.STYLES_CSS).toExternalForm());
+            flowScene.getStylesheets().add(UiSmoke.class.getResource(ResourcePaths.THEME_CSS).toExternalForm());
+            AppCursors.applyDefaultCursor(flowScene);
+            Stage flowStage = new Stage();
+            flowStage.setTitle("OracleFX UI smoke — смена языка во время печати");
+            flowStage.setScene(flowScene);
+            flowStage.show();
+            sceneReference.set(flowScene);
+            controllerReference.set(flowController);
+            return flowStage;
+        });
+        try {
+            Scene flowScene = sceneReference.get();
+            TarotController flowController = controllerReference.get();
+            selectLanguage(flowController, InterfaceLanguage.RU);
+
+            onFxThread(() -> {
+                findButton(flowScene, FULL_DECK_ONE_BUTTON_SELECTOR).fire();
+                return null;
+            });
+            waitForAwaitingCovered(flowController, ONE_CARD_COUNT);
+            fireSlotClick(flowScene, flowController, 0);
+            waitUntil("активная печать предсказания перед сменой языка", () -> {
+                String chat = onFxThread(() -> flowController.chat.getText());
+                String prediction = onFxThread(() -> flowController.prediction.getText());
+                return !chat.isEmpty()
+                        && !prediction.isEmpty()
+                        && onFxThread(() -> flowController.tarot.phase()) == TarotPhase.COMPLETE;
+            }, SCENARIO_TIMEOUT_MS);
+            String russianCardText = onFxThread(() -> flowController.card.getText());
+            int cardId = cardIdByName(RUSSIAN_CATALOG, russianCardText);
+            String russianPredictionPrefix = onFxThread(() -> flowController.prediction.getText());
+            List<String> russianPredictionVariants = RUSSIAN_CATALOG.predictionVariants(cardId);
+            List<String> eventsBeforePredictionSwitch = flowSoundEffects.events();
+            long predictionRevealCountBeforeSwitch =
+                    countEvents(flowSoundEffects, RecordingSoundEffects.PREDICTION_REVEAL_EVENT);
+
+            selectLanguage(flowController, InterfaceLanguage.EN);
+
+            assertEquals(
+                    ENGLISH_CATALOG.cardName(cardId),
+                    onFxThread(() -> flowController.card.getText()),
+                    "смена языка во время печати сразу обновила название карты"
+            );
+            String englishPrediction = onFxThread(() -> flowController.prediction.getText());
+            int predictionVariantIndex = variantIndex(
+                    ENGLISH_CATALOG.predictionVariants(cardId),
+                    englishPrediction,
+                    "предсказание после смены языка во время печати"
+            );
+            if (!russianPredictionVariants.get(predictionVariantIndex).startsWith(russianPredictionPrefix)) {
+                throw new IllegalStateException(
+                        "Смена языка во время печати не сохранила вариант предсказания: «"
+                        + russianPredictionPrefix
+                        + "» -> «"
+                        + englishPrediction
+                        + "»"
+                );
+            }
+            String englishChat = onFxThread(() -> flowController.chat.getText());
+            if (!englishOracle.intro().contains(englishChat)) {
+                throw new IllegalStateException(
+                        "Реплика Оракула не переведена на английский во время печати: «" + englishChat + "»"
+                );
+            }
+            List<String> eventsAfterSwitch = flowSoundEffects.events();
+            if (!eventsAfterSwitch
+                .subList(0, eventsBeforePredictionSwitch.size())
+                .equals(eventsBeforePredictionSwitch)) {
+                throw new IllegalStateException("Смена языка перезаписала предыдущие звуковые события");
+            }
+            List<String> switchEvents =
+                    eventsAfterSwitch.subList(eventsBeforePredictionSwitch.size(), eventsAfterSwitch.size());
+            assertOnlyLanguageSwitchEvents(switchEvents, "смена языка во время печати предсказания");
+            assertEquals(
+                    predictionRevealCountBeforeSwitch,
+                    countEvents(flowSoundEffects, RecordingSoundEffects.PREDICTION_REVEAL_EVENT),
+                    "смена языка не повторила звук показа предсказания"
+            );
+            Thread.sleep(LANGUAGE_SWITCH_STABILITY_DELAY_MS);
+            assertEquals(
+                    englishPrediction,
+                    onFxThread(() -> flowController.prediction.getText()),
+                    "отменённая печать предсказания не оставила запоздавших колбэков"
+            );
+            assertEquals(
+                    eventsAfterSwitch,
+                    flowSoundEffects.events(),
+                    "после смены языка во время печати не появилось новых звуковых событий"
+            );
+
+            onFxThread(() -> {
+                findButton(flowScene, RESET_DECK_BUTTON_SELECTOR).fire();
+                return null;
+            });
+            onFxThread(() -> {
+                findButton(flowScene, FULL_DECK_ONE_BUTTON_SELECTOR).fire();
+                return null;
+            });
+            waitForAwaitingCovered(flowController, ONE_CARD_COUNT);
+            fireSlotClick(flowScene, flowController, 0);
+            Thread.sleep(LANGUAGE_SWITCH_FLIP_SETTLE_DELAY_MS);
+            String russianPartialCardName = onFxThread(() -> flowController.card.getText());
+            assertNonBlank(russianPartialCardName, "частично напечатанное название карты перед сменой языка");
+            assertEquals(
+                    TarotPhase.REVEALING,
+                    onFxThread(() -> flowController.tarot.phase()),
+                    "раскрытие карты ещё продолжается во время печати названия"
+            );
+            long revealCountBeforeCardNameSwitch =
+                    countEvents(flowSoundEffects, RecordingSoundEffects.PREDICTION_REVEAL_EVENT);
+            List<String> eventsBeforeCardNameSwitch = flowSoundEffects.events();
+
+            selectLanguage(flowController, InterfaceLanguage.RU);
+
+            List<String> eventsAfterCardNameSwitch = flowSoundEffects.events();
+            if (!eventsAfterCardNameSwitch
+                .subList(0, eventsBeforeCardNameSwitch.size())
+                .equals(eventsBeforeCardNameSwitch)) {
+                throw new IllegalStateException("Смена языка перезаписала звуковые события во время печати карты");
+            }
+            List<String> cardNameSwitchEvents =
+                    eventsAfterCardNameSwitch.subList(
+                            eventsBeforeCardNameSwitch.size(),
+                            eventsAfterCardNameSwitch.size()
+            );
+            assertOnlyLanguageSwitchEvents(cardNameSwitchEvents, "смена языка во время печати названия");
+            assertEquals(
+                    revealCountBeforeCardNameSwitch,
+                    countEvents(flowSoundEffects, RecordingSoundEffects.PREDICTION_REVEAL_EVENT),
+                    "смена языка во время печати названия не вызвала звук предсказания"
+            );
+            waitUntil(
+                    "завершение раскрытия карты на новом языке",
+                    () -> onFxThread(() -> flowController.tarot.phase()) == TarotPhase.COMPLETE,
+                    SCENARIO_TIMEOUT_MS
+            );
+            waitUntil(
+                    "печать предсказания и вступления после смены языка во время печати названия",
+                    () -> !onFxThread(() -> flowController.prediction.getText()).isEmpty()
+                    && !onFxThread(() -> flowController.chat.getText()).isEmpty(),
+                    SCENARIO_TIMEOUT_MS
+            );
+            String completedCardText = onFxThread(() -> flowController.card.getText());
+            int completedCardId = cardIdByName(RUSSIAN_CATALOG, completedCardText);
+            String russianPrediction = onFxThread(() -> flowController.prediction.getText());
+            if (RUSSIAN_CATALOG
+                .predictionVariants(completedCardId)
+                .stream()
+                .noneMatch(variant -> variant.startsWith(russianPrediction))) {
+                throw new IllegalStateException(
+                        "Предсказание после смены языка во время печати названия не на русском: «" + russianPrediction + "»"
+                );
+            }
+            String russianChat = onFxThread(() -> flowController.chat.getText());
+            if (!russianOracle
+                .intro()
+                .stream()
+                .anyMatch(variant -> variant.startsWith(russianChat))) {
+                throw new IllegalStateException(
+                        "Вступление Оракула после смены языка во время печати названия не на русском: «" + russianChat + "»"
+                );
+            }
+            assertEquals(
+                    revealCountBeforeCardNameSwitch + 1,
+                    countEvents(flowSoundEffects, RecordingSoundEffects.PREDICTION_REVEAL_EVENT),
+                    "раскрытие после смены языка завершилось один раз на новом языке"
+            );
+            onFxThread(() -> {
+                findButton(flowScene, RESET_DECK_BUTTON_SELECTOR).fire();
+                return null;
+            });
+            Thread.sleep(LANGUAGE_SWITCH_STABILITY_DELAY_MS);
+            assertEquals(
+                    "",
+                    onFxThread(() -> flowController.prediction.getText()),
+                    "после сброса не осталось запоздавших колбэков смены языка"
+            );
+        } finally {
+            onFxThread(() -> {
+                stage.setScene(null);
+                stage.close();
+                return null;
+            });
+        }
+    }
+
+    private static void assertOnlyLanguageSwitchEvents(List<String> switchEvents, String description) {
+        if (switchEvents.equals(List.of(RecordingSoundEffects.UI_CLICK_EVENT))
+                || switchEvents.equals(List.of(
+                        RecordingSoundEffects.UI_CLICK_EVENT,
+                        RecordingSoundEffects.ORACLE_BLIP_STOP_EVENT
+                ))) {
+            return;
+        }
+        throw new IllegalStateException(description + " вызвала лишние звуковые события: " + switchEvents);
+    }
+
     private static void runAutoShuffleFlow(
             Scene scene,
             TarotController controller,
@@ -3961,9 +4202,9 @@ public final class UiSmoke {
     }
 
     private static int majorVariantIndex(TarotCatalog catalog, int cardId, String prediction) {
-        List<MajorPrediction.Variant> variants = catalog.majorPredictionVariants(cardId);
+        List<MajorPredictionVariant> variants = catalog.majorPredictionVariants(cardId);
         for (int variantIndex = 0; variantIndex < variants.size(); variantIndex++) {
-            MajorPrediction.Variant variant = variants.get(variantIndex);
+            MajorPredictionVariant variant = variants.get(variantIndex);
             if ((variant.energy() + "\n" + variant.action()).equals(prediction)) {
                 return variantIndex;
             }
@@ -3972,7 +4213,7 @@ public final class UiSmoke {
     }
 
     private static String formatMajorPrediction(TarotCatalog catalog, int cardId, int variantIndex) {
-        MajorPrediction.Variant variant = catalog.majorPredictionVariants(cardId).get(variantIndex);
+        MajorPredictionVariant variant = catalog.majorPredictionVariants(cardId).get(variantIndex);
         return variant.energy() + "\n" + variant.action();
     }
 

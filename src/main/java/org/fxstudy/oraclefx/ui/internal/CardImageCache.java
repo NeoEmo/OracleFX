@@ -4,6 +4,8 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.function.BiFunction;
+import java.util.function.Function;
 import javafx.scene.image.Image;
 import org.fxstudy.oraclefx.logic.service.i18n.InterfaceLanguage;
 import org.fxstudy.oraclefx.ui.internal.art.TarotCardRenderer;
@@ -29,8 +31,25 @@ public final class CardImageCache {
         }
     };
     private InterfaceLanguage language = InterfaceLanguage.RU;
+    private final Function<Slot, Image> faceImageRenderer;
+    private final BiFunction<Integer, Integer, Image> backImageRenderer;
     private long cachedBackImageKey = -1L;
     private Image backImage;
+
+    public CardImageCache() {
+        this.faceImageRenderer = slot -> TarotCardRenderer.render(
+                slot.card(),
+                scaledPixelSize(slot.width()),
+                scaledPixelSize(slot.height()),
+                language
+        );
+        this.backImageRenderer = TarotCardRenderer::renderBack;
+    }
+
+    CardImageCache(Function<Slot, Image> faceImageRenderer, BiFunction<Integer, Integer, Image> backImageRenderer) {
+        this.faceImageRenderer = Objects.requireNonNull(faceImageRenderer, "faceImageRenderer");
+        this.backImageRenderer = Objects.requireNonNull(backImageRenderer, "backImageRenderer");
+    }
 
     public InterfaceLanguage language() {
         return language;
@@ -56,12 +75,7 @@ public final class CardImageCache {
             int pixelWidth = scaledPixelSize(slot.width());
             int pixelHeight = scaledPixelSize(slot.height());
             long imageKey = computeFaceImageKey(slot.card().id(), pixelWidth, pixelHeight, language);
-            Image faceImage = faceImageCache.computeIfAbsent(imageKey, ignored -> TarotCardRenderer.render(
-                    slot.card(),
-                    pixelWidth,
-                    pixelHeight,
-                    language
-            ));
+            Image faceImage = faceImageCache.computeIfAbsent(imageKey, ignored -> faceImageRenderer.apply(slot));
             slot.faceImage(faceImage);
         }
         refreshBackImageIfNeeded(layout);
@@ -87,7 +101,7 @@ public final class CardImageCache {
         long imageKey = computeBackImageKey(pixelWidth, pixelHeight);
         if (imageKey != cachedBackImageKey || backImage == null) {
             cachedBackImageKey = imageKey;
-            backImage = TarotCardRenderer.renderBack(pixelWidth, pixelHeight);
+            backImage = backImageRenderer.apply(pixelWidth, pixelHeight);
         }
     }
 

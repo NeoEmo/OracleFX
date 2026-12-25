@@ -6,6 +6,7 @@ import com.google.gson.reflect.TypeToken;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
+import java.io.Reader;
 import java.lang.reflect.Type;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
@@ -29,30 +30,23 @@ public final class TarotContentLoader {
     }
 
     static TarotCatalog loadStandard(InterfaceLanguage language) {
-        String localeCode = Objects.requireNonNull(language, "language").code();
+        String languageCode = Objects.requireNonNull(language, "language").code();
         return TarotCatalog.of(
-                readList(localeCode, "cards.json", CardData.class),
-                readList(localeCode, "predictions/full-one.json", TextPrediction.class),
-                readList(localeCode, "predictions/question.json", TextPrediction.class),
-                readList(localeCode, "predictions/major-one.json", MajorPrediction.class),
-                readList(localeCode, "predictions/three-card.json", ThreeCardPrediction.class)
+                readList(languageCode, "cards.json", CardData.class),
+                readList(languageCode, "predictions/full-one.json", TextPrediction.class),
+                readList(languageCode, "predictions/question.json", TextPrediction.class),
+                readList(languageCode, "predictions/major-one.json", MajorPrediction.class),
+                readList(languageCode, "predictions/three-card.json", ThreeCardPrediction.class)
         );
-    }
-
-    /**
-     * Загружает текст Оракула для языка по умолчанию (русского) из JSON-ресурса.
-     */
-    public static OracleTextVariants loadOracleText() {
-        return loadOracleText(InterfaceLanguage.RU);
     }
 
     /**
      * Загружает текст Оракула выбранного языка из JSON-ресурса.
      */
     public static OracleTextVariants loadOracleText(InterfaceLanguage language) {
-        String localeCode = Objects.requireNonNull(language, "language").code();
+        String languageCode = Objects.requireNonNull(language, "language").code();
         OracleTextVariants oracleText =
-                readObject(localeCode, "text/oracle.json", OracleTextJson.class).toOracleTextVariants();
+                readObject(languageCode, "text/oracle.json", OracleTextJson.class).toOracleTextVariants();
         validateOracleText(oracleText);
         return oracleText;
     }
@@ -71,7 +65,7 @@ public final class TarotContentLoader {
         requireVariants(oracleText.reshufflePhrase(), "reshufflePhrase");
     }
 
-    private static void requireVariants(List<String> variants, String fieldName) {
+    static List<String> requireVariants(List<String> variants, String fieldName) {
         if (variants == null || variants.size() != OracleTextJson.VARIANT_COUNT) {
             throw new IllegalStateException(
                     "Ожидалось " + OracleTextJson.VARIANT_COUNT + " варианта Оракула: " + fieldName
@@ -80,28 +74,38 @@ public final class TarotContentLoader {
         for (String variant : variants) {
             requireNonBlank(variant, fieldName);
         }
+        return List.copyOf(variants);
     }
 
-    private static void requireNonBlank(String value, String fieldName) {
+    static String requireNonBlank(String value, String fieldName) {
         if (value == null || value.isBlank()) {
             throw new IllegalStateException("Пустое поле текста Оракула: " + fieldName);
         }
+        return value;
     }
 
-    private static <T> List<T> readList(String localeCode, String relativePath, Class<T> elementType) {
+    private static <T> List<T> readList(String languageCode, String relativePath, Class<T> elementType) {
         Type listType = TypeToken.getParameterized(List.class, elementType).getType();
-        return readJson(localeCode, relativePath, listType);
+        return readJson(languageCode, relativePath, listType);
     }
 
-    private static <T> T readObject(String localeCode, String relativePath, Class<T> valueType) {
-        return readJson(localeCode, relativePath, valueType);
+    private static <T> T readObject(String languageCode, String relativePath, Class<T> valueType) {
+        return readJson(languageCode, relativePath, valueType);
     }
 
-    private static <T> T readJson(String localeCode, String relativePath, Type valueType) {
-        String resourcePath = ResourcePaths.fixture(localeCode, relativePath);
+    private static <T> T readJson(String languageCode, String relativePath, Type valueType) {
+        String resourcePath = ResourcePaths.fixture(languageCode, relativePath);
         try (InputStream stream = open(resourcePath);
                 InputStreamReader reader = new InputStreamReader(stream, StandardCharsets.UTF_8)
         ) {
+            return parseJson(reader, valueType, resourcePath);
+        } catch (IOException exception) {
+            throw new IllegalStateException("Не удалось прочитать ресурс " + resourcePath, exception);
+        }
+    }
+
+    static <T> T parseJson(Reader reader, Type valueType, String resourcePath) {
+        try {
             T value = GSON.fromJson(reader, valueType);
             if (value == null) {
                 throw new IllegalStateException("Ресурс пуст: " + resourcePath);
@@ -109,8 +113,6 @@ public final class TarotContentLoader {
             return value;
         } catch (JsonParseException exception) {
             throw new IllegalStateException("Некорректный JSON в ресурсе " + resourcePath, exception);
-        } catch (IOException exception) {
-            throw new IllegalStateException("Не удалось прочитать ресурс " + resourcePath, exception);
         }
     }
 

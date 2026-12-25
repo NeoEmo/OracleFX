@@ -44,22 +44,11 @@ public record OracleTextJson(
     }
 
     private static List<String> requireVariants(List<String> variants, String fieldName) {
-        if (variants == null || variants.size() != VARIANT_COUNT) {
-            throw new IllegalStateException("Ожидалось " + VARIANT_COUNT + " варианта Оракула: " + fieldName);
-        }
-        for (String variant : variants) {
-            if (variant == null || variant.isBlank()) {
-                throw new IllegalStateException("Пустое поле текста Оракула: " + fieldName);
-            }
-        }
-        return List.copyOf(variants);
+        return TarotContentLoader.requireVariants(variants, fieldName);
     }
 
     private static String requireLabel(String label, String fieldName) {
-        if (label == null || label.isBlank()) {
-            throw new IllegalStateException("Пустое поле текста Оракула: " + fieldName);
-        }
-        return label;
+        return TarotContentLoader.requireNonBlank(label, fieldName);
     }
 
     private static Map<SpreadPosition, List<String>> positionPromptVariants(

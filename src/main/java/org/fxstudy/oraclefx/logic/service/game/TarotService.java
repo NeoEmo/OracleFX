@@ -28,7 +28,7 @@ import org.fxstudy.oraclefx.logic.service.i18n.Messages;
  * вытягивает карты по одной на клик и собирает предсказание после выбора всех позиций.
  */
 public final class TarotService {
-    private final Map<InterfaceLanguage, TarotCatalog> catalogs;
+    private final EnumMap<InterfaceLanguage, TarotCatalog> catalogs;
     private final Map<DeckKind, TarotDeck> decks;
     private final RandomVariantSelector variantSelector;
     private InterfaceLanguage language;
@@ -38,19 +38,19 @@ public final class TarotService {
     }
 
     public TarotService(RandomGenerator random) {
-        this(defaultCatalogs(), InterfaceLanguage.RU, random);
+        this(emptyCatalogs(), InterfaceLanguage.RU, random);
     }
 
     public TarotService(RandomGenerator random, InterfaceLanguage language) {
-        this(defaultCatalogs(), language, random);
+        this(emptyCatalogs(), language, random);
     }
 
     public TarotService(TarotCatalog catalog, RandomGenerator random) {
-        this(catalogsWithRussian(catalog), InterfaceLanguage.RU, random);
+        this(singleCatalog(catalog), InterfaceLanguage.RU, random);
     }
 
     public TarotService(TarotCatalog ruCatalog, TarotCatalog enCatalog, RandomGenerator random) {
-        this(Map.of(InterfaceLanguage.RU, ruCatalog, InterfaceLanguage.EN, enCatalog), InterfaceLanguage.RU, random);
+        this(twoCatalogs(ruCatalog, enCatalog), InterfaceLanguage.RU, random);
     }
 
     public TarotService(
@@ -59,7 +59,7 @@ public final class TarotService {
             InterfaceLanguage language,
             RandomGenerator random
     ) {
-        this(Map.of(InterfaceLanguage.RU, ruCatalog, InterfaceLanguage.EN, enCatalog), language, random);
+        this(twoCatalogs(ruCatalog, enCatalog), language, random);
     }
 
     public TarotService(
@@ -67,15 +67,15 @@ public final class TarotService {
             InterfaceLanguage language,
             RandomGenerator random
     ) {
-        Objects.requireNonNull(catalogs, "catalogs");
-        Map<InterfaceLanguage, TarotCatalog> validatedCatalogs = new EnumMap<>(InterfaceLanguage.class);
-        for (InterfaceLanguage supportedLanguage : InterfaceLanguage.values()) {
-            validatedCatalogs.put(
-                    supportedLanguage,
-                    Objects.requireNonNull(catalogs.get(supportedLanguage), "catalogs[" + supportedLanguage + "]")
-            );
-        }
-        this.catalogs = Map.copyOf(validatedCatalogs);
+        this(completeCatalogs(catalogs), language, random);
+    }
+
+    private TarotService(
+            EnumMap<InterfaceLanguage, TarotCatalog> explicitCatalogs,
+            InterfaceLanguage language,
+            RandomGenerator random
+    ) {
+        this.catalogs = Objects.requireNonNull(explicitCatalogs, "catalogs");
         this.language = Objects.requireNonNull(language, "language");
         RandomGenerator sharedRandom = Objects.requireNonNull(random, "random");
         this.variantSelector = new RandomVariantSelector(sharedRandom);
@@ -175,20 +175,30 @@ public final class TarotService {
     public Optional<Reading> relocalize(SpreadSession session, Messages messages) {
         Objects.requireNonNull(session, "session");
         Objects.requireNonNull(messages, "messages");
-        TarotCatalog targetCatalog = catalogFor(messages.language());
+        InterfaceLanguage targetLanguage = messages.language();
+        TarotCatalog targetCatalog = catalogFor(targetLanguage);
         Optional<QuestionText> question = session.question().map(QuestionText::fromInput);
         ReadingComposer futureComposer = session.isQuestion()
-                ? s -> composeQuestion(s, question.orElseThrow(), messages, targetCatalog, null)
-                : s -> composeSpread(s, targetCatalog, null);
+                ? spreadSession -> composeQuestion(spreadSession, question.orElseThrow(), messages, targetCatalog, null)
+                : spreadSession -> composeSpread(spreadSession, targetCatalog, null);
         if (!session.isComplete() || !session.hasCompletedReading()) {
             session.replaceReadingComposer(futureComposer);
+            language = targetLanguage;
             return Optional.empty();
         }
         VariantIndices fixedIndices = session.complete().variantIndices();
         ReadingComposer relocalizedComposer = session.isQuestion()
-                ? s -> composeQuestion(s, question.orElseThrow(), messages, targetCatalog, fixedIndices)
-                : s -> composeSpread(s, targetCatalog, fixedIndices);
-        return Optional.of(session.recompose(relocalizedComposer));
+                ? spreadSession -> composeQuestion(
+                        spreadSession,
+                        question.orElseThrow(),
+                        messages,
+                        targetCatalog,
+                        fixedIndices
+        )
+                : spreadSession -> composeSpread(spreadSession, targetCatalog, fixedIndices);
+        Reading reading = session.recompose(relocalizedComposer);
+        language = targetLanguage;
+        return Optional.of(reading);
     }
 
     private TarotDeck deckFor(DeckKind kind) {
@@ -196,8 +206,14 @@ public final class TarotService {
         return decks.get(kind);
     }
 
-    private TarotCatalog catalogFor(InterfaceLanguage targetLanguage) {
-        return Objects.requireNonNull(catalogs.get(targetLanguage), "catalog");
+    private synchronized TarotCatalog catalogFor(InterfaceLanguage targetLanguage) {
+        Objects.requireNonNull(targetLanguage, "language");
+        TarotCatalog catalog = catalogs.get(targetLanguage);
+        if (catalog == null) {
+            catalog = TarotCatalog.standard(targetLanguage);
+            catalogs.put(targetLanguage, catalog);
+        }
+        return catalog;
     }
 
     /**
@@ -251,22 +267,35 @@ public final class TarotService {
         return variantAt(catalog.predictionVariants(card.id()), indices.at(0));
     }
 
-    private static Map<InterfaceLanguage, TarotCatalog> defaultCatalogs() {
-        Map<InterfaceLanguage, TarotCatalog> result = new EnumMap<>(InterfaceLanguage.class);
-        for (InterfaceLanguage supportedLanguage : InterfaceLanguage.values()) {
-            result.put(supportedLanguage, TarotCatalog.standard(supportedLanguage));
-        }
-        return result;
+    private static EnumMap<InterfaceLanguage, TarotCatalog> emptyCatalogs() {
+        return new EnumMap<>(InterfaceLanguage.class);
     }
 
-    private static Map<InterfaceLanguage, TarotCatalog> catalogsWithRussian(TarotCatalog catalog) {
-        TarotCatalog russianCatalog = Objects.requireNonNull(catalog, "catalog");
-        return Map.of(
-                InterfaceLanguage.RU,
-                russianCatalog,
-                InterfaceLanguage.EN,
-                TarotCatalog.standard(InterfaceLanguage.EN)
-        );
+    private static EnumMap<InterfaceLanguage, TarotCatalog> singleCatalog(TarotCatalog catalog) {
+        EnumMap<InterfaceLanguage, TarotCatalog> catalogs = emptyCatalogs();
+        catalogs.put(InterfaceLanguage.RU, Objects.requireNonNull(catalog, "catalog"));
+        return catalogs;
+    }
+
+    private static EnumMap<InterfaceLanguage, TarotCatalog> twoCatalogs(TarotCatalog ruCatalog, TarotCatalog enCatalog) {
+        EnumMap<InterfaceLanguage, TarotCatalog> catalogs = emptyCatalogs();
+        catalogs.put(InterfaceLanguage.RU, Objects.requireNonNull(ruCatalog, "ruCatalog"));
+        catalogs.put(InterfaceLanguage.EN, Objects.requireNonNull(enCatalog, "enCatalog"));
+        return catalogs;
+    }
+
+    private static EnumMap<InterfaceLanguage, TarotCatalog> completeCatalogs(
+            Map<InterfaceLanguage, TarotCatalog> catalogs
+    ) {
+        Objects.requireNonNull(catalogs, "catalogs");
+        EnumMap<InterfaceLanguage, TarotCatalog> validatedCatalogs = emptyCatalogs();
+        for (InterfaceLanguage supportedLanguage : InterfaceLanguage.values()) {
+            validatedCatalogs.put(
+                    supportedLanguage,
+                    Objects.requireNonNull(catalogs.get(supportedLanguage), "catalogs[" + supportedLanguage + "]")
+            );
+        }
+        return validatedCatalogs;
     }
 
     private Reading composeQuestion(

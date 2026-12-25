@@ -1,7 +1,5 @@
 package org.fxstudy.oraclefx.logic.model.prediction;
 
-import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 
 /**
@@ -9,13 +7,6 @@ import java.util.List;
  */
 public record TextPrediction(int id, List<String> variants) {
     public TextPrediction {
-        variants = copyVariants(variants);
-    }
-
-    private static List<String> copyVariants(List<String> variants) {
-        if (variants == null) {
-            return null;
-        }
-        return Collections.unmodifiableList(new ArrayList<>(variants));
+        variants = PredictionVariants.copy(variants);
     }
 }

@@ -55,7 +55,7 @@
 сообщений. Ниже — фактическая раскладка файлов.
 
 - `src/main/resources/org/fxstudy/oraclefx/fixtures/` — симметричные
-  locale-каталоги `ru/` и `en/` (по 6 JSON-файлов каждый): `cards.json`,
+  языковые каталоги `ru/` и `en/` (по 6 JSON-файлов каждый): `cards.json`,
   `predictions/question.json`, `predictions/full-one.json`,
   `predictions/major-one.json`, `predictions/three-card.json` и
   `text/oracle.json`; старые постраничные фикстуры и общий корень без языка
@@ -149,8 +149,9 @@
 - `org.fxstudy.oraclefx.logic.model.card` — модель карт.
 - `org.fxstudy.oraclefx.logic.model.deck` — виды колод и `TarotDeck`.
 - `org.fxstudy.oraclefx.logic.model.prediction` — модели предсказаний:
-  `TextPrediction`, `MajorPrediction` (пары `energy`/`action`), `ThreeCardPrediction`,
-  `Reading`, `VariantIndices`, `OracleText`, `OracleTextVariants`,
+  `TextPrediction`, `MajorPrediction` (список пар `MajorPredictionVariant` с
+  `energy`/`action`), `ThreeCardPrediction`,
+  `Reading`, `VariantIndices`, `OracleTextVariants`,
   `QuestionText`, `SpreadPosition`, `SpreadSize`.
 - `org.fxstudy.oraclefx.logic.model.spread` — доменный ход расклада
   `SpreadSession` (вытягивание по одной карте на клик, позиции по порядку
@@ -158,8 +159,8 @@
 - `org.fxstudy.oraclefx.logic.service` — корневой пакет без production-классов;
   сервисы разложены по подпакетам ниже.
 - `org.fxstudy.oraclefx.logic.service.content` — загрузка и выбор контента:
-  каталог `TarotCatalog` (стандартный каталог кэшируется отдельно для `RU` и
-  `EN`), загрузчик `TarotContentLoader` (читает `fixtures/<code>/` и
+  каталог `TarotCatalog` (стандартный каталог загружается лениво и кэшируется
+  отдельно для `RU` и `EN`), загрузчик `TarotContentLoader` (читает `fixtures/<code>/` и
   валидирует id, дубли, непустые значения и ровно три варианта), JSON-форма
   `OracleTextJson`, `RandomVariantSelector` (выбор индекса/элемента через
   внедряемый `RandomGenerator`) и сервис текста Оракула `OracleTextService`
@@ -184,7 +185,7 @@
   `LinkOpener` и `ResilientLinkOpener`.
 - `org.fxstudy.oraclefx.logic.service.i18n` — локализация `Messages` и
   `InterfaceLanguage`: коды `ru`/`en` выбирают `messages*.properties` и
-  locale-каталог контента `fixtures/ru`/`fixtures/en`.
+  языковой каталог контента `fixtures/ru`/`fixtures/en`.
 - `org.fxstudy.oraclefx.audio` — публичные движки на `javafx-media`:
   `AudioClipSfxEngine` загружает короткие WAV-ресурсы через `AudioClip`,
   применяет громкость эффектов и mute, заменяет предыдущий экземпляр
@@ -227,8 +228,11 @@
   кэша `CardImageCache`) и просит `ReadingFlowCoordinator.relocalize`
   пересобрать активный расклад: карты, колода, счётчик и вопрос сохраняются,
   а названия карт, предсказание, чат Оракула и подписи позиций обновляются
-  на новом языке с сохранением выбранных индексов вариантов (если текст ещё
-  печатался, печать аккуратно завершается). Ответственности вынесены
+  на новом языке с сохранением выбранных индексов вариантов (активные
+  typewriter'ы при этом отменяются без побочных эффектов завершения, а
+  незавершённая печать названия карты продолжается на новом языке).
+  `SpeechKind`, `SpeechPart` и `PendingCardReveal` вынесены в отдельные
+  package-private типы пакета `controller`; ответственности вынесены
   в отдельные типы: `SettingsMenu` строит и обновляет единое меню настроек
   (язык, тема, громкости, mute, ссылки) с сохранением id/порядка пунктов,
   удерживает popup внутри окна и назначает интерактивные курсоры пунктам и
@@ -294,7 +298,10 @@
   Оракула, подписи/ранги на лицах карт и сообщения об ошибке/fallback Оракула.
   Контент лежит в `fixtures/ru/` и `fixtures/en/` по единой схеме из 6
   JSON-файлов; каждая динамическая запись содержит ровно три непустых
-  варианта. Выбор случайного варианта идёт через `RandomVariantSelector` с
+  варианта. Языковые каталоги и текст Оракула загружаются лениво по
+  выбранному языку и возвращают полный локализованный fallback при ошибке
+  или некорректном содержимом файла; выбор случайного варианта идёт через
+  `RandomVariantSelector` с
   внедряемым `RandomGenerator`: предсказание и ответ на вопрос выбираются на
   каждый расклад/вопрос; в раскладе на три карты позиции `past`, `present`,
   `future` выбираются независимо (27 комбинаций на карту); в `major-one`

@@ -6,7 +6,7 @@
 ## Runtime-библиотеки
 
 - **Gson 2.15.0** (`com.google.code.gson:gson`) — чтение JSON-фикстур из
-  симметричных locale-каталогов `fixtures/ru/` и `fixtures/en/` (`cards.json`,
+  симметричных языковых каталогов `fixtures/ru/` и `fixtures/en/` (`cards.json`,
   `predictions/question.json`, `predictions/full-one.json`,
   `predictions/major-one.json`, `predictions/three-card.json`,
   `text/oracle.json`) и проверка данных каталога, включая ровно три варианта

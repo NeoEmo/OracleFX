@@ -1,7 +1,7 @@
 package org.fxstudy.oraclefx.logic.service.i18n;
 
 /**
- * Язык интерфейса и локализованного контента приложения: выбирает locale-каталог
+ * Язык интерфейса и локализованного контента приложения: выбирает языковой каталог
  * фикстур {@code fixtures/<code>/} и тексты интерфейса.
  */
 public enum InterfaceLanguage {

@@ -26,13 +26,22 @@ public final class ResourcePaths {
     private ResourcePaths() {
     }
 
-    public static String fixture(String localeCode, String relativePath) {
-        Objects.requireNonNull(localeCode, "localeCode");
+    public static String fixture(String languageCode, String relativePath) {
+        Objects.requireNonNull(languageCode, "languageCode");
         Objects.requireNonNull(relativePath, "relativePath");
-        if (localeCode.isBlank()) {
+        if (languageCode.isBlank()) {
             throw new IllegalArgumentException("Код языка не должен быть пустым");
         }
-        return FIXTURES_DIRECTORY + localeCode + "/" + relativePath;
+        if (languageCode.contains("/") || languageCode.contains("\\") || languageCode.contains("..")) {
+            throw new IllegalArgumentException("Код языка не должен содержать путь: " + languageCode);
+        }
+        if (relativePath.isBlank()
+                || relativePath.startsWith("/")
+                || relativePath.contains("\\")
+                || relativePath.contains("..")) {
+            throw new IllegalArgumentException("Относительный путь ресурса недопустим: " + relativePath);
+        }
+        return FIXTURES_DIRECTORY + languageCode + "/" + relativePath;
     }
 
     public static String font(String fileName) {

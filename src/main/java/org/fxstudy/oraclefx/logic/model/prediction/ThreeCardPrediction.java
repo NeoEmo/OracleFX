@@ -1,7 +1,5 @@
 package org.fxstudy.oraclefx.logic.model.prediction;
 
-import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 
 /**
@@ -10,9 +8,9 @@ import java.util.List;
  */
 public record ThreeCardPrediction(int id, List<String> past, List<String> present, List<String> future) {
     public ThreeCardPrediction {
-        past = copyVariants(past);
-        present = copyVariants(present);
-        future = copyVariants(future);
+        past = PredictionVariants.copy(past);
+        present = PredictionVariants.copy(present);
+        future = PredictionVariants.copy(future);
     }
 
     /**
@@ -26,12 +24,5 @@ public record ThreeCardPrediction(int id, List<String> past, List<String> presen
             case 2 -> future;
             default -> throw new IllegalArgumentException("Неизвестная позиция расклада: " + position);
         };
-    }
-
-    private static List<String> copyVariants(List<String> variants) {
-        if (variants == null) {
-            return null;
-        }
-        return Collections.unmodifiableList(new ArrayList<>(variants));
     }
 }

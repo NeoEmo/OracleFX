@@ -82,8 +82,8 @@ public final class DistributionSmoke {
         return resourcePath.startsWith("/") ? resourcePath.substring(1) : resourcePath;
     }
 
-    private static String messagesEntry(String localeSuffix) {
-        return ResourcePaths.MESSAGES_BUNDLE.replace('.', '/') + localeSuffix + ".properties";
+    private static String messagesEntry(String languageSuffix) {
+        return ResourcePaths.MESSAGES_BUNDLE.replace('.', '/') + languageSuffix + ".properties";
     }
 
     @SuppressWarnings("java:S1172")
