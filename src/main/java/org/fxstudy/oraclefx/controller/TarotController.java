@@ -24,6 +24,7 @@ import org.fxstudy.oraclefx.logic.service.i18n.InterfaceLanguage;
 import org.fxstudy.oraclefx.logic.service.i18n.Messages;
 import org.fxstudy.oraclefx.logic.service.link.ExternalLink;
 import org.fxstudy.oraclefx.logic.service.link.ResilientLinkOpener;
+import org.fxstudy.oraclefx.logic.service.settings.GraphicsSettings;
 import org.fxstudy.oraclefx.logic.service.settings.KeyBindings;
 import org.fxstudy.oraclefx.logic.service.settings.MusicTheme;
 import org.fxstudy.oraclefx.logic.service.settings.SoundSettings;
@@ -62,6 +63,7 @@ public class TarotController implements AppMenuActions, SettingsWindowActions, R
     private SettingsWindow settingsWindow;
     private ReadingFlowCoordinator readingFlow;
     private SoundSettings soundSettings;
+    private GraphicsSettings graphicsSettings;
     private KeyBindings keyBindings;
     private InterfaceLanguage language;
     private Messages messages;
@@ -79,6 +81,7 @@ public class TarotController implements AppMenuActions, SettingsWindowActions, R
         language = dependencies.languagePreferences().load();
         soundSettings = dependencies.soundPreferences().load();
         keyBindings = dependencies.keyBindingsPreferences().load();
+        graphicsSettings = dependencies.graphicsPreferences().load();
         dependencies.soundEffects().applySettings(soundSettings);
         dependencies.musicEngine().start(soundSettings);
         messages = new Messages(language);
@@ -86,6 +89,7 @@ public class TarotController implements AppMenuActions, SettingsWindowActions, R
         if (tarot != null) {
             tarot.setLanguage(language);
         }
+        applyGraphicsSettings(graphicsSettings);
         OracleTextService oracleTextService = dependencies.oracleTextService();
         applyCursorPolicy();
         appMenu = new AppMenu(settingsMenu, this);
@@ -118,6 +122,10 @@ public class TarotController implements AppMenuActions, SettingsWindowActions, R
 
     public KeyBindings keyBindings() {
         return keyBindings;
+    }
+
+    public GraphicsSettings graphicsSettings() {
+        return graphicsSettings;
     }
 
     public void addKeyBindingsListener(Consumer<KeyBindings> listener) {
@@ -195,6 +203,12 @@ public class TarotController implements AppMenuActions, SettingsWindowActions, R
     }
 
     @Override
+    public void onParticlesToggleRequested() {
+        dependencies.soundEffects().playUiClick();
+        changeParticlesEnabled(!graphicsSettings.particlesEnabled());
+    }
+
+    @Override
     public void onKeyBindingsChanged(KeyBindings updatedKeyBindings) {
         Objects.requireNonNull(updatedKeyBindings, "updatedKeyBindings");
         keyBindings = updatedKeyBindings;
@@ -217,6 +231,7 @@ public class TarotController implements AppMenuActions, SettingsWindowActions, R
             return;
         }
         settingsWindow.refresh(messages, language, soundSettings, keyBindings);
+        settingsWindow.refreshParticlesSelection(graphicsSettings.particlesEnabled());
         settingsWindow.selectTab(SettingsTab.SOUND);
         settingsWindow.show(owner);
     }
@@ -272,6 +287,27 @@ public class TarotController implements AppMenuActions, SettingsWindowActions, R
         settingsWindow.refreshMuteSelection(soundSettings.muted());
     }
 
+    private void changeParticlesEnabled(boolean particlesEnabled) {
+        if (particlesEnabled == graphicsSettings.particlesEnabled()) {
+            settingsWindow.refreshParticlesSelection(graphicsSettings.particlesEnabled());
+            return;
+        }
+        GraphicsSettings updatedSettings = graphicsSettings.withParticlesEnabled(particlesEnabled);
+        graphicsSettings = updatedSettings;
+        dependencies.graphicsPreferences().save(updatedSettings);
+        applyGraphicsSettings(updatedSettings);
+        settingsWindow.refreshParticlesSelection(updatedSettings.particlesEnabled());
+    }
+
+    private void applyGraphicsSettings(GraphicsSettings settings) {
+        if (oracle != null) {
+            oracle.setParticlesEnabled(settings.particlesEnabled());
+        }
+        if (tarot != null) {
+            tarot.setParticlesEnabled(settings.particlesEnabled());
+        }
+    }
+
     private int normalizeVolume(double sliderValue) {
         return (int) Math.round(sliderValue);
     }
@@ -292,6 +328,7 @@ public class TarotController implements AppMenuActions, SettingsWindowActions, R
         appMenu.refresh(messages);
         refreshDeckCounter();
         settingsWindow.refresh(messages, language, soundSettings, keyBindings);
+        settingsWindow.refreshParticlesSelection(graphicsSettings.particlesEnabled());
         refreshQuestionPrompt();
     }
 

@@ -24,6 +24,7 @@ import javafx.stage.Stage;
 import javafx.stage.Window;
 import org.fxstudy.oraclefx.logic.service.i18n.InterfaceLanguage;
 import org.fxstudy.oraclefx.logic.service.i18n.Messages;
+import org.fxstudy.oraclefx.logic.service.settings.GraphicsSettings;
 import org.fxstudy.oraclefx.logic.service.settings.KeyBindings;
 import org.fxstudy.oraclefx.logic.service.settings.MusicTheme;
 import org.fxstudy.oraclefx.logic.service.settings.SoundSettings;
@@ -63,13 +64,13 @@ public final class SettingsWindow {
     private static final String VOLUME_VALUE_STYLE_CLASS = "settings-volume-value";
     private static final String SLIDER_STYLE_CLASS = "settings-slider";
     private static final String SECTION_CAPTION_STYLE_CLASS = "settings-section-caption";
-    private static final String PLACEHOLDER_STYLE_CLASS = "settings-placeholder";
     private static final String FOOTER_STYLE_CLASS = "settings-window-footer";
     private static final String EXIT_BUTTON_STYLE_CLASS = "settings-exit-button";
     private static final String TAB_ID_PREFIX = "settings-tab-";
     private static final String TAB_CONTENT_ID_PREFIX = "settings-content-";
     private static final String LANGUAGE_ITEM_ID_PREFIX = "language-";
     private static final String THEME_ITEM_ID_PREFIX = "theme-";
+    public static final String PARTICLES_TOGGLE_ID = "particlesToggle";
     private static final String MUTE_ITEM_ID = "mute-toggle";
     private static final String MUSIC_THEME_CAPTION_ID = "musicThemeCaption";
     private static final String MUSIC_VOLUME_CAPTION_ID = "musicVolumeCaption";
@@ -79,7 +80,6 @@ public final class SettingsWindow {
     private static final String MUSIC_VOLUME_SLIDER_ID = "musicVolumeSlider";
     private static final String SFX_VOLUME_SLIDER_ID = "sfxVolumeSlider";
     private static final String LANGUAGE_CAPTION_ID = "settings-language-caption";
-    private static final String GRAPHICS_PLACEHOLDER_ID = "graphicsPlaceholder";
     private static final String TAB_HEADER_STYLE_CLASS = "tab";
     private static final double WINDOW_WIDTH = 680.0;
     private static final double WINDOW_HEIGHT = 500.0;
@@ -110,8 +110,8 @@ public final class SettingsWindow {
     private final Slider musicVolumeSlider;
     private final Slider sfxVolumeSlider;
     private final CheckBox muteCheckBox;
+    private final CheckBox particlesCheckBox;
     private final Label languageCaption;
-    private final Label graphicsPlaceholder;
     private final Button exitButton;
     private final KeyBindingsPanel keyBindingsPanel;
     private boolean ownerInitialized;
@@ -164,7 +164,12 @@ public final class SettingsWindow {
         languageCaption = new Label();
         languageCaption.setId(LANGUAGE_CAPTION_ID);
         languageCaption.getStyleClass().add(SECTION_CAPTION_STYLE_CLASS);
-        graphicsPlaceholder = createPlaceholder(GRAPHICS_PLACEHOLDER_ID);
+        particlesCheckBox = new CheckBox();
+        particlesCheckBox.setId(PARTICLES_TOGGLE_ID);
+        particlesCheckBox.getStyleClass().add(CHECK_STYLE_CLASS);
+        particlesCheckBox.setSelected(GraphicsSettings.DEFAULT_PARTICLES_ENABLED);
+        particlesCheckBox.setOnAction(event -> actions.onParticlesToggleRequested());
+        AppCursors.applyInteractiveCursor(particlesCheckBox);
         exitButton = new Button();
         exitButton.setId(EXIT_BUTTON_ID);
         exitButton.getStyleClass().add(EXIT_BUTTON_STYLE_CLASS);
@@ -320,7 +325,7 @@ public final class SettingsWindow {
         sfxVolumeCaption.setText(messages.sfxVolumeLabel());
         muteCheckBox.setText(messages.muteLabel());
         languageCaption.setText(messages.languageLabel());
-        graphicsPlaceholder.setText(messages.graphicsTabPlaceholder());
+        particlesCheckBox.setText(messages.particlesLabel());
         keyBindingsPanel.refresh(messages, keyBindings);
         exitButton.setText(messages.exitLabel());
         refreshLanguageSelection(language);
@@ -355,6 +360,10 @@ public final class SettingsWindow {
         muteCheckBox.setSelected(muted);
     }
 
+    public void refreshParticlesSelection(boolean particlesEnabled) {
+        particlesCheckBox.setSelected(particlesEnabled);
+    }
+
     public void refreshVolumeValueLabels(Messages messages, SoundSettings soundSettings) {
         Objects.requireNonNull(messages, "messages");
         Objects.requireNonNull(soundSettings, "soundSettings");
@@ -381,7 +390,7 @@ public final class SettingsWindow {
     private void populateTab(SettingsTab settingsTab, VBox content) {
         switch (settingsTab) {
             case SOUND -> populateSoundTab(content);
-            case GRAPHICS -> content.getChildren().add(graphicsPlaceholder);
+            case GRAPHICS -> populateGraphicsTab(content);
             case CONTROLS -> {
                 Node controlsView = keyBindingsPanel.view();
                 VBox.setVgrow(controlsView, Priority.ALWAYS);
@@ -404,6 +413,10 @@ public final class SettingsWindow {
         content.getChildren().add(createVolumeControl(musicVolumeCaption, musicVolumeSlider, musicVolumeValue));
         content.getChildren().add(createVolumeControl(sfxVolumeCaption, sfxVolumeSlider, sfxVolumeValue));
         content.getChildren().add(muteCheckBox);
+    }
+
+    private void populateGraphicsTab(VBox content) {
+        content.getChildren().add(particlesCheckBox);
     }
 
     private void populateApplicationTab(VBox content) {
@@ -439,15 +452,6 @@ public final class SettingsWindow {
         value.setMinWidth(VOLUME_VALUE_MIN_WIDTH);
         value.getStyleClass().add(VOLUME_VALUE_STYLE_CLASS);
         return value;
-    }
-
-    private Label createPlaceholder(String placeholderId) {
-        Label placeholder = new Label();
-        placeholder.setId(placeholderId);
-        placeholder.setWrapText(true);
-        placeholder.setMaxWidth(Double.MAX_VALUE);
-        placeholder.getStyleClass().add(PLACEHOLDER_STYLE_CLASS);
-        return placeholder;
     }
 
     private Slider createVolumeSlider(String sliderId, int initialValue) {

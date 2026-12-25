@@ -101,6 +101,10 @@ public final class Messages {
         return text("settings.graphics.placeholder");
     }
 
+    public String particlesLabel() {
+        return text("settings.graphics.particles");
+    }
+
     public String languageLabel() {
         return text("settings.language");
     }

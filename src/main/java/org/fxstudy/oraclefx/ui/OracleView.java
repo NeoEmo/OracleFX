@@ -41,6 +41,7 @@ public class OracleView extends Region {
     private long lastStarRenderNanos;
     private boolean staticLayerDirty = true;
     private boolean starLayerDirty = true;
+    private boolean particlesEnabled = true;
     private double elapsedSeconds;
     private final OracleAnimationState animationState = new OracleAnimationState();
     private final List<Star> stars = new ArrayList<>();
@@ -77,7 +78,7 @@ public class OracleView extends Region {
                 }
                 render();
                 // Звёзды мерцают медленнее Оракула — так меньше нагрузка на CPU
-                if (starLayerDirty || lastStarRenderNanos == 0L || now - lastStarRenderNanos >= STAR_INTERVAL_NANOS) {
+                if (particlesEnabled && isStarRenderDue(now)) {
                     starLayerDirty = false;
                     lastStarRenderNanos = now;
                     renderStars();
@@ -125,6 +126,39 @@ public class OracleView extends Region {
         return !pose.isTalking() && pose.visionEnvelope() <= 0.0;
     }
 
+    /**
+     * Включает или отключает декоративные частицы: мерцающий слой звёзд и
+     * фоновые моты. Оракул, свечи, хрустальный шар и их анимации остаются.
+     */
+    public void setParticlesEnabled(boolean particlesEnabled) {
+        if (this.particlesEnabled == particlesEnabled) {
+            return;
+        }
+        this.particlesEnabled = particlesEnabled;
+        if (particlesEnabled) {
+            starLayerDirty = true;
+            lastStarRenderNanos = 0L;
+        } else {
+            starLayerDirty = false;
+            clearStars();
+        }
+        if (getWidth() > 1.0 && getHeight() > 1.0) {
+            render();
+            if (particlesEnabled) {
+                starLayerDirty = false;
+                renderStars();
+            }
+        }
+    }
+
+    public boolean isParticlesEnabled() {
+        return particlesEnabled;
+    }
+
+    private boolean isStarRenderDue(long now) {
+        return starLayerDirty || lastStarRenderNanos == 0L || now - lastStarRenderNanos >= STAR_INTERVAL_NANOS;
+    }
+
     @Override
     protected void layoutChildren() {
         double width = Math.max(1, getWidth());
@@ -150,7 +184,11 @@ public class OracleView extends Region {
             renderStatic();
         }
         render();
-        renderStars();
+        if (particlesEnabled) {
+            renderStars();
+        } else {
+            clearStars();
+        }
     }
 
     private void seedStars() {
@@ -207,6 +245,10 @@ public class OracleView extends Region {
      * Слой мерцающих звёзд по всей площади окна (обновляется реже Оракула).
      */
     private void renderStars() {
+        if (!particlesEnabled) {
+            clearStars();
+            return;
+        }
         double width = starsCanvas.getWidth();
         double height = starsCanvas.getHeight();
         if (width <= 1 || height <= 1) {
@@ -214,6 +256,10 @@ public class OracleView extends Region {
         }
         GraphicsContext graphics = starsCanvas.getGraphicsContext2D();
         OracleBackdropRenderer.renderStars(graphics, width, height, stars, elapsedSeconds);
+    }
+
+    private void clearStars() {
+        starsCanvas.getGraphicsContext2D().clearRect(0, 0, starsCanvas.getWidth(), starsCanvas.getHeight());
     }
 
     private void render() {
@@ -269,7 +315,9 @@ public class OracleView extends Region {
                 pose.visionElapsedSeconds()
         );
         OraclePropsRenderer.drawCandles(graphics, elapsedSeconds);
-        OraclePropsRenderer.drawMotes(graphics, elapsedSeconds, motes);
+        if (particlesEnabled) {
+            OraclePropsRenderer.drawMotes(graphics, elapsedSeconds, motes);
+        }
 
         graphics.restore();
     }
