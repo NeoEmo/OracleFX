@@ -6,7 +6,7 @@ import org.fxstudy.oraclefx.logic.service.settings.MusicTheme;
 /**
  * Действия, которые окно настроек сообщает контроллеру.
  */
-interface SettingsWindowActions {
+interface SettingsWindowActions extends KeyBindingsActions {
     void onLanguageSelected(InterfaceLanguage selectedLanguage);
 
     void onMusicThemeSelected(MusicTheme selectedTheme);

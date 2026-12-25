@@ -524,6 +524,131 @@
     -fx-effect: dropshadow(gaussian, -app-teal-thumb-glow, 10, 0.25, 0, 0);
 }
 
+/* ---- Вкладка Управление: раскладка клавиш ---- */
+
+.keybinding-controls-panel {
+    -fx-background-color: transparent;
+}
+
+.keybinding-controls-content {
+    -fx-spacing: 8;
+    -fx-padding: 0;
+}
+
+.keybinding-action-list {
+    -fx-spacing: 6;
+    -fx-padding: 2 6 2 2;
+}
+
+.keybinding-scroll {
+    -fx-background-color: transparent;
+    -fx-background: transparent;
+    -fx-padding: 0;
+    -fx-fit-to-width: true;
+}
+
+.keybinding-scroll > .viewport {
+    -fx-background-color: transparent;
+}
+
+.keybinding-row {
+    -fx-alignment: center-left;
+    -fx-spacing: 12;
+    -fx-padding: 3 6 3 8;
+    -fx-background-color: rgba(12, 8, 30, 0.42);
+    -fx-background-radius: 10;
+    -fx-border-color: transparent;
+    -fx-border-radius: 10;
+    -fx-border-width: 1;
+}
+
+.keybinding-row.keybinding-capturing {
+    -fx-background-color: -app-teal-menu-highlight;
+    -fx-border-color: -app-teal-focus-border;
+}
+
+.keybinding-action-label {
+    -fx-text-fill: #efe6ff;
+    -fx-font-family: "PT Serif", serif;
+    -fx-font-size: 14px;
+}
+
+.keybinding-key-button {
+    -fx-padding: 4 14 4 14;
+    -fx-min-width: 150;
+    -fx-font-size: 13px;
+    -fx-background-radius: 14;
+    -fx-border-radius: 14;
+}
+
+.keybinding-key-button.unassigned {
+    -fx-text-fill: #b9a8e0;
+    -fx-font-style: italic;
+    -fx-font-weight: normal;
+}
+
+.keybinding-key-button.capturing {
+    -fx-background-color: linear-gradient(to bottom, #50308f, #321865);
+    -fx-border-color: -app-teal;
+    -fx-text-fill: -app-cream;
+    -fx-font-style: italic;
+}
+
+.keybinding-status {
+    -fx-text-fill: -app-teal;
+    -fx-font-family: "PT Serif", serif;
+    -fx-font-size: 13px;
+    -fx-font-style: italic;
+    -fx-padding: 0 4 0 4;
+}
+
+.keybinding-reset-row {
+    -fx-alignment: center-right;
+    -fx-padding: 2 0 0 0;
+}
+
+.keybinding-reset-button {
+    -fx-padding: 5 16 5 16;
+}
+
+.keybinding-conflict-backdrop {
+    -fx-background-color: rgba(8, 4, 20, 0.74);
+    -fx-background-radius: 10;
+    -fx-padding: 16;
+}
+
+.keybinding-conflict-card {
+    -fx-background-color: linear-gradient(to bottom, rgba(58, 30, 110, 0.98), rgba(24, 13, 54, 0.98));
+    -fx-background-radius: 14;
+    -fx-border-color: -app-gold-menu-border;
+    -fx-border-radius: 14;
+    -fx-border-width: 1.2;
+    -fx-padding: 18 20 16 20;
+    -fx-spacing: 12;
+    -fx-max-width: 440;
+    -fx-effect: dropshadow(gaussian, rgba(4, 2, 14, 0.65), 18, 0.2, 0, 4);
+}
+
+.keybinding-conflict-title {
+    -fx-text-fill: -app-text-gold;
+    -fx-font-family: "PT Serif", serif;
+    -fx-font-size: 16px;
+    -fx-font-weight: bold;
+    -fx-effect: dropshadow(gaussian, -app-gold-label-glow, 8, 0.2, 0, 1);
+}
+
+.keybinding-conflict-message {
+    -fx-text-fill: #efe6ff;
+    -fx-font-family: "PT Serif", serif;
+    -fx-font-size: 14px;
+}
+
+.keybinding-conflict-buttons {
+    -fx-alignment: center-right;
+    -fx-spacing: 10;
+    -fx-padding: 4 0 0 0;
+}
+
 /* ---- Парящие подписи позиций над картами ---- */
 
 .position-label {

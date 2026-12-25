@@ -24,6 +24,7 @@ import javafx.stage.Stage;
 import javafx.stage.Window;
 import org.fxstudy.oraclefx.logic.service.i18n.InterfaceLanguage;
 import org.fxstudy.oraclefx.logic.service.i18n.Messages;
+import org.fxstudy.oraclefx.logic.service.settings.KeyBindings;
 import org.fxstudy.oraclefx.logic.service.settings.MusicTheme;
 import org.fxstudy.oraclefx.logic.service.settings.SoundSettings;
 import org.fxstudy.oraclefx.ui.internal.AppCursors;
@@ -38,6 +39,19 @@ public final class SettingsWindow {
     public static final String HEADER_ID = "settings-window-title";
     public static final String TAB_PANE_ID = "settings-tabs";
     public static final String EXIT_BUTTON_ID = "settings-exit-button";
+    public static final String CONTROLS_PANEL_ID = "controls-panel";
+    public static final String CONTROLS_SCROLL_ID = "controls-scroll";
+    public static final String CONTROLS_ACTION_LIST_ID = "controls-action-list";
+    public static final String CONTROLS_ROW_ID_PREFIX = "controls-row-";
+    public static final String CONTROLS_ACTION_LABEL_ID_PREFIX = "controls-action-";
+    public static final String CONTROLS_KEY_BUTTON_ID_PREFIX = "controls-key-";
+    public static final String CONTROLS_CAPTURE_STATUS_ID = "controls-capture-status";
+    public static final String CONTROLS_RESET_BUTTON_ID = "controls-reset-defaults";
+    public static final String CONTROLS_CONFLICT_OVERLAY_ID = "controls-conflict-overlay";
+    public static final String CONTROLS_CONFLICT_TITLE_ID = "controls-conflict-title";
+    public static final String CONTROLS_CONFLICT_MESSAGE_ID = "controls-conflict-message";
+    public static final String CONTROLS_CONFLICT_REPLACE_ID = "controls-conflict-replace";
+    public static final String CONTROLS_CONFLICT_CANCEL_ID = "controls-conflict-cancel";
     private static final String WINDOW_STYLE_CLASS = "settings-window-root";
     private static final String HEADER_STYLE_CLASS = "settings-window-header";
     private static final String TAB_PANE_STYLE_CLASS = "settings-tabs";
@@ -66,7 +80,6 @@ public final class SettingsWindow {
     private static final String SFX_VOLUME_SLIDER_ID = "sfxVolumeSlider";
     private static final String LANGUAGE_CAPTION_ID = "settings-language-caption";
     private static final String GRAPHICS_PLACEHOLDER_ID = "graphicsPlaceholder";
-    private static final String CONTROLS_PLACEHOLDER_ID = "controlsPlaceholder";
     private static final String TAB_HEADER_STYLE_CLASS = "tab";
     private static final double WINDOW_WIDTH = 680.0;
     private static final double WINDOW_HEIGHT = 500.0;
@@ -99,14 +112,23 @@ public final class SettingsWindow {
     private final CheckBox muteCheckBox;
     private final Label languageCaption;
     private final Label graphicsPlaceholder;
-    private final Label controlsPlaceholder;
     private final Button exitButton;
+    private final KeyBindingsPanel keyBindingsPanel;
     private boolean ownerInitialized;
     private boolean isRefreshing;
 
-    SettingsWindow(SettingsWindowActions actions, SoundSettings initialSettings, InterfaceLanguage initialLanguage) {
+    SettingsWindow(
+            SettingsWindowActions actions,
+            SoundSettings initialSettings,
+            KeyBindings initialKeyBindings,
+            InterfaceLanguage initialLanguage
+    ) {
         this.actions = Objects.requireNonNull(actions, "actions");
-        Objects.requireNonNull(initialLanguage, "initialLanguage");
+        this.keyBindingsPanel = new KeyBindingsPanel(
+                actions,
+                new Messages(Objects.requireNonNull(initialLanguage, "initialLanguage")),
+                Objects.requireNonNull(initialKeyBindings, "initialKeyBindings")
+        );
         SoundSettings soundSettings = Objects.requireNonNull(initialSettings, "initialSettings");
         root = new VBox();
         root.getStyleClass().add(WINDOW_STYLE_CLASS);
@@ -143,13 +165,20 @@ public final class SettingsWindow {
         languageCaption.setId(LANGUAGE_CAPTION_ID);
         languageCaption.getStyleClass().add(SECTION_CAPTION_STYLE_CLASS);
         graphicsPlaceholder = createPlaceholder(GRAPHICS_PLACEHOLDER_ID);
-        controlsPlaceholder = createPlaceholder(CONTROLS_PLACEHOLDER_ID);
         exitButton = new Button();
         exitButton.setId(EXIT_BUTTON_ID);
         exitButton.getStyleClass().add(EXIT_BUTTON_STYLE_CLASS);
         exitButton.setOnAction(event -> actions.onExitRequested());
         AppCursors.applyInteractiveCursor(exitButton);
         buildTabs();
+        tabPane
+            .getSelectionModel()
+            .selectedItemProperty()
+            .addListener((observable, previousTab, selectedTab) -> {
+                if (selectedTab != tabs.get(SettingsTab.CONTROLS)) {
+                    keyBindingsPanel.cancelPendingInteraction();
+                }
+            });
         HBox footer = new HBox();
         footer.getStyleClass().add(FOOTER_STYLE_CLASS);
         footer.setAlignment(Pos.CENTER_RIGHT);
@@ -159,8 +188,17 @@ public final class SettingsWindow {
         scene = new Scene(root);
         AppCursors.applyDefaultCursor(scene);
         scene.addEventFilter(KeyEvent.KEY_PRESSED, event -> {
+            if (keyBindingsPanel.handleKeyPressed(event)) {
+                event.consume();
+                return;
+            }
             if (event.getCode() == KeyCode.ESCAPE) {
                 hide();
+                event.consume();
+            }
+        });
+        scene.addEventFilter(KeyEvent.KEY_RELEASED, event -> {
+            if (keyBindingsPanel.handleKeyReleased(event)) {
                 event.consume();
             }
         });
@@ -189,6 +227,7 @@ public final class SettingsWindow {
     }
 
     public void hide() {
+        keyBindingsPanel.cancelPendingInteraction();
         if (stage.isShowing()) {
             stage.hide();
         }
@@ -235,15 +274,38 @@ public final class SettingsWindow {
         return tabContent(SettingsTab.APPLICATION);
     }
 
+    KeyBindingsPanel keyBindingsPanel() {
+        return keyBindingsPanel;
+    }
+
+    /**
+     * Ищет элемент окна настроек по идентификатору, включая вкладки, ещё не
+     * подключённые к скину выбранной вкладки.
+     */
+    public Node findNodeById(String nodeId) {
+        Objects.requireNonNull(nodeId, "nodeId");
+        Node node = root.lookup("#" + nodeId);
+        if (node != null) {
+            return node;
+        }
+        return keyBindingsPanel.nodeById(nodeId);
+    }
+
     public void selectTab(SettingsTab tab) {
         Objects.requireNonNull(tab, "tab");
         tabPane.getSelectionModel().select(tabs.get(tab));
     }
 
-    public void refresh(Messages messages, InterfaceLanguage language, SoundSettings soundSettings) {
+    public void refresh(
+            Messages messages,
+            InterfaceLanguage language,
+            SoundSettings soundSettings,
+            KeyBindings keyBindings
+    ) {
         Objects.requireNonNull(messages, "messages");
         Objects.requireNonNull(language, "language");
         Objects.requireNonNull(soundSettings, "soundSettings");
+        Objects.requireNonNull(keyBindings, "keyBindings");
         stage.setTitle(messages.settingsWindowTitle());
         headerLabel.setText(messages.settingsWindowTitle());
         tabs.get(SettingsTab.SOUND).setText(messages.settingsSoundTabLabel());
@@ -259,7 +321,7 @@ public final class SettingsWindow {
         muteCheckBox.setText(messages.muteLabel());
         languageCaption.setText(messages.languageLabel());
         graphicsPlaceholder.setText(messages.graphicsTabPlaceholder());
-        controlsPlaceholder.setText(messages.controlsTabPlaceholder());
+        keyBindingsPanel.refresh(messages, keyBindings);
         exitButton.setText(messages.exitLabel());
         refreshLanguageSelection(language);
         refreshMusicThemeSelection(soundSettings.musicTheme());
@@ -320,7 +382,11 @@ public final class SettingsWindow {
         switch (settingsTab) {
             case SOUND -> populateSoundTab(content);
             case GRAPHICS -> content.getChildren().add(graphicsPlaceholder);
-            case CONTROLS -> content.getChildren().add(controlsPlaceholder);
+            case CONTROLS -> {
+                Node controlsView = keyBindingsPanel.view();
+                VBox.setVgrow(controlsView, Priority.ALWAYS);
+                content.getChildren().add(controlsView);
+            }
             case APPLICATION -> populateApplicationTab(content);
             default -> throw new IllegalStateException("Неизвестная вкладка настроек: " + settingsTab);
         }

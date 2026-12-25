@@ -1,11 +1,13 @@
 package org.fxstudy.oraclefx.controller;
 
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.prefs.Preferences;
 import org.fxstudy.oraclefx.logic.service.audio.MusicEngine;
 import org.fxstudy.oraclefx.logic.service.audio.SilentMusicEngine;
 import org.fxstudy.oraclefx.logic.service.audio.SilentSoundEffects;
 import org.fxstudy.oraclefx.logic.service.audio.SoundEffects;
 import org.fxstudy.oraclefx.logic.service.link.LinkOpener;
+import org.fxstudy.oraclefx.logic.service.settings.KeyBindingsPreferences;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 
@@ -16,6 +18,7 @@ class TarotControllerDependenciesTest {
 
         Assertions.assertNotNull(dependencies.languagePreferences());
         Assertions.assertNotNull(dependencies.soundPreferences());
+        Assertions.assertNotNull(dependencies.keyBindingsPreferences());
         Assertions.assertNotNull(dependencies.tarotService());
         Assertions.assertNotNull(dependencies.oracleTextService());
         Assertions.assertEquals(50L, dependencies.typingFrameMillis());
@@ -53,6 +56,7 @@ class TarotControllerDependenciesTest {
         Assertions.assertSame(linkOpener, withAudio.linkOpener());
         Assertions.assertSame(defaults.languagePreferences(), withAudio.languagePreferences());
         Assertions.assertSame(defaults.soundPreferences(), withAudio.soundPreferences());
+        Assertions.assertSame(defaults.keyBindingsPreferences(), withAudio.keyBindingsPreferences());
         Assertions.assertSame(defaults.tarotService(), withAudio.tarotService());
         Assertions.assertSame(defaults.oracleTextService(), withAudio.oracleTextService());
         Assertions.assertEquals(defaults.typingFrameMillis(), withAudio.typingFrameMillis());
@@ -72,6 +76,7 @@ class TarotControllerDependenciesTest {
         Assertions.assertSame(exitAction, withExit.exitAction());
         Assertions.assertSame(defaults.languagePreferences(), withExit.languagePreferences());
         Assertions.assertSame(defaults.soundPreferences(), withExit.soundPreferences());
+        Assertions.assertSame(defaults.keyBindingsPreferences(), withExit.keyBindingsPreferences());
         Assertions.assertSame(defaults.tarotService(), withExit.tarotService());
         Assertions.assertSame(defaults.oracleTextService(), withExit.oracleTextService());
         Assertions.assertEquals(defaults.typingFrameMillis(), withExit.typingFrameMillis());
@@ -82,6 +87,35 @@ class TarotControllerDependenciesTest {
 
         withExit.exitAction().run();
         Assertions.assertEquals(1, exitRequests.get());
+    }
+
+    @Test
+    void withKeyBindingsPreferencesReplacesOnlyKeyBindingsPreferences() {
+        TarotControllerDependencies defaults = TarotControllerDependencies.applicationDefaults();
+        Preferences isolatedNode = Preferences.userRoot().node("oraclefx-dependencies-test");
+        try {
+            KeyBindingsPreferences keyBindingsPreferences = new KeyBindingsPreferences(isolatedNode);
+
+            TarotControllerDependencies updated = defaults.withKeyBindingsPreferences(keyBindingsPreferences);
+
+            Assertions.assertSame(keyBindingsPreferences, updated.keyBindingsPreferences());
+            Assertions.assertSame(defaults.languagePreferences(), updated.languagePreferences());
+            Assertions.assertSame(defaults.soundPreferences(), updated.soundPreferences());
+            Assertions.assertSame(defaults.tarotService(), updated.tarotService());
+            Assertions.assertSame(defaults.oracleTextService(), updated.oracleTextService());
+            Assertions.assertEquals(defaults.typingFrameMillis(), updated.typingFrameMillis());
+            Assertions.assertSame(defaults.linkOpener(), updated.linkOpener());
+            Assertions.assertSame(defaults.linkFallback(), updated.linkFallback());
+            Assertions.assertSame(defaults.soundEffects(), updated.soundEffects());
+            Assertions.assertSame(defaults.musicEngine(), updated.musicEngine());
+            Assertions.assertSame(defaults.exitAction(), updated.exitAction());
+        } finally {
+            try {
+                isolatedNode.removeNode();
+            } catch (Exception ignored) {
+                // Изолированный узел мог не успеть создаться.
+            }
+        }
     }
 
     private static TarotControllerDependencies withTypingFrameMillis(
@@ -116,5 +150,6 @@ class TarotControllerDependenciesTest {
         );
 
         Assertions.assertNotNull(legacy.exitAction());
+        Assertions.assertNotNull(legacy.keyBindingsPreferences());
     }
 }

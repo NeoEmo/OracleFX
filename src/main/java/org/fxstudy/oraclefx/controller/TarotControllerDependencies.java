@@ -12,6 +12,7 @@ import org.fxstudy.oraclefx.logic.service.content.OracleTextService;
 import org.fxstudy.oraclefx.logic.service.game.TarotService;
 import org.fxstudy.oraclefx.logic.service.link.LinkOpener;
 import org.fxstudy.oraclefx.logic.service.settings.InterfaceLanguagePreferences;
+import org.fxstudy.oraclefx.logic.service.settings.KeyBindingsPreferences;
 import org.fxstudy.oraclefx.logic.service.settings.SoundSettingsPreferences;
 
 /**
@@ -20,6 +21,7 @@ import org.fxstudy.oraclefx.logic.service.settings.SoundSettingsPreferences;
 public record TarotControllerDependencies(
         InterfaceLanguagePreferences languagePreferences,
         SoundSettingsPreferences soundPreferences,
+        KeyBindingsPreferences keyBindingsPreferences,
         TarotService tarotService,
         OracleTextService oracleTextService,
         long typingFrameMillis,
@@ -39,6 +41,7 @@ public record TarotControllerDependencies(
     public TarotControllerDependencies {
         Objects.requireNonNull(languagePreferences, "languagePreferences");
         Objects.requireNonNull(soundPreferences, "soundPreferences");
+        Objects.requireNonNull(keyBindingsPreferences, "keyBindingsPreferences");
         Objects.requireNonNull(tarotService, "tarotService");
         Objects.requireNonNull(oracleTextService, "oracleTextService");
         if (typingFrameMillis <= 0L) {
@@ -49,6 +52,33 @@ public record TarotControllerDependencies(
         Objects.requireNonNull(soundEffects, "soundEffects");
         Objects.requireNonNull(musicEngine, "musicEngine");
         Objects.requireNonNull(exitAction, "exitAction");
+    }
+
+    public TarotControllerDependencies(
+            InterfaceLanguagePreferences languagePreferences,
+            SoundSettingsPreferences soundPreferences,
+            TarotService tarotService,
+            OracleTextService oracleTextService,
+            long typingFrameMillis,
+            LinkOpener linkOpener,
+            Consumer<String> linkFallback,
+            SoundEffects soundEffects,
+            MusicEngine musicEngine,
+            Runnable exitAction
+    ) {
+        this(
+                languagePreferences,
+                soundPreferences,
+                KeyBindingsPreferences.applicationDefaults(),
+                tarotService,
+                oracleTextService,
+                typingFrameMillis,
+                linkOpener,
+                linkFallback,
+                soundEffects,
+                musicEngine,
+                exitAction
+        );
     }
 
     public TarotControllerDependencies(
@@ -104,6 +134,7 @@ public record TarotControllerDependencies(
         return new TarotControllerDependencies(
                 InterfaceLanguagePreferences.applicationDefaults(),
                 SoundSettingsPreferences.applicationDefaults(),
+                KeyBindingsPreferences.applicationDefaults(),
                 new TarotService(),
                 new OracleTextService(RandomGenerator.getDefault()),
                 DEFAULT_TYPING_FRAME_MILLIS,
@@ -115,10 +146,27 @@ public record TarotControllerDependencies(
         );
     }
 
+    public TarotControllerDependencies withKeyBindingsPreferences(KeyBindingsPreferences updatedKeyBindingsPreferences) {
+        return new TarotControllerDependencies(
+                languagePreferences,
+                soundPreferences,
+                updatedKeyBindingsPreferences,
+                tarotService,
+                oracleTextService,
+                typingFrameMillis,
+                linkOpener,
+                linkFallback,
+                soundEffects,
+                musicEngine,
+                exitAction
+        );
+    }
+
     public TarotControllerDependencies withLinkOpener(LinkOpener updatedLinkOpener) {
         return new TarotControllerDependencies(
                 languagePreferences,
                 soundPreferences,
+                keyBindingsPreferences,
                 tarotService,
                 oracleTextService,
                 typingFrameMillis,
@@ -134,6 +182,7 @@ public record TarotControllerDependencies(
         return new TarotControllerDependencies(
                 languagePreferences,
                 soundPreferences,
+                keyBindingsPreferences,
                 tarotService,
                 oracleTextService,
                 typingFrameMillis,
@@ -149,6 +198,7 @@ public record TarotControllerDependencies(
         return new TarotControllerDependencies(
                 languagePreferences,
                 soundPreferences,
+                keyBindingsPreferences,
                 tarotService,
                 oracleTextService,
                 typingFrameMillis,

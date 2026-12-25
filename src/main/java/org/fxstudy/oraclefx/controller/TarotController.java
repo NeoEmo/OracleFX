@@ -1,6 +1,9 @@
 package org.fxstudy.oraclefx.controller;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Objects;
+import java.util.function.Consumer;
 import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
 import javafx.scene.Node;
@@ -21,6 +24,7 @@ import org.fxstudy.oraclefx.logic.service.i18n.InterfaceLanguage;
 import org.fxstudy.oraclefx.logic.service.i18n.Messages;
 import org.fxstudy.oraclefx.logic.service.link.ExternalLink;
 import org.fxstudy.oraclefx.logic.service.link.ResilientLinkOpener;
+import org.fxstudy.oraclefx.logic.service.settings.KeyBindings;
 import org.fxstudy.oraclefx.logic.service.settings.MusicTheme;
 import org.fxstudy.oraclefx.logic.service.settings.SoundSettings;
 import org.fxstudy.oraclefx.ui.OracleView;
@@ -53,10 +57,12 @@ public class TarotController implements AppMenuActions, SettingsWindowActions, R
     public TarotView tarot;
     private final TarotControllerDependencies dependencies;
     private final ResilientLinkOpener linkOpener;
+    private final List<Consumer<KeyBindings>> keyBindingsListeners = new ArrayList<>();
     private AppMenu appMenu;
     private SettingsWindow settingsWindow;
     private ReadingFlowCoordinator readingFlow;
     private SoundSettings soundSettings;
+    private KeyBindings keyBindings;
     private InterfaceLanguage language;
     private Messages messages;
 
@@ -72,6 +78,7 @@ public class TarotController implements AppMenuActions, SettingsWindowActions, R
     public void initialize() {
         language = dependencies.languagePreferences().load();
         soundSettings = dependencies.soundPreferences().load();
+        keyBindings = dependencies.keyBindingsPreferences().load();
         dependencies.soundEffects().applySettings(soundSettings);
         dependencies.musicEngine().start(soundSettings);
         messages = new Messages(language);
@@ -82,7 +89,7 @@ public class TarotController implements AppMenuActions, SettingsWindowActions, R
         OracleTextService oracleTextService = dependencies.oracleTextService();
         applyCursorPolicy();
         appMenu = new AppMenu(settingsMenu, this);
-        settingsWindow = new SettingsWindow(this, soundSettings, language);
+        settingsWindow = new SettingsWindow(this, soundSettings, keyBindings, language);
         installQuestionLengthLimit();
         readingFlow = new ReadingFlowCoordinator(
                 dependencies,
@@ -107,6 +114,18 @@ public class TarotController implements AppMenuActions, SettingsWindowActions, R
 
     public SettingsWindow settingsWindow() {
         return settingsWindow;
+    }
+
+    public KeyBindings keyBindings() {
+        return keyBindings;
+    }
+
+    public void addKeyBindingsListener(Consumer<KeyBindings> listener) {
+        keyBindingsListeners.add(Objects.requireNonNull(listener, "listener"));
+    }
+
+    public void removeKeyBindingsListener(Consumer<KeyBindings> listener) {
+        keyBindingsListeners.remove(Objects.requireNonNull(listener, "listener"));
     }
 
     private void applyCursorPolicy() {
@@ -176,6 +195,16 @@ public class TarotController implements AppMenuActions, SettingsWindowActions, R
     }
 
     @Override
+    public void onKeyBindingsChanged(KeyBindings updatedKeyBindings) {
+        Objects.requireNonNull(updatedKeyBindings, "updatedKeyBindings");
+        keyBindings = updatedKeyBindings;
+        dependencies.keyBindingsPreferences().save(updatedKeyBindings);
+        for (Consumer<KeyBindings> listener : List.copyOf(keyBindingsListeners)) {
+            listener.accept(updatedKeyBindings);
+        }
+    }
+
+    @Override
     public void onLinkSelected(ExternalLink link) {
         dependencies.soundEffects().playUiClick();
         linkOpener.open(link);
@@ -187,7 +216,7 @@ public class TarotController implements AppMenuActions, SettingsWindowActions, R
         if (owner == null) {
             return;
         }
-        settingsWindow.refresh(messages, language, soundSettings);
+        settingsWindow.refresh(messages, language, soundSettings, keyBindings);
         settingsWindow.selectTab(SettingsTab.SOUND);
         settingsWindow.show(owner);
     }
@@ -262,7 +291,7 @@ public class TarotController implements AppMenuActions, SettingsWindowActions, R
         resetDeckButton.setText(messages.resetDeckLabel());
         appMenu.refresh(messages);
         refreshDeckCounter();
-        settingsWindow.refresh(messages, language, soundSettings);
+        settingsWindow.refresh(messages, language, soundSettings, keyBindings);
         refreshQuestionPrompt();
     }
 

@@ -5,6 +5,7 @@ import java.util.Objects;
 import java.util.ResourceBundle;
 import org.fxstudy.oraclefx.logic.model.deck.DeckKind;
 import org.fxstudy.oraclefx.logic.service.link.ExternalLink;
+import org.fxstudy.oraclefx.logic.service.settings.KeyBindingAction;
 import org.fxstudy.oraclefx.logic.service.settings.MusicTheme;
 import org.fxstudy.oraclefx.resources.ResourcePaths;
 
@@ -100,12 +101,43 @@ public final class Messages {
         return text("settings.graphics.placeholder");
     }
 
-    public String controlsTabPlaceholder() {
-        return text("settings.controls.placeholder");
-    }
-
     public String languageLabel() {
         return text("settings.language");
+    }
+
+    public String keyBindingActionLabel(KeyBindingAction action) {
+        Objects.requireNonNull(action, "action");
+        return text(action.messageKey());
+    }
+
+    public String keyBindingUnassigned() {
+        return text("keyBinding.unassigned");
+    }
+
+    public String keyBindingCapturePrompt() {
+        return text("keyBinding.capturePrompt");
+    }
+
+    public String keyBindingConflictTitle() {
+        return text("keyBinding.conflict.title");
+    }
+
+    public String keyBindingConflictMessage(String keySymbol, String conflictingActionLabel) {
+        Objects.requireNonNull(keySymbol, "keySymbol");
+        Objects.requireNonNull(conflictingActionLabel, "conflictingActionLabel");
+        return String.format(bundle.getString("keyBinding.conflict.message"), keySymbol, conflictingActionLabel);
+    }
+
+    public String keyBindingReplaceLabel() {
+        return text("keyBinding.conflict.replace");
+    }
+
+    public String keyBindingCancelLabel() {
+        return text("keyBinding.conflict.cancel");
+    }
+
+    public String keyBindingResetDefaultsLabel() {
+        return text("keyBinding.resetDefaults");
     }
 
     public String musicThemeName(MusicTheme theme) {

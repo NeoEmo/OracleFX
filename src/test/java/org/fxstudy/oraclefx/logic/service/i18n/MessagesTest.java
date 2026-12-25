@@ -6,6 +6,7 @@ import java.util.ResourceBundle;
 import java.util.Set;
 import org.fxstudy.oraclefx.logic.model.deck.DeckKind;
 import org.fxstudy.oraclefx.logic.service.link.ExternalLink;
+import org.fxstudy.oraclefx.logic.service.settings.KeyBindingAction;
 import org.fxstudy.oraclefx.logic.service.settings.MusicTheme;
 import org.fxstudy.oraclefx.resources.ResourcePaths;
 import org.junit.jupiter.api.Assertions;
@@ -108,6 +109,46 @@ class MessagesTest {
     }
 
     @Test
+    void exposesLocalizedKeyBindingControlsStrings() {
+        Messages russian = new Messages(InterfaceLanguage.RU);
+        Messages english = new Messages(InterfaceLanguage.EN);
+
+        Assertions.assertEquals("Магический слот 1", russian.keyBindingActionLabel(KeyBindingAction.MAGIC_SLOT_1));
+        Assertions.assertEquals("Магический слот 9", russian.keyBindingActionLabel(KeyBindingAction.MAGIC_SLOT_9));
+        Assertions.assertEquals("Магический слот 0", russian.keyBindingActionLabel(KeyBindingAction.MAGIC_SLOT_0));
+        Assertions.assertEquals("Переход фокуса", russian.keyBindingActionLabel(KeyBindingAction.FOCUS_TRAVERSAL));
+        Assertions.assertEquals("Назад", russian.keyBindingActionLabel(KeyBindingAction.BACK));
+        Assertions.assertEquals("Подтвердить", russian.keyBindingActionLabel(KeyBindingAction.CONFIRM));
+        Assertions.assertEquals("Magic slot 1", english.keyBindingActionLabel(KeyBindingAction.MAGIC_SLOT_1));
+        Assertions.assertEquals("Magic slot 9", english.keyBindingActionLabel(KeyBindingAction.MAGIC_SLOT_9));
+        Assertions.assertEquals("Magic slot 0", english.keyBindingActionLabel(KeyBindingAction.MAGIC_SLOT_0));
+        Assertions.assertEquals("Focus traversal", english.keyBindingActionLabel(KeyBindingAction.FOCUS_TRAVERSAL));
+        Assertions.assertEquals("Back", english.keyBindingActionLabel(KeyBindingAction.BACK));
+        Assertions.assertEquals("Confirm", english.keyBindingActionLabel(KeyBindingAction.CONFIRM));
+
+        Assertions.assertEquals("Не назначено", russian.keyBindingUnassigned());
+        Assertions.assertEquals("Not assigned", english.keyBindingUnassigned());
+        Assertions.assertEquals("Нажмите клавишу…", russian.keyBindingCapturePrompt());
+        Assertions.assertEquals("Press a key…", english.keyBindingCapturePrompt());
+        Assertions.assertEquals("Конфликт клавиш", russian.keyBindingConflictTitle());
+        Assertions.assertEquals("Key conflict", english.keyBindingConflictTitle());
+        Assertions.assertEquals(
+                "Клавиша TAB уже назначена действию «Переход фокуса». Заменить?",
+                russian.keyBindingConflictMessage("TAB", "Переход фокуса")
+        );
+        Assertions.assertEquals(
+                "Key TAB is already assigned to \"Focus traversal\". Replace it?",
+                english.keyBindingConflictMessage("TAB", "Focus traversal")
+        );
+        Assertions.assertEquals("Заменить", russian.keyBindingReplaceLabel());
+        Assertions.assertEquals("Replace", english.keyBindingReplaceLabel());
+        Assertions.assertEquals("Отмена", russian.keyBindingCancelLabel());
+        Assertions.assertEquals("Cancel", english.keyBindingCancelLabel());
+        Assertions.assertEquals("Сбросить по умолчанию", russian.keyBindingResetDefaultsLabel());
+        Assertions.assertEquals("Reset to defaults", english.keyBindingResetDefaultsLabel());
+    }
+
+    @Test
     void exposesNonBlankInterfaceStringsForBothLanguages() {
         for (InterfaceLanguage language : InterfaceLanguage.values()) {
             Messages messages = new Messages(language);
@@ -140,7 +181,21 @@ class MessagesTest {
                     "settingsApplicationTabLabel: " + language
             );
             Assertions.assertFalse(messages.graphicsTabPlaceholder().isBlank(), "graphicsTabPlaceholder: " + language);
-            Assertions.assertFalse(messages.controlsTabPlaceholder().isBlank(), "controlsTabPlaceholder: " + language);
+            Assertions.assertFalse(messages.keyBindingUnassigned().isBlank(), "keyBindingUnassigned: " + language);
+            Assertions.assertFalse(messages.keyBindingCapturePrompt().isBlank(), "keyBindingCapturePrompt: "
+                    + language);
+            Assertions.assertFalse(messages.keyBindingConflictTitle().isBlank(), "keyBindingConflictTitle: "
+                    + language);
+            Assertions.assertFalse(
+                    messages.keyBindingConflictMessage("TAB", "action").isBlank(),
+                    "keyBindingConflictMessage: " + language
+            );
+            Assertions.assertFalse(messages.keyBindingReplaceLabel().isBlank(), "keyBindingReplaceLabel: " + language);
+            Assertions.assertFalse(messages.keyBindingCancelLabel().isBlank(), "keyBindingCancelLabel: " + language);
+            Assertions.assertFalse(
+                    messages.keyBindingResetDefaultsLabel().isBlank(),
+                    "keyBindingResetDefaultsLabel: " + language
+            );
             Assertions.assertFalse(messages.languageLabel().isBlank(), "languageLabel: " + language);
             Assertions.assertFalse(messages.musicThemeLabel().isBlank(), "musicThemeLabel: " + language);
             Assertions.assertFalse(messages.musicVolumeLabel().isBlank(), "musicVolumeLabel: " + language);
@@ -154,6 +209,12 @@ class MessagesTest {
                 Assertions.assertFalse(
                         messages.musicThemeName(theme).isBlank(),
                         "musicThemeName " + theme + ": " + language
+                );
+            }
+            for (KeyBindingAction action : KeyBindingAction.values()) {
+                Assertions.assertFalse(
+                        messages.keyBindingActionLabel(action).isBlank(),
+                        "keyBindingActionLabel " + action + ": " + language
                 );
             }
             for (ExternalLink link : ExternalLink.values()) {

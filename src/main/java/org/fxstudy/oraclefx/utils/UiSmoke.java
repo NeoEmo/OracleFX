@@ -12,6 +12,7 @@ import java.util.concurrent.Callable;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.prefs.BackingStoreException;
 import java.util.prefs.Preferences;
@@ -79,12 +80,16 @@ import org.fxstudy.oraclefx.logic.service.i18n.InterfaceLanguage;
 import org.fxstudy.oraclefx.logic.service.i18n.Messages;
 import org.fxstudy.oraclefx.logic.service.link.ExternalLink;
 import org.fxstudy.oraclefx.logic.service.settings.InterfaceLanguagePreferences;
+import org.fxstudy.oraclefx.logic.service.settings.KeyBindingAction;
+import org.fxstudy.oraclefx.logic.service.settings.KeyBindings;
+import org.fxstudy.oraclefx.logic.service.settings.KeyBindingsPreferences;
 import org.fxstudy.oraclefx.logic.service.settings.MusicTheme;
 import org.fxstudy.oraclefx.logic.service.settings.SoundSettings;
 import org.fxstudy.oraclefx.logic.service.settings.SoundSettingsPreferences;
 import org.fxstudy.oraclefx.resources.ResourcePaths;
 import org.fxstudy.oraclefx.ui.TarotView;
 import org.fxstudy.oraclefx.ui.internal.AppCursors;
+import org.fxstudy.oraclefx.ui.internal.KeySymbol;
 import org.fxstudy.oraclefx.ui.internal.SlotRevealState;
 import org.fxstudy.oraclefx.ui.internal.TarotPhase;
 
@@ -160,7 +165,6 @@ public final class UiSmoke {
     private static final String SETTINGS_EXIT_BUTTON_ID = "settings-exit-button";
     private static final String LANGUAGE_CAPTION_ID = "settings-language-caption";
     private static final String GRAPHICS_PLACEHOLDER_ID = "graphicsPlaceholder";
-    private static final String CONTROLS_PLACEHOLDER_ID = "controlsPlaceholder";
     private static final int APP_MENU_ENTRY_COUNT = 6;
     private static final TarotCatalog RUSSIAN_CATALOG = TarotCatalog.standard(InterfaceLanguage.RU);
     private static final TarotCatalog ENGLISH_CATALOG = TarotCatalog.standard(InterfaceLanguage.EN);
@@ -182,6 +186,7 @@ public final class UiSmoke {
         Preferences isolatedPreferencesNode = Preferences.userRoot().node("oraclefx-ui-smoke-" + UUID.randomUUID());
         InterfaceLanguagePreferences languagePreferences = new InterfaceLanguagePreferences(isolatedPreferencesNode);
         SoundSettingsPreferences soundPreferences = new SoundSettingsPreferences(isolatedPreferencesNode);
+        KeyBindingsPreferences keyBindingsPreferences = new KeyBindingsPreferences(isolatedPreferencesNode);
         LinkOpenerRecorder linkOpenerRecorder = new LinkOpenerRecorder();
         RecordingSoundEffects soundEffects = new RecordingSoundEffects();
         RecordingMusicEngine musicEngine = new RecordingMusicEngine();
@@ -191,6 +196,7 @@ public final class UiSmoke {
                 controllerReference,
                 languagePreferences,
                 soundPreferences,
+                keyBindingsPreferences,
                 linkOpenerRecorder,
                 soundEffects,
                 musicEngine,
@@ -205,6 +211,7 @@ public final class UiSmoke {
                 controllerReference,
                 languagePreferences,
                 soundPreferences,
+                keyBindingsPreferences,
                 linkOpenerRecorder,
                 soundEffects,
                 exitRequests,
@@ -232,6 +239,7 @@ public final class UiSmoke {
             AtomicReference<TarotController> controllerReference,
             InterfaceLanguagePreferences languagePreferences,
             SoundSettingsPreferences soundPreferences,
+            KeyBindingsPreferences keyBindingsPreferences,
             LinkOpenerRecorder linkOpenerRecorder,
             RecordingSoundEffects soundEffects,
             RecordingMusicEngine musicEngine,
@@ -251,7 +259,7 @@ public final class UiSmoke {
                 loader.setControllerFactory(controllerType -> {
                     if (controllerType == TarotController.class) {
                         TarotService tarotService = new TarotService(new Random(RANDOM_SEED));
-                        TarotControllerDependencies dependencies = new TarotControllerDependencies(languagePreferences, soundPreferences, tarotService, deterministicOracleService(), TYPING_FRAME_MILLIS, linkOpenerRecorder, linkOpenerRecorder, soundEffects, musicEngine, () -> exitRequests.incrementAndGet());
+                        TarotControllerDependencies dependencies = new TarotControllerDependencies(languagePreferences, soundPreferences, keyBindingsPreferences, tarotService, deterministicOracleService(), TYPING_FRAME_MILLIS, linkOpenerRecorder, linkOpenerRecorder, soundEffects, musicEngine, () -> exitRequests.incrementAndGet());
                         return new TarotController(dependencies);
                     }
                     throw new IllegalStateException("Неожиданный контроллер FXML: " + controllerType.getName());
@@ -282,6 +290,7 @@ public final class UiSmoke {
             AtomicReference<TarotController> controllerReference,
             InterfaceLanguagePreferences languagePreferences,
             SoundSettingsPreferences soundPreferences,
+            KeyBindingsPreferences keyBindingsPreferences,
             LinkOpenerRecorder linkOpenerRecorder,
             RecordingSoundEffects soundEffects,
             AtomicInteger exitRequests,
@@ -300,6 +309,7 @@ public final class UiSmoke {
                         controllerReference.get(),
                         languagePreferences,
                         soundPreferences,
+                        keyBindingsPreferences,
                         linkOpenerRecorder,
                         soundEffects,
                         exitRequests
@@ -331,6 +341,7 @@ public final class UiSmoke {
             TarotController controller,
             InterfaceLanguagePreferences isolatedLanguagePreferences,
             SoundSettingsPreferences isolatedSoundPreferences,
+            KeyBindingsPreferences isolatedKeyBindingsPreferences,
             LinkOpenerRecorder linkOpenerRecorder,
             RecordingSoundEffects soundEffects,
             AtomicInteger exitRequests
@@ -345,6 +356,8 @@ public final class UiSmoke {
         String realSfxVolumeBefore = realPreferences.get(SoundSettingsPreferences.SFX_VOLUME_KEY, null);
         String realMutedBefore = realPreferences.get(SoundSettingsPreferences.MUTED_KEY, null);
         String realMusicThemeBefore = realPreferences.get(SoundSettingsPreferences.MUSIC_THEME_KEY, null);
+        List<String> realKeyBindingPreferenceKeys = keyBindingPreferenceKeys();
+        List<String> realKeyBindingsBefore = preferenceValues(realPreferences, realKeyBindingPreferenceKeys);
 
         waitUntil(
                 "приветствие в chat",
@@ -408,6 +421,20 @@ public final class UiSmoke {
                 "реальная музыкальная тема не изменена"
         );
 
+        runSettingsControlsFlow(
+                scene,
+                controller,
+                russian,
+                english,
+                isolatedLanguagePreferences,
+                isolatedKeyBindingsPreferences
+        );
+        assertEquals(
+                realKeyBindingsBefore,
+                preferenceValues(realPreferences, realKeyBindingPreferenceKeys),
+                "реальные настройки клавиш не изменены"
+        );
+
         runOneCardFlow(
                 scene,
                 controller,
@@ -450,6 +477,7 @@ public final class UiSmoke {
         runShuffleCancellationFlow(
                 isolatedLanguagePreferences,
                 isolatedSoundPreferences,
+                isolatedKeyBindingsPreferences,
                 linkOpenerRecorder,
                 oracleService,
                 outputDirectory
@@ -457,6 +485,7 @@ public final class UiSmoke {
         runChainedSkipFlow(
                 isolatedLanguagePreferences,
                 isolatedSoundPreferences,
+                isolatedKeyBindingsPreferences,
                 linkOpenerRecorder,
                 oracleService,
                 outputDirectory
@@ -464,6 +493,7 @@ public final class UiSmoke {
         runLanguageSwitchDuringTypingFlow(
                 isolatedLanguagePreferences,
                 isolatedSoundPreferences,
+                isolatedKeyBindingsPreferences,
                 linkOpenerRecorder,
                 outputDirectory
         );
@@ -741,6 +771,308 @@ public final class UiSmoke {
         );
     }
 
+    private static void runSettingsControlsFlow(
+            Scene scene,
+            TarotController controller,
+            Messages russian,
+            Messages english,
+            InterfaceLanguagePreferences isolatedLanguagePreferences,
+            KeyBindingsPreferences isolatedKeyBindingsPreferences
+    ) throws Exception {
+        KeyBindings defaults = KeyBindings.defaults();
+        AtomicInteger keyBindingChanges = new AtomicInteger();
+        Consumer<KeyBindings> keyBindingsListener = bindings -> keyBindingChanges.incrementAndGet();
+        onFxThread(() -> {
+            controller.addKeyBindingsListener(keyBindingsListener);
+            return null;
+        });
+        assertEquals(
+                defaults,
+                isolatedKeyBindingsPreferences.load(),
+                "раскладка клавиш по умолчанию в изолированном хранилище"
+        );
+        openSettingsWindowViaMenu(controller);
+        onFxThread(() -> {
+            SettingsWindow settingsWindow = controller.settingsWindow();
+            settingsWindow.selectTab(SettingsTab.CONTROLS);
+            settingsWindow.scene().getRoot().applyCss();
+            settingsWindow.scene().getRoot().layout();
+            assertKeyBindingsControlsInFx(controller, russian, defaults, "вкладка Управление по умолчанию");
+            return null;
+        });
+
+        startKeyBindingCapture(controller, KeyBindingAction.MAGIC_SLOT_1);
+        onFxThread(() -> {
+            assertEquals(true, controller.settingsWindow().isShowing(), "окно настроек остаётся открытым при захвате");
+            assertEquals(
+                    russian.keyBindingCapturePrompt(),
+                    controlsKeyButtonInFx(controller, KeyBindingAction.MAGIC_SLOT_1).getText(),
+                    "кнопка захватываемого действия показывает подсказку"
+            );
+            Label captureStatus = labelInFx(controller, SettingsWindow.CONTROLS_CAPTURE_STATUS_ID);
+            assertEquals(true, captureStatus.isVisible(), "статус захвата видим");
+            assertEquals(russian.keyBindingCapturePrompt(), captureStatus.getText(), "статус захвата");
+            assertEquals(defaults, controller.keyBindings(), "захват ещё не изменил раскладку");
+            return null;
+        });
+        pressSettingsKey(controller, KeyCode.SHIFT);
+        pressSettingsKey(controller, KeyCode.UNDEFINED);
+        onFxThread(() -> {
+            assertEquals(
+                    russian.keyBindingCapturePrompt(),
+                    controlsKeyButtonInFx(controller, KeyBindingAction.MAGIC_SLOT_1).getText(),
+                    "модификатор и UNDEFINED игнорируются при захвате"
+            );
+            assertEquals(defaults, controller.keyBindings(), "игнорируемые клавиши не меняют раскладку");
+            return null;
+        });
+        pressSettingsKey(controller, KeyCode.ESCAPE);
+        onFxThread(() -> {
+            assertEquals(true, controller.settingsWindow().isShowing(), "ESC отменяет захват, не закрывая окно");
+            assertKeyBindingsControlsInFx(controller, russian, defaults, "отмена захвата по ESC");
+            assertEquals(defaults, controller.keyBindings(), "отмена захвата сохранила раскладку");
+            return null;
+        });
+        assertEquals(defaults, isolatedKeyBindingsPreferences.load(), "отмена захвата ничего не записала");
+        assertEquals(0, keyBindingChanges.get(), "отмена захвата не уведомляет слушателей раскладки");
+
+        startKeyBindingCapture(controller, KeyBindingAction.MAGIC_SLOT_1);
+        pressSettingsKey(controller, KeyCode.Q);
+        KeyBindings slotOneRebound = defaults.withKey(KeyBindingAction.MAGIC_SLOT_1, KeyCode.Q);
+        assertEquals(slotOneRebound, isolatedKeyBindingsPreferences.load(), "свободная клавиша сохранена");
+        assertEquals(1, keyBindingChanges.get(), "назначение клавиши уведомило слушателя");
+        onFxThread(() -> {
+            assertKeyBindingsControlsInFx(controller, russian, slotOneRebound, "назначение свободной клавиши");
+            assertEquals(slotOneRebound, controller.keyBindings(), "свободная клавиша применена сразу");
+            return null;
+        });
+
+        startKeyBindingCapture(controller, KeyBindingAction.MAGIC_SLOT_2);
+        pressSettingsKey(controller, KeyCode.TAB);
+        onFxThread(() -> {
+            assertConflictOverlayInFx(
+                    controller,
+                    russian,
+                    KeyCode.TAB,
+                    KeyBindingAction.FOCUS_TRAVERSAL,
+                    "конфликт с переходом фокуса"
+            );
+            assertEquals(true, controller.settingsWindow().isShowing(), "окно настроек открыто при конфликте");
+            assertEquals(slotOneRebound, controller.keyBindings(), "конфликт не изменил раскладку");
+            return null;
+        });
+        pressSettingsKey(controller, KeyCode.ESCAPE);
+        onFxThread(() -> {
+            assertEquals(true, controller.settingsWindow().isShowing(), "ESC отменяет конфликт, не закрывая окно");
+            assertKeyBindingsControlsInFx(controller, russian, slotOneRebound, "ESC отменил конфликт");
+            assertEquals(slotOneRebound, controller.keyBindings(), "отмена конфликта сохранила раскладку");
+            return null;
+        });
+
+        startKeyBindingCapture(controller, KeyBindingAction.MAGIC_SLOT_2);
+        pressSettingsKey(controller, KeyCode.TAB);
+        onFxThread(() -> {
+            assertConflictOverlayInFx(
+                    controller,
+                    russian,
+                    KeyCode.TAB,
+                    KeyBindingAction.FOCUS_TRAVERSAL,
+                    "конфликт перед отменой кнопкой"
+            );
+            settingsButtonInFx(controller, SettingsWindow.CONTROLS_CONFLICT_CANCEL_ID).fire();
+            return null;
+        });
+        onFxThread(() -> {
+            assertKeyBindingsControlsInFx(controller, russian, slotOneRebound, "кнопка Отмена сохранила раскладку");
+            assertEquals(slotOneRebound, controller.keyBindings(), "Отмена не изменила раскладку");
+            return null;
+        });
+        assertEquals(1, keyBindingChanges.get(), "отмена конфликта не уведомляет слушателей раскладки");
+
+        startKeyBindingCapture(controller, KeyBindingAction.MAGIC_SLOT_2);
+        pressSettingsKey(controller, KeyCode.TAB);
+        onFxThread(() -> {
+            assertConflictOverlayInFx(
+                    controller,
+                    russian,
+                    KeyCode.TAB,
+                    KeyBindingAction.FOCUS_TRAVERSAL,
+                    "конфликт перед заменой"
+            );
+            settingsButtonInFx(controller, SettingsWindow.CONTROLS_CONFLICT_REPLACE_ID).fire();
+            return null;
+        });
+        KeyBindings replaced = slotOneRebound.withReplacedKey(KeyBindingAction.MAGIC_SLOT_2, KeyCode.TAB);
+        assertEquals(replaced, isolatedKeyBindingsPreferences.load(), "замена конфликта сохранена");
+        assertEquals(2, keyBindingChanges.get(), "замена конфликта уведомила слушателя");
+        onFxThread(() -> {
+            assertKeyBindingsControlsInFx(controller, russian, replaced, "замена конфликта");
+            assertEquals(replaced, controller.keyBindings(), "замена конфликта применена сразу");
+            assertEquals(
+                    russian.keyBindingUnassigned(),
+                    controlsKeyButtonInFx(controller, KeyBindingAction.FOCUS_TRAVERSAL).getText(),
+                    "конфликтующее действие осталось без клавиши"
+            );
+            return null;
+        });
+
+        selectLanguage(controller, InterfaceLanguage.EN);
+        onFxThread(() -> {
+            controller.settingsWindow().selectTab(SettingsTab.CONTROLS);
+            assertKeyBindingsControlsInFx(controller, english, replaced, "английская вкладка Управление");
+            assertEquals(
+                    english.keyBindingUnassigned(),
+                    controlsKeyButtonInFx(controller, KeyBindingAction.FOCUS_TRAVERSAL).getText(),
+                    "английская подпись Не назначено"
+            );
+            return null;
+        });
+        startKeyBindingCapture(controller, KeyBindingAction.MAGIC_SLOT_1);
+        onFxThread(() -> {
+            assertEquals(
+                    english.keyBindingCapturePrompt(),
+                    controlsKeyButtonInFx(controller, KeyBindingAction.MAGIC_SLOT_1).getText(),
+                    "английская подсказка захвата"
+            );
+            return null;
+        });
+        pressSettingsKey(controller, KeyCode.ESCAPE);
+        onFxThread(() -> {
+            assertEquals(true, controller.settingsWindow().isShowing(), "ESC отменяет английский захват");
+            assertKeyBindingsControlsInFx(controller, english, replaced, "английская отмена захвата");
+            return null;
+        });
+
+        selectLanguage(controller, InterfaceLanguage.RU);
+        onFxThread(() -> {
+            controller.settingsWindow().selectTab(SettingsTab.CONTROLS);
+            assertKeyBindingsControlsInFx(controller, russian, replaced, "русская вкладка Управление после смены языка");
+            settingsButtonInFx(controller, SettingsWindow.CONTROLS_RESET_BUTTON_ID).fire();
+            return null;
+        });
+        assertEquals(defaults, isolatedKeyBindingsPreferences.load(), "сброс раскладки по умолчанию сохранён");
+        assertEquals(3, keyBindingChanges.get(), "сброс раскладки уведомил слушателя");
+        onFxThread(() -> {
+            assertEquals(true, controller.settingsWindow().isShowing(), "окно настроек открыто после сброса");
+            assertKeyBindingsControlsInFx(controller, russian, defaults, "сброс к раскладке по умолчанию");
+            assertEquals(defaults, controller.keyBindings(), "сброс применён сразу");
+            controller.removeKeyBindingsListener(keyBindingsListener);
+            return null;
+        });
+        pressSettingsKey(controller, KeyCode.ESCAPE);
+        waitUntil(
+                "окно настроек закрыто обычным ESC после сброса раскладки",
+                () -> onFxThread(() -> !controller.settingsWindow().isShowing()),
+                SCENARIO_TIMEOUT_MS
+        );
+        assertEquals(
+                InterfaceLanguage.RU,
+                isolatedLanguagePreferences.load(),
+                "сценарий управления вернул русский язык"
+        );
+    }
+
+    private static void startKeyBindingCapture(TarotController controller, KeyBindingAction action) throws Exception {
+        onFxThread(() -> {
+            controlsKeyButtonInFx(controller, action).fire();
+            return null;
+        });
+    }
+
+    private static void pressSettingsKey(TarotController controller, KeyCode keyCode) throws Exception {
+        onFxThread(() -> {
+            Event.fireEvent(
+                    controller.settingsWindow().scene().getRoot(),
+                    new KeyEvent(KeyEvent.KEY_PRESSED, "", "", keyCode, false, false, false, false)
+            );
+            return null;
+        });
+    }
+
+    private static void assertConflictOverlayInFx(
+            TarotController controller,
+            Messages messages,
+            KeyCode conflictingKey,
+            KeyBindingAction conflictingAction,
+            String description
+    ) {
+        Node overlay = settingsNodeInFx(controller, SettingsWindow.CONTROLS_CONFLICT_OVERLAY_ID);
+        assertEquals(true, overlay.isVisible(), description + ": подтверждение видимо");
+        assertEquals(true, overlay.isManaged(), description + ": подтверждение участвует в раскладке");
+        assertEquals(
+                messages.keyBindingConflictTitle(),
+                labelInFx(controller, SettingsWindow.CONTROLS_CONFLICT_TITLE_ID).getText(),
+                description + ": заголовок"
+        );
+        assertEquals(
+                messages.keyBindingConflictMessage(
+                        KeySymbol.symbolFor(conflictingKey),
+                        messages.keyBindingActionLabel(conflictingAction)
+                ),
+                labelInFx(controller, SettingsWindow.CONTROLS_CONFLICT_MESSAGE_ID).getText(),
+                description + ": текст"
+        );
+        Button replaceButton = settingsButtonInFx(controller, SettingsWindow.CONTROLS_CONFLICT_REPLACE_ID);
+        Button cancelButton = settingsButtonInFx(controller, SettingsWindow.CONTROLS_CONFLICT_CANCEL_ID);
+        assertEquals(true, replaceButton.isFocusTraversable(), description + ": Заменить доступна с клавиатуры");
+        assertEquals(true, cancelButton.isFocusTraversable(), description + ": Отмена доступна с клавиатуры");
+        assertEquals(true, replaceButton.isDefaultButton(), description + ": Заменить — кнопка по умолчанию");
+        assertEquals(messages.keyBindingReplaceLabel(), replaceButton.getText(), description + ": Заменить");
+        assertEquals(messages.keyBindingCancelLabel(), cancelButton.getText(), description + ": Отмена");
+    }
+
+    private static void assertKeyBindingsControlsInFx(
+            TarotController controller,
+            Messages messages,
+            KeyBindings keyBindings,
+            String description
+    ) {
+        for (KeyBindingAction action : KeyBindingAction.values()) {
+            String actionLabelId = SettingsWindow.CONTROLS_ACTION_LABEL_ID_PREFIX + action.code();
+            assertEquals(
+                    messages.keyBindingActionLabel(action),
+                    labelInFx(controller, actionLabelId).getText(),
+                    description + ": действие " + action.code()
+            );
+            Button keyButton =
+                    settingsButtonInFx(controller, SettingsWindow.CONTROLS_KEY_BUTTON_ID_PREFIX + action.code());
+            String expectedKeyText =
+                    keyBindings.keyFor(action).map(KeySymbol::symbolFor).orElse(messages.keyBindingUnassigned());
+            assertEquals(expectedKeyText, keyButton.getText(), description + ": клавиша " + action.code());
+            assertEquals(true, keyButton.isFocusTraversable(), description + ": фокус " + action.code());
+        }
+        assertEquals(
+                messages.keyBindingResetDefaultsLabel(),
+                settingsButtonInFx(controller, SettingsWindow.CONTROLS_RESET_BUTTON_ID).getText(),
+                description + ": кнопка сброса по умолчанию"
+        );
+        Node overlay = settingsNodeInFx(controller, SettingsWindow.CONTROLS_CONFLICT_OVERLAY_ID);
+        assertEquals(false, overlay.isVisible(), description + ": подтверждение конфликта скрыто");
+        Node captureStatus = settingsNodeInFx(controller, SettingsWindow.CONTROLS_CAPTURE_STATUS_ID);
+        assertEquals(false, captureStatus.isVisible(), description + ": статус захвата скрыт");
+        assertEquals(false, captureStatus.isManaged(), description + ": статус захвата не занимает место");
+    }
+
+    private static Button controlsKeyButtonInFx(TarotController controller, KeyBindingAction action) {
+        return settingsButtonInFx(controller, SettingsWindow.CONTROLS_KEY_BUTTON_ID_PREFIX + action.code());
+    }
+
+    private static List<String> keyBindingPreferenceKeys() {
+        List<String> keys = new ArrayList<>();
+        for (KeyBindingAction action : KeyBindingAction.values()) {
+            keys.add(KeyBindingsPreferences.preferenceKey(action));
+        }
+        return keys;
+    }
+
+    private static List<String> preferenceValues(Preferences preferences, List<String> keys) {
+        List<String> values = new ArrayList<>();
+        for (String key : keys) {
+            values.add(preferences.get(key, null));
+        }
+        return values;
+    }
+
     private static void assertAppMenuStructureInFx(TarotController controller, Messages messages) {
         assertEquals(messages.menuButtonLabel(), controller.settingsMenu.getText(), "подпись кнопки меню");
         if (!controller.settingsMenu.getItems().isEmpty()) {
@@ -815,8 +1147,20 @@ public final class UiSmoke {
         if (settingsWindow.graphicsTabContent().lookup("#" + GRAPHICS_PLACEHOLDER_ID) == null) {
             throw new IllegalStateException("Во вкладке Графика отсутствует заглушка");
         }
-        if (settingsWindow.controlsTabContent().lookup("#" + CONTROLS_PLACEHOLDER_ID) == null) {
-            throw new IllegalStateException("Во вкладке Управление отсутствует заглушка");
+        if (settingsWindow.controlsTabContent().lookup("#" + SettingsWindow.CONTROLS_PANEL_ID) == null
+                || settingsWindow.controlsTabContent().lookup("#" + SettingsWindow.CONTROLS_ACTION_LIST_ID) == null
+                || settingsWindow.controlsTabContent().lookup("#" + SettingsWindow.CONTROLS_RESET_BUTTON_ID) == null) {
+            throw new IllegalStateException("Во вкладке Управление отсутствуют элементы раскладки клавиш");
+        }
+        for (KeyBindingAction action : KeyBindingAction.values()) {
+            if (settingsWindow
+                .controlsTabContent()
+                .lookup("#" + SettingsWindow.CONTROLS_ACTION_LABEL_ID_PREFIX + action.code()) == null
+                    || settingsWindow
+                .controlsTabContent()
+                .lookup("#" + SettingsWindow.CONTROLS_KEY_BUTTON_ID_PREFIX + action.code()) == null) {
+                throw new IllegalStateException("Во вкладке Управление отсутствует действие " + action);
+            }
         }
         if (settingsWindow.applicationTabContent().lookup("#" + LANGUAGE_CAPTION_ID) == null
                 || settingsWindow.applicationTabContent().lookup("#" + LANGUAGE_ITEM_ID_PREFIX + "ru") == null
@@ -887,10 +1231,11 @@ public final class UiSmoke {
                 labelInFx(controller, GRAPHICS_PLACEHOLDER_ID).getText(),
                 description + ": заглушка вкладки Графика"
         );
-        assertEquals(
-                messages.controlsTabPlaceholder(),
-                labelInFx(controller, CONTROLS_PLACEHOLDER_ID).getText(),
-                description + ": заглушка вкладки Управление"
+        assertKeyBindingsControlsInFx(
+                controller,
+                messages,
+                controller.keyBindings(),
+                description + ": вкладка Управление"
         );
         assertEquals(
                 messages.exitLabel(),
@@ -2875,6 +3220,7 @@ public final class UiSmoke {
     private static void runChainedSkipFlow(
             InterfaceLanguagePreferences isolatedLanguagePreferences,
             SoundSettingsPreferences isolatedSoundPreferences,
+            KeyBindingsPreferences isolatedKeyBindingsPreferences,
             LinkOpenerRecorder linkOpenerRecorder,
             OracleTextService oracleService,
             Path outputDirectory
@@ -2890,13 +3236,15 @@ public final class UiSmoke {
                     TarotControllerDependencies dependencies = new TarotControllerDependencies(
                             isolatedLanguagePreferences,
                             isolatedSoundPreferences,
+                            isolatedKeyBindingsPreferences,
                             tarotService,
                             deterministicOracleService(),
                             SLOW_TYPING_FRAME_MILLIS,
                             linkOpenerRecorder,
                             linkOpenerRecorder,
                             SilentSoundEffects.INSTANCE,
-                            SilentMusicEngine.INSTANCE
+                            SilentMusicEngine.INSTANCE,
+                            Platform::exit
                     );
                     return new TarotController(dependencies);
                 }
@@ -2985,6 +3333,7 @@ public final class UiSmoke {
     private static void runLanguageSwitchDuringTypingFlow(
             InterfaceLanguagePreferences isolatedLanguagePreferences,
             SoundSettingsPreferences isolatedSoundPreferences,
+            KeyBindingsPreferences isolatedKeyBindingsPreferences,
             LinkOpenerRecorder linkOpenerRecorder,
             Path outputDirectory
     ) throws Exception {
@@ -3001,13 +3350,15 @@ public final class UiSmoke {
                     TarotControllerDependencies dependencies = new TarotControllerDependencies(
                             isolatedLanguagePreferences,
                             isolatedSoundPreferences,
+                            isolatedKeyBindingsPreferences,
                             new TarotService(new Random(RANDOM_SEED)),
                             flowOracleService,
                             LANGUAGE_SWITCH_TYPING_FRAME_MILLIS,
                             linkOpenerRecorder,
                             linkOpenerRecorder,
                             flowSoundEffects,
-                            SilentMusicEngine.INSTANCE
+                            SilentMusicEngine.INSTANCE,
+                            Platform::exit
                     );
                     return new TarotController(dependencies);
                 }
@@ -3342,6 +3693,7 @@ public final class UiSmoke {
     private static void runShuffleCancellationFlow(
             InterfaceLanguagePreferences isolatedLanguagePreferences,
             SoundSettingsPreferences isolatedSoundPreferences,
+            KeyBindingsPreferences isolatedKeyBindingsPreferences,
             LinkOpenerRecorder linkOpenerRecorder,
             OracleTextService oracleService,
             Path outputDirectory
@@ -3359,13 +3711,15 @@ public final class UiSmoke {
                     TarotControllerDependencies dependencies = new TarotControllerDependencies(
                             isolatedLanguagePreferences,
                             isolatedSoundPreferences,
+                            isolatedKeyBindingsPreferences,
                             tarotService,
                             deterministicOracleService(),
                             TYPING_FRAME_MILLIS,
                             linkOpenerRecorder,
                             linkOpenerRecorder,
                             SilentSoundEffects.INSTANCE,
-                            SilentMusicEngine.INSTANCE
+                            SilentMusicEngine.INSTANCE,
+                            Platform::exit
                     );
                     return new TarotController(dependencies);
                 }
@@ -4295,7 +4649,7 @@ public final class UiSmoke {
 
     private static Node settingsNodeInFx(TarotController controller, String nodeId) {
         SettingsWindow settingsWindow = controller.settingsWindow();
-        Node node = settingsWindow.scene().getRoot().lookup("#" + nodeId);
+        Node node = settingsWindow.findNodeById(nodeId);
         if (node != null) {
             return node;
         }
