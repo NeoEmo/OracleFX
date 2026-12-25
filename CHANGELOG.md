@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.9.0](https://github.com/NeoEmo/OracleFX/compare/v0.8.1...v0.9.0) (2026-12-25)
+
+
+### Features
+
+* add card mockup generator and textless PNG assets ([#82](https://github.com/NeoEmo/OracleFX/issues/82)) ([f6a4513](https://github.com/NeoEmo/OracleFX/commit/f6a4513b9168a02cc314eb296f481351e97d733e))
+* render card faces from PNG assets with mockup generator ([2936265](https://github.com/NeoEmo/OracleFX/commit/29362657d3593689fb9318ce31fcafb123abc413))
+* render card faces from PNG assets with runtime labels ([#83](https://github.com/NeoEmo/OracleFX/issues/83)) ([841c211](https://github.com/NeoEmo/OracleFX/commit/841c2111f82430f691c46ab4d187e196c60d19d5))
+
+
+### Documentation
+
+* document PNG card faces and update roadmap ([#86](https://github.com/NeoEmo/OracleFX/issues/86)) ([091b7c1](https://github.com/NeoEmo/OracleFX/commit/091b7c168ae2784567b9c5430a4d85fef0fb754e))
+
 ## [0.8.1](https://github.com/NeoEmo/OracleFX/compare/v0.8.0...v0.8.1) (2026-12-25)
 
 
