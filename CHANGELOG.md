@@ -1,5 +1,28 @@
 # Changelog
 
+## [0.10.0](https://github.com/NeoEmo/OracleFX/compare/v0.9.0...v0.10.0) (2026-12-25)
+
+
+### Features
+
+* load localized catalogs and select random prediction variants ([#91](https://github.com/NeoEmo/OracleFX/issues/91)) ([e8172f9](https://github.com/NeoEmo/OracleFX/commit/e8172f9ee236f01f0d088953e86ad39dac321519))
+* localize card faces and cache per language ([#96](https://github.com/NeoEmo/OracleFX/issues/96)) ([23f387b](https://github.com/NeoEmo/OracleFX/commit/23f387b88853cef63bcba928445f6b2fc09a9458))
+* localize RU/EN content and randomize predictions ([b96e137](https://github.com/NeoEmo/OracleFX/commit/b96e13731a4fadae05d17ee12a8abc7f16ee132c))
+* preserve reading variant indices across localization ([#96](https://github.com/NeoEmo/OracleFX/issues/96)) ([ecdbea0](https://github.com/NeoEmo/OracleFX/commit/ecdbea06626c6d842fc48c878a336818934ce122))
+* randomize Oracle phrases per utterance and localize fallback ([#95](https://github.com/NeoEmo/OracleFX/issues/95)) ([801db11](https://github.com/NeoEmo/OracleFX/commit/801db119d59a0f94d32660073c4a8bd33c63cbc7))
+* relocalize active reading and scene on language switch ([#96](https://github.com/NeoEmo/OracleFX/issues/96)) ([f4244fe](https://github.com/NeoEmo/OracleFX/commit/f4244fee4a509373d71b4de82a7c750b4f6cc559))
+* store localized content fixtures in ru/en catalogs ([#91](https://github.com/NeoEmo/OracleFX/issues/91)) ([b35968a](https://github.com/NeoEmo/OracleFX/commit/b35968a8df35a790a8f3c64bb87ab6b1158dda7f))
+
+
+### Bug Fixes
+
+* apply localized-content review fixes ([#97](https://github.com/NeoEmo/OracleFX/issues/97)) ([e281de7](https://github.com/NeoEmo/OracleFX/commit/e281de77f52ef5cd1519f5878894fd38ddb554f7))
+
+
+### Documentation
+
+* document localized content and random variants ([#97](https://github.com/NeoEmo/OracleFX/issues/97)) ([a481992](https://github.com/NeoEmo/OracleFX/commit/a4819927fd79c7a268569fc6679b555aa34cfa87))
+
 ## [0.9.0](https://github.com/NeoEmo/OracleFX/compare/v0.8.1...v0.9.0) (2026-12-25)
 
 

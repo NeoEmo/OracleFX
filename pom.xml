@@ -4,7 +4,7 @@
 
     <groupId>org.FXStudy</groupId>
     <artifactId>OracleFX</artifactId>
-    <version>0.9.1-SNAPSHOT</version>
+    <version>0.10.0</version>
     <name>OracleFX</name>
 
     <properties>
