@@ -12,7 +12,7 @@ import java.util.List;
 import java.util.Objects;
 import org.fxstudy.oraclefx.logic.model.card.CardData;
 import org.fxstudy.oraclefx.logic.model.prediction.MajorPrediction;
-import org.fxstudy.oraclefx.logic.model.prediction.OracleText;
+import org.fxstudy.oraclefx.logic.model.prediction.OracleTextVariants;
 import org.fxstudy.oraclefx.logic.model.prediction.SpreadPosition;
 import org.fxstudy.oraclefx.logic.model.prediction.TextPrediction;
 import org.fxstudy.oraclefx.logic.model.prediction.ThreeCardPrediction;
@@ -42,32 +42,44 @@ public final class TarotContentLoader {
     /**
      * Загружает русский текст Оракула из JSON-ресурса.
      */
-    public static OracleText loadOracleText() {
+    public static OracleTextVariants loadOracleText() {
         return loadOracleText(InterfaceLanguage.RU);
     }
 
     /**
      * Загружает текст Оракула выбранного языка из JSON-ресурса.
      */
-    public static OracleText loadOracleText(InterfaceLanguage language) {
+    public static OracleTextVariants loadOracleText(InterfaceLanguage language) {
         String localeCode = Objects.requireNonNull(language, "language").code();
-        OracleText oracleText = readObject(localeCode, "text/oracle.json", OracleTextJson.class).toOracleText();
+        OracleTextVariants oracleText =
+                readObject(localeCode, "text/oracle.json", OracleTextJson.class).toOracleTextVariants();
         validateOracleText(oracleText);
         return oracleText;
     }
 
-    static void validateOracleText(OracleText oracleText) {
+    static void validateOracleText(OracleTextVariants oracleText) {
         if (oracleText == null) {
             throw new IllegalStateException("Текст Оракула отсутствует");
         }
-        requireNonBlank(oracleText.welcome(), "welcome");
-        requireNonBlank(oracleText.intro(), "intro");
-        requireNonBlank(oracleText.drawPrompt(), "drawPrompt");
+        requireVariants(oracleText.welcome(), "welcome");
+        requireVariants(oracleText.intro(), "intro");
+        requireVariants(oracleText.drawPrompt(), "drawPrompt");
         for (SpreadPosition position : SpreadPosition.values()) {
-            requireNonBlank(oracleText.promptForPosition(position), "promptForPosition." + position.name());
+            requireVariants(oracleText.promptsForPosition(position), "promptForPosition." + position.name());
             requireNonBlank(oracleText.labelForPosition(position), "labelForPosition." + position.name());
         }
-        requireNonBlank(oracleText.reshufflePhrase(), "reshufflePhrase");
+        requireVariants(oracleText.reshufflePhrase(), "reshufflePhrase");
+    }
+
+    private static void requireVariants(List<String> variants, String fieldName) {
+        if (variants == null || variants.size() != OracleTextJson.VARIANT_COUNT) {
+            throw new IllegalStateException(
+                    "Ожидалось " + OracleTextJson.VARIANT_COUNT + " варианта Оракула: " + fieldName
+            );
+        }
+        for (String variant : variants) {
+            requireNonBlank(variant, fieldName);
+        }
     }
 
     private static void requireNonBlank(String value, String fieldName) {

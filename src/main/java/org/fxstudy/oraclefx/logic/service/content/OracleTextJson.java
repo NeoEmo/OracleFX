@@ -3,12 +3,12 @@ package org.fxstudy.oraclefx.logic.service.content;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
-import org.fxstudy.oraclefx.logic.model.prediction.OracleText;
+import org.fxstudy.oraclefx.logic.model.prediction.OracleTextVariants;
 import org.fxstudy.oraclefx.logic.model.prediction.SpreadPosition;
 
 /**
- * Плоская JSON-форма текста Оракула; преобразуется в доменный {@link OracleText}.
- * Каждое динамическое поле содержит три варианта; пока выбирается первый.
+ * Плоская JSON-форма текста Оракула; преобразуется в доменный {@link OracleTextVariants}.
+ * Каждое динамическое поле содержит три варианта, подписи позиций — фиксированные строки.
  */
 public record OracleTextJson(
         List<String> welcome,
@@ -22,28 +22,28 @@ public record OracleTextJson(
         String futureLabel,
         List<String> reshufflePhrase
 ) {
-    private static final int VARIANT_COUNT = 3;
+    static final int VARIANT_COUNT = 3;
 
-    OracleText toOracleText() {
-        return new OracleText(
-                firstVariant(welcome, "welcome"),
-                firstVariant(intro, "intro"),
-                firstVariant(drawPrompt, "drawPrompt"),
-                positionTexts(
-                        firstVariant(pastPrompt, "pastPrompt"),
-                        firstVariant(presentPrompt, "presentPrompt"),
-                        firstVariant(futurePrompt, "futurePrompt")
+    OracleTextVariants toOracleTextVariants() {
+        return new OracleTextVariants(
+                requireVariants(welcome, "welcome"),
+                requireVariants(intro, "intro"),
+                requireVariants(drawPrompt, "drawPrompt"),
+                positionPromptVariants(
+                        requireVariants(pastPrompt, "pastPrompt"),
+                        requireVariants(presentPrompt, "presentPrompt"),
+                        requireVariants(futurePrompt, "futurePrompt")
                 ),
-                positionTexts(
+                positionLabels(
                         requireLabel(pastLabel, "pastLabel"),
                         requireLabel(presentLabel, "presentLabel"),
                         requireLabel(futureLabel, "futureLabel")
                 ),
-                firstVariant(reshufflePhrase, "reshufflePhrase")
+                requireVariants(reshufflePhrase, "reshufflePhrase")
         );
     }
 
-    private static String firstVariant(List<String> variants, String fieldName) {
+    private static List<String> requireVariants(List<String> variants, String fieldName) {
         if (variants == null || variants.size() != VARIANT_COUNT) {
             throw new IllegalStateException("Ожидалось " + VARIANT_COUNT + " варианта Оракула: " + fieldName);
         }
@@ -52,7 +52,7 @@ public record OracleTextJson(
                 throw new IllegalStateException("Пустое поле текста Оракула: " + fieldName);
             }
         }
-        return variants.getFirst();
+        return List.copyOf(variants);
     }
 
     private static String requireLabel(String label, String fieldName) {
@@ -62,11 +62,23 @@ public record OracleTextJson(
         return label;
     }
 
-    private static Map<SpreadPosition, String> positionTexts(String past, String present, String future) {
-        EnumMap<SpreadPosition, String> texts = new EnumMap<>(SpreadPosition.class);
-        texts.put(SpreadPosition.PAST, past);
-        texts.put(SpreadPosition.PRESENT, present);
-        texts.put(SpreadPosition.FUTURE, future);
-        return texts;
+    private static Map<SpreadPosition, List<String>> positionPromptVariants(
+            List<String> past,
+            List<String> present,
+            List<String> future
+    ) {
+        EnumMap<SpreadPosition, List<String>> prompts = new EnumMap<>(SpreadPosition.class);
+        prompts.put(SpreadPosition.PAST, past);
+        prompts.put(SpreadPosition.PRESENT, present);
+        prompts.put(SpreadPosition.FUTURE, future);
+        return prompts;
+    }
+
+    private static Map<SpreadPosition, String> positionLabels(String past, String present, String future) {
+        EnumMap<SpreadPosition, String> labels = new EnumMap<>(SpreadPosition.class);
+        labels.put(SpreadPosition.PAST, past);
+        labels.put(SpreadPosition.PRESENT, present);
+        labels.put(SpreadPosition.FUTURE, future);
+        return labels;
     }
 }

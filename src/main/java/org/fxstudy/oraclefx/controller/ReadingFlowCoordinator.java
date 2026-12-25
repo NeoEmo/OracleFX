@@ -4,13 +4,13 @@ import java.util.Objects;
 import javafx.scene.control.TextArea;
 import org.fxstudy.oraclefx.logic.model.card.Card;
 import org.fxstudy.oraclefx.logic.model.deck.DeckKind;
-import org.fxstudy.oraclefx.logic.model.prediction.OracleText;
 import org.fxstudy.oraclefx.logic.model.prediction.QuestionText;
 import org.fxstudy.oraclefx.logic.model.prediction.Reading;
 import org.fxstudy.oraclefx.logic.model.prediction.SpreadPosition;
 import org.fxstudy.oraclefx.logic.model.prediction.SpreadSize;
 import org.fxstudy.oraclefx.logic.model.spread.SpreadSession;
 import org.fxstudy.oraclefx.logic.service.audio.SoundEffects;
+import org.fxstudy.oraclefx.logic.service.content.OracleTextService;
 import org.fxstudy.oraclefx.logic.service.game.TarotService;
 import org.fxstudy.oraclefx.logic.service.i18n.Messages;
 import org.fxstudy.oraclefx.ui.OracleView;
@@ -34,8 +34,8 @@ final class ReadingFlowCoordinator {
     private final Typewriter chatTypewriter;
     private final Typewriter cardTypewriter;
     private final Typewriter predictionTypewriter;
+    private final OracleTextService oracleTextService;
     private Messages messages;
-    private OracleText oracleText;
     private DeckKind activeDeck = DeckKind.FULL;
     private SpreadSession currentSession;
     private long interactionGeneration;
@@ -50,7 +50,7 @@ final class ReadingFlowCoordinator {
             TextArea card,
             TextArea prediction,
             Messages messages,
-            OracleText oracleText
+            OracleTextService oracleTextService
     ) {
         Objects.requireNonNull(dependencies, "dependencies");
         this.tarotService = dependencies.tarotService();
@@ -60,7 +60,7 @@ final class ReadingFlowCoordinator {
         this.tarot = tarot;
         this.chatArea = chat;
         this.messages = Objects.requireNonNull(messages, "messages");
-        this.oracleText = Objects.requireNonNull(oracleText, "oracleText");
+        this.oracleTextService = Objects.requireNonNull(oracleTextService, "oracleTextService");
         this.blipSpeaker = new OracleBlipSpeaker(soundEffects);
         Runnable typingTick = oracle == null ? null : oracle::speak;
         this.chatTypewriter = new Typewriter(chat, this::onChatTypingTick, dependencies.typingFrameMillis());
@@ -72,14 +72,13 @@ final class ReadingFlowCoordinator {
         }
     }
 
-    void updateTexts(Messages messages, OracleText oracleText) {
+    void updateTexts(Messages messages) {
         this.messages = Objects.requireNonNull(messages, "messages");
-        this.oracleText = Objects.requireNonNull(oracleText, "oracleText");
     }
 
     void welcome() {
         chatArea.setEditable(false);
-        startOracleSpeech(oracleText.welcome());
+        startOracleSpeech(oracleTextService.welcome(messages.language()));
     }
 
     void launchSpread(DeckKind deckKind, SpreadSize spreadSize) {
@@ -88,10 +87,7 @@ final class ReadingFlowCoordinator {
         SpreadSession session = tarotService.startSpread(deckKind, spreadSize);
         currentSession = session;
         actions.refreshDeckCounter(activeDeck);
-        String firstPrompt =
-                spreadSize == SpreadSize.THREE
-                ? oracleText.promptForPosition(SpreadPosition.PAST)
-                : oracleText.drawPrompt();
+        String firstPrompt = selectFirstPrompt(spreadSize);
         presentSession(session, spreadSize.count(), firstPrompt);
     }
 
@@ -106,7 +102,7 @@ final class ReadingFlowCoordinator {
         SpreadSession session = tarotService.startQuestion(question.text(), launchMessages);
         currentSession = session;
         actions.refreshDeckCounter(activeDeck);
-        presentSession(session, SpreadSize.ONE.count(), oracleText.drawPrompt());
+        presentSession(session, SpreadSize.ONE.count(), oracleTextService.drawPrompt(messages.language()));
     }
 
     void resetDeck() {
@@ -205,8 +201,14 @@ final class ReadingFlowCoordinator {
             blipSpeaker.reset();
         } else {
             SpreadPosition nextPosition = SpreadPosition.byIndex(session.nextPositionIndex());
-            startOracleSpeech(oracleText.promptForPosition(nextPosition));
+            startOracleSpeech(oracleTextService.positionPrompt(messages.language(), nextPosition));
         }
+    }
+
+    private String selectFirstPrompt(SpreadSize spreadSize) {
+        return spreadSize == SpreadSize.THREE
+                ? oracleTextService.positionPrompt(messages.language(), SpreadPosition.PAST)
+                : oracleTextService.drawPrompt(messages.language());
     }
 
     private void presentSession(SpreadSession session, int cardCount, String firstPrompt) {
@@ -230,7 +232,7 @@ final class ReadingFlowCoordinator {
             tarot.dealFaceDown(cardCount);
         }
         String prompt = session.hasAutoShuffled()
-                ? oracleText.reshufflePhrase() + RESHUFFLE_PROMPT_SEPARATOR + firstPrompt
+                ? oracleTextService.reshufflePhrase(messages.language()) + RESHUFFLE_PROMPT_SEPARATOR + firstPrompt
                 : firstPrompt;
         startOracleSpeech(prompt);
     }
@@ -252,7 +254,10 @@ final class ReadingFlowCoordinator {
         if (tarot != null) {
             tarot.finishReveal();
             if (session.totalPositions() == SpreadSize.THREE.count()) {
-                tarot.showPositionLabel(slotIndex, oracleText.labelForPosition(SpreadPosition.byIndex(positionIndex)));
+                tarot.showPositionLabel(
+                        slotIndex,
+                        oracleTextService.positionLabel(messages.language(), SpreadPosition.byIndex(positionIndex))
+                );
             }
         }
         if (session.isComplete()) {
@@ -266,7 +271,7 @@ final class ReadingFlowCoordinator {
             oracle.vision();
         }
         soundEffects.playPredictionReveal();
-        startOracleSpeech(oracleText.intro());
+        startOracleSpeech(oracleTextService.intro(messages.language()));
         predictionTypewriter.type(reading.prediction(), null);
     }
 
