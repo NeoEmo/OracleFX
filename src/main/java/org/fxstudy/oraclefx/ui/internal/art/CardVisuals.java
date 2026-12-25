@@ -7,6 +7,7 @@ import org.fxstudy.oraclefx.logic.model.card.MajorArcana;
 import org.fxstudy.oraclefx.logic.model.card.MinorArcana;
 import org.fxstudy.oraclefx.logic.model.card.Suit;
 import org.fxstudy.oraclefx.logic.service.content.TarotCatalog;
+import org.fxstudy.oraclefx.logic.service.i18n.InterfaceLanguage;
 
 /**
  * Визуальные метаданные карты: номер, масть, подписи и акцентный цвет.
@@ -64,7 +65,7 @@ public final class CardVisuals {
     }
 
     public static String cardCaption(Card card) {
-        String cardName = TarotCatalog.standard().cardName(card.id());
+        String cardName = TarotCatalog.standard(InterfaceLanguage.RU).cardName(card.id());
         if (card instanceof MajorArcana) {
             return cardName.replaceFirst("^[0-9IVXLC]+\\.\\s*", "").toUpperCase(Locale.ROOT);
         }
@@ -79,7 +80,7 @@ public final class CardVisuals {
         if (arcanaNumber <= 10) {
             return arcanaNumber == 1 ? "ТУЗ" : ROMAN_NUMERALS[arcanaNumber];
         }
-        String cardName = TarotCatalog.standard().cardName(card.id());
+        String cardName = TarotCatalog.standard(InterfaceLanguage.RU).cardName(card.id());
         return cardName.substring(0, cardName.indexOf(' ')).toUpperCase(Locale.ROOT);
     }
 

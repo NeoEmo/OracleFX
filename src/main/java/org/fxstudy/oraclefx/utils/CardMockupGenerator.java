@@ -31,6 +31,7 @@ import javafx.scene.text.FontWeight;
 import org.fxstudy.oraclefx.logic.model.card.Card;
 import org.fxstudy.oraclefx.logic.model.deck.DeckKind;
 import org.fxstudy.oraclefx.logic.service.content.TarotCatalog;
+import org.fxstudy.oraclefx.logic.service.i18n.InterfaceLanguage;
 import org.fxstudy.oraclefx.ui.internal.art.CardDrawingPrimitives;
 import org.fxstudy.oraclefx.ui.internal.art.CardFaceLabels;
 import org.fxstudy.oraclefx.ui.internal.art.CardGeometry;
@@ -112,7 +113,7 @@ public final class CardMockupGenerator {
                     + " карт, найдено "
                     + cardsById.size());
         }
-        TarotCatalog catalog = TarotCatalog.standard();
+        TarotCatalog catalog = TarotCatalog.standard(InterfaceLanguage.RU);
         int generatedCount = 0;
         int skippedCount = 0;
         for (int cardId = 0; cardId < DeckKind.FULL.size(); cardId++) {

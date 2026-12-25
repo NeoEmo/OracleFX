@@ -62,7 +62,6 @@ import org.fxstudy.oraclefx.logic.service.audio.OracleBlipRhythm;
 import org.fxstudy.oraclefx.logic.service.audio.SilentMusicEngine;
 import org.fxstudy.oraclefx.logic.service.audio.SilentSoundEffects;
 import org.fxstudy.oraclefx.logic.service.content.OracleTextService;
-import org.fxstudy.oraclefx.logic.service.content.TarotCatalog;
 import org.fxstudy.oraclefx.logic.service.game.TarotService;
 import org.fxstudy.oraclefx.logic.service.i18n.InterfaceLanguage;
 import org.fxstudy.oraclefx.logic.service.i18n.Messages;
@@ -219,7 +218,7 @@ public final class UiSmoke {
                 FXMLLoader loader = new FXMLLoader(UiSmoke.class.getResource(ResourcePaths.FXML_VIEW));
                 loader.setControllerFactory(controllerType -> {
                     if (controllerType == TarotController.class) {
-                        TarotService tarotService = new TarotService(TarotCatalog.standard(), new Random(RANDOM_SEED));
+                        TarotService tarotService = new TarotService(new Random(RANDOM_SEED));
                         TarotControllerDependencies dependencies = new TarotControllerDependencies(
                                 languagePreferences,
                                 soundPreferences,
@@ -2258,7 +2257,7 @@ public final class UiSmoke {
             FXMLLoader loader = new FXMLLoader(UiSmoke.class.getResource(ResourcePaths.FXML_VIEW));
             loader.setControllerFactory(controllerType -> {
                 if (controllerType == TarotController.class) {
-                    TarotService tarotService = new TarotService(TarotCatalog.standard(), new Random(RANDOM_SEED));
+                    TarotService tarotService = new TarotService(new Random(RANDOM_SEED));
                     TarotControllerDependencies dependencies = new TarotControllerDependencies(
                             isolatedLanguagePreferences,
                             isolatedSoundPreferences,
@@ -2492,7 +2491,7 @@ public final class UiSmoke {
             FXMLLoader loader = new FXMLLoader(UiSmoke.class.getResource(ResourcePaths.FXML_VIEW));
             loader.setControllerFactory(controllerType -> {
                 if (controllerType == TarotController.class) {
-                    TarotService tarotService = new TarotService(TarotCatalog.standard(), new Random(RANDOM_SEED));
+                    TarotService tarotService = new TarotService(new Random(RANDOM_SEED));
                     shuffleServiceReference.set(tarotService);
                     TarotControllerDependencies dependencies = new TarotControllerDependencies(
                             isolatedLanguagePreferences,

@@ -6,19 +6,21 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
-import java.util.function.BiFunction;
 import java.util.random.RandomGenerator;
 import java.util.stream.Collectors;
 import org.fxstudy.oraclefx.logic.model.card.Card;
 import org.fxstudy.oraclefx.logic.model.deck.DeckKind;
 import org.fxstudy.oraclefx.logic.model.deck.TarotDeck;
+import org.fxstudy.oraclefx.logic.model.prediction.MajorPrediction;
 import org.fxstudy.oraclefx.logic.model.prediction.QuestionText;
 import org.fxstudy.oraclefx.logic.model.prediction.Reading;
 import org.fxstudy.oraclefx.logic.model.prediction.SpreadPosition;
 import org.fxstudy.oraclefx.logic.model.prediction.SpreadSize;
 import org.fxstudy.oraclefx.logic.model.spread.ReadingComposer;
 import org.fxstudy.oraclefx.logic.model.spread.SpreadSession;
+import org.fxstudy.oraclefx.logic.service.content.RandomVariantSelector;
 import org.fxstudy.oraclefx.logic.service.content.TarotCatalog;
+import org.fxstudy.oraclefx.logic.service.i18n.InterfaceLanguage;
 import org.fxstudy.oraclefx.logic.service.i18n.Messages;
 
 /**
@@ -26,22 +28,61 @@ import org.fxstudy.oraclefx.logic.service.i18n.Messages;
  * вытягивает карты по одной на клик и собирает предсказание после выбора всех позиций.
  */
 public final class TarotService {
-    private final TarotCatalog catalog;
+    private final Map<InterfaceLanguage, TarotCatalog> catalogs;
     private final Map<DeckKind, TarotDeck> decks;
-    private final Map<DeckKind, BiFunction<TarotCatalog, Card, String>> predictionStrategies;
+    private final RandomVariantSelector variantSelector;
+    private InterfaceLanguage language;
 
     public TarotService() {
-        this(TarotCatalog.standard(), RandomGenerator.getDefault());
+        this(RandomGenerator.getDefault());
+    }
+
+    public TarotService(RandomGenerator random) {
+        this(defaultCatalogs(), InterfaceLanguage.RU, random);
+    }
+
+    public TarotService(RandomGenerator random, InterfaceLanguage language) {
+        this(defaultCatalogs(), language, random);
     }
 
     public TarotService(TarotCatalog catalog, RandomGenerator random) {
-        this.catalog = Objects.requireNonNull(catalog, "catalog");
-        Objects.requireNonNull(random, "random");
+        this(catalogsWithRussian(catalog), InterfaceLanguage.RU, random);
+    }
+
+    public TarotService(TarotCatalog ruCatalog, TarotCatalog enCatalog, RandomGenerator random) {
+        this(Map.of(InterfaceLanguage.RU, ruCatalog, InterfaceLanguage.EN, enCatalog), InterfaceLanguage.RU, random);
+    }
+
+    public TarotService(
+            TarotCatalog ruCatalog,
+            TarotCatalog enCatalog,
+            InterfaceLanguage language,
+            RandomGenerator random
+    ) {
+        this(Map.of(InterfaceLanguage.RU, ruCatalog, InterfaceLanguage.EN, enCatalog), language, random);
+    }
+
+    public TarotService(
+            Map<InterfaceLanguage, TarotCatalog> catalogs,
+            InterfaceLanguage language,
+            RandomGenerator random
+    ) {
+        Objects.requireNonNull(catalogs, "catalogs");
+        Map<InterfaceLanguage, TarotCatalog> validatedCatalogs = new EnumMap<>(InterfaceLanguage.class);
+        for (InterfaceLanguage supportedLanguage : InterfaceLanguage.values()) {
+            validatedCatalogs.put(
+                    supportedLanguage,
+                    Objects.requireNonNull(catalogs.get(supportedLanguage), "catalogs[" + supportedLanguage + "]")
+            );
+        }
+        this.catalogs = Map.copyOf(validatedCatalogs);
+        this.language = Objects.requireNonNull(language, "language");
+        RandomGenerator sharedRandom = Objects.requireNonNull(random, "random");
+        this.variantSelector = new RandomVariantSelector(sharedRandom);
         Map<DeckKind, TarotDeck> deckMap = new EnumMap<>(DeckKind.class);
-        deckMap.put(DeckKind.FULL, new TarotDeck(DeckKind.FULL, random));
-        deckMap.put(DeckKind.MAJOR_ARCANA, new TarotDeck(DeckKind.MAJOR_ARCANA, random));
+        deckMap.put(DeckKind.FULL, new TarotDeck(DeckKind.FULL, sharedRandom));
+        deckMap.put(DeckKind.MAJOR_ARCANA, new TarotDeck(DeckKind.MAJOR_ARCANA, sharedRandom));
         this.decks = Map.copyOf(deckMap);
-        this.predictionStrategies = createPredictionStrategies();
     }
 
     /**
@@ -51,10 +92,11 @@ public final class TarotService {
     public SpreadSession startSpread(DeckKind kind, SpreadSize size) {
         Objects.requireNonNull(kind, "kind");
         Objects.requireNonNull(size, "size");
+        TarotCatalog catalog = catalogFor(language);
         TarotDeck deck = deckFor(kind);
         int cardCount = size.count();
         boolean hasAutoShuffled = resetDeckIfShort(deck, cardCount);
-        ReadingComposer composer = session -> composeSpread(kind, size, session.drawnCards());
+        ReadingComposer composer = session -> composeSpread(catalog, kind, size, session.drawnCards());
         return new SpreadSession(deck, kind, cardCount, Optional.empty(), hasAutoShuffled, composer);
     }
 
@@ -64,13 +106,15 @@ public final class TarotService {
      */
     public SpreadSession startQuestion(String questionText, Messages messages) {
         Objects.requireNonNull(messages, "messages");
+        TarotCatalog catalog = catalogFor(messages.language());
         QuestionText question = QuestionText.fromInput(questionText);
         if (question.isEmpty()) {
             throw new IllegalArgumentException("Пустой вопрос");
         }
         TarotDeck deck = deckFor(DeckKind.FULL);
         boolean hasAutoShuffled = resetDeckIfShort(deck, SpreadSize.ONE.count());
-        ReadingComposer composer = session -> composeQuestion(question, messages, session.drawnCards().getFirst());
+        ReadingComposer composer =
+                session -> composeQuestion(question, messages, catalog, session.drawnCards().getFirst());
         return new SpreadSession(
                 deck,
                 DeckKind.FULL,
@@ -82,11 +126,25 @@ public final class TarotService {
     }
 
     /**
-     * Возвращает название карты из каталога контента.
+     * Возвращает текущий язык контента каталога.
+     */
+    public InterfaceLanguage language() {
+        return language;
+    }
+
+    /**
+     * Переключает язык контента для последующих раскладов.
+     */
+    public void setLanguage(InterfaceLanguage language) {
+        this.language = Objects.requireNonNull(language, "language");
+    }
+
+    /**
+     * Возвращает название карты из каталога контента текущего языка.
      */
     public String cardName(Card card) {
         Objects.requireNonNull(card, "card");
-        return catalog.cardName(card.id());
+        return catalogFor(language).cardName(card.id());
     }
 
     /**
@@ -115,6 +173,10 @@ public final class TarotService {
         return decks.get(kind);
     }
 
+    private TarotCatalog catalogFor(InterfaceLanguage targetLanguage) {
+        return Objects.requireNonNull(catalogs.get(targetLanguage), "catalog");
+    }
+
     /**
      * Автоматически перемешивает колоду, если в ней меньше карт, чем нужно для хода.
      */
@@ -126,44 +188,59 @@ public final class TarotService {
         return true;
     }
 
-    private Reading composeSpread(DeckKind kind, SpreadSize size, List<Card> cards) {
+    private Reading composeSpread(TarotCatalog catalog, DeckKind kind, SpreadSize size, List<Card> cards) {
         String cardsText = cards
             .stream()
             .map(card -> catalog.cardName(card.id()))
             .collect(Collectors.joining("\n\n"));
         String prediction = size == SpreadSize.ONE
-                ? predictionStrategies.get(kind).apply(catalog, cards.getFirst())
-                : threeCardPrediction(cards);
+                ? singleCardPrediction(catalog, kind, cards.getFirst())
+                : threeCardPrediction(catalog, cards);
         return new Reading(cards, cardsText, prediction);
     }
 
-    private Reading composeQuestion(QuestionText question, Messages messages, Card card) {
-        String prediction = messages.questionAnswer(question.text(), catalog.userPrediction(card.id()));
-        return new Reading(List.of(card), catalog.cardName(card.id()), prediction);
+    private String singleCardPrediction(TarotCatalog catalog, DeckKind kind, Card card) {
+        if (kind == DeckKind.MAJOR_ARCANA) {
+            MajorPrediction.Variant variant = variantSelector.pick(catalog.majorPredictionVariants(card.id()));
+            return formatMajorPrediction(variant);
+        }
+        return variantSelector.pick(catalog.predictionVariants(card.id()));
     }
 
-    private static Map<DeckKind, BiFunction<TarotCatalog, Card, String>> createPredictionStrategies() {
+    private static String formatMajorPrediction(MajorPrediction.Variant variant) {
+        return variant.energy() + "\n" + variant.action();
+    }
+
+    private static Map<InterfaceLanguage, TarotCatalog> defaultCatalogs() {
+        Map<InterfaceLanguage, TarotCatalog> result = new EnumMap<>(InterfaceLanguage.class);
+        for (InterfaceLanguage supportedLanguage : InterfaceLanguage.values()) {
+            result.put(supportedLanguage, TarotCatalog.standard(supportedLanguage));
+        }
+        return result;
+    }
+
+    private static Map<InterfaceLanguage, TarotCatalog> catalogsWithRussian(TarotCatalog catalog) {
+        TarotCatalog russianCatalog = Objects.requireNonNull(catalog, "catalog");
         return Map.of(
-                DeckKind.FULL,
-                TarotService::fullDeckPrediction,
-                DeckKind.MAJOR_ARCANA,
-                TarotService::majorArcanaPrediction
+                InterfaceLanguage.RU,
+                russianCatalog,
+                InterfaceLanguage.EN,
+                TarotCatalog.standard(InterfaceLanguage.EN)
         );
     }
 
-    private static String fullDeckPrediction(TarotCatalog catalog, Card card) {
-        return catalog.prediction(card.id());
+    private Reading composeQuestion(QuestionText question, Messages messages, TarotCatalog catalog, Card card) {
+        String userPrediction = variantSelector.pick(catalog.userPredictionVariants(card.id()));
+        String prediction = messages.questionAnswer(question.text(), userPrediction);
+        return new Reading(List.of(card), catalog.cardName(card.id()), prediction);
     }
 
-    private static String majorArcanaPrediction(TarotCatalog catalog, Card card) {
-        return catalog.majorPrediction(card.id());
-    }
-
-    private String threeCardPrediction(List<Card> cards) {
+    private String threeCardPrediction(TarotCatalog catalog, List<Card> cards) {
         List<String> lines = new ArrayList<>(SpreadPosition.values().length);
         for (SpreadPosition position : SpreadPosition.values()) {
             Card card = cards.get(position.index());
-            lines.add(catalog.predictionX3(card.id(), position.index()));
+            List<String> variants = catalog.predictionX3Variants(card.id(), position.index());
+            lines.add(variantSelector.pick(variants));
         }
         return String.join("\n\n", lines);
     }

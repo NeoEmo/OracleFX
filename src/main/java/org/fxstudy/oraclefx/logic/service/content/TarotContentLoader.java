@@ -9,16 +9,18 @@ import java.io.InputStreamReader;
 import java.lang.reflect.Type;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
+import java.util.Objects;
 import org.fxstudy.oraclefx.logic.model.card.CardData;
 import org.fxstudy.oraclefx.logic.model.prediction.MajorPrediction;
 import org.fxstudy.oraclefx.logic.model.prediction.OracleText;
 import org.fxstudy.oraclefx.logic.model.prediction.SpreadPosition;
 import org.fxstudy.oraclefx.logic.model.prediction.TextPrediction;
 import org.fxstudy.oraclefx.logic.model.prediction.ThreeCardPrediction;
+import org.fxstudy.oraclefx.logic.service.i18n.InterfaceLanguage;
 import org.fxstudy.oraclefx.resources.ResourcePaths;
 
 /**
- * Загружает JSON-ресурсы контента приложения.
+ * Загружает JSON-ресурсы контента приложения выбранного языка.
  */
 public final class TarotContentLoader {
     private static final Gson GSON = new Gson();
@@ -26,21 +28,30 @@ public final class TarotContentLoader {
     private TarotContentLoader() {
     }
 
-    static TarotCatalog loadStandard() {
+    static TarotCatalog loadStandard(InterfaceLanguage language) {
+        String localeCode = Objects.requireNonNull(language, "language").code();
         return TarotCatalog.of(
-                readList("cards.json", CardData.class),
-                readList("predictions/full-one.json", TextPrediction.class),
-                readList("predictions/question.json", TextPrediction.class),
-                readList("predictions/major-one.json", MajorPrediction.class),
-                readList("predictions/three-card.json", ThreeCardPrediction.class)
+                readList(localeCode, "cards.json", CardData.class),
+                readList(localeCode, "predictions/full-one.json", TextPrediction.class),
+                readList(localeCode, "predictions/question.json", TextPrediction.class),
+                readList(localeCode, "predictions/major-one.json", MajorPrediction.class),
+                readList(localeCode, "predictions/three-card.json", ThreeCardPrediction.class)
         );
     }
 
     /**
-     * Загружает текст Оракула из JSON-ресурса.
+     * Загружает русский текст Оракула из JSON-ресурса.
      */
     public static OracleText loadOracleText() {
-        OracleText oracleText = readObject("text/oracle.json", OracleTextJson.class).toOracleText();
+        return loadOracleText(InterfaceLanguage.RU);
+    }
+
+    /**
+     * Загружает текст Оракула выбранного языка из JSON-ресурса.
+     */
+    public static OracleText loadOracleText(InterfaceLanguage language) {
+        String localeCode = Objects.requireNonNull(language, "language").code();
+        OracleText oracleText = readObject(localeCode, "text/oracle.json", OracleTextJson.class).toOracleText();
         validateOracleText(oracleText);
         return oracleText;
     }
@@ -65,17 +76,17 @@ public final class TarotContentLoader {
         }
     }
 
-    private static <T> List<T> readList(String relativePath, Class<T> elementType) {
+    private static <T> List<T> readList(String localeCode, String relativePath, Class<T> elementType) {
         Type listType = TypeToken.getParameterized(List.class, elementType).getType();
-        return readJson(relativePath, listType);
+        return readJson(localeCode, relativePath, listType);
     }
 
-    private static <T> T readObject(String relativePath, Class<T> valueType) {
-        return readJson(relativePath, valueType);
+    private static <T> T readObject(String localeCode, String relativePath, Class<T> valueType) {
+        return readJson(localeCode, relativePath, valueType);
     }
 
-    private static <T> T readJson(String relativePath, Type valueType) {
-        String resourcePath = ResourcePaths.fixture(relativePath);
+    private static <T> T readJson(String localeCode, String relativePath, Type valueType) {
+        String resourcePath = ResourcePaths.fixture(localeCode, relativePath);
         try (InputStream stream = open(resourcePath);
                 InputStreamReader reader = new InputStreamReader(stream, StandardCharsets.UTF_8)
         ) {

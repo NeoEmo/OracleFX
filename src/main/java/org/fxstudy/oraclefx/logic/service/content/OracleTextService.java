@@ -44,7 +44,7 @@ public final class OracleTextService {
 
     public static OracleText load(Messages messages) {
         Objects.requireNonNull(messages, MESSAGES_PARAMETER);
-        return loadFrom(TarotContentLoader::loadOracleText, messages);
+        return loadFrom(() -> TarotContentLoader.loadOracleText(messages.language()), messages);
     }
 
     static OracleText loadFrom(Supplier<OracleText> source, Messages messages) {

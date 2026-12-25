@@ -1,6 +1,7 @@
 package org.fxstudy.oraclefx.resources;
 
 import java.util.Locale;
+import java.util.Objects;
 
 /**
  * Централизованные пути к classpath-ресурсам приложения.
@@ -25,8 +26,13 @@ public final class ResourcePaths {
     private ResourcePaths() {
     }
 
-    public static String fixture(String relativePath) {
-        return FIXTURES_DIRECTORY + relativePath;
+    public static String fixture(String localeCode, String relativePath) {
+        Objects.requireNonNull(localeCode, "localeCode");
+        Objects.requireNonNull(relativePath, "relativePath");
+        if (localeCode.isBlank()) {
+            throw new IllegalArgumentException("Код языка не должен быть пустым");
+        }
+        return FIXTURES_DIRECTORY + localeCode + "/" + relativePath;
     }
 
     public static String font(String fileName) {
