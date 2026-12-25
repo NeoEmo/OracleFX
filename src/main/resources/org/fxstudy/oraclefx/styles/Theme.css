@@ -295,61 +295,192 @@
     -fx-background-color: -app-gold;
 }
 
-.settings-menu .context-menu {
+/* ---- Управляемое выпадающее меню приложения ---- */
+
+.app-menu-panel {
     -fx-background-color: rgba(20, 11, 46, 0.97);
     -fx-background-radius: 14;
     -fx-border-color: -app-gold-menu-border-soft;
     -fx-border-radius: 14;
     -fx-border-width: 1;
     -fx-padding: 6;
+    -fx-pref-width: 230;
+    -fx-min-width: 210;
     -fx-effect: dropshadow(gaussian, rgba(4, 2, 14, 0.65), 16, 0.18, 0, 4);
 }
 
-.settings-menu .menu-item {
+.app-menu-item {
     -fx-background-color: transparent;
     -fx-background-radius: 10;
+    -fx-background-insets: 0;
+    -fx-border-color: transparent;
+    -fx-border-width: 0;
     -fx-padding: 7 14 7 10;
-}
-
-.settings-menu .menu-item > .label {
+    -fx-alignment: CENTER_LEFT;
     -fx-text-fill: #efe6ff;
     -fx-font-family: "PT Serif", serif;
     -fx-font-size: 14px;
+    -fx-font-weight: normal;
+    -fx-effect: null;
 }
 
-.settings-menu .menu-item:focused,
-.settings-menu .menu-item:hover {
+.app-menu-item:hover,
+.app-menu-item:focused {
     -fx-background-color: -app-teal-menu-highlight;
-}
-
-.settings-menu .menu-item:focused > .label,
-.settings-menu .menu-item:hover > .label {
+    -fx-border-color: transparent;
     -fx-text-fill: -app-cream;
+    -fx-effect: none;
 }
 
-.settings-menu .radio-menu-item:checked {
-    -fx-background-color: -app-gold-checked-background;
+.app-menu-item:pressed {
+    -fx-background-color: -app-teal-menu-hover;
+    -fx-translate-y: 0;
 }
 
-.settings-menu .radio-menu-item:checked > .label {
-    -fx-text-fill: -app-text-gold;
-    -fx-font-weight: bold;
-}
-
-.settings-menu .radio-menu-item:checked > .left-container > .radio,
-.settings-menu .check-menu-item:checked > .left-container > .check {
-    -fx-background-color: -app-text-gold;
-}
-
-.settings-menu .separator:horizontal .line {
+.app-menu-panel .separator:horizontal .line {
     -fx-border-color: -app-gold-separator transparent transparent transparent;
     -fx-border-width: 1 0 0 0;
     -fx-padding: 4 0 4 0;
 }
 
-.settings-menu .custom-menu-item:focused,
-.settings-menu .custom-menu-item:hover {
-    -fx-background-color: -app-teal-menu-hover;
+/* ---- Окно настроек ---- */
+
+.settings-window-root {
+    -fx-padding: 18 24 18 24;
+    -fx-spacing: 14;
+}
+
+.settings-window-header {
+    -fx-text-fill: -app-text-gold;
+    -fx-font-family: "PT Serif", serif;
+    -fx-font-size: 20px;
+    -fx-font-weight: bold;
+    -fx-effect: dropshadow(gaussian, -app-gold-label-glow, 10, 0.25, 0, 1);
+}
+
+.settings-tabs {
+    -fx-background-color: transparent;
+    -fx-tab-min-width: 120;
+    -fx-tab-min-height: 34;
+}
+
+.settings-tabs .tab-header-area {
+    -fx-padding: 0 0 4 0;
+}
+
+.settings-tabs .tab-header-area .tab-header-background {
+    -fx-background-color: transparent;
+}
+
+.settings-tabs .tab {
+    -fx-background-color: linear-gradient(to bottom, rgba(58, 30, 110, 0.72), rgba(36, 17, 71, 0.82));
+    -fx-background-radius: 12 12 0 0;
+    -fx-background-insets: 0;
+    -fx-border-color: -app-gold-border-soft;
+    -fx-border-radius: 12 12 0 0;
+    -fx-border-width: 1 1 0 1;
+    -fx-padding: 8 16 8 16;
+}
+
+.settings-tabs .tab:selected {
+    -fx-background-color: linear-gradient(to bottom, rgba(80, 48, 143, 0.94), rgba(50, 24, 101, 0.96));
+    -fx-border-color: -app-teal;
+}
+
+.settings-tabs .tab:focused {
+    -fx-border-color: -app-teal-focus-border;
+}
+
+.settings-tabs .tab .tab-label {
+    -fx-text-fill: #dcd0ff;
+    -fx-font-family: "PT Serif", serif;
+    -fx-font-size: 14px;
+    -fx-font-weight: bold;
+}
+
+.settings-tabs .tab:selected .tab-label {
+    -fx-text-fill: -app-text-gold;
+}
+
+.settings-tabs .tab-content-area {
+    -fx-background-color: rgba(20, 11, 46, 0.78);
+    -fx-background-radius: 0 14 14 14;
+    -fx-border-color: -app-gold-border-soft;
+    -fx-border-radius: 0 14 14 14;
+    -fx-border-width: 1;
+    -fx-padding: 18;
+    -fx-effect: dropshadow(gaussian, rgba(4, 2, 14, 0.5), 14, 0.15, 0, 3);
+}
+
+.settings-tab-content {
+    -fx-spacing: 10;
+    -fx-padding: 4;
+}
+
+.settings-section-caption {
+    -fx-text-fill: -app-text-gold;
+    -fx-font-family: "PT Serif", serif;
+    -fx-font-size: 14px;
+    -fx-font-weight: bold;
+}
+
+.settings-placeholder {
+    -fx-text-fill: #dcd0ff;
+    -fx-font-family: "PT Serif", serif;
+    -fx-font-size: 14px;
+    -fx-font-style: italic;
+}
+
+.settings-radio,
+.settings-check {
+    -fx-text-fill: #efe6ff;
+    -fx-font-family: "PT Serif", serif;
+    -fx-font-size: 14px;
+    -fx-padding: 4 8 4 0;
+}
+
+.settings-radio .radio {
+    -fx-background-color: rgba(12, 8, 30, 0.92);
+    -fx-background-insets: 0;
+    -fx-background-radius: 50%;
+    -fx-border-color: -app-gold-border-soft;
+    -fx-border-radius: 50%;
+    -fx-border-width: 1;
+    -fx-padding: 4;
+}
+
+.settings-radio:selected .radio .dot {
+    -fx-background-color: -app-gold;
+    -fx-background-insets: 0;
+    -fx-background-radius: 50%;
+}
+
+.settings-radio:focused .radio,
+.settings-check:focused .box {
+    -fx-border-color: -app-teal-focus-border;
+    -fx-effect: dropshadow(gaussian, -app-teal-focus-glow, 10, 0.2, 0, 0);
+}
+
+.settings-check .box {
+    -fx-background-color: rgba(12, 8, 30, 0.92);
+    -fx-background-insets: 0;
+    -fx-background-radius: 4;
+    -fx-border-color: -app-gold-border-soft;
+    -fx-border-radius: 4;
+    -fx-border-width: 1;
+    -fx-padding: 4;
+}
+
+.settings-check:selected .box {
+    -fx-border-color: -app-gold;
+}
+
+.settings-check:selected .mark {
+    -fx-background-color: -app-gold;
+}
+
+.settings-window-footer {
+    -fx-padding: 2 0 0 0;
 }
 
 .settings-volume-control {

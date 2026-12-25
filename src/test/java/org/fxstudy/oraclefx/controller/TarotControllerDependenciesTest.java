@@ -1,5 +1,6 @@
 package org.fxstudy.oraclefx.controller;
 
+import java.util.concurrent.atomic.AtomicInteger;
 import org.fxstudy.oraclefx.logic.service.audio.MusicEngine;
 import org.fxstudy.oraclefx.logic.service.audio.SilentMusicEngine;
 import org.fxstudy.oraclefx.logic.service.audio.SilentSoundEffects;
@@ -22,6 +23,7 @@ class TarotControllerDependenciesTest {
         Assertions.assertNotNull(dependencies.linkFallback());
         Assertions.assertNotNull(dependencies.soundEffects());
         Assertions.assertNotNull(dependencies.musicEngine());
+        Assertions.assertNotNull(dependencies.exitAction());
     }
 
     @Test
@@ -57,6 +59,29 @@ class TarotControllerDependenciesTest {
         Assertions.assertSame(defaults.linkFallback(), withAudio.linkFallback());
         Assertions.assertSame(soundEffects, withAudio.soundEffects());
         Assertions.assertSame(musicEngine, withAudio.musicEngine());
+        Assertions.assertSame(defaults.exitAction(), withAudio.exitAction());
+    }
+
+    @Test
+    void withExitActionReplacesOnlyExitAction() {
+        TarotControllerDependencies defaults = TarotControllerDependencies.applicationDefaults();
+        AtomicInteger exitRequests = new AtomicInteger();
+        Runnable exitAction = exitRequests::incrementAndGet;
+        TarotControllerDependencies withExit = defaults.withExitAction(exitAction);
+
+        Assertions.assertSame(exitAction, withExit.exitAction());
+        Assertions.assertSame(defaults.languagePreferences(), withExit.languagePreferences());
+        Assertions.assertSame(defaults.soundPreferences(), withExit.soundPreferences());
+        Assertions.assertSame(defaults.tarotService(), withExit.tarotService());
+        Assertions.assertSame(defaults.oracleTextService(), withExit.oracleTextService());
+        Assertions.assertEquals(defaults.typingFrameMillis(), withExit.typingFrameMillis());
+        Assertions.assertSame(defaults.linkOpener(), withExit.linkOpener());
+        Assertions.assertSame(defaults.linkFallback(), withExit.linkFallback());
+        Assertions.assertSame(defaults.soundEffects(), withExit.soundEffects());
+        Assertions.assertSame(defaults.musicEngine(), withExit.musicEngine());
+
+        withExit.exitAction().run();
+        Assertions.assertEquals(1, exitRequests.get());
     }
 
     private static TarotControllerDependencies withTypingFrameMillis(
@@ -74,5 +99,22 @@ class TarotControllerDependenciesTest {
                 source.soundEffects(),
                 source.musicEngine()
         );
+    }
+
+    @Test
+    void legacyConstructorUsesDefaultExitAction() {
+        TarotControllerDependencies defaults = TarotControllerDependencies.applicationDefaults();
+        TarotControllerDependencies legacy = new TarotControllerDependencies(
+                defaults.languagePreferences(),
+                defaults.soundPreferences(),
+                defaults.tarotService(),
+                defaults.typingFrameMillis(),
+                defaults.linkOpener(),
+                defaults.linkFallback(),
+                defaults.soundEffects(),
+                defaults.musicEngine()
+        );
+
+        Assertions.assertNotNull(legacy.exitAction());
     }
 }

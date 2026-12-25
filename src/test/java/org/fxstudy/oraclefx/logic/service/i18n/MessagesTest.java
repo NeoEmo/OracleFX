@@ -83,6 +83,31 @@ class MessagesTest {
     }
 
     @Test
+    void exposesLocalizedMenuAndSettingsWindowStrings() {
+        Messages russian = new Messages(InterfaceLanguage.RU);
+        Messages english = new Messages(InterfaceLanguage.EN);
+
+        Assertions.assertEquals("Меню", russian.menuButtonLabel());
+        Assertions.assertEquals("Menu", english.menuButtonLabel());
+        Assertions.assertEquals("Настройки", russian.menuSettingsLabel());
+        Assertions.assertEquals("Settings", english.menuSettingsLabel());
+        Assertions.assertEquals("Выход", russian.exitLabel());
+        Assertions.assertEquals("Exit", english.exitLabel());
+        Assertions.assertEquals("Настройки", russian.settingsWindowTitle());
+        Assertions.assertEquals("Settings", english.settingsWindowTitle());
+        Assertions.assertEquals("Звук", russian.settingsSoundTabLabel());
+        Assertions.assertEquals("Sound", english.settingsSoundTabLabel());
+        Assertions.assertEquals("Графика", russian.settingsGraphicsTabLabel());
+        Assertions.assertEquals("Graphics", english.settingsGraphicsTabLabel());
+        Assertions.assertEquals("Управление", russian.settingsControlsTabLabel());
+        Assertions.assertEquals("Controls", english.settingsControlsTabLabel());
+        Assertions.assertEquals("Приложение", russian.settingsApplicationTabLabel());
+        Assertions.assertEquals("Application", english.settingsApplicationTabLabel());
+        Assertions.assertEquals("Язык интерфейса", russian.languageLabel());
+        Assertions.assertEquals("Interface language", english.languageLabel());
+    }
+
+    @Test
     void exposesNonBlankInterfaceStringsForBothLanguages() {
         for (InterfaceLanguage language : InterfaceLanguage.values()) {
             Messages messages = new Messages(language);
@@ -97,7 +122,27 @@ class MessagesTest {
             Assertions.assertFalse(messages.fullDeckThreeLabel().isBlank(), "fullDeckThreeLabel: " + language);
             Assertions.assertFalse(messages.majorArcanaThreeLabel().isBlank(), "majorArcanaThreeLabel: " + language);
             Assertions.assertFalse(messages.resetDeckLabel().isBlank(), "resetDeckLabel: " + language);
-            Assertions.assertFalse(messages.settingsMenuLabel().isBlank(), "settingsMenuLabel: " + language);
+            Assertions.assertFalse(messages.menuButtonLabel().isBlank(), "menuButtonLabel: " + language);
+            Assertions.assertFalse(messages.menuSettingsLabel().isBlank(), "menuSettingsLabel: " + language);
+            Assertions.assertFalse(messages.exitLabel().isBlank(), "exitLabel: " + language);
+            Assertions.assertFalse(messages.settingsWindowTitle().isBlank(), "settingsWindowTitle: " + language);
+            Assertions.assertFalse(messages.settingsSoundTabLabel().isBlank(), "settingsSoundTabLabel: " + language);
+            Assertions.assertFalse(
+                    messages.settingsGraphicsTabLabel().isBlank(),
+                    "settingsGraphicsTabLabel: " + language
+            );
+            Assertions.assertFalse(
+                    messages.settingsControlsTabLabel().isBlank(),
+                    "settingsControlsTabLabel: " + language
+            );
+            Assertions.assertFalse(
+                    messages.settingsApplicationTabLabel().isBlank(),
+                    "settingsApplicationTabLabel: " + language
+            );
+            Assertions.assertFalse(messages.graphicsTabPlaceholder().isBlank(), "graphicsTabPlaceholder: " + language);
+            Assertions.assertFalse(messages.controlsTabPlaceholder().isBlank(), "controlsTabPlaceholder: " + language);
+            Assertions.assertFalse(messages.languageLabel().isBlank(), "languageLabel: " + language);
+            Assertions.assertFalse(messages.musicThemeLabel().isBlank(), "musicThemeLabel: " + language);
             Assertions.assertFalse(messages.musicVolumeLabel().isBlank(), "musicVolumeLabel: " + language);
             Assertions.assertFalse(messages.sfxVolumeLabel().isBlank(), "sfxVolumeLabel: " + language);
             Assertions.assertFalse(messages.muteLabel().isBlank(), "muteLabel: " + language);

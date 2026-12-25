@@ -1,0 +1,437 @@
+package org.fxstudy.oraclefx.controller;
+
+import java.util.EnumMap;
+import java.util.Map;
+import java.util.Objects;
+import javafx.geometry.Pos;
+import javafx.scene.Node;
+import javafx.scene.Scene;
+import javafx.scene.control.Button;
+import javafx.scene.control.CheckBox;
+import javafx.scene.control.Label;
+import javafx.scene.control.RadioButton;
+import javafx.scene.control.Slider;
+import javafx.scene.control.Tab;
+import javafx.scene.control.TabPane;
+import javafx.scene.control.ToggleGroup;
+import javafx.scene.input.KeyCode;
+import javafx.scene.input.KeyEvent;
+import javafx.scene.layout.HBox;
+import javafx.scene.layout.Priority;
+import javafx.scene.layout.VBox;
+import javafx.stage.Modality;
+import javafx.stage.Stage;
+import javafx.stage.Window;
+import org.fxstudy.oraclefx.logic.service.i18n.InterfaceLanguage;
+import org.fxstudy.oraclefx.logic.service.i18n.Messages;
+import org.fxstudy.oraclefx.logic.service.settings.MusicTheme;
+import org.fxstudy.oraclefx.logic.service.settings.SoundSettings;
+import org.fxstudy.oraclefx.ui.internal.AppCursors;
+
+/**
+ * Модальное окно настроек приложения с вкладками «Звук», «Графика»,
+ * «Управление» и «Приложение». Содержимое вкладок строится кодом и
+ * стилизуется темой главного окна; вкладки доступны для расширения
+ * следующими тикетами, а подписи обновляются на лету при смене языка.
+ */
+public final class SettingsWindow {
+    public static final String HEADER_ID = "settings-window-title";
+    public static final String TAB_PANE_ID = "settings-tabs";
+    public static final String EXIT_BUTTON_ID = "settings-exit-button";
+    private static final String WINDOW_STYLE_CLASS = "settings-window-root";
+    private static final String HEADER_STYLE_CLASS = "settings-window-header";
+    private static final String TAB_PANE_STYLE_CLASS = "settings-tabs";
+    private static final String TAB_CONTENT_STYLE_CLASS = "settings-tab-content";
+    private static final String RADIO_STYLE_CLASS = "settings-radio";
+    private static final String CHECK_STYLE_CLASS = "settings-check";
+    private static final String VOLUME_CONTROL_STYLE_CLASS = "settings-volume-control";
+    private static final String VOLUME_CAPTION_STYLE_CLASS = "settings-volume-caption";
+    private static final String VOLUME_VALUE_STYLE_CLASS = "settings-volume-value";
+    private static final String SLIDER_STYLE_CLASS = "settings-slider";
+    private static final String SECTION_CAPTION_STYLE_CLASS = "settings-section-caption";
+    private static final String PLACEHOLDER_STYLE_CLASS = "settings-placeholder";
+    private static final String FOOTER_STYLE_CLASS = "settings-window-footer";
+    private static final String EXIT_BUTTON_STYLE_CLASS = "settings-exit-button";
+    private static final String TAB_ID_PREFIX = "settings-tab-";
+    private static final String TAB_CONTENT_ID_PREFIX = "settings-content-";
+    private static final String LANGUAGE_ITEM_ID_PREFIX = "language-";
+    private static final String THEME_ITEM_ID_PREFIX = "theme-";
+    private static final String MUTE_ITEM_ID = "mute-toggle";
+    private static final String MUSIC_THEME_CAPTION_ID = "musicThemeCaption";
+    private static final String MUSIC_VOLUME_CAPTION_ID = "musicVolumeCaption";
+    private static final String SFX_VOLUME_CAPTION_ID = "sfxVolumeCaption";
+    private static final String MUSIC_VOLUME_VALUE_ID = "musicVolumeValue";
+    private static final String SFX_VOLUME_VALUE_ID = "sfxVolumeValue";
+    private static final String MUSIC_VOLUME_SLIDER_ID = "musicVolumeSlider";
+    private static final String SFX_VOLUME_SLIDER_ID = "sfxVolumeSlider";
+    private static final String LANGUAGE_CAPTION_ID = "settings-language-caption";
+    private static final String GRAPHICS_PLACEHOLDER_ID = "graphicsPlaceholder";
+    private static final String CONTROLS_PLACEHOLDER_ID = "controlsPlaceholder";
+    private static final String TAB_HEADER_STYLE_CLASS = "tab";
+    private static final double WINDOW_WIDTH = 680.0;
+    private static final double WINDOW_HEIGHT = 500.0;
+    private static final double MIN_WINDOW_WIDTH = 600.0;
+    private static final double MIN_WINDOW_HEIGHT = 440.0;
+    private static final double VOLUME_BLOCK_INCREMENT = 5.0;
+    private static final double VOLUME_MAJOR_TICK_UNIT = 25.0;
+    private static final double VOLUME_SLIDER_PREF_WIDTH = 240.0;
+    private static final double VOLUME_VALUE_MIN_WIDTH = 44.0;
+    private static final double VOLUME_ROW_SPACING = 8.0;
+    private final SettingsWindowActions actions;
+    private final Stage stage;
+    private final Scene scene;
+    private final VBox root;
+    private final Label headerLabel;
+    private final TabPane tabPane;
+    private final Map<SettingsTab, Tab> tabs = new EnumMap<>(SettingsTab.class);
+    private final Map<SettingsTab, VBox> tabContents = new EnumMap<>(SettingsTab.class);
+    private final Map<InterfaceLanguage, RadioButton> languageButtons = new EnumMap<>(InterfaceLanguage.class);
+    private final Map<MusicTheme, RadioButton> themeButtons = new EnumMap<>(MusicTheme.class);
+    private final ToggleGroup languageToggleGroup = new ToggleGroup();
+    private final ToggleGroup musicThemeToggleGroup = new ToggleGroup();
+    private final Label musicThemeCaption;
+    private final Label musicVolumeCaption;
+    private final Label sfxVolumeCaption;
+    private final Label musicVolumeValue;
+    private final Label sfxVolumeValue;
+    private final Slider musicVolumeSlider;
+    private final Slider sfxVolumeSlider;
+    private final CheckBox muteCheckBox;
+    private final Label languageCaption;
+    private final Label graphicsPlaceholder;
+    private final Label controlsPlaceholder;
+    private final Button exitButton;
+    private boolean ownerInitialized;
+    private boolean isRefreshing;
+
+    SettingsWindow(SettingsWindowActions actions, SoundSettings initialSettings, InterfaceLanguage initialLanguage) {
+        this.actions = Objects.requireNonNull(actions, "actions");
+        Objects.requireNonNull(initialLanguage, "initialLanguage");
+        SoundSettings soundSettings = Objects.requireNonNull(initialSettings, "initialSettings");
+        root = new VBox();
+        root.getStyleClass().add(WINDOW_STYLE_CLASS);
+        headerLabel = new Label();
+        headerLabel.setId(HEADER_ID);
+        headerLabel.getStyleClass().add(HEADER_STYLE_CLASS);
+        headerLabel.setMaxWidth(Double.MAX_VALUE);
+        headerLabel.setAlignment(Pos.CENTER);
+        tabPane = new TabPane();
+        tabPane.setId(TAB_PANE_ID);
+        tabPane.getStyleClass().add(TAB_PANE_STYLE_CLASS);
+        tabPane.setTabClosingPolicy(TabPane.TabClosingPolicy.UNAVAILABLE);
+        musicThemeCaption = new Label();
+        musicThemeCaption.setId(MUSIC_THEME_CAPTION_ID);
+        musicThemeCaption.getStyleClass().add(SECTION_CAPTION_STYLE_CLASS);
+        musicVolumeCaption = createVolumeCaption(MUSIC_VOLUME_CAPTION_ID);
+        musicVolumeValue = createVolumeValue(MUSIC_VOLUME_VALUE_ID);
+        musicVolumeSlider = createVolumeSlider(MUSIC_VOLUME_SLIDER_ID, soundSettings.musicVolumePercent());
+        musicVolumeSlider
+            .valueProperty()
+            .addListener((observable, oldValue, newValue) -> notifyMusicVolumeChanged(newValue.doubleValue()));
+        sfxVolumeCaption = createVolumeCaption(SFX_VOLUME_CAPTION_ID);
+        sfxVolumeValue = createVolumeValue(SFX_VOLUME_VALUE_ID);
+        sfxVolumeSlider = createVolumeSlider(SFX_VOLUME_SLIDER_ID, soundSettings.sfxVolumePercent());
+        sfxVolumeSlider
+            .valueProperty()
+            .addListener((observable, oldValue, newValue) -> notifySfxVolumeChanged(newValue.doubleValue()));
+        muteCheckBox = new CheckBox();
+        muteCheckBox.setId(MUTE_ITEM_ID);
+        muteCheckBox.getStyleClass().add(CHECK_STYLE_CLASS);
+        muteCheckBox.setOnAction(event -> actions.onMuteToggleRequested());
+        AppCursors.applyInteractiveCursor(muteCheckBox);
+        languageCaption = new Label();
+        languageCaption.setId(LANGUAGE_CAPTION_ID);
+        languageCaption.getStyleClass().add(SECTION_CAPTION_STYLE_CLASS);
+        graphicsPlaceholder = createPlaceholder(GRAPHICS_PLACEHOLDER_ID);
+        controlsPlaceholder = createPlaceholder(CONTROLS_PLACEHOLDER_ID);
+        exitButton = new Button();
+        exitButton.setId(EXIT_BUTTON_ID);
+        exitButton.getStyleClass().add(EXIT_BUTTON_STYLE_CLASS);
+        exitButton.setOnAction(event -> actions.onExitRequested());
+        AppCursors.applyInteractiveCursor(exitButton);
+        buildTabs();
+        HBox footer = new HBox();
+        footer.getStyleClass().add(FOOTER_STYLE_CLASS);
+        footer.setAlignment(Pos.CENTER_RIGHT);
+        footer.getChildren().add(exitButton);
+        VBox.setVgrow(tabPane, Priority.ALWAYS);
+        root.getChildren().addAll(headerLabel, tabPane, footer);
+        scene = new Scene(root);
+        AppCursors.applyDefaultCursor(scene);
+        scene.addEventFilter(KeyEvent.KEY_PRESSED, event -> {
+            if (event.getCode() == KeyCode.ESCAPE) {
+                hide();
+                event.consume();
+            }
+        });
+        stage = new Stage();
+        stage.setScene(scene);
+        stage.setWidth(WINDOW_WIDTH);
+        stage.setHeight(WINDOW_HEIGHT);
+        stage.setMinWidth(MIN_WINDOW_WIDTH);
+        stage.setMinHeight(MIN_WINDOW_HEIGHT);
+        stage.setOnCloseRequest(event -> hide());
+    }
+
+    public void show(Window owner) {
+        Objects.requireNonNull(owner, "owner");
+        if (!ownerInitialized) {
+            stage.initOwner(owner);
+            stage.initModality(Modality.WINDOW_MODAL);
+            ownerInitialized = true;
+        }
+        copyOwnerStylesheets(owner);
+        if (!stage.isShowing()) {
+            stage.show();
+            stage.toFront();
+            applyTabCursors();
+        }
+    }
+
+    public void hide() {
+        if (stage.isShowing()) {
+            stage.hide();
+        }
+    }
+
+    public void close() {
+        hide();
+    }
+
+    public boolean isShowing() {
+        return stage.isShowing();
+    }
+
+    public Stage stage() {
+        return stage;
+    }
+
+    public Scene scene() {
+        return scene;
+    }
+
+    public TabPane tabPane() {
+        return tabPane;
+    }
+
+    public VBox tabContent(SettingsTab tab) {
+        Objects.requireNonNull(tab, "tab");
+        return tabContents.get(tab);
+    }
+
+    public VBox soundTabContent() {
+        return tabContent(SettingsTab.SOUND);
+    }
+
+    public VBox graphicsTabContent() {
+        return tabContent(SettingsTab.GRAPHICS);
+    }
+
+    public VBox controlsTabContent() {
+        return tabContent(SettingsTab.CONTROLS);
+    }
+
+    public VBox applicationTabContent() {
+        return tabContent(SettingsTab.APPLICATION);
+    }
+
+    public void selectTab(SettingsTab tab) {
+        Objects.requireNonNull(tab, "tab");
+        tabPane.getSelectionModel().select(tabs.get(tab));
+    }
+
+    public void refresh(Messages messages, InterfaceLanguage language, SoundSettings soundSettings) {
+        Objects.requireNonNull(messages, "messages");
+        Objects.requireNonNull(language, "language");
+        Objects.requireNonNull(soundSettings, "soundSettings");
+        stage.setTitle(messages.settingsWindowTitle());
+        headerLabel.setText(messages.settingsWindowTitle());
+        tabs.get(SettingsTab.SOUND).setText(messages.settingsSoundTabLabel());
+        tabs.get(SettingsTab.GRAPHICS).setText(messages.settingsGraphicsTabLabel());
+        tabs.get(SettingsTab.CONTROLS).setText(messages.settingsControlsTabLabel());
+        tabs.get(SettingsTab.APPLICATION).setText(messages.settingsApplicationTabLabel());
+        for (Map.Entry<MusicTheme, RadioButton> entry : themeButtons.entrySet()) {
+            entry.getValue().setText(messages.musicThemeName(entry.getKey()));
+        }
+        musicThemeCaption.setText(messages.musicThemeLabel());
+        musicVolumeCaption.setText(messages.musicVolumeLabel());
+        sfxVolumeCaption.setText(messages.sfxVolumeLabel());
+        muteCheckBox.setText(messages.muteLabel());
+        languageCaption.setText(messages.languageLabel());
+        graphicsPlaceholder.setText(messages.graphicsTabPlaceholder());
+        controlsPlaceholder.setText(messages.controlsTabPlaceholder());
+        exitButton.setText(messages.exitLabel());
+        refreshLanguageSelection(language);
+        refreshMusicThemeSelection(soundSettings.musicTheme());
+        refreshMuteSelection(soundSettings.muted());
+        refreshVolumeValueLabels(messages, soundSettings);
+        isRefreshing = true;
+        try {
+            musicVolumeSlider.setValue(soundSettings.musicVolumePercent());
+            sfxVolumeSlider.setValue(soundSettings.sfxVolumePercent());
+        } finally {
+            isRefreshing = false;
+        }
+    }
+
+    public void refreshLanguageSelection(InterfaceLanguage language) {
+        Objects.requireNonNull(language, "language");
+        for (Map.Entry<InterfaceLanguage, RadioButton> entry : languageButtons.entrySet()) {
+            entry.getValue().setText(entry.getKey().nativeName());
+            entry.getValue().setSelected(entry.getKey() == language);
+        }
+    }
+
+    public void refreshMusicThemeSelection(MusicTheme musicTheme) {
+        Objects.requireNonNull(musicTheme, "musicTheme");
+        for (Map.Entry<MusicTheme, RadioButton> entry : themeButtons.entrySet()) {
+            entry.getValue().setSelected(entry.getKey() == musicTheme);
+        }
+    }
+
+    public void refreshMuteSelection(boolean muted) {
+        muteCheckBox.setSelected(muted);
+    }
+
+    public void refreshVolumeValueLabels(Messages messages, SoundSettings soundSettings) {
+        Objects.requireNonNull(messages, "messages");
+        Objects.requireNonNull(soundSettings, "soundSettings");
+        musicVolumeValue.setText(messages.volumePercent(soundSettings.musicVolumePercent()));
+        sfxVolumeValue.setText(messages.volumePercent(soundSettings.sfxVolumePercent()));
+    }
+
+    private void buildTabs() {
+        for (SettingsTab settingsTab : SettingsTab.values()) {
+            VBox content = new VBox();
+            content.setId(TAB_CONTENT_ID_PREFIX + settingsTab.code());
+            content.getStyleClass().add(TAB_CONTENT_STYLE_CLASS);
+            populateTab(settingsTab, content);
+            Tab tab = new Tab();
+            tab.setId(TAB_ID_PREFIX + settingsTab.code());
+            tab.setContent(content);
+            tab.setClosable(false);
+            tabs.put(settingsTab, tab);
+            tabContents.put(settingsTab, content);
+            tabPane.getTabs().add(tab);
+        }
+    }
+
+    private void populateTab(SettingsTab settingsTab, VBox content) {
+        switch (settingsTab) {
+            case SOUND -> populateSoundTab(content);
+            case GRAPHICS -> content.getChildren().add(graphicsPlaceholder);
+            case CONTROLS -> content.getChildren().add(controlsPlaceholder);
+            case APPLICATION -> populateApplicationTab(content);
+            default -> throw new IllegalStateException("Неизвестная вкладка настроек: " + settingsTab);
+        }
+    }
+
+    private void populateSoundTab(VBox content) {
+        content.getChildren().add(musicThemeCaption);
+        for (MusicTheme musicTheme : MusicTheme.values()) {
+            RadioButton button = createRadioButton(THEME_ITEM_ID_PREFIX + musicTheme.code());
+            button.setToggleGroup(musicThemeToggleGroup);
+            button.setOnAction(event -> actions.onMusicThemeSelected(musicTheme));
+            themeButtons.put(musicTheme, button);
+            content.getChildren().add(button);
+        }
+        content.getChildren().add(createVolumeControl(musicVolumeCaption, musicVolumeSlider, musicVolumeValue));
+        content.getChildren().add(createVolumeControl(sfxVolumeCaption, sfxVolumeSlider, sfxVolumeValue));
+        content.getChildren().add(muteCheckBox);
+    }
+
+    private void populateApplicationTab(VBox content) {
+        content.getChildren().add(languageCaption);
+        for (InterfaceLanguage language : InterfaceLanguage.values()) {
+            RadioButton button = createRadioButton(LANGUAGE_ITEM_ID_PREFIX + language.code());
+            button.setToggleGroup(languageToggleGroup);
+            button.setOnAction(event -> actions.onLanguageSelected(language));
+            languageButtons.put(language, button);
+            content.getChildren().add(button);
+        }
+    }
+
+    private RadioButton createRadioButton(String buttonId) {
+        RadioButton button = new RadioButton();
+        button.setId(buttonId);
+        button.getStyleClass().add(RADIO_STYLE_CLASS);
+        AppCursors.applyInteractiveCursor(button);
+        return button;
+    }
+
+    private Label createVolumeCaption(String captionId) {
+        Label caption = new Label();
+        caption.setId(captionId);
+        caption.getStyleClass().add(VOLUME_CAPTION_STYLE_CLASS);
+        return caption;
+    }
+
+    private Label createVolumeValue(String valueId) {
+        Label value = new Label();
+        value.setId(valueId);
+        value.setAlignment(Pos.CENTER_RIGHT);
+        value.setMinWidth(VOLUME_VALUE_MIN_WIDTH);
+        value.getStyleClass().add(VOLUME_VALUE_STYLE_CLASS);
+        return value;
+    }
+
+    private Label createPlaceholder(String placeholderId) {
+        Label placeholder = new Label();
+        placeholder.setId(placeholderId);
+        placeholder.setWrapText(true);
+        placeholder.setMaxWidth(Double.MAX_VALUE);
+        placeholder.getStyleClass().add(PLACEHOLDER_STYLE_CLASS);
+        return placeholder;
+    }
+
+    private Slider createVolumeSlider(String sliderId, int initialValue) {
+        Slider slider = new Slider(SoundSettings.MIN_VOLUME_PERCENT, SoundSettings.MAX_VOLUME_PERCENT, initialValue);
+        slider.setId(sliderId);
+        slider.setBlockIncrement(VOLUME_BLOCK_INCREMENT);
+        slider.setMajorTickUnit(VOLUME_MAJOR_TICK_UNIT);
+        slider.setMinorTickCount(0);
+        slider.setPrefWidth(VOLUME_SLIDER_PREF_WIDTH);
+        slider.getStyleClass().add(SLIDER_STYLE_CLASS);
+        AppCursors.applyInteractiveCursor(slider);
+        return slider;
+    }
+
+    private VBox createVolumeControl(Label caption, Slider slider, Label value) {
+        HBox sliderRow = new HBox(VOLUME_ROW_SPACING, slider, value);
+        sliderRow.setAlignment(Pos.CENTER_LEFT);
+        VBox control = new VBox(VOLUME_ROW_SPACING, caption, sliderRow);
+        control.getStyleClass().add(VOLUME_CONTROL_STYLE_CLASS);
+        return control;
+    }
+
+    private void notifyMusicVolumeChanged(double volumePercent) {
+        if (!isRefreshing) {
+            actions.onMusicVolumeChanged(volumePercent);
+        }
+    }
+
+    private void notifySfxVolumeChanged(double volumePercent) {
+        if (!isRefreshing) {
+            actions.onSfxVolumeChanged(volumePercent);
+        }
+    }
+
+    private void copyOwnerStylesheets(Window owner) {
+        if (owner.getScene() == null) {
+            return;
+        }
+        for (String stylesheet : owner.getScene().getStylesheets()) {
+            if (!scene.getStylesheets().contains(stylesheet)) {
+                scene.getStylesheets().add(stylesheet);
+            }
+        }
+    }
+
+    private void applyTabCursors() {
+        root.applyCss();
+        root.layout();
+        for (Node tabHeader : root.lookupAll("." + TAB_HEADER_STYLE_CLASS)) {
+            AppCursors.applyInteractiveCursor(tabHeader);
+        }
+    }
+}

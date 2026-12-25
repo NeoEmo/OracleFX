@@ -64,13 +64,57 @@ public final class Messages {
         return text("button.resetDeck");
     }
 
-    public String settingsMenuLabel() {
+    public String menuButtonLabel() {
+        return text("menu.button");
+    }
+
+    public String menuSettingsLabel() {
         return text("settings.menu");
+    }
+
+    public String exitLabel() {
+        return text("menu.exit");
+    }
+
+    public String settingsWindowTitle() {
+        return text("settings.window.title");
+    }
+
+    public String settingsSoundTabLabel() {
+        return text("settings.tab.sound");
+    }
+
+    public String settingsGraphicsTabLabel() {
+        return text("settings.tab.graphics");
+    }
+
+    public String settingsControlsTabLabel() {
+        return text("settings.tab.controls");
+    }
+
+    public String settingsApplicationTabLabel() {
+        return text("settings.tab.application");
+    }
+
+    public String graphicsTabPlaceholder() {
+        return text("settings.graphics.placeholder");
+    }
+
+    public String controlsTabPlaceholder() {
+        return text("settings.controls.placeholder");
+    }
+
+    public String languageLabel() {
+        return text("settings.language");
     }
 
     public String musicThemeName(MusicTheme theme) {
         Objects.requireNonNull(theme, "theme");
         return text(theme.messageKey());
+    }
+
+    public String musicThemeLabel() {
+        return text("sound.musicTheme");
     }
 
     public String musicVolumeLabel() {

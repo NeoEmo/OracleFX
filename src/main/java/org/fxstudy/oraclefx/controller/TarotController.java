@@ -12,6 +12,7 @@ import javafx.scene.control.TextArea;
 import javafx.scene.control.TextField;
 import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
+import javafx.stage.Window;
 import org.fxstudy.oraclefx.logic.model.deck.DeckKind;
 import org.fxstudy.oraclefx.logic.model.prediction.QuestionText;
 import org.fxstudy.oraclefx.logic.model.prediction.SpreadSize;
@@ -27,7 +28,7 @@ import org.fxstudy.oraclefx.ui.TarotView;
 import org.fxstudy.oraclefx.ui.internal.AppCursors;
 import org.fxstudy.oraclefx.ui.internal.AutoHeightTextArea;
 
-public class TarotController implements SettingsMenuActions, ReadingFlowActions {
+public class TarotController implements AppMenuActions, SettingsWindowActions, ReadingFlowActions {
     public TextArea chat;
     public TextArea prediction;
     public TextArea card;
@@ -52,7 +53,8 @@ public class TarotController implements SettingsMenuActions, ReadingFlowActions 
     public TarotView tarot;
     private final TarotControllerDependencies dependencies;
     private final ResilientLinkOpener linkOpener;
-    private SettingsMenu settingsMenuComponent;
+    private AppMenu appMenu;
+    private SettingsWindow settingsWindow;
     private ReadingFlowCoordinator readingFlow;
     private SoundSettings soundSettings;
     private InterfaceLanguage language;
@@ -79,7 +81,8 @@ public class TarotController implements SettingsMenuActions, ReadingFlowActions 
         }
         OracleTextService oracleTextService = dependencies.oracleTextService();
         applyCursorPolicy();
-        settingsMenuComponent = new SettingsMenu(settingsMenu, soundSettings, this);
+        appMenu = new AppMenu(settingsMenu, this);
+        settingsWindow = new SettingsWindow(this, soundSettings, language);
         installQuestionLengthLimit();
         readingFlow = new ReadingFlowCoordinator(
                 dependencies,
@@ -96,6 +99,14 @@ public class TarotController implements SettingsMenuActions, ReadingFlowActions 
         AutoHeightTextArea cardAutoHeight = new AutoHeightTextArea(card);
         cardAutoHeight.install();
         welcome();
+    }
+
+    public AppMenu appMenu() {
+        return appMenu;
+    }
+
+    public SettingsWindow settingsWindow() {
+        return settingsWindow;
     }
 
     private void applyCursorPolicy() {
@@ -119,6 +130,21 @@ public class TarotController implements SettingsMenuActions, ReadingFlowActions 
                     questionField.setText(newText.substring(0, QuestionText.MAX_LENGTH));
                 }
             });
+    }
+
+    @Override
+    public void onSettingsRequested() {
+        dependencies.soundEffects().playUiClick();
+        appMenu.hide();
+        openSettingsWindow();
+    }
+
+    @Override
+    public void onExitRequested() {
+        dependencies.soundEffects().playUiClick();
+        appMenu.hide();
+        settingsWindow.close();
+        dependencies.exitAction().run();
     }
 
     @Override
@@ -155,9 +181,20 @@ public class TarotController implements SettingsMenuActions, ReadingFlowActions 
         linkOpener.open(link);
     }
 
+    private void openSettingsWindow() {
+        Window owner =
+                settingsMenu != null && settingsMenu.getScene() != null ? settingsMenu.getScene().getWindow() : null;
+        if (owner == null) {
+            return;
+        }
+        settingsWindow.refresh(messages, language, soundSettings);
+        settingsWindow.selectTab(SettingsTab.SOUND);
+        settingsWindow.show(owner);
+    }
+
     private void changeLanguage(InterfaceLanguage selectedLanguage) {
         if (language == selectedLanguage) {
-            settingsMenuComponent.refreshLanguageSelection(language);
+            settingsWindow.refreshLanguageSelection(language);
             return;
         }
         language = selectedLanguage;
@@ -174,11 +211,11 @@ public class TarotController implements SettingsMenuActions, ReadingFlowActions 
     private void changeMusicTheme(MusicTheme selectedTheme) {
         Objects.requireNonNull(selectedTheme, "selectedTheme");
         if (selectedTheme == soundSettings.musicTheme()) {
-            settingsMenuComponent.refreshMusicThemeSelection(soundSettings.musicTheme());
+            settingsWindow.refreshMusicThemeSelection(soundSettings.musicTheme());
             return;
         }
         updateSoundSettings(soundSettings.withMusicTheme(selectedTheme));
-        settingsMenuComponent.refreshMusicThemeSelection(soundSettings.musicTheme());
+        settingsWindow.refreshMusicThemeSelection(soundSettings.musicTheme());
     }
 
     private void changeMusicVolume(double sliderValue) {
@@ -186,7 +223,7 @@ public class TarotController implements SettingsMenuActions, ReadingFlowActions 
         if (volumePercent != soundSettings.musicVolumePercent()) {
             updateSoundSettings(soundSettings.withMusicVolumePercent(volumePercent));
         }
-        settingsMenuComponent.refreshVolumeValueLabels(messages, soundSettings);
+        settingsWindow.refreshVolumeValueLabels(messages, soundSettings);
     }
 
     private void changeSfxVolume(double sliderValue) {
@@ -194,16 +231,16 @@ public class TarotController implements SettingsMenuActions, ReadingFlowActions 
         if (volumePercent != soundSettings.sfxVolumePercent()) {
             updateSoundSettings(soundSettings.withSfxVolumePercent(volumePercent));
         }
-        settingsMenuComponent.refreshVolumeValueLabels(messages, soundSettings);
+        settingsWindow.refreshVolumeValueLabels(messages, soundSettings);
     }
 
     private void changeMuted(boolean muted) {
         if (muted == soundSettings.muted()) {
-            settingsMenuComponent.refreshMuteSelection(soundSettings.muted());
+            settingsWindow.refreshMuteSelection(soundSettings.muted());
             return;
         }
         updateSoundSettings(soundSettings.withMuted(muted));
-        settingsMenuComponent.refreshMuteSelection(soundSettings.muted());
+        settingsWindow.refreshMuteSelection(soundSettings.muted());
     }
 
     private int normalizeVolume(double sliderValue) {
@@ -223,9 +260,9 @@ public class TarotController implements SettingsMenuActions, ReadingFlowActions 
         fullDeckThreeButton.setText(messages.fullDeckThreeLabel());
         majorArcanaThreeButton.setText(messages.majorArcanaThreeLabel());
         resetDeckButton.setText(messages.resetDeckLabel());
-        settingsMenu.setText(messages.settingsMenuLabel());
+        appMenu.refresh(messages);
         refreshDeckCounter();
-        settingsMenuComponent.refresh(messages, language, soundSettings);
+        settingsWindow.refresh(messages, language, soundSettings);
         refreshQuestionPrompt();
     }
 
@@ -300,7 +337,7 @@ public class TarotController implements SettingsMenuActions, ReadingFlowActions 
         if (event.getButton() != MouseButton.PRIMARY || event.isConsumed()) {
             return;
         }
-        if (settingsMenu != null && settingsMenu.isShowing()) {
+        if (appMenu != null && appMenu.isOpen()) {
             return;
         }
         if (!isFreeSpaceClickTarget(event.getTarget())) {

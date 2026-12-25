@@ -3,6 +3,7 @@ package org.fxstudy.oraclefx.controller;
 import java.util.Objects;
 import java.util.function.Consumer;
 import java.util.random.RandomGenerator;
+import javafx.application.Platform;
 import org.fxstudy.oraclefx.logic.service.audio.MusicEngine;
 import org.fxstudy.oraclefx.logic.service.audio.SilentMusicEngine;
 import org.fxstudy.oraclefx.logic.service.audio.SilentSoundEffects;
@@ -25,13 +26,15 @@ public record TarotControllerDependencies(
         LinkOpener linkOpener,
         Consumer<String> linkFallback,
         SoundEffects soundEffects,
-        MusicEngine musicEngine
+        MusicEngine musicEngine,
+        Runnable exitAction
 ) {
     private static final long DEFAULT_TYPING_FRAME_MILLIS = 50L;
     private static final LinkOpener UNAVAILABLE_LINK_OPENER =
             location -> {
         throw new IllegalStateException("Link opener is not configured");
     };
+    private static final Runnable DEFAULT_EXIT_ACTION = Platform::exit;
 
     public TarotControllerDependencies {
         Objects.requireNonNull(languagePreferences, "languagePreferences");
@@ -45,6 +48,32 @@ public record TarotControllerDependencies(
         Objects.requireNonNull(linkFallback, "linkFallback");
         Objects.requireNonNull(soundEffects, "soundEffects");
         Objects.requireNonNull(musicEngine, "musicEngine");
+        Objects.requireNonNull(exitAction, "exitAction");
+    }
+
+    public TarotControllerDependencies(
+            InterfaceLanguagePreferences languagePreferences,
+            SoundSettingsPreferences soundPreferences,
+            TarotService tarotService,
+            OracleTextService oracleTextService,
+            long typingFrameMillis,
+            LinkOpener linkOpener,
+            Consumer<String> linkFallback,
+            SoundEffects soundEffects,
+            MusicEngine musicEngine
+    ) {
+        this(
+                languagePreferences,
+                soundPreferences,
+                tarotService,
+                oracleTextService,
+                typingFrameMillis,
+                linkOpener,
+                linkFallback,
+                soundEffects,
+                musicEngine,
+                DEFAULT_EXIT_ACTION
+        );
     }
 
     public TarotControllerDependencies(
@@ -66,7 +95,8 @@ public record TarotControllerDependencies(
                 linkOpener,
                 linkFallback,
                 soundEffects,
-                musicEngine
+                musicEngine,
+                DEFAULT_EXIT_ACTION
         );
     }
 
@@ -80,7 +110,8 @@ public record TarotControllerDependencies(
                 UNAVAILABLE_LINK_OPENER,
                 ClipboardLinkFallback.INSTANCE,
                 SilentSoundEffects.INSTANCE,
-                SilentMusicEngine.INSTANCE
+                SilentMusicEngine.INSTANCE,
+                DEFAULT_EXIT_ACTION
         );
     }
 
@@ -94,7 +125,8 @@ public record TarotControllerDependencies(
                 updatedLinkOpener,
                 linkFallback,
                 soundEffects,
-                musicEngine
+                musicEngine,
+                exitAction
         );
     }
 
@@ -108,7 +140,23 @@ public record TarotControllerDependencies(
                 linkOpener,
                 linkFallback,
                 updatedSoundEffects,
-                updatedMusicEngine
+                updatedMusicEngine,
+                exitAction
+        );
+    }
+
+    public TarotControllerDependencies withExitAction(Runnable updatedExitAction) {
+        return new TarotControllerDependencies(
+                languagePreferences,
+                soundPreferences,
+                tarotService,
+                oracleTextService,
+                typingFrameMillis,
+                linkOpener,
+                linkFallback,
+                soundEffects,
+                musicEngine,
+                updatedExitAction
         );
     }
 }

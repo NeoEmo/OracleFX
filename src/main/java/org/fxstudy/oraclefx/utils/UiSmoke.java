@@ -10,6 +10,7 @@ import java.util.Random;
 import java.util.UUID;
 import java.util.concurrent.Callable;
 import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Function;
 import java.util.prefs.BackingStoreException;
@@ -30,26 +31,34 @@ import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.canvas.Canvas;
 import javafx.scene.control.Button;
-import javafx.scene.control.CheckMenuItem;
-import javafx.scene.control.CustomMenuItem;
+import javafx.scene.control.CheckBox;
 import javafx.scene.control.Label;
-import javafx.scene.control.MenuItem;
-import javafx.scene.control.RadioMenuItem;
+import javafx.scene.control.RadioButton;
 import javafx.scene.control.ScrollBar;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.control.ScrollPane.ScrollBarPolicy;
+import javafx.scene.control.Separator;
 import javafx.scene.control.Slider;
+import javafx.scene.control.Tab;
+import javafx.scene.control.TabPane;
 import javafx.scene.control.TextArea;
 import javafx.scene.image.Image;
 import javafx.scene.image.PixelReader;
 import javafx.scene.image.WritableImage;
+import javafx.scene.input.KeyCode;
+import javafx.scene.input.KeyEvent;
 import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.input.PickResult;
 import javafx.scene.layout.Region;
+import javafx.scene.layout.VBox;
+import javafx.stage.Modality;
 import javafx.stage.PopupWindow;
 import javafx.stage.Stage;
 import javafx.stage.Window;
+import javafx.stage.WindowEvent;
+import org.fxstudy.oraclefx.controller.SettingsTab;
+import org.fxstudy.oraclefx.controller.SettingsWindow;
 import org.fxstudy.oraclefx.controller.TarotController;
 import org.fxstudy.oraclefx.controller.TarotControllerDependencies;
 import org.fxstudy.oraclefx.launcher.TarotApplication;
@@ -131,17 +140,28 @@ public final class UiSmoke {
     private static final String FULL_DECK_THREE_BUTTON_SELECTOR = "#fullDeckThreeButton";
     private static final String MAJOR_ARCANA_THREE_BUTTON_SELECTOR = "#majorArcanaThreeButton";
     private static final String RESET_DECK_BUTTON_SELECTOR = "#resetDeckButton";
+    private static final String APP_MENU_PANEL_ID = "app-menu-panel";
+    private static final String MENU_SETTINGS_ITEM_ID = "menu-settings";
+    private static final String MENU_EXIT_ITEM_ID = "menu-exit";
+    private static final String MENU_SEPARATOR_ID = "menu-separator";
     private static final String LANGUAGE_ITEM_ID_PREFIX = "language-";
     private static final String THEME_ITEM_ID_PREFIX = "theme-";
     private static final String LINK_ITEM_ID_PREFIX = "link-";
     private static final String MUTE_ITEM_ID = "mute-toggle";
+    private static final String MUSIC_THEME_CAPTION_ID = "musicThemeCaption";
     private static final String MUSIC_VOLUME_SLIDER_ID = "musicVolumeSlider";
     private static final String SFX_VOLUME_SLIDER_ID = "sfxVolumeSlider";
     private static final String MUSIC_VOLUME_CAPTION_ID = "musicVolumeCaption";
     private static final String SFX_VOLUME_CAPTION_ID = "sfxVolumeCaption";
     private static final String MUSIC_VOLUME_VALUE_ID = "musicVolumeValue";
     private static final String SFX_VOLUME_VALUE_ID = "sfxVolumeValue";
-    private static final int SETTINGS_MENU_ITEM_COUNT = 13;
+    private static final String SETTINGS_WINDOW_TITLE_ID = "settings-window-title";
+    private static final String SETTINGS_TABS_ID = "settings-tabs";
+    private static final String SETTINGS_EXIT_BUTTON_ID = "settings-exit-button";
+    private static final String LANGUAGE_CAPTION_ID = "settings-language-caption";
+    private static final String GRAPHICS_PLACEHOLDER_ID = "graphicsPlaceholder";
+    private static final String CONTROLS_PLACEHOLDER_ID = "controlsPlaceholder";
+    private static final int APP_MENU_ENTRY_COUNT = 6;
     private static final TarotCatalog RUSSIAN_CATALOG = TarotCatalog.standard(InterfaceLanguage.RU);
     private static final TarotCatalog ENGLISH_CATALOG = TarotCatalog.standard(InterfaceLanguage.EN);
 
@@ -165,6 +185,7 @@ public final class UiSmoke {
         LinkOpenerRecorder linkOpenerRecorder = new LinkOpenerRecorder();
         RecordingSoundEffects soundEffects = new RecordingSoundEffects();
         RecordingMusicEngine musicEngine = new RecordingMusicEngine();
+        AtomicInteger exitRequests = new AtomicInteger();
         startFxRuntime(
                 sceneReference,
                 controllerReference,
@@ -173,6 +194,7 @@ public final class UiSmoke {
                 linkOpenerRecorder,
                 soundEffects,
                 musicEngine,
+                exitRequests,
                 failure,
                 startupCompleted
         );
@@ -185,6 +207,7 @@ public final class UiSmoke {
                 soundPreferences,
                 linkOpenerRecorder,
                 soundEffects,
+                exitRequests,
                 failure,
                 isolatedPreferencesNode
         );
@@ -212,6 +235,7 @@ public final class UiSmoke {
             LinkOpenerRecorder linkOpenerRecorder,
             RecordingSoundEffects soundEffects,
             RecordingMusicEngine musicEngine,
+            AtomicInteger exitRequests,
             AtomicReference<Exception> failure,
             CountDownLatch startupCompleted
     ) {
@@ -227,17 +251,7 @@ public final class UiSmoke {
                 loader.setControllerFactory(controllerType -> {
                     if (controllerType == TarotController.class) {
                         TarotService tarotService = new TarotService(new Random(RANDOM_SEED));
-                        TarotControllerDependencies dependencies = new TarotControllerDependencies(
-                                languagePreferences,
-                                soundPreferences,
-                                tarotService,
-                                deterministicOracleService(),
-                                TYPING_FRAME_MILLIS,
-                                linkOpenerRecorder,
-                                linkOpenerRecorder,
-                                soundEffects,
-                                musicEngine
-                        );
+                        TarotControllerDependencies dependencies = new TarotControllerDependencies(languagePreferences, soundPreferences, tarotService, deterministicOracleService(), TYPING_FRAME_MILLIS, linkOpenerRecorder, linkOpenerRecorder, soundEffects, musicEngine, () -> exitRequests.incrementAndGet());
                         return new TarotController(dependencies);
                     }
                     throw new IllegalStateException("Неожиданный контроллер FXML: " + controllerType.getName());
@@ -270,6 +284,7 @@ public final class UiSmoke {
             SoundSettingsPreferences soundPreferences,
             LinkOpenerRecorder linkOpenerRecorder,
             RecordingSoundEffects soundEffects,
+            AtomicInteger exitRequests,
             AtomicReference<Exception> failure,
             Preferences isolatedPreferencesNode
     ) throws Exception {
@@ -286,7 +301,8 @@ public final class UiSmoke {
                         languagePreferences,
                         soundPreferences,
                         linkOpenerRecorder,
-                        soundEffects
+                        soundEffects,
+                        exitRequests
                 );
             } catch (Exception exception) {
                 scenarioFailure = exception;
@@ -316,7 +332,8 @@ public final class UiSmoke {
             InterfaceLanguagePreferences isolatedLanguagePreferences,
             SoundSettingsPreferences isolatedSoundPreferences,
             LinkOpenerRecorder linkOpenerRecorder,
-            RecordingSoundEffects soundEffects
+            RecordingSoundEffects soundEffects,
+            AtomicInteger exitRequests
     ) throws Exception {
         Messages russian = new Messages(InterfaceLanguage.RU);
         Messages english = new Messages(InterfaceLanguage.EN);
@@ -367,7 +384,8 @@ public final class UiSmoke {
                 isolatedLanguagePreferences,
                 isolatedSoundPreferences,
                 linkOpenerRecorder,
-                realPreferenceBefore
+                realPreferenceBefore,
+                exitRequests
         );
         assertEquals(
                 realMusicVolumeBefore,
@@ -450,6 +468,7 @@ public final class UiSmoke {
                 outputDirectory
         );
         runMinimumWindowFlow(scene, controller, oracleService, outputDirectory);
+        runSettingsWindowClosePreservesReadingFlow(scene, controller);
         LOGGER.log(System.Logger.Level.INFO, "UI smoke OK; кадры сохранены в {0}", outputDirectory.toAbsolutePath());
     }
 
@@ -559,7 +578,8 @@ public final class UiSmoke {
             InterfaceLanguagePreferences isolatedLanguagePreferences,
             SoundSettingsPreferences isolatedSoundPreferences,
             LinkOpenerRecorder linkOpenerRecorder,
-            String realLanguagePreferenceBefore
+            String realLanguagePreferenceBefore,
+            AtomicInteger exitRequests
     ) throws Exception {
         SoundSettings defaults = SoundSettings.defaults();
         assertEquals(defaults, isolatedSoundPreferences.load(), "звуковые настройки по умолчанию");
@@ -567,14 +587,26 @@ public final class UiSmoke {
         assertEquals(
                 controller.settingsMenu,
                 onFxThread(() -> scene.lookup(".settings-menu")),
-                "единственное меню настроек в верхней панели"
+                "кнопка меню в верхней панели"
         );
         assertEquals(null, onFxThread(() -> scene.lookup(".language-menu")), "старое меню языка отсутствует");
-        assertEquals(
-                SETTINGS_MENU_ITEM_COUNT,
-                onFxThread(() -> controller.settingsMenu.getItems().size()),
-                "состав меню настроек"
-        );
+        onFxThread(() -> {
+            assertAppMenuStructureInFx(controller, russian);
+            return null;
+        });
+        openAppMenu(controller);
+        onFxThread(() -> {
+            Node menuPanel = controller.appMenu().panel();
+            assertEquals(scene.getRoot(), menuPanel.getParent(), "панель меню находится в главной сцене");
+            assertEquals(true, menuPanel.isVisible(), "панель меню видима после открытия");
+            assertNoShowingPopupWindowInFx("открытое меню приложения");
+            return null;
+        });
+        openSettingsWindowFromOpenMenu(controller);
+        onFxThread(() -> {
+            assertSettingsWindowShellInFx(controller, russian);
+            return null;
+        });
 
         selectMusicTheme(controller, MusicTheme.FORTUNE_TELLERS_CHAMBER);
         SoundSettings chamberDefaults = new SoundSettings(35, 60, false, MusicTheme.FORTUNE_TELLERS_CHAMBER);
@@ -603,18 +635,23 @@ public final class UiSmoke {
                 english,
                 english.questionPlaceholder(),
                 english.deckCounter(DeckKind.FULL, FULL_DECK_SIZE, FULL_DECK_SIZE),
-                "английский в меню настроек"
+                "английский в окне настроек"
         );
         assertSelectedLanguage(controller, InterfaceLanguage.EN);
-        assertEquals(InterfaceLanguage.EN, isolatedLanguagePreferences.load(), "английский сохранён из меню настроек");
+        assertEquals(InterfaceLanguage.EN, isolatedLanguagePreferences.load(), "английский сохранён из окна настроек");
         assertEquals(muted, isolatedSoundPreferences.load(), "смена языка не изменила настройки звука");
         assertSoundControls(controller, muted, "настройки звука после переключения на английский");
+        assertEquals(
+                true,
+                onFxThread(() -> controller.settingsWindow().isShowing()),
+                "окно настроек осталось открытым после смены языка"
+        );
         assertEquals(
                 realLanguagePreferenceBefore,
                 Preferences
                     .userNodeForPackage(InterfaceLanguagePreferences.class)
                     .get(InterfaceLanguagePreferences.LANGUAGE_KEY, null),
-                "реальные настройки языка не изменены меню настроек"
+                "реальные настройки языка не изменены окном настроек"
         );
 
         selectLanguage(controller, InterfaceLanguage.RU);
@@ -624,12 +661,42 @@ public final class UiSmoke {
                 russian,
                 russian.questionPlaceholder(),
                 russian.deckCounter(DeckKind.FULL, FULL_DECK_SIZE, FULL_DECK_SIZE),
-                "русский в меню настроек"
+                "русский в окне настроек"
         );
         assertSelectedLanguage(controller, InterfaceLanguage.RU);
-        assertEquals(InterfaceLanguage.RU, isolatedLanguagePreferences.load(), "русский сохранён из меню настроек");
+        assertEquals(InterfaceLanguage.RU, isolatedLanguagePreferences.load(), "русский сохранён из окна настроек");
         assertEquals(muted, isolatedSoundPreferences.load(), "возврат языка не изменил настройки звука");
         assertSoundControls(controller, muted, "настройки звука после возврата русского");
+
+        int exitsBeforeSettingsButton = exitRequests.get();
+        onFxThread(() -> {
+            settingsButtonInFx(controller, SETTINGS_EXIT_BUTTON_ID).fire();
+            return null;
+        });
+        assertEquals(
+                exitsBeforeSettingsButton + 1,
+                exitRequests.get(),
+                "кнопка Выход в окне настроек вызывает действие завершения"
+        );
+        waitUntil(
+                "окно настроек закрыто после выхода",
+                () -> onFxThread(() -> !controller.settingsWindow().isShowing()),
+                SCENARIO_TIMEOUT_MS
+        );
+
+        openSettingsWindowViaMenu(controller);
+        onFxThread(() -> {
+            Event.fireEvent(
+                    controller.settingsWindow().scene().getRoot(),
+                    new KeyEvent(KeyEvent.KEY_PRESSED, "", "", KeyCode.ESCAPE, false, false, false, false)
+            );
+            return null;
+        });
+        waitUntil(
+                "окно настроек закрыто по ESC",
+                () -> onFxThread(() -> !controller.settingsWindow().isShowing()),
+                SCENARIO_TIMEOUT_MS
+        );
 
         openLink(controller, ExternalLink.GITHUB);
         openLink(controller, ExternalLink.TELEGRAM);
@@ -659,6 +726,251 @@ public final class UiSmoke {
                 "сбой opener передал точный URL в fallback"
         );
         linkOpenerRecorder.setShouldFail(false);
+
+        openAppMenu(controller);
+        int exitsBeforeMenuExit = exitRequests.get();
+        onFxThread(() -> {
+            appMenuButtonInFx(controller, MENU_EXIT_ITEM_ID).fire();
+            return null;
+        });
+        assertEquals(exitsBeforeMenuExit + 1, exitRequests.get(), "пункт Выход меню вызывает действие завершения");
+        waitUntil(
+                "меню закрыто после выхода",
+                () -> onFxThread(() -> !controller.appMenu().isOpen()),
+                SCENARIO_TIMEOUT_MS
+        );
+    }
+
+    private static void assertAppMenuStructureInFx(TarotController controller, Messages messages) {
+        assertEquals(messages.menuButtonLabel(), controller.settingsMenu.getText(), "подпись кнопки меню");
+        if (!controller.settingsMenu.getItems().isEmpty()) {
+            throw new IllegalStateException("У MenuButton остались стандартные пункты popup-меню");
+        }
+        VBox menuPanel = controller.appMenu().panel();
+        assertEquals(APP_MENU_PANEL_ID, menuPanel.getId(), "идентификатор панели меню");
+        int entryCount = menuPanel.getChildrenUnmodifiable().size();
+        assertEquals(APP_MENU_ENTRY_COUNT, entryCount, "состав панели меню");
+        Node settingsEntry = menuPanel.getChildrenUnmodifiable().get(0);
+        assertMenuItemInFx(settingsEntry, MENU_SETTINGS_ITEM_ID, messages.menuSettingsLabel(), "Настройки");
+        Node exitEntry = menuPanel.getChildrenUnmodifiable().get(1);
+        assertMenuItemInFx(exitEntry, MENU_EXIT_ITEM_ID, messages.exitLabel(), "Выход");
+        Node separatorEntry = menuPanel.getChildrenUnmodifiable().get(2);
+        if (!(separatorEntry instanceof Separator separator) || !MENU_SEPARATOR_ID.equals(separator.getId())) {
+            throw new IllegalStateException("Третий элемент меню должен быть разделителем #" + MENU_SEPARATOR_ID);
+        }
+        ExternalLink[] links = ExternalLink.values();
+        for (int linkIndex = 0; linkIndex < links.length; linkIndex++) {
+            ExternalLink link = links[linkIndex];
+            Node linkEntry = menuPanel.getChildrenUnmodifiable().get(3 + linkIndex);
+            assertMenuItemInFx(linkEntry, LINK_ITEM_ID_PREFIX + link.code(), messages.linkLabel(link), link.code());
+        }
+    }
+
+    private static void assertMenuItemInFx(Node entry, String expectedId, String expectedText, String description) {
+        if (!(entry instanceof Button button)) {
+            throw new IllegalStateException("Пункт меню " + description + " должен быть кнопкой");
+        }
+        assertEquals(expectedId, button.getId(), "идентификатор пункта меню " + description);
+        assertEquals(expectedText, button.getText(), "подпись пункта меню " + description);
+    }
+
+    private static void assertSettingsWindowShellInFx(TarotController controller, Messages messages) {
+        SettingsWindow settingsWindow = controller.settingsWindow();
+        Stage settingsStage = settingsWindow.stage();
+        assertEquals(Modality.WINDOW_MODAL, settingsStage.getModality(), "модальность окна настроек");
+        assertEquals(
+                controller.settingsMenu.getScene().getWindow(),
+                settingsStage.getOwner(),
+                "владелец окна настроек — главное окно"
+        );
+        assertEquals(messages.settingsWindowTitle(), settingsStage.getTitle(), "заголовок окна настроек");
+        assertEquals(
+                messages.settingsWindowTitle(),
+                labelInFx(controller, SETTINGS_WINDOW_TITLE_ID).getText(),
+                "заголовок внутри окна настроек"
+        );
+        TabPane tabPane = settingsWindow.tabPane();
+        assertEquals(SETTINGS_TABS_ID, tabPane.getId(), "идентификатор вкладок настроек");
+        List<String> tabTexts = new ArrayList<>();
+        for (Tab tab : tabPane.getTabs()) {
+            tabTexts.add(tab.getText());
+        }
+        assertEquals(
+                List.of(
+                        messages.settingsSoundTabLabel(),
+                        messages.settingsGraphicsTabLabel(),
+                        messages.settingsControlsTabLabel(),
+                        messages.settingsApplicationTabLabel()
+                ),
+                tabTexts,
+                "вкладки окна настроек слева направо"
+        );
+        assertEquals(0, tabPane.getSelectionModel().getSelectedIndex(), "вкладка Звук открыта по умолчанию");
+        if (settingsWindow.soundTabContent().lookup("#" + MUSIC_VOLUME_SLIDER_ID) == null
+                || settingsWindow.soundTabContent().lookup("#" + SFX_VOLUME_SLIDER_ID) == null
+                || settingsWindow.soundTabContent().lookup("#" + MUTE_ITEM_ID) == null
+                || settingsWindow.soundTabContent().lookup("#" + MUSIC_THEME_CAPTION_ID) == null) {
+            throw new IllegalStateException("Во вкладке Звук отсутствуют обязательные элементы звука");
+        }
+        if (settingsWindow.graphicsTabContent().lookup("#" + GRAPHICS_PLACEHOLDER_ID) == null) {
+            throw new IllegalStateException("Во вкладке Графика отсутствует заглушка");
+        }
+        if (settingsWindow.controlsTabContent().lookup("#" + CONTROLS_PLACEHOLDER_ID) == null) {
+            throw new IllegalStateException("Во вкладке Управление отсутствует заглушка");
+        }
+        if (settingsWindow.applicationTabContent().lookup("#" + LANGUAGE_CAPTION_ID) == null
+                || settingsWindow.applicationTabContent().lookup("#" + LANGUAGE_ITEM_ID_PREFIX + "ru") == null
+                || settingsWindow.applicationTabContent().lookup("#" + LANGUAGE_ITEM_ID_PREFIX + "en") == null) {
+            throw new IllegalStateException("Во вкладке Приложение отсутствует выбор языка");
+        }
+        assertEquals(
+                controller.settingsMenu.getScene().getStylesheets(),
+                settingsWindow.scene().getStylesheets(),
+                "окно настроек использует стили главного окна"
+        );
+        assertSettingsWindowLabelsInFx(controller, messages, "оболочка окна настроек");
+    }
+
+    private static void assertSettingsWindowLabelsInFx(
+            TarotController controller,
+            Messages messages,
+            String description
+    ) {
+        SettingsWindow settingsWindow = controller.settingsWindow();
+        assertEquals(messages.settingsWindowTitle(), settingsWindow.stage().getTitle(), description + ": заголовок");
+        assertEquals(
+                messages.settingsWindowTitle(),
+                labelInFx(controller, SETTINGS_WINDOW_TITLE_ID).getText(),
+                description + ": заголовок окна"
+        );
+        List<String> tabTexts = new ArrayList<>();
+        for (Tab tab : settingsWindow.tabPane().getTabs()) {
+            tabTexts.add(tab.getText());
+        }
+        assertEquals(
+                List.of(
+                        messages.settingsSoundTabLabel(),
+                        messages.settingsGraphicsTabLabel(),
+                        messages.settingsControlsTabLabel(),
+                        messages.settingsApplicationTabLabel()
+                ),
+                tabTexts,
+                description + ": вкладки окна настроек"
+        );
+        assertEquals(
+                messages.musicThemeLabel(),
+                labelInFx(controller, MUSIC_THEME_CAPTION_ID).getText(),
+                description + ": подпись музыкальной темы"
+        );
+        assertEquals(
+                messages.musicVolumeLabel(),
+                labelInFx(controller, MUSIC_VOLUME_CAPTION_ID).getText(),
+                description + ": подпись громкости музыки"
+        );
+        assertEquals(
+                messages.sfxVolumeLabel(),
+                labelInFx(controller, SFX_VOLUME_CAPTION_ID).getText(),
+                description + ": подпись громкости эффектов"
+        );
+        assertEquals(
+                messages.muteLabel(),
+                settingsCheckBoxInFx(controller, MUTE_ITEM_ID).getText(),
+                description + ": подпись mute"
+        );
+        assertEquals(
+                messages.languageLabel(),
+                labelInFx(controller, LANGUAGE_CAPTION_ID).getText(),
+                description + ": подпись выбора языка"
+        );
+        assertEquals(
+                messages.graphicsTabPlaceholder(),
+                labelInFx(controller, GRAPHICS_PLACEHOLDER_ID).getText(),
+                description + ": заглушка вкладки Графика"
+        );
+        assertEquals(
+                messages.controlsTabPlaceholder(),
+                labelInFx(controller, CONTROLS_PLACEHOLDER_ID).getText(),
+                description + ": заглушка вкладки Управление"
+        );
+        assertEquals(
+                messages.exitLabel(),
+                settingsButtonInFx(controller, SETTINGS_EXIT_BUTTON_ID).getText(),
+                description + ": кнопка Выход"
+        );
+        for (MusicTheme musicTheme : MusicTheme.values()) {
+            assertEquals(
+                    messages.musicThemeName(musicTheme),
+                    settingsRadioButtonInFx(controller, THEME_ITEM_ID_PREFIX + musicTheme.code()).getText(),
+                    description + ": музыкальная тема " + musicTheme
+            );
+        }
+        for (InterfaceLanguage language : InterfaceLanguage.values()) {
+            assertEquals(
+                    language.nativeName(),
+                    settingsRadioButtonInFx(controller, LANGUAGE_ITEM_ID_PREFIX + language.code()).getText(),
+                    description + ": язык " + language
+            );
+        }
+    }
+
+    private static void openAppMenu(TarotController controller) throws Exception {
+        onFxThread(() -> {
+            if (!controller.appMenu().isOpen()) {
+                clickMenuTriggerInFx(controller);
+            }
+            return null;
+        });
+        waitUntil(
+                "открытое меню приложения",
+                () -> onFxThread(() -> controller.appMenu().isOpen()),
+                SCENARIO_TIMEOUT_MS
+        );
+    }
+
+    private static void clickMenuTriggerInFx(TarotController controller) {
+        Node trigger = controller.settingsMenu;
+        double centerX = trigger.getLayoutBounds().getWidth() * 0.5;
+        double centerY = trigger.getLayoutBounds().getHeight() * 0.5;
+        Event.fireEvent(
+                trigger,
+                createMouseEvent(trigger, MouseEvent.MOUSE_PRESSED, centerX, centerY, MouseButton.PRIMARY, false)
+        );
+        Event.fireEvent(
+                trigger,
+                createMouseEvent(trigger, MouseEvent.MOUSE_RELEASED, centerX, centerY, MouseButton.PRIMARY, false)
+        );
+        Event.fireEvent(trigger, createMouseClick(trigger, centerX, centerY));
+    }
+
+    private static void openSettingsWindowFromOpenMenu(TarotController controller) throws Exception {
+        onFxThread(() -> {
+            if (!controller.appMenu().isOpen()) {
+                clickMenuTriggerInFx(controller);
+            }
+            return null;
+        });
+        onFxThread(() -> {
+            appMenuButtonInFx(controller, MENU_SETTINGS_ITEM_ID).fire();
+            return null;
+        });
+        waitUntil(
+                "окно настроек открыто",
+                () -> onFxThread(() -> controller.settingsWindow().isShowing()),
+                SCENARIO_TIMEOUT_MS
+        );
+    }
+
+    private static void openSettingsWindowViaMenu(TarotController controller) throws Exception {
+        openAppMenu(controller);
+        openSettingsWindowFromOpenMenu(controller);
+    }
+
+    private static void assertNoShowingPopupWindowInFx(String description) {
+        for (Window window : Window.getWindows()) {
+            if (window instanceof PopupWindow popupWindow && popupWindow.isShowing()) {
+                throw new IllegalStateException(description + ": открыт отдельный popup-window " + popupWindow);
+            }
+        }
     }
 
     private static void runOneCardFlow(
@@ -2287,7 +2599,7 @@ public final class UiSmoke {
         String threeCardsText = onFxThread(() -> controller.card.getText());
 
         assertExclusionsDoNotSkip(scene, controller);
-        assertPopupMenuClickDoesNotSkip(controller);
+        assertOpenAppMenuClickDoesNotSkip(scene, controller);
         String progressPredictionBefore = onFxThread(() -> controller.prediction.getText());
         Thread.sleep(TYPING_PROGRESS_DELAY_MS);
         String progressPredictionAfter = onFxThread(() -> controller.prediction.getText());
@@ -2408,146 +2720,156 @@ public final class UiSmoke {
         });
     }
 
-    private static void assertPopupMenuClickDoesNotSkip(TarotController controller) throws Exception {
+    private static void assertOpenAppMenuClickDoesNotSkip(Scene scene, TarotController controller) throws Exception {
+        openAppMenu(controller);
         onFxThread(() -> {
-            controller.settingsMenu.show();
-            return null;
-        });
-        waitUntil("открытое меню настроек", () -> onFxThread(controller.settingsMenu::isShowing), SCENARIO_TIMEOUT_MS);
-        PopupWindow popupWindow = waitForPopupWindow();
-        waitForSettingsMenuPopupCursors(popupWindow);
-        onFxThread(() -> {
-            Parent popupRoot = popupWindow.getScene().getRoot();
-            popupRoot.applyCss();
-            popupRoot.layout();
-            assertSettingsMenuPopupCursorsInFx(popupRoot, "открытое меню настроек");
-            Node popupTarget = popupRoot.lookup(".menu-item");
-            if (popupTarget == null) {
-                popupTarget = popupRoot;
-            }
+            Node menuPanel = controller.appMenu().panel();
+            scene.getRoot().applyCss();
+            scene.getRoot().layout();
+            assertAppMenuCursorsInFx(controller, "открытое меню приложения");
             String chatBefore = controller.chat.getText();
             String predictionBefore = controller.prediction.getText();
-            double centerX = popupTarget.getLayoutBounds().getWidth() * 0.5;
-            double centerY = popupTarget.getLayoutBounds().getHeight() * 0.5;
-            Event.fireEvent(popupTarget, createMouseClick(popupTarget, centerX, centerY));
+            Event.fireEvent(menuPanel, createMouseClick(menuPanel, 2.0, 2.0));
             assertEquals(chatBefore, controller.chat.getText(), "клик по открытому меню не пропускает чат");
             assertEquals(
                     predictionBefore,
                     controller.prediction.getText(),
                     "клик по открытому меню не пропускает предсказание"
             );
-            controller.settingsMenu.hide();
+            controller.appMenu().hide();
             return null;
         });
         waitUntil(
-                "закрытое меню настроек",
-                () -> onFxThread(() -> !controller.settingsMenu.isShowing()),
+                "закрытое меню приложения",
+                () -> onFxThread(() -> !controller.appMenu().isOpen()),
                 SCENARIO_TIMEOUT_MS
         );
     }
 
-    private static void assertSettingsMenuUsableAtMinimumWindow(Scene scene, TarotController controller)
+    private static void assertAppMenuUsableAtMinimumWindow(Scene scene, TarotController controller) throws Exception {
+        openAppMenu(controller);
+        onFxThread(() -> {
+            Node menuPanel = controller.appMenu().panel();
+            scene.getRoot().applyCss();
+            scene.getRoot().layout();
+            scene.getRoot().layout();
+            Bounds sceneBounds = new BoundingBox(0.0, 0.0, scene.getWidth(), scene.getHeight());
+            assertWithin(boundsInScene(menuPanel), sceneBounds, "панель меню внутри минимального окна");
+            assertEquals(true, menuPanel.isVisible(), "панель меню видима на минимальном окне");
+            assertNoShowingPopupWindowInFx("меню приложения на минимальном окне");
+            assertAppMenuCursorsInFx(controller, "меню приложения на минимальном окне");
+            controller.appMenu().hide();
+            return null;
+        });
+        waitUntil(
+                "закрытое меню приложения на минимальном окне",
+                () -> onFxThread(() -> !controller.appMenu().isOpen()),
+                SCENARIO_TIMEOUT_MS
+        );
+        openSettingsWindowViaMenu(controller);
+        onFxThread(() -> {
+            SettingsWindow settingsWindow = controller.settingsWindow();
+            settingsWindow.scene().getRoot().applyCss();
+            settingsWindow.scene().getRoot().layout();
+            if (settingsWindow.stage().getWidth() <= 0.0 || settingsWindow.stage().getHeight() <= 0.0) {
+                throw new IllegalStateException("Окно настроек на минимальном окне имеет нулевой размер");
+            }
+            sliderInFx(controller, MUSIC_VOLUME_SLIDER_ID);
+            sliderInFx(controller, SFX_VOLUME_SLIDER_ID);
+            Event.fireEvent(
+                    settingsWindow.scene().getRoot(),
+                    new KeyEvent(KeyEvent.KEY_PRESSED, "", "", KeyCode.ESCAPE, false, false, false, false)
+            );
+            return null;
+        });
+        waitUntil(
+                "окно настроек закрыто на минимальном окне",
+                () -> onFxThread(() -> !controller.settingsWindow().isShowing()),
+                SCENARIO_TIMEOUT_MS
+        );
+    }
+
+    private static void runSettingsWindowClosePreservesReadingFlow(Scene scene, TarotController controller)
             throws Exception {
+        String cardBefore = onFxThread(() -> controller.card.getText());
+        String predictionBefore = onFxThread(() -> controller.prediction.getText());
+        String chatBefore = onFxThread(() -> controller.chat.getText());
+        TarotPhase phaseBefore = onFxThread(controller.tarot::phase);
+        int slotCountBefore = onFxThread(controller.tarot::slotCount);
+        String deckCounterBefore = onFxThread(() -> controller.deckCounter.getText());
+        assertNonBlank(cardBefore, "карта перед проверкой закрытия окна настроек");
+
+        openSettingsWindowViaMenu(controller);
         onFxThread(() -> {
-            controller.settingsMenu.show();
+            Event.fireEvent(
+                    controller.settingsWindow().scene().getRoot(),
+                    new KeyEvent(KeyEvent.KEY_PRESSED, "", "", KeyCode.ESCAPE, false, false, false, false)
+            );
             return null;
         });
         waitUntil(
-                "открытое меню настроек на минимальном окне",
-                () -> onFxThread(controller.settingsMenu::isShowing),
+                "окно настроек закрыто по ESC без сброса гадания",
+                () -> onFxThread(() -> !controller.settingsWindow().isShowing()),
                 SCENARIO_TIMEOUT_MS
         );
-        PopupWindow popupWindow = waitForPopupWindow();
-        waitUntil(
-                "размер и положение всплывающего меню настроек",
-                () -> onFxThread(() -> isPopupInsideSceneBounds(popupWindow, scene)),
-                SCENARIO_TIMEOUT_MS
+        assertReadingPreserved(
+                controller,
+                cardBefore,
+                predictionBefore,
+                chatBefore,
+                phaseBefore,
+                slotCountBefore,
+                deckCounterBefore,
+                "после закрытия окна настроек по ESC"
         );
-        waitForSettingsMenuPopupCursors(popupWindow);
+
+        openSettingsWindowViaMenu(controller);
         onFxThread(() -> {
-            Parent popupRoot = popupWindow.getScene().getRoot();
-            popupRoot.applyCss();
-            popupRoot.layout();
-            assertSettingsMenuPopupCursorsInFx(popupRoot, "меню настроек на минимальном окне");
-            double popupWidth = popupWindow.getWidth();
-            double popupHeight = popupWindow.getHeight();
-            double stageX = scene.getWindow().getX();
-            double stageY = scene.getWindow().getY();
-            double stageWidth = scene.getWindow().getWidth();
-            double stageHeight = scene.getWindow().getHeight();
-            double popupX = popupWindow.getX();
-            double popupY = popupWindow.getY();
-            if (popupWidth > scene.getWidth() + LAYOUT_TOLERANCE_PIXELS
-                    || popupHeight > scene.getHeight() + LAYOUT_TOLERANCE_PIXELS
-                    || popupX < stageX - LAYOUT_TOLERANCE_PIXELS
-                    || popupX + popupWidth > stageX + stageWidth + LAYOUT_TOLERANCE_PIXELS
-                    || popupY < stageY - LAYOUT_TOLERANCE_PIXELS
-                    || popupY + popupHeight > stageY + stageHeight + LAYOUT_TOLERANCE_PIXELS) {
-                throw new IllegalStateException(
-                        "Меню настроек выходит за пределы минимального окна: popup="
-                        + popupX
-                        + ","
-                        + popupY
-                        + " "
-                        + popupWidth
-                        + "x"
-                        + popupHeight
-                        + ", stage="
-                        + stageX
-                        + ","
-                        + stageY
-                        + " "
-                        + stageWidth
-                        + "x"
-                        + stageHeight
-                );
-            }
-            if (!(popupRoot.lookup("#" + MUSIC_VOLUME_SLIDER_ID) instanceof Slider)
-                    || !(popupRoot.lookup("#" + SFX_VOLUME_SLIDER_ID) instanceof Slider)) {
-                throw new IllegalStateException("В открытом меню настроек нет ползунков громкости");
-            }
-            controller.settingsMenu.hide();
+            Stage settingsStage = controller.settingsWindow().stage();
+            Event.fireEvent(settingsStage, new WindowEvent(settingsStage, WindowEvent.WINDOW_CLOSE_REQUEST));
             return null;
         });
         waitUntil(
-                "закрытое меню настроек на минимальном окне",
-                () -> onFxThread(() -> !controller.settingsMenu.isShowing()),
+                "окно настроек закрыто крестиком без сброса гадания",
+                () -> onFxThread(() -> !controller.settingsWindow().isShowing()),
                 SCENARIO_TIMEOUT_MS
+        );
+        assertReadingPreserved(
+                controller,
+                cardBefore,
+                predictionBefore,
+                chatBefore,
+                phaseBefore,
+                slotCountBefore,
+                deckCounterBefore,
+                "после закрытия окна настроек крестиком"
         );
     }
 
-    private static boolean isPopupInsideSceneBounds(PopupWindow popupWindow, Scene scene) {
-        if (popupWindow.getWidth() <= 0.0 || popupWindow.getHeight() <= 0.0 || scene.getWindow() == null) {
-            return false;
-        }
-        Window stageWindow = scene.getWindow();
-        double popupX = popupWindow.getX();
-        double popupY = popupWindow.getY();
-        return popupX >= stageWindow.getX() - LAYOUT_TOLERANCE_PIXELS
-                && popupX + popupWindow.getWidth() <= stageWindow.getX()
-                + stageWindow.getWidth()
-                + LAYOUT_TOLERANCE_PIXELS
-                && popupY >= stageWindow.getY() - LAYOUT_TOLERANCE_PIXELS
-                && popupY + popupWindow.getHeight() <= stageWindow.getY()
-                + stageWindow.getHeight()
-                + LAYOUT_TOLERANCE_PIXELS;
-    }
-
-    private static PopupWindow waitForPopupWindow() throws Exception {
-        AtomicReference<PopupWindow> popupReference = new AtomicReference<>();
-        waitUntil("всплывающее окно меню", () -> {
-            PopupWindow foundPopup = onFxThread(() -> {
-                for (Window window : Window.getWindows()) {
-                    if (window instanceof PopupWindow popup && popup.isShowing()) {
-                        return popup;
-                    }
-                }
-                return null;
-            });
-            popupReference.set(foundPopup);
-            return foundPopup != null && foundPopup.getScene() != null;
-        }, SCENARIO_TIMEOUT_MS);
-        return popupReference.get();
+    private static void assertReadingPreserved(
+            TarotController controller,
+            String cardBefore,
+            String predictionBefore,
+            String chatBefore,
+            TarotPhase phaseBefore,
+            int slotCountBefore,
+            String deckCounterBefore,
+            String description
+    ) throws Exception {
+        assertEquals(cardBefore, onFxThread(() -> controller.card.getText()), description + ": карта");
+        assertEquals(
+                predictionBefore,
+                onFxThread(() -> controller.prediction.getText()),
+                description + ": предсказание"
+        );
+        assertEquals(chatBefore, onFxThread(() -> controller.chat.getText()), description + ": чат");
+        assertEquals(phaseBefore, onFxThread(controller.tarot::phase), description + ": фаза");
+        assertEquals(slotCountBefore, onFxThread(controller.tarot::slotCount), description + ": число карт");
+        assertEquals(
+                deckCounterBefore,
+                onFxThread(() -> controller.deckCounter.getText()),
+                description + ": счётчик колоды"
+        );
     }
 
     private static void runChainedSkipFlow(
@@ -3304,7 +3626,7 @@ public final class UiSmoke {
         assertPositionLabel(scene, controller, oracleText.labelForPosition(SpreadPosition.FUTURE), 2);
         forceLayout(scene);
         assertMinimumWindowLayout(scene, controller);
-        assertSettingsMenuUsableAtMinimumWindow(scene, controller);
+        assertAppMenuUsableAtMinimumWindow(scene, controller);
         forceLayout(scene);
         assertCardTextFitsWithoutVerticalScrollBar(controller, "расклад на три карты на минимальном окне");
         assertPredictionRemainsScrollable(controller);
@@ -3635,7 +3957,8 @@ public final class UiSmoke {
             for (Button button : buttons) {
                 assertInteractiveCursorValueInFx(button.getCursor(), "курсор кнопки #" + button.getId());
             }
-            assertInteractiveCursorValueInFx(controller.settingsMenu.getCursor(), "курсор меню настроек");
+            assertInteractiveCursorValueInFx(controller.settingsMenu.getCursor(), "курсор кнопки меню");
+            assertAppMenuCursorsInFx(controller, "меню приложения");
             assertInteractiveCursorValueInFx(
                     sliderInFx(controller, MUSIC_VOLUME_SLIDER_ID).getCursor(),
                     "курсор ползунка громкости музыки"
@@ -3643,6 +3966,14 @@ public final class UiSmoke {
             assertInteractiveCursorValueInFx(
                     sliderInFx(controller, SFX_VOLUME_SLIDER_ID).getCursor(),
                     "курсор ползунка громкости эффектов"
+            );
+            assertInteractiveCursorValueInFx(
+                    settingsCheckBoxInFx(controller, MUTE_ITEM_ID).getCursor(),
+                    "курсор mute в окне настроек"
+            );
+            assertInteractiveCursorValueInFx(
+                    settingsButtonInFx(controller, SETTINGS_EXIT_BUTTON_ID).getCursor(),
+                    "курсор кнопки Выход в окне настроек"
             );
             assertEquals(Cursor.TEXT, controller.questionField.getCursor(), "текстовый курсор поля вопроса");
             assertEquals(Cursor.TEXT, controller.chat.getCursor(), "текстовый курсор чата");
@@ -3767,53 +4098,15 @@ public final class UiSmoke {
         return false;
     }
 
-    private static void assertSettingsMenuPopupCursorsInFx(Parent popupRoot, String description) {
-        assertDefaultMagicCursorValueInFx(
-                popupRoot.getScene().getCursor(),
-                description + ": курсор сцены всплывающего меню"
-        );
-        assertDefaultMagicCursorValueInFx(popupRoot.getCursor(), description + ": курсор корня всплывающего меню");
-        List<Node> menuItemNodes = new ArrayList<>(popupRoot.lookupAll(".menu-item"));
+    private static void assertAppMenuCursorsInFx(TarotController controller, String description) {
+        assertInteractiveCursorValueInFx(controller.settingsMenu.getCursor(), description + ": кнопка меню");
+        List<Node> menuItemNodes = new ArrayList<>(controller.appMenu().panel().lookupAll(".app-menu-item"));
         if (menuItemNodes.isEmpty()) {
-            throw new IllegalStateException(description + ": не найдены пункты всплывающего меню .menu-item");
+            throw new IllegalStateException(description + ": не найдены пункты меню .app-menu-item");
         }
         for (Node menuItemNode : menuItemNodes) {
-            assertInteractiveCursorValueInFx(menuItemNode.getCursor(), description + ": пункт меню настроек");
+            assertInteractiveCursorValueInFx(menuItemNode.getCursor(), description + ": пункт меню");
         }
-        Node musicSlider = popupRoot.lookup("#" + MUSIC_VOLUME_SLIDER_ID);
-        if (!(musicSlider instanceof Slider)) {
-            throw new IllegalStateException(description + ": не найден ползунок музыки");
-        }
-        assertInteractiveCursorValueInFx(musicSlider.getCursor(), description + ": ползунок громкости музыки");
-        Node sfxSlider = popupRoot.lookup("#" + SFX_VOLUME_SLIDER_ID);
-        if (!(sfxSlider instanceof Slider)) {
-            throw new IllegalStateException(description + ": не найден ползунок эффектов");
-        }
-        assertInteractiveCursorValueInFx(sfxSlider.getCursor(), description + ": ползунок громкости эффектов");
-    }
-
-    private static void waitForSettingsMenuPopupCursors(PopupWindow popupWindow) throws Exception {
-        waitUntil("курсоры всплывающего меню настроек", () -> onFxThread(() -> {
-            if (popupWindow.getScene() == null) {
-                return false;
-            }
-            Parent popupRoot = popupWindow.getScene().getRoot();
-            if (popupRoot == null) {
-                return false;
-            }
-            popupRoot.applyCss();
-            popupRoot.layout();
-            Node menuItemNode = popupRoot.lookup(".menu-item");
-            Node musicSlider = popupRoot.lookup("#" + MUSIC_VOLUME_SLIDER_ID);
-            Node sfxSlider = popupRoot.lookup("#" + SFX_VOLUME_SLIDER_ID);
-            return Objects.equals(popupWindow.getScene().getCursor(), AppCursors.defaultCursor())
-                    && menuItemNode != null
-                    && Objects.equals(menuItemNode.getCursor(), AppCursors.interactiveCursor())
-                    && musicSlider != null
-                    && Objects.equals(musicSlider.getCursor(), AppCursors.interactiveCursor())
-                    && sfxSlider != null
-                    && Objects.equals(sfxSlider.getCursor(), AppCursors.interactiveCursor());
-        }), SCENARIO_TIMEOUT_MS);
     }
 
     private static MouseEvent createMouseEvent(
@@ -3980,105 +4273,80 @@ public final class UiSmoke {
         );
         assertEquals(expectedMessages.resetDeckLabel(), buttonText(scene, RESET_DECK_BUTTON_SELECTOR), description);
         assertEquals(
-                expectedMessages.settingsMenuLabel(),
+                expectedMessages.menuButtonLabel(),
                 onFxThread(() -> controller.settingsMenu.getText()),
                 description
         );
         assertEquals(expectedQuestionPrompt, onFxThread(() -> controller.questionField.getPromptText()), description);
-        int languageItemCount = onFxThread(() -> countMenuItemsInFx(controller, LANGUAGE_ITEM_ID_PREFIX));
-        assertEquals(2, languageItemCount, description);
-        assertEquals(
-                InterfaceLanguage.RU.nativeName(),
-                menuItemText(controller, LANGUAGE_ITEM_ID_PREFIX + InterfaceLanguage.RU.code(), description),
-                description
-        );
-        assertEquals(
-                InterfaceLanguage.EN.nativeName(),
-                menuItemText(controller, LANGUAGE_ITEM_ID_PREFIX + InterfaceLanguage.EN.code(), description),
-                description
-        );
-        for (MusicTheme musicTheme : MusicTheme.values()) {
-            assertEquals(
-                    expectedMessages.musicThemeName(musicTheme),
-                    menuItemText(controller, THEME_ITEM_ID_PREFIX + musicTheme.code(), description),
-                    description
-            );
-        }
-        assertEquals(
-                expectedMessages.musicVolumeLabel(),
-                onFxThread(() -> labelInFx(controller, MUSIC_VOLUME_CAPTION_ID).getText()),
-                description
-        );
-        assertEquals(
-                expectedMessages.sfxVolumeLabel(),
-                onFxThread(() -> labelInFx(controller, SFX_VOLUME_CAPTION_ID).getText()),
-                description
-        );
-        assertEquals(expectedMessages.muteLabel(), menuItemText(controller, MUTE_ITEM_ID, description), description);
-        for (ExternalLink link : ExternalLink.values()) {
-            assertEquals(
-                    expectedMessages.linkLabel(link),
-                    menuItemText(controller, LINK_ITEM_ID_PREFIX + link.code(), description),
-                    description
-            );
-        }
-    }
-
-    private static String menuItemText(TarotController controller, String itemId, String description) throws Exception {
-        return onFxThread(() -> {
-            String text = menuItemInFx(controller, itemId).getText();
-            if (text == null) {
-                throw new IllegalStateException(description + ": пустая подпись пункта меню " + itemId);
-            }
-            return text;
+        onFxThread(() -> {
+            assertAppMenuStructureInFx(controller, expectedMessages);
+            assertSettingsWindowLabelsInFx(controller, expectedMessages, description);
+            return null;
         });
     }
 
-    private static int countMenuItemsInFx(TarotController controller, String itemIdPrefix) {
-        int count = 0;
-        for (MenuItem item : controller.settingsMenu.getItems()) {
-            String itemId = item.getId();
-            if (itemId != null && itemId.startsWith(itemIdPrefix)) {
-                count++;
-            }
+    private static Button appMenuButtonInFx(TarotController controller, String itemId) {
+        Node node = controller.appMenu().panel().lookup("#" + itemId);
+        if (!(node instanceof Button button)) {
+            throw new IllegalStateException("Не найден пункт меню приложения: #" + itemId);
         }
-        return count;
+        return button;
     }
 
-    private static MenuItem menuItemInFx(TarotController controller, String itemId) {
-        for (MenuItem item : controller.settingsMenu.getItems()) {
-            if (itemId.equals(item.getId())) {
-                return item;
-            }
+    private static Node settingsNodeInFx(TarotController controller, String nodeId) {
+        SettingsWindow settingsWindow = controller.settingsWindow();
+        Node node = settingsWindow.scene().getRoot().lookup("#" + nodeId);
+        if (node != null) {
+            return node;
         }
-        throw new IllegalStateException("Не найден пункт меню настроек: " + itemId);
-    }
-
-    private static Node contentNodeInFx(TarotController controller, String nodeId) {
-        for (MenuItem item : controller.settingsMenu.getItems()) {
-            if (item instanceof CustomMenuItem customItem) {
-                Node content = customItem.getContent();
-                Node node = content.lookup("#" + nodeId);
+        for (SettingsTab tab : SettingsTab.values()) {
+            Node content = settingsWindow.tabContent(tab);
+            if (content != null) {
+                node = content.lookup("#" + nodeId);
                 if (node != null) {
                     return node;
                 }
             }
         }
-        throw new IllegalStateException("Не найден элемент содержимого меню настроек: #" + nodeId);
+        throw new IllegalStateException("Не найден элемент окна настроек: #" + nodeId);
+    }
+
+    private static Button settingsButtonInFx(TarotController controller, String buttonId) {
+        Node node = settingsNodeInFx(controller, buttonId);
+        if (!(node instanceof Button button)) {
+            throw new IllegalStateException("Не найдена кнопка окна настроек: #" + buttonId);
+        }
+        return button;
+    }
+
+    private static CheckBox settingsCheckBoxInFx(TarotController controller, String checkBoxId) {
+        Node node = settingsNodeInFx(controller, checkBoxId);
+        if (!(node instanceof CheckBox checkBox)) {
+            throw new IllegalStateException("Не найден флажок окна настроек: #" + checkBoxId);
+        }
+        return checkBox;
+    }
+
+    private static RadioButton settingsRadioButtonInFx(TarotController controller, String radioButtonId) {
+        Node node = settingsNodeInFx(controller, radioButtonId);
+        if (!(node instanceof RadioButton radioButton)) {
+            throw new IllegalStateException("Не найдена радиокнопка окна настроек: #" + radioButtonId);
+        }
+        return radioButton;
     }
 
     private static Slider sliderInFx(TarotController controller, String sliderId) {
-        Node node = contentNodeInFx(controller, sliderId);
+        Node node = settingsNodeInFx(controller, sliderId);
         if (!(node instanceof Slider slider)) {
-            throw new IllegalStateException("Не найден ползунок меню настроек: #" + sliderId);
+            throw new IllegalStateException("Не найден ползунок окна настроек: #" + sliderId);
         }
         return slider;
     }
 
     private static Label labelInFx(TarotController controller, String labelId) {
-        Node node = contentNodeInFx(controller, labelId);
+        Node node = settingsNodeInFx(controller, labelId);
         if (!(node instanceof Label label)) {
-            throw new IllegalStateException("Не найдена подпись меню настроек: #" + labelId);
+            throw new IllegalStateException("Не найдена подпись окна настроек: #" + labelId);
         }
         return label;
     }
@@ -4094,11 +4362,11 @@ public final class UiSmoke {
     private static void assertSelectedLanguage(TarotController controller, InterfaceLanguage expectedLanguage)
             throws Exception {
         for (InterfaceLanguage languageOption : InterfaceLanguage.values()) {
-            boolean isSelected = onFxThread(() -> {
-                RadioMenuItem item =
-                        (RadioMenuItem) menuItemInFx(controller, LANGUAGE_ITEM_ID_PREFIX + languageOption.code());
-                return item.isSelected();
-            });
+            boolean isSelected = onFxThread(() -> settingsRadioButtonInFx(
+                    controller,
+                    LANGUAGE_ITEM_ID_PREFIX + languageOption.code()
+            )
+                .isSelected());
             assertEquals(languageOption == expectedLanguage, isSelected, "отметка активного языка "
                     + expectedLanguage);
         }
@@ -4106,14 +4374,16 @@ public final class UiSmoke {
 
     private static void selectLanguage(TarotController controller, InterfaceLanguage language) throws Exception {
         onFxThread(() -> {
-            menuItemInFx(controller, LANGUAGE_ITEM_ID_PREFIX + language.code()).fire();
+            controller.settingsWindow().selectTab(SettingsTab.APPLICATION);
+            settingsRadioButtonInFx(controller, LANGUAGE_ITEM_ID_PREFIX + language.code()).fire();
             return null;
         });
     }
 
     private static void selectMusicTheme(TarotController controller, MusicTheme musicTheme) throws Exception {
         onFxThread(() -> {
-            menuItemInFx(controller, THEME_ITEM_ID_PREFIX + musicTheme.code()).fire();
+            controller.settingsWindow().selectTab(SettingsTab.SOUND);
+            settingsRadioButtonInFx(controller, THEME_ITEM_ID_PREFIX + musicTheme.code()).fire();
             return null;
         });
     }
@@ -4134,16 +4404,25 @@ public final class UiSmoke {
 
     private static void toggleMute(TarotController controller) throws Exception {
         onFxThread(() -> {
-            menuItemInFx(controller, MUTE_ITEM_ID).fire();
+            controller.settingsWindow().selectTab(SettingsTab.SOUND);
+            settingsCheckBoxInFx(controller, MUTE_ITEM_ID).fire();
             return null;
         });
     }
 
     private static void openLink(TarotController controller, ExternalLink link) throws Exception {
         onFxThread(() -> {
-            menuItemInFx(controller, LINK_ITEM_ID_PREFIX + link.code()).fire();
+            if (!controller.appMenu().isOpen()) {
+                clickMenuTriggerInFx(controller);
+            }
+            appMenuButtonInFx(controller, LINK_ITEM_ID_PREFIX + link.code()).fire();
             return null;
         });
+        waitUntil(
+                "меню закрыто после перехода по ссылке",
+                () -> onFxThread(() -> !controller.appMenu().isOpen()),
+                SCENARIO_TIMEOUT_MS
+        );
     }
 
     private static void assertSoundControls(TarotController controller, SoundSettings expected, String description)
@@ -4170,15 +4449,14 @@ public final class UiSmoke {
                     description + ": подпись громкости эффектов"
             );
             for (MusicTheme musicTheme : MusicTheme.values()) {
-                RadioMenuItem themeItem =
-                        (RadioMenuItem) menuItemInFx(controller, THEME_ITEM_ID_PREFIX + musicTheme.code());
+                RadioButton themeItem = settingsRadioButtonInFx(controller, THEME_ITEM_ID_PREFIX + musicTheme.code());
                 assertEquals(
                         musicTheme == expected.musicTheme(),
                         themeItem.isSelected(),
                         description + ": выбранная музыкальная тема " + musicTheme
                 );
             }
-            CheckMenuItem muteItem = (CheckMenuItem) menuItemInFx(controller, MUTE_ITEM_ID);
+            CheckBox muteItem = settingsCheckBoxInFx(controller, MUTE_ITEM_ID);
             assertEquals(expected.muted(), muteItem.isSelected(), description + ": mute");
             return null;
         });
