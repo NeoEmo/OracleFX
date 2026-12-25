@@ -16,6 +16,7 @@ class TarotControllerDependenciesTest {
         Assertions.assertNotNull(dependencies.languagePreferences());
         Assertions.assertNotNull(dependencies.soundPreferences());
         Assertions.assertNotNull(dependencies.tarotService());
+        Assertions.assertNotNull(dependencies.oracleTextService());
         Assertions.assertEquals(50L, dependencies.typingFrameMillis());
         Assertions.assertNotNull(dependencies.linkOpener());
         Assertions.assertNotNull(dependencies.linkFallback());
@@ -51,6 +52,7 @@ class TarotControllerDependenciesTest {
         Assertions.assertSame(defaults.languagePreferences(), withAudio.languagePreferences());
         Assertions.assertSame(defaults.soundPreferences(), withAudio.soundPreferences());
         Assertions.assertSame(defaults.tarotService(), withAudio.tarotService());
+        Assertions.assertSame(defaults.oracleTextService(), withAudio.oracleTextService());
         Assertions.assertEquals(defaults.typingFrameMillis(), withAudio.typingFrameMillis());
         Assertions.assertSame(defaults.linkFallback(), withAudio.linkFallback());
         Assertions.assertSame(soundEffects, withAudio.soundEffects());
@@ -65,6 +67,7 @@ class TarotControllerDependenciesTest {
                 source.languagePreferences(),
                 source.soundPreferences(),
                 source.tarotService(),
+                source.oracleTextService(),
                 typingFrameMillis,
                 source.linkOpener(),
                 source.linkFallback(),
