@@ -133,6 +133,7 @@ public final class UiSmoke {
     private static final long SLOW_REVEAL_SETTLE_DELAY_MS = 800L;
     private static final long SLOW_SKIP_STABILITY_DELAY_MS = 350L;
     private static final long LANGUAGE_SWITCH_TYPING_FRAME_MILLIS = 150L;
+    private static final long ORACLE_SPEECH_TYPING_FRAME_MILLIS = 200L;
     private static final long LANGUAGE_SWITCH_FLIP_SETTLE_DELAY_MS = 700L;
     private static final long LANGUAGE_SWITCH_STABILITY_DELAY_MS = 450L;
     private static final long SHUFFLE_MID_DELAY_MS = 220L;
@@ -153,6 +154,7 @@ public final class UiSmoke {
     private static final String THEME_ITEM_ID_PREFIX = "theme-";
     private static final String LINK_ITEM_ID_PREFIX = "link-";
     private static final String MUTE_ITEM_ID = "mute-toggle";
+    private static final String ORACLE_SPEECH_ITEM_ID = "oracleSpeechToggle";
     private static final String MUSIC_THEME_CAPTION_ID = "musicThemeCaption";
     private static final String MUSIC_VOLUME_SLIDER_ID = "musicVolumeSlider";
     private static final String SFX_VOLUME_SLIDER_ID = "sfxVolumeSlider";
@@ -499,6 +501,7 @@ public final class UiSmoke {
         );
         runMinimumWindowFlow(scene, controller, oracleService, outputDirectory);
         runSettingsWindowClosePreservesReadingFlow(scene, controller);
+        runOracleSpeechToggleFlow(linkOpenerRecorder);
         LOGGER.log(System.Logger.Level.INFO, "UI smoke OK; кадры сохранены в {0}", outputDirectory.toAbsolutePath());
     }
 
@@ -1141,6 +1144,7 @@ public final class UiSmoke {
         if (settingsWindow.soundTabContent().lookup("#" + MUSIC_VOLUME_SLIDER_ID) == null
                 || settingsWindow.soundTabContent().lookup("#" + SFX_VOLUME_SLIDER_ID) == null
                 || settingsWindow.soundTabContent().lookup("#" + MUTE_ITEM_ID) == null
+                || settingsWindow.soundTabContent().lookup("#" + ORACLE_SPEECH_ITEM_ID) == null
                 || settingsWindow.soundTabContent().lookup("#" + MUSIC_THEME_CAPTION_ID) == null) {
             throw new IllegalStateException("Во вкладке Звук отсутствуют обязательные элементы звука");
         }
@@ -1220,6 +1224,11 @@ public final class UiSmoke {
                 messages.muteLabel(),
                 settingsCheckBoxInFx(controller, MUTE_ITEM_ID).getText(),
                 description + ": подпись mute"
+        );
+        assertEquals(
+                messages.oracleSpeechLabel(),
+                settingsCheckBoxInFx(controller, ORACLE_SPEECH_ITEM_ID).getText(),
+                description + ": подпись речи Оракула"
         );
         assertEquals(
                 messages.languageLabel(),
@@ -3554,6 +3563,298 @@ public final class UiSmoke {
         }
     }
 
+    private static void runOracleSpeechToggleFlow(LinkOpenerRecorder linkOpenerRecorder) throws Exception {
+        Preferences realPreferences = Preferences.userNodeForPackage(SoundSettingsPreferences.class);
+        List<String> realSoundKeys = List.of(
+                InterfaceLanguagePreferences.LANGUAGE_KEY,
+                SoundSettingsPreferences.MUSIC_VOLUME_KEY,
+                SoundSettingsPreferences.SFX_VOLUME_KEY,
+                SoundSettingsPreferences.MUTED_KEY,
+                SoundSettingsPreferences.MUSIC_THEME_KEY,
+                SoundSettingsPreferences.ORACLE_SPEECH_KEY
+        );
+        List<String> realValuesBefore = preferenceValues(realPreferences, realSoundKeys);
+        Preferences scenarioNode = Preferences.userRoot().node("oraclefx-ui-smoke-oracle-speech-" + UUID.randomUUID());
+        InterfaceLanguagePreferences scenarioLanguagePreferences = new InterfaceLanguagePreferences(scenarioNode);
+        SoundSettingsPreferences scenarioSoundPreferences = new SoundSettingsPreferences(scenarioNode);
+        KeyBindingsPreferences scenarioKeyBindingsPreferences = new KeyBindingsPreferences(scenarioNode);
+        OracleTextService speechOracleService = deterministicOracleService();
+        OracleTextVariants russianOracle = speechOracleService.variants(InterfaceLanguage.RU);
+        Messages russian = new Messages(InterfaceLanguage.RU);
+        Messages english = new Messages(InterfaceLanguage.EN);
+        RecordingSoundEffects speechSoundEffects = new RecordingSoundEffects();
+        RecordingMusicEngine speechMusicEngine = new RecordingMusicEngine();
+        AtomicReference<Scene> sceneReference = new AtomicReference<>();
+        AtomicReference<TarotController> controllerReference = new AtomicReference<>();
+        Stage stage = onFxThread(() -> {
+            FXMLLoader loader = new FXMLLoader(UiSmoke.class.getResource(ResourcePaths.FXML_VIEW));
+            loader.setControllerFactory(controllerType -> {
+                if (controllerType == TarotController.class) {
+                    TarotControllerDependencies dependencies = new TarotControllerDependencies(
+                            scenarioLanguagePreferences,
+                            scenarioSoundPreferences,
+                            scenarioKeyBindingsPreferences,
+                            new TarotService(new Random(RANDOM_SEED)),
+                            speechOracleService,
+                            ORACLE_SPEECH_TYPING_FRAME_MILLIS,
+                            linkOpenerRecorder,
+                            linkOpenerRecorder,
+                            speechSoundEffects,
+                            speechMusicEngine,
+                            Platform::exit
+                    );
+                    return new TarotController(dependencies);
+                }
+                throw new IllegalStateException("Неожиданный контроллер FXML: " + controllerType.getName());
+            });
+            Parent root = loader.load();
+            TarotController speechController = loader.getController();
+            Scene speechScene = new Scene(root, SCENE_WIDTH, SCENE_HEIGHT);
+            speechScene.getStylesheets().add(UiSmoke.class.getResource(ResourcePaths.STYLES_CSS).toExternalForm());
+            speechScene.getStylesheets().add(UiSmoke.class.getResource(ResourcePaths.THEME_CSS).toExternalForm());
+            AppCursors.applyDefaultCursor(speechScene);
+            Stage flowStage = new Stage();
+            flowStage.setTitle("OracleFX UI smoke — тумблер речи Оракула");
+            flowStage.setScene(speechScene);
+            flowStage.show();
+            sceneReference.set(speechScene);
+            controllerReference.set(speechController);
+            return flowStage;
+        });
+        try {
+            Scene speechScene = sceneReference.get();
+            TarotController speechController = controllerReference.get();
+            assertEquals(
+                    SoundSettings.defaults(),
+                    scenarioSoundPreferences.load(),
+                    "настройки звука сцены речи по умолчанию"
+            );
+            assertEquals(
+                    SoundSettings.defaults(),
+                    onFxThread(speechController::soundSettings),
+                    "контроллер загрузил настройки звука по умолчанию"
+            );
+
+            openSettingsWindowViaMenu(speechController);
+            setMusicVolume(speechController, 72);
+            setSfxVolume(speechController, 48);
+            toggleMute(speechController);
+            SoundSettings configured = new SoundSettings(72, 48, true, MusicTheme.NOCTURNAL_RITUAL, true);
+            assertEquals(configured, scenarioSoundPreferences.load(), "подготовленные настройки звука сохранены");
+            assertEquals(configured, onFxThread(speechController::soundSettings), "подготовленные настройки применены");
+            pressSettingsKey(speechController, KeyCode.ESCAPE);
+            waitUntil(
+                    "окно настроек закрыто перед печатью Оракула",
+                    () -> onFxThread(() -> !speechController.settingsWindow().isShowing()),
+                    SCENARIO_TIMEOUT_MS
+            );
+
+            long blipsBeforeSpread = countEvents(speechSoundEffects, RecordingSoundEffects.ORACLE_BLIP_EVENT);
+            onFxThread(() -> {
+                findButton(speechScene, FULL_DECK_ONE_BUTTON_SELECTOR).fire();
+                return null;
+            });
+            waitUntil("активная печать реплики Оракула с blip-речью", () -> {
+                if (countEvents(speechSoundEffects, RecordingSoundEffects.ORACLE_BLIP_EVENT) <= blipsBeforeSpread) {
+                    return false;
+                }
+                return isPartialOracleVariant(
+                        onFxThread(() -> speechController.chat.getText()),
+                        russianOracle.drawPrompt()
+                );
+            }, SCENARIO_TIMEOUT_MS);
+
+            openSettingsWindowViaMenu(speechController);
+            assertSoundControls(speechController, configured, "настройки звука перед выключением речи Оракула");
+            onFxThread(() -> {
+                CheckBox speechToggle = settingsCheckBoxInFx(speechController, ORACLE_SPEECH_ITEM_ID);
+                assertEquals(
+                        russian.oracleSpeechLabel(),
+                        speechToggle.getText(),
+                        "русская подпись тумблера речи Оракула"
+                );
+                assertEquals(true, speechToggle.isSelected(), "тумблер речи Оракула включён по умолчанию");
+                return null;
+            });
+
+            List<String> eventsBeforeToggle = speechSoundEffects.events();
+            long blipsBeforeToggle = countEvents(speechSoundEffects, RecordingSoundEffects.ORACLE_BLIP_EVENT);
+            long stopsBeforeToggle = countEvents(speechSoundEffects, RecordingSoundEffects.ORACLE_BLIP_STOP_EVENT);
+            String chatBeforeToggle = onFxThread(() -> speechController.chat.getText());
+            if (!isPartialOracleVariant(chatBeforeToggle, russianOracle.drawPrompt())) {
+                throw new IllegalStateException(
+                        "Печать реплики Оракула завершилась до выключения речи: «" + chatBeforeToggle + "»"
+                );
+            }
+
+            toggleOracleSpeech(speechController);
+            SoundSettings speechDisabled = configured.withOracleSpeechEnabled(false);
+            assertEquals(speechDisabled, scenarioSoundPreferences.load(), "выключение речи Оракула сохранено");
+            assertEquals(
+                    speechDisabled,
+                    onFxThread(speechController::soundSettings),
+                    "выключение речи Оракула применено сразу"
+            );
+            List<String> eventsAfterToggle = speechSoundEffects.events();
+            if (!eventsAfterToggle.subList(0, eventsBeforeToggle.size()).equals(eventsBeforeToggle)) {
+                throw new IllegalStateException("Выключение речи Оракула перезаписало предыдущие звуковые события");
+            }
+            List<String> toggleOffEvents =
+                    eventsAfterToggle.subList(eventsBeforeToggle.size(), eventsAfterToggle.size());
+            assertEquals(
+                    List.of(RecordingSoundEffects.UI_CLICK_EVENT, RecordingSoundEffects.ORACLE_BLIP_STOP_EVENT),
+                    toggleOffEvents,
+                    "выключение речи Оракула сразу останавливает blip"
+            );
+            assertEquals(
+                    stopsBeforeToggle + 1L,
+                    countEvents(speechSoundEffects, RecordingSoundEffects.ORACLE_BLIP_STOP_EVENT),
+                    "немедленная остановка blip записана один раз"
+            );
+            assertEquals(
+                    blipsBeforeToggle,
+                    countEvents(speechSoundEffects, RecordingSoundEffects.ORACLE_BLIP_EVENT),
+                    "выключение само по себе не добавило blip"
+            );
+            assertEquals(
+                    speechDisabled,
+                    speechMusicEngine.appliedSettings().getLast(),
+                    "музыкальный движок получил настройки с выключенной речью без сброса громкостей и mute"
+            );
+            onFxThread(() -> {
+                assertEquals(
+                        false,
+                        settingsCheckBoxInFx(speechController, ORACLE_SPEECH_ITEM_ID).isSelected(),
+                        "тумблер речи Оракула снят"
+                );
+                assertEquals(
+                        (double) configured.musicVolumePercent(),
+                        sliderInFx(speechController, MUSIC_VOLUME_SLIDER_ID).getValue(),
+                        "громкость музыки не сброшена выключением речи"
+                );
+                assertEquals(
+                        (double) configured.sfxVolumePercent(),
+                        sliderInFx(speechController, SFX_VOLUME_SLIDER_ID).getValue(),
+                        "громкость эффектов не сброшена выключением речи"
+                );
+                assertEquals(
+                        configured.muted(),
+                        settingsCheckBoxInFx(speechController, MUTE_ITEM_ID).isSelected(),
+                        "mute не изменён выключением речи"
+                );
+                return null;
+            });
+
+            waitUntil("печать реплики Оракула продолжается при выключенной речи", () -> {
+                String chat = onFxThread(() -> speechController.chat.getText());
+                return chat.length() >= chatBeforeToggle.length() + 3;
+            }, SCENARIO_TIMEOUT_MS);
+            assertEquals(
+                    blipsBeforeToggle,
+                    countEvents(speechSoundEffects, RecordingSoundEffects.ORACLE_BLIP_EVENT),
+                    "при выключенной речи новые символы не порождают blip"
+            );
+            assertEquals(
+                    stopsBeforeToggle + 1L,
+                    countEvents(speechSoundEffects, RecordingSoundEffects.ORACLE_BLIP_STOP_EVENT),
+                    "при выключенной речи остановка не повторяется на каждый символ"
+            );
+            assertEquals(
+                    eventsAfterToggle,
+                    speechSoundEffects.events(),
+                    "при выключенной речи не появилось новых звуковых событий, включая oracle-voice"
+            );
+
+            toggleOracleSpeech(speechController);
+            assertEquals(configured, scenarioSoundPreferences.load(), "включение речи Оракула сохранено");
+            assertEquals(configured, onFxThread(speechController::soundSettings), "включение речи Оракула применено");
+            List<String> eventsAfterReenable = speechSoundEffects.events();
+            assertEquals(
+                    List.of(RecordingSoundEffects.UI_CLICK_EVENT),
+                    eventsAfterReenable.subList(eventsAfterToggle.size(), eventsAfterReenable.size()),
+                    "включение речи Оракула не останавливает звук"
+            );
+            onFxThread(() -> {
+                assertEquals(
+                        true,
+                        settingsCheckBoxInFx(speechController, ORACLE_SPEECH_ITEM_ID).isSelected(),
+                        "тумблер речи Оракула установлен"
+                );
+                assertEquals(
+                        (double) configured.musicVolumePercent(),
+                        sliderInFx(speechController, MUSIC_VOLUME_SLIDER_ID).getValue(),
+                        "громкость музыки сохранена после включения речи"
+                );
+                assertEquals(
+                        (double) configured.sfxVolumePercent(),
+                        sliderInFx(speechController, SFX_VOLUME_SLIDER_ID).getValue(),
+                        "громкость эффектов сохранена после включения речи"
+                );
+                assertEquals(
+                        configured.muted(),
+                        settingsCheckBoxInFx(speechController, MUTE_ITEM_ID).isSelected(),
+                        "mute сохранён после включения речи"
+                );
+                return null;
+            });
+            long blipsAfterReenableToggle = countEvents(speechSoundEffects, RecordingSoundEffects.ORACLE_BLIP_EVENT);
+            waitUntil(
+                    "возобновление blip-речи на последующих символах",
+                    () -> countEvents(speechSoundEffects, RecordingSoundEffects.ORACLE_BLIP_EVENT) > blipsAfterReenableToggle,
+                    SCENARIO_TIMEOUT_MS
+            );
+            assertEquals(configured, scenarioSoundPreferences.load(), "включение речи не изменило громкости и mute");
+
+            selectLanguage(speechController, InterfaceLanguage.EN);
+            onFxThread(() -> {
+                CheckBox speechToggle = settingsCheckBoxInFx(speechController, ORACLE_SPEECH_ITEM_ID);
+                assertEquals(
+                        english.oracleSpeechLabel(),
+                        speechToggle.getText(),
+                        "английская подпись тумблера речи Оракула обновилась на лету"
+                );
+                assertEquals(true, speechToggle.isSelected(), "выбор тумблера сохранён при смене языка");
+                return null;
+            });
+            assertEquals(configured, scenarioSoundPreferences.load(), "смена языка не изменила настройки звука");
+            if (speechSoundEffects.events().contains("oracle-voice")) {
+                throw new IllegalStateException(
+                        "UI smoke не должен воспроизводить oracle-voice: " + speechSoundEffects.events()
+                );
+            }
+            pressSettingsKey(speechController, KeyCode.ESCAPE);
+            waitUntil(
+                    "окно настроек сцены речи закрыто",
+                    () -> onFxThread(() -> !speechController.settingsWindow().isShowing()),
+                    SCENARIO_TIMEOUT_MS
+            );
+            assertEquals(
+                    realValuesBefore,
+                    preferenceValues(realPreferences, realSoundKeys),
+                    "реальные настройки пользователя не изменены тумблером речи Оракула"
+            );
+        } finally {
+            onFxThread(() -> {
+                stage.setScene(null);
+                stage.close();
+                return null;
+            });
+            try {
+                scenarioNode.removeNode();
+            } catch (BackingStoreException ignored) {
+                // Изолированный узел мог не успеть создаться.
+            }
+        }
+    }
+
+    private static void toggleOracleSpeech(TarotController controller) throws Exception {
+        onFxThread(() -> {
+            controller.settingsWindow().selectTab(SettingsTab.SOUND);
+            settingsCheckBoxInFx(controller, ORACLE_SPEECH_ITEM_ID).fire();
+            return null;
+        });
+    }
+
     private static void assertOnlyLanguageSwitchEvents(List<String> switchEvents, String description) {
         if (switchEvents.equals(List.of(RecordingSoundEffects.UI_CLICK_EVENT))
                 || switchEvents.equals(List.of(
@@ -4812,6 +5113,8 @@ public final class UiSmoke {
             }
             CheckBox muteItem = settingsCheckBoxInFx(controller, MUTE_ITEM_ID);
             assertEquals(expected.muted(), muteItem.isSelected(), description + ": mute");
+            CheckBox speechItem = settingsCheckBoxInFx(controller, ORACLE_SPEECH_ITEM_ID);
+            assertEquals(expected.oracleSpeechEnabled(), speechItem.isSelected(), description + ": речь Оракула");
             return null;
         });
     }

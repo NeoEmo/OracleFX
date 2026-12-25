@@ -14,6 +14,7 @@ final class OracleBlipSpeaker {
     private final SoundEffects soundEffects;
     private final Random random;
     private final OracleBlipRhythm rhythm;
+    private boolean enabled = true;
 
     OracleBlipSpeaker(SoundEffects soundEffects) {
         this.soundEffects = Objects.requireNonNull(soundEffects, "soundEffects");
@@ -21,8 +22,18 @@ final class OracleBlipSpeaker {
         this.rhythm = new OracleBlipRhythm(random);
     }
 
+    void setEnabled(boolean enabled) {
+        if (this.enabled == enabled) {
+            return;
+        }
+        this.enabled = enabled;
+        if (!enabled) {
+            reset();
+        }
+    }
+
     void onTypedCharacter() {
-        if (!rhythm.onTypedCharacter()) {
+        if (!enabled || !rhythm.onTypedCharacter()) {
             return;
         }
         OracleBlipVariation variation = OracleBlipVariation.random(random);

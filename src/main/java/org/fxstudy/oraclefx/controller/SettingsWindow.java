@@ -71,6 +71,7 @@ public final class SettingsWindow {
     private static final String LANGUAGE_ITEM_ID_PREFIX = "language-";
     private static final String THEME_ITEM_ID_PREFIX = "theme-";
     private static final String MUTE_ITEM_ID = "mute-toggle";
+    private static final String ORACLE_SPEECH_ITEM_ID = "oracleSpeechToggle";
     private static final String MUSIC_THEME_CAPTION_ID = "musicThemeCaption";
     private static final String MUSIC_VOLUME_CAPTION_ID = "musicVolumeCaption";
     private static final String SFX_VOLUME_CAPTION_ID = "sfxVolumeCaption";
@@ -110,6 +111,7 @@ public final class SettingsWindow {
     private final Slider musicVolumeSlider;
     private final Slider sfxVolumeSlider;
     private final CheckBox muteCheckBox;
+    private final CheckBox oracleSpeechCheckBox;
     private final Label languageCaption;
     private final Label graphicsPlaceholder;
     private final Button exitButton;
@@ -161,6 +163,11 @@ public final class SettingsWindow {
         muteCheckBox.getStyleClass().add(CHECK_STYLE_CLASS);
         muteCheckBox.setOnAction(event -> actions.onMuteToggleRequested());
         AppCursors.applyInteractiveCursor(muteCheckBox);
+        oracleSpeechCheckBox = new CheckBox();
+        oracleSpeechCheckBox.setId(ORACLE_SPEECH_ITEM_ID);
+        oracleSpeechCheckBox.getStyleClass().add(CHECK_STYLE_CLASS);
+        oracleSpeechCheckBox.setOnAction(event -> actions.onOracleSpeechToggleRequested());
+        AppCursors.applyInteractiveCursor(oracleSpeechCheckBox);
         languageCaption = new Label();
         languageCaption.setId(LANGUAGE_CAPTION_ID);
         languageCaption.getStyleClass().add(SECTION_CAPTION_STYLE_CLASS);
@@ -319,6 +326,7 @@ public final class SettingsWindow {
         musicVolumeCaption.setText(messages.musicVolumeLabel());
         sfxVolumeCaption.setText(messages.sfxVolumeLabel());
         muteCheckBox.setText(messages.muteLabel());
+        oracleSpeechCheckBox.setText(messages.oracleSpeechLabel());
         languageCaption.setText(messages.languageLabel());
         graphicsPlaceholder.setText(messages.graphicsTabPlaceholder());
         keyBindingsPanel.refresh(messages, keyBindings);
@@ -326,6 +334,7 @@ public final class SettingsWindow {
         refreshLanguageSelection(language);
         refreshMusicThemeSelection(soundSettings.musicTheme());
         refreshMuteSelection(soundSettings.muted());
+        refreshOracleSpeechToggle(soundSettings.oracleSpeechEnabled());
         refreshVolumeValueLabels(messages, soundSettings);
         isRefreshing = true;
         try {
@@ -353,6 +362,10 @@ public final class SettingsWindow {
 
     public void refreshMuteSelection(boolean muted) {
         muteCheckBox.setSelected(muted);
+    }
+
+    public void refreshOracleSpeechToggle(boolean enabled) {
+        oracleSpeechCheckBox.setSelected(enabled);
     }
 
     public void refreshVolumeValueLabels(Messages messages, SoundSettings soundSettings) {
@@ -404,6 +417,7 @@ public final class SettingsWindow {
         content.getChildren().add(createVolumeControl(musicVolumeCaption, musicVolumeSlider, musicVolumeValue));
         content.getChildren().add(createVolumeControl(sfxVolumeCaption, sfxVolumeSlider, sfxVolumeValue));
         content.getChildren().add(muteCheckBox);
+        content.getChildren().add(oracleSpeechCheckBox);
     }
 
     private void populateApplicationTab(VBox content) {

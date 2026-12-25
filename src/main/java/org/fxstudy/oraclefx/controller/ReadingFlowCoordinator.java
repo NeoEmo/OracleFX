@@ -180,6 +180,14 @@ final class ReadingFlowCoordinator {
         return isQuestionPromptAccepted;
     }
 
+    /**
+     * Включает или выключает blip-речь Оракула; выключение сразу сбрасывает
+     * ритм и останавливает звучащий blip.
+     */
+    void setOracleSpeechEnabled(boolean enabled) {
+        blipSpeaker.setEnabled(enabled);
+    }
+
     private void updateChatForLanguage() {
         String chatText = currentSpeech.isEmpty() ? "" : renderSpeech(currentSpeech);
         chatArea.setText(chatText);

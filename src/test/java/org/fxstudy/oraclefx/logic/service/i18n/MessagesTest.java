@@ -106,6 +106,8 @@ class MessagesTest {
         Assertions.assertEquals("Application", english.settingsApplicationTabLabel());
         Assertions.assertEquals("Язык интерфейса", russian.languageLabel());
         Assertions.assertEquals("Interface language", english.languageLabel());
+        Assertions.assertEquals("Речь Оракула", russian.oracleSpeechLabel());
+        Assertions.assertEquals("Oracle speech", english.oracleSpeechLabel());
     }
 
     @Test
@@ -201,6 +203,7 @@ class MessagesTest {
             Assertions.assertFalse(messages.musicVolumeLabel().isBlank(), "musicVolumeLabel: " + language);
             Assertions.assertFalse(messages.sfxVolumeLabel().isBlank(), "sfxVolumeLabel: " + language);
             Assertions.assertFalse(messages.muteLabel().isBlank(), "muteLabel: " + language);
+            Assertions.assertFalse(messages.oracleSpeechLabel().isBlank(), "oracleSpeechLabel: " + language);
             Assertions.assertFalse(messages.githubLinkLabel().isBlank(), "githubLinkLabel: " + language);
             Assertions.assertFalse(messages.telegramLinkLabel().isBlank(), "telegramLinkLabel: " + language);
             Assertions.assertFalse(messages.emailLinkLabel().isBlank(), "emailLinkLabel: " + language);

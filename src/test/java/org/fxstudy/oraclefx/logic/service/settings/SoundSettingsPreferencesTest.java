@@ -40,11 +40,56 @@ class SoundSettingsPreferencesTest {
     }
 
     @Test
+    void savesAndLoadsDisabledOracleSpeech() {
+        SoundSettings selected = new SoundSettings(72, 48, true, MusicTheme.FORTUNE_TELLERS_CHAMBER, false);
+        SoundSettingsPreferences firstLaunch = new SoundSettingsPreferences(node);
+        firstLaunch.save(selected);
+
+        SoundSettingsPreferences nextLaunch = new SoundSettingsPreferences(node);
+        SoundSettings loaded = nextLaunch.load();
+
+        Assertions.assertEquals(selected, loaded);
+        Assertions.assertFalse(loaded.oracleSpeechEnabled());
+        Assertions.assertEquals("72", node.get(SoundSettingsPreferences.MUSIC_VOLUME_KEY, null));
+        Assertions.assertEquals("48", node.get(SoundSettingsPreferences.SFX_VOLUME_KEY, null));
+        Assertions.assertEquals("true", node.get(SoundSettingsPreferences.MUTED_KEY, null));
+        Assertions.assertEquals(
+                MusicTheme.FORTUNE_TELLERS_CHAMBER.code(),
+                node.get(SoundSettingsPreferences.MUSIC_THEME_KEY, null)
+        );
+        Assertions.assertEquals("false", node.get(SoundSettingsPreferences.ORACLE_SPEECH_KEY, null));
+    }
+
+    @Test
+    void defaultsOracleSpeechToEnabledWhenMissingOrCorrupted() {
+        SoundSettingsPreferences missing = new SoundSettingsPreferences(node);
+
+        Assertions.assertTrue(missing.load().oracleSpeechEnabled());
+        Assertions.assertEquals(SoundSettings.defaults(), missing.load());
+
+        node.put(SoundSettingsPreferences.MUSIC_VOLUME_KEY, "80");
+        node.put(SoundSettingsPreferences.ORACLE_SPEECH_KEY, "maybe");
+        SoundSettings corrupted = new SoundSettingsPreferences(node).load();
+
+        Assertions.assertTrue(corrupted.oracleSpeechEnabled());
+        Assertions.assertEquals(80, corrupted.musicVolumePercent());
+        Assertions.assertEquals(SoundSettings.DEFAULT_SFX_VOLUME_PERCENT, corrupted.sfxVolumePercent());
+        Assertions.assertEquals(SoundSettings.DEFAULT_MUTED, corrupted.muted());
+        Assertions.assertEquals(SoundSettings.DEFAULT_MUSIC_THEME, corrupted.musicTheme());
+
+        node.put(SoundSettingsPreferences.ORACLE_SPEECH_KEY, " FALSE ");
+        Assertions.assertFalse(new SoundSettingsPreferences(node).load().oracleSpeechEnabled());
+        node.put(SoundSettingsPreferences.ORACLE_SPEECH_KEY, "TrUe");
+        Assertions.assertTrue(new SoundSettingsPreferences(node).load().oracleSpeechEnabled());
+    }
+
+    @Test
     void fallsBackToDefaultsForEveryCorruptedStoredValue() {
         node.put(SoundSettingsPreferences.MUSIC_VOLUME_KEY, "not-a-number");
         node.put(SoundSettingsPreferences.SFX_VOLUME_KEY, "150");
         node.put(SoundSettingsPreferences.MUTED_KEY, "maybe");
         node.put(SoundSettingsPreferences.MUSIC_THEME_KEY, "unknown-theme");
+        node.put(SoundSettingsPreferences.ORACLE_SPEECH_KEY, "broken");
 
         SoundSettingsPreferences preferences = new SoundSettingsPreferences(node);
         Assertions.assertEquals(SoundSettings.defaults(), preferences.load());
@@ -104,11 +149,12 @@ class SoundSettingsPreferencesTest {
         InterfaceLanguagePreferences languagePreferences = new InterfaceLanguagePreferences(node);
         SoundSettingsPreferences soundPreferences = new SoundSettingsPreferences(node);
         languagePreferences.save(InterfaceLanguage.EN);
-        SoundSettings selected = new SoundSettings(72, 48, true, MusicTheme.FORTUNE_TELLERS_CHAMBER);
+        SoundSettings selected = new SoundSettings(72, 48, true, MusicTheme.FORTUNE_TELLERS_CHAMBER, false);
 
         soundPreferences.save(selected);
 
         Assertions.assertEquals(selected, soundPreferences.load());
+        Assertions.assertFalse(soundPreferences.load().oracleSpeechEnabled());
         Assertions.assertEquals(InterfaceLanguage.EN, languagePreferences.load());
 
         languagePreferences.save(InterfaceLanguage.RU);

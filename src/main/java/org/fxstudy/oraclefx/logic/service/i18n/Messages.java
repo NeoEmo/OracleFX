@@ -161,6 +161,10 @@ public final class Messages {
         return text("sound.mute");
     }
 
+    public String oracleSpeechLabel() {
+        return text("sound.oracleSpeech");
+    }
+
     public String linkLabel(ExternalLink link) {
         Objects.requireNonNull(link, "link");
         return text(link.messageKey());

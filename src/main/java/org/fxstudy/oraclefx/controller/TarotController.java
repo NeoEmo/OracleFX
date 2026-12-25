@@ -102,6 +102,7 @@ public class TarotController implements AppMenuActions, SettingsWindowActions, R
                 messages,
                 oracleTextService
         );
+        readingFlow.setOracleSpeechEnabled(soundSettings.oracleSpeechEnabled());
         refreshInterfaceTexts();
         AutoHeightTextArea cardAutoHeight = new AutoHeightTextArea(card);
         cardAutoHeight.install();
@@ -118,6 +119,10 @@ public class TarotController implements AppMenuActions, SettingsWindowActions, R
 
     public KeyBindings keyBindings() {
         return keyBindings;
+    }
+
+    public SoundSettings soundSettings() {
+        return soundSettings;
     }
 
     public void addKeyBindingsListener(Consumer<KeyBindings> listener) {
@@ -192,6 +197,12 @@ public class TarotController implements AppMenuActions, SettingsWindowActions, R
     public void onMuteToggleRequested() {
         dependencies.soundEffects().playUiClick();
         changeMuted(!soundSettings.muted());
+    }
+
+    @Override
+    public void onOracleSpeechToggleRequested() {
+        dependencies.soundEffects().playUiClick();
+        changeOracleSpeechEnabled(!soundSettings.oracleSpeechEnabled());
     }
 
     @Override
@@ -272,6 +283,15 @@ public class TarotController implements AppMenuActions, SettingsWindowActions, R
         settingsWindow.refreshMuteSelection(soundSettings.muted());
     }
 
+    private void changeOracleSpeechEnabled(boolean enabled) {
+        if (enabled == soundSettings.oracleSpeechEnabled()) {
+            settingsWindow.refreshOracleSpeechToggle(soundSettings.oracleSpeechEnabled());
+            return;
+        }
+        updateSoundSettings(soundSettings.withOracleSpeechEnabled(enabled));
+        settingsWindow.refreshOracleSpeechToggle(soundSettings.oracleSpeechEnabled());
+    }
+
     private int normalizeVolume(double sliderValue) {
         return (int) Math.round(sliderValue);
     }
@@ -281,6 +301,7 @@ public class TarotController implements AppMenuActions, SettingsWindowActions, R
         dependencies.soundPreferences().save(updatedSettings);
         dependencies.soundEffects().applySettings(updatedSettings);
         dependencies.musicEngine().applySettings(updatedSettings);
+        readingFlow.setOracleSpeechEnabled(updatedSettings.oracleSpeechEnabled());
     }
 
     private void refreshInterfaceTexts() {

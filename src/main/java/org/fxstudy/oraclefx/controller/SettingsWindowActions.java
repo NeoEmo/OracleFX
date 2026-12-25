@@ -17,5 +17,7 @@ interface SettingsWindowActions extends KeyBindingsActions {
 
     void onMuteToggleRequested();
 
+    void onOracleSpeechToggleRequested();
+
     void onExitRequested();
 }

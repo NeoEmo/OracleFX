@@ -12,6 +12,7 @@ public final class SoundSettingsPreferences {
     public static final String SFX_VOLUME_KEY = "sound.sfx.volume";
     public static final String MUTED_KEY = "sound.muted";
     public static final String MUSIC_THEME_KEY = "sound.music.theme";
+    public static final String ORACLE_SPEECH_KEY = "sound.oracle.speech";
     private final Preferences preferences;
 
     public SoundSettingsPreferences(Preferences preferences) {
@@ -27,9 +28,10 @@ public final class SoundSettingsPreferences {
         try {
             int musicVolume = loadVolume(MUSIC_VOLUME_KEY, defaults.musicVolumePercent());
             int sfxVolume = loadVolume(SFX_VOLUME_KEY, defaults.sfxVolumePercent());
-            boolean muted = loadMuted(MUTED_KEY, defaults.muted());
+            boolean muted = loadBoolean(MUTED_KEY, defaults.muted());
             MusicTheme musicTheme = MusicTheme.fromCode(preferences.get(MUSIC_THEME_KEY, defaults.musicTheme().code()));
-            return new SoundSettings(musicVolume, sfxVolume, muted, musicTheme);
+            boolean oracleSpeechEnabled = loadBoolean(ORACLE_SPEECH_KEY, defaults.oracleSpeechEnabled());
+            return new SoundSettings(musicVolume, sfxVolume, muted, musicTheme, oracleSpeechEnabled);
         } catch (IllegalStateException | IllegalArgumentException | SecurityException _) {
             return defaults;
         }
@@ -42,6 +44,7 @@ public final class SoundSettingsPreferences {
             preferences.put(SFX_VOLUME_KEY, Integer.toString(settings.sfxVolumePercent()));
             preferences.put(MUTED_KEY, Boolean.toString(settings.muted()));
             preferences.put(MUSIC_THEME_KEY, settings.musicTheme().code());
+            preferences.put(ORACLE_SPEECH_KEY, Boolean.toString(settings.oracleSpeechEnabled()));
         } catch (IllegalStateException | SecurityException _) {
             // Настройки недоступны: выбранные значения продолжают действовать в текущем сеансе.
         }
@@ -63,7 +66,7 @@ public final class SoundSettingsPreferences {
         }
     }
 
-    private boolean loadMuted(String key, boolean defaultValue) {
+    private boolean loadBoolean(String key, boolean defaultValue) {
         String storedValue = preferences.get(key, null);
         if (storedValue == null) {
             return defaultValue;
