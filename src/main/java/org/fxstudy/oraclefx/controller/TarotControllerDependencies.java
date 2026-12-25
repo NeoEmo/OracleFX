@@ -2,10 +2,12 @@ package org.fxstudy.oraclefx.controller;
 
 import java.util.Objects;
 import java.util.function.Consumer;
+import java.util.random.RandomGenerator;
 import org.fxstudy.oraclefx.logic.service.audio.MusicEngine;
 import org.fxstudy.oraclefx.logic.service.audio.SilentMusicEngine;
 import org.fxstudy.oraclefx.logic.service.audio.SilentSoundEffects;
 import org.fxstudy.oraclefx.logic.service.audio.SoundEffects;
+import org.fxstudy.oraclefx.logic.service.content.OracleTextService;
 import org.fxstudy.oraclefx.logic.service.game.TarotService;
 import org.fxstudy.oraclefx.logic.service.link.LinkOpener;
 import org.fxstudy.oraclefx.logic.service.settings.InterfaceLanguagePreferences;
@@ -18,6 +20,7 @@ public record TarotControllerDependencies(
         InterfaceLanguagePreferences languagePreferences,
         SoundSettingsPreferences soundPreferences,
         TarotService tarotService,
+        OracleTextService oracleTextService,
         long typingFrameMillis,
         LinkOpener linkOpener,
         Consumer<String> linkFallback,
@@ -34,6 +37,7 @@ public record TarotControllerDependencies(
         Objects.requireNonNull(languagePreferences, "languagePreferences");
         Objects.requireNonNull(soundPreferences, "soundPreferences");
         Objects.requireNonNull(tarotService, "tarotService");
+        Objects.requireNonNull(oracleTextService, "oracleTextService");
         if (typingFrameMillis <= 0L) {
             throw new IllegalArgumentException("Интервал печати должен быть положительным: " + typingFrameMillis);
         }
@@ -43,11 +47,35 @@ public record TarotControllerDependencies(
         Objects.requireNonNull(musicEngine, "musicEngine");
     }
 
+    public TarotControllerDependencies(
+            InterfaceLanguagePreferences languagePreferences,
+            SoundSettingsPreferences soundPreferences,
+            TarotService tarotService,
+            long typingFrameMillis,
+            LinkOpener linkOpener,
+            Consumer<String> linkFallback,
+            SoundEffects soundEffects,
+            MusicEngine musicEngine
+    ) {
+        this(
+                languagePreferences,
+                soundPreferences,
+                tarotService,
+                new OracleTextService(RandomGenerator.getDefault()),
+                typingFrameMillis,
+                linkOpener,
+                linkFallback,
+                soundEffects,
+                musicEngine
+        );
+    }
+
     public static TarotControllerDependencies applicationDefaults() {
         return new TarotControllerDependencies(
                 InterfaceLanguagePreferences.applicationDefaults(),
                 SoundSettingsPreferences.applicationDefaults(),
                 new TarotService(),
+                new OracleTextService(RandomGenerator.getDefault()),
                 DEFAULT_TYPING_FRAME_MILLIS,
                 UNAVAILABLE_LINK_OPENER,
                 ClipboardLinkFallback.INSTANCE,
@@ -61,6 +89,7 @@ public record TarotControllerDependencies(
                 languagePreferences,
                 soundPreferences,
                 tarotService,
+                oracleTextService,
                 typingFrameMillis,
                 updatedLinkOpener,
                 linkFallback,
@@ -74,6 +103,7 @@ public record TarotControllerDependencies(
                 languagePreferences,
                 soundPreferences,
                 tarotService,
+                oracleTextService,
                 typingFrameMillis,
                 linkOpener,
                 linkFallback,

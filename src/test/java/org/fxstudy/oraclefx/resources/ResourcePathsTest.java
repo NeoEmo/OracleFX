@@ -36,13 +36,35 @@ class ResourcePathsTest {
 
     @Test
     void buildsFixturePaths() {
-        Assertions.assertEquals(ROOT + "fixtures/cards.json", ResourcePaths.fixture("cards.json"));
-        assertResourceExists(ResourcePaths.fixture("cards.json"));
-        assertResourceExists(ResourcePaths.fixture("predictions/question.json"));
-        assertResourceExists(ResourcePaths.fixture("predictions/full-one.json"));
-        assertResourceExists(ResourcePaths.fixture("predictions/major-one.json"));
-        assertResourceExists(ResourcePaths.fixture("predictions/three-card.json"));
-        assertResourceExists(ResourcePaths.fixture("text/oracle.json"));
+        Assertions.assertEquals(ROOT + "fixtures/ru/cards.json", ResourcePaths.fixture("ru", "cards.json"));
+        Assertions.assertEquals(ROOT + "fixtures/en/cards.json", ResourcePaths.fixture("en", "cards.json"));
+        String[] fixtureFiles = {
+                "cards.json",
+                "predictions/question.json",
+                "predictions/full-one.json",
+                "predictions/major-one.json",
+                "predictions/three-card.json",
+                "text/oracle.json",
+        };
+        for (String languageCode : new String[] {"ru", "en"}) {
+            for (String fixtureFile : fixtureFiles) {
+                assertResourceExists(ResourcePaths.fixture(languageCode, fixtureFile));
+            }
+        }
+        Assertions.assertThrows(NullPointerException.class, () -> ResourcePaths.fixture(null, "cards.json"));
+        Assertions.assertThrows(NullPointerException.class, () -> ResourcePaths.fixture("ru", null));
+        Assertions.assertThrows(IllegalArgumentException.class, () -> ResourcePaths.fixture(" ", "cards.json"));
+        Assertions.assertThrows(IllegalArgumentException.class, () -> ResourcePaths.fixture("ru", " "));
+        Assertions.assertThrows(IllegalArgumentException.class, () -> ResourcePaths.fixture("ru", ""));
+        Assertions.assertThrows(IllegalArgumentException.class, () -> ResourcePaths.fixture("ru/..", "cards.json"));
+        Assertions.assertThrows(IllegalArgumentException.class, () -> ResourcePaths.fixture("../en", "cards.json"));
+        Assertions.assertThrows(IllegalArgumentException.class, () -> ResourcePaths.fixture("ru\\en", "cards.json"));
+        Assertions.assertThrows(IllegalArgumentException.class, () -> ResourcePaths.fixture("ru", "..\\cards.json"));
+        Assertions.assertThrows(IllegalArgumentException.class, () -> ResourcePaths.fixture(
+                "ru",
+                "predictions/../cards.json"
+        ));
+        Assertions.assertThrows(IllegalArgumentException.class, () -> ResourcePaths.fixture("ru", "/cards.json"));
     }
 
     @Test

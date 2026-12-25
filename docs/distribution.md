@@ -90,7 +90,8 @@ PNG-курсоры; модули и ресурсы находятся внутр
    (Spotless, тесты, JaCoCo, JAR, jlink, jpackage app-image), затем запускает
    `verify-distribution.ps1` / `verify-distribution.sh` из `ci/scripts` с
    каталогом проекта (tagged checkout): проверяются JAR, jlink-runtime,
-   модули, аудиоресурсы и PNG-курсоры app-image. После этого app-image
+   модули, все 12 локализованных JSON-файлов контента RU/EN, аудиоресурсы и
+   PNG-курсоры app-image. После этого app-image
    упаковывается скриптами `scripts/package-distribution.ps1` /
    `scripts/package-distribution.sh` из `ci/scripts`. Каждый архив
    загружается как промежуточный artifact (`OracleFX-windows-x64`,

@@ -2,18 +2,23 @@ package org.fxstudy.oraclefx.logic.service.game;
 
 import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Random;
 import java.util.Set;
+import java.util.random.RandomGenerator;
 import java.util.stream.Collectors;
 import org.fxstudy.oraclefx.logic.model.card.Card;
 import org.fxstudy.oraclefx.logic.model.card.MajorArcana;
 import org.fxstudy.oraclefx.logic.model.card.MinorArcana;
 import org.fxstudy.oraclefx.logic.model.deck.DeckKind;
+import org.fxstudy.oraclefx.logic.model.prediction.MajorPredictionVariant;
 import org.fxstudy.oraclefx.logic.model.prediction.QuestionText;
 import org.fxstudy.oraclefx.logic.model.prediction.Reading;
 import org.fxstudy.oraclefx.logic.model.prediction.SpreadPosition;
 import org.fxstudy.oraclefx.logic.model.prediction.SpreadSize;
+import org.fxstudy.oraclefx.logic.model.prediction.VariantIndices;
 import org.fxstudy.oraclefx.logic.model.spread.SpreadSession;
 import org.fxstudy.oraclefx.logic.service.content.TarotCatalog;
 import org.fxstudy.oraclefx.logic.service.i18n.InterfaceLanguage;
@@ -22,8 +27,10 @@ import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 
 class TarotServiceTest {
-    private static final TarotCatalog CATALOG = TarotCatalog.standard();
+    private static final TarotCatalog RUSSIAN_CATALOG = TarotCatalog.standard(InterfaceLanguage.RU);
+    private static final TarotCatalog ENGLISH_CATALOG = TarotCatalog.standard(InterfaceLanguage.EN);
     private static final Messages RUSSIAN = new Messages(InterfaceLanguage.RU);
+    private static final Messages ENGLISH = new Messages(InterfaceLanguage.EN);
 
     @Test
     void seededServicesProduceSameDrawOrder() {
@@ -35,6 +42,31 @@ class TarotServiceTest {
                     drawAndComplete(first, DeckKind.FULL, SpreadSize.THREE).cards(),
                     drawAndComplete(second, DeckKind.FULL, SpreadSize.THREE).cards()
             );
+        }
+    }
+
+    @Test
+    void seededServicesProduceSameReadingsAndPredictionVariants() {
+        TarotService first = service(42L);
+        TarotService second = service(42L);
+
+        for (int spreadIndex = 0; spreadIndex < 5; spreadIndex++) {
+            Reading firstThree = drawAndComplete(first, DeckKind.FULL, SpreadSize.THREE);
+            Reading secondThree = drawAndComplete(second, DeckKind.FULL, SpreadSize.THREE);
+            Assertions.assertEquals(firstThree, secondThree);
+
+            Reading firstFull = drawAndComplete(first, DeckKind.FULL, SpreadSize.ONE);
+            Reading secondFull = drawAndComplete(second, DeckKind.FULL, SpreadSize.ONE);
+            Assertions.assertEquals(firstFull, secondFull);
+
+            Reading firstMajor = drawAndComplete(first, DeckKind.MAJOR_ARCANA, SpreadSize.ONE);
+            Reading secondMajor = drawAndComplete(second, DeckKind.MAJOR_ARCANA, SpreadSize.ONE);
+            Assertions.assertEquals(firstMajor, secondMajor);
+
+            String question = "Будет ли успех?";
+            Reading firstQuestion = askAndComplete(first, question, RUSSIAN);
+            Reading secondQuestion = askAndComplete(second, question, RUSSIAN);
+            Assertions.assertEquals(firstQuestion, secondQuestion);
         }
     }
 
@@ -89,18 +121,15 @@ class TarotServiceTest {
                 List
                     .of(firstCard, secondCard, thirdCard)
                     .stream()
-                    .map(card -> CATALOG.cardName(card.id()))
+                    .map(card -> RUSSIAN_CATALOG.cardName(card.id()))
                     .collect(Collectors.joining("\n\n")),
                 reading.cardsText()
         );
-        Assertions.assertEquals(
-                        CATALOG.predictionX3(firstCard.id(), SpreadPosition.PAST.index())
-                + "\n\n"
-                + CATALOG.predictionX3(secondCard.id(), SpreadPosition.PRESENT.index())
-                + "\n\n"
-                + CATALOG.predictionX3(thirdCard.id(), SpreadPosition.FUTURE.index()),
-                reading.prediction()
-        );
+        String[] lines = reading.prediction().split("\n\n", -1);
+        Assertions.assertEquals(3, lines.length);
+        assertInVariants(lines[0], RUSSIAN_CATALOG.predictionX3Variants(firstCard.id(), 0));
+        assertInVariants(lines[1], RUSSIAN_CATALOG.predictionX3Variants(secondCard.id(), 1));
+        assertInVariants(lines[2], RUSSIAN_CATALOG.predictionX3Variants(thirdCard.id(), 2));
         Assertions.assertSame(reading, session.complete());
     }
 
@@ -237,11 +266,11 @@ class TarotServiceTest {
         Reading major = drawAndComplete(service, DeckKind.MAJOR_ARCANA, SpreadSize.ONE);
 
         int fullId = full.cards().getFirst().id();
-        Assertions.assertEquals(CATALOG.cardName(fullId), full.cardsText());
-        Assertions.assertEquals(CATALOG.prediction(fullId), full.prediction());
+        Assertions.assertEquals(RUSSIAN_CATALOG.cardName(fullId), full.cardsText());
+        assertInVariants(full.prediction(), RUSSIAN_CATALOG.predictionVariants(fullId));
         int majorId = major.cards().getFirst().id();
-        Assertions.assertEquals(CATALOG.cardName(majorId), major.cardsText());
-        Assertions.assertEquals(CATALOG.majorPrediction(majorId), major.prediction());
+        Assertions.assertEquals(RUSSIAN_CATALOG.cardName(majorId), major.cardsText());
+        assertMajorPairInVariants(major.prediction(), majorId);
     }
 
     @Test
@@ -274,11 +303,8 @@ class TarotServiceTest {
         Reading reading = session.complete();
 
         Assertions.assertEquals(List.of(card), reading.cards());
-        Assertions.assertEquals(CATALOG.cardName(card.id()), reading.cardsText());
-        Assertions.assertEquals(
-                "На вопрос \"Будет ли успех?\" карты отвечают: " + CATALOG.userPrediction(card.id()),
-                reading.prediction()
-        );
+        Assertions.assertEquals(RUSSIAN_CATALOG.cardName(card.id()), reading.cardsText());
+        assertQuestionAnswer(reading, "Будет ли успех?", RUSSIAN, RUSSIAN_CATALOG);
         Assertions.assertEquals(77, service.remainingCardCount(DeckKind.FULL));
     }
 
@@ -292,11 +318,8 @@ class TarotServiceTest {
             asked.add(card);
             Reading reading = session.complete();
             Assertions.assertEquals(1, reading.cards().size());
-            Assertions.assertEquals(CATALOG.cardName(card.id()), reading.cardsText());
-            Assertions.assertEquals(
-                    "На вопрос \"Будет ли успех?\" карты отвечают: " + CATALOG.userPrediction(card.id()),
-                    reading.prediction()
-            );
+            Assertions.assertEquals(RUSSIAN_CATALOG.cardName(card.id()), reading.cardsText());
+            assertQuestionAnswer(reading, "Будет ли успех?", RUSSIAN, RUSSIAN_CATALOG);
         }
         Assertions.assertEquals(78, asked.size());
         Assertions.assertTrue(asked.stream().anyMatch(MinorArcana.class::isInstance));
@@ -305,21 +328,20 @@ class TarotServiceTest {
     @Test
     void questionAnswerUsesLanguageProvidedAtLaunch() {
         TarotService service = service(13L);
-        Messages english = new Messages(InterfaceLanguage.EN);
 
-        Reading englishReading = askAndComplete(service, "Will it succeed?", english);
+        Reading englishReading = askAndComplete(service, "Will it succeed?", ENGLISH);
         Card englishCard = englishReading.cards().getFirst();
-        Assertions.assertEquals(
-                "For the question \"Will it succeed?\" the cards answer: " + CATALOG.userPrediction(englishCard.id()),
-                englishReading.prediction()
+        Assertions.assertEquals(ENGLISH_CATALOG.cardName(englishCard.id()), englishReading.cardsText());
+        assertQuestionAnswer(englishReading, "Will it succeed?", ENGLISH, ENGLISH_CATALOG);
+        Assertions.assertTrue(englishReading
+            .prediction()
+            .startsWith("For the question \"Will it succeed?\" the cards answer: ")
         );
 
         Reading russianReading = askAndComplete(service, "Будет ли успех?", RUSSIAN);
         Card russianCard = russianReading.cards().getFirst();
-        Assertions.assertEquals(
-                "На вопрос \"Будет ли успех?\" карты отвечают: " + CATALOG.userPrediction(russianCard.id()),
-                russianReading.prediction()
-        );
+        Assertions.assertEquals(RUSSIAN_CATALOG.cardName(russianCard.id()), russianReading.cardsText());
+        assertQuestionAnswer(russianReading, "Будет ли успех?", RUSSIAN, RUSSIAN_CATALOG);
     }
 
     @Test
@@ -344,10 +366,8 @@ class TarotServiceTest {
 
         Reading reading = session.complete();
 
-        Assertions.assertEquals(
-                "На вопрос \"" + expectedQuestion + "\" карты отвечают: " + CATALOG.userPrediction(card.id()),
-                reading.prediction()
-        );
+        Assertions.assertEquals(RUSSIAN_CATALOG.cardName(card.id()), reading.cardsText());
+        assertQuestionAnswer(reading, expectedQuestion, RUSSIAN, RUSSIAN_CATALOG);
     }
 
     @Test
@@ -438,20 +458,452 @@ class TarotServiceTest {
         SpreadSession session = service.startSpread(DeckKind.FULL, SpreadSize.ONE);
         Card card = session.drawNext();
 
-        Assertions.assertEquals(CATALOG.cardName(card.id()), service.cardName(card));
+        Assertions.assertEquals(RUSSIAN_CATALOG.cardName(card.id()), service.cardName(card));
         Assertions.assertThrows(NullPointerException.class, () -> service.cardName(null));
+    }
+
+    @Test
+    void scriptedRandomChoosesExactVariantsForEveryMode() {
+        ScriptedRandom fullRandom = new ScriptedRandom(101L);
+        TarotService fullService = new TarotService(RUSSIAN_CATALOG, fullRandom);
+        fullRandom.script(2);
+        SpreadSession fullSession = fullService.startSpread(DeckKind.FULL, SpreadSize.ONE);
+        Card fullCard = fullSession.drawNext();
+        Reading fullReading = fullSession.complete();
+        Assertions.assertEquals(RUSSIAN_CATALOG.predictionVariants(fullCard.id()).get(2), fullReading.prediction());
+        Assertions.assertEquals(1, fullRandom.consumed());
+
+        ScriptedRandom majorRandom = new ScriptedRandom(102L);
+        TarotService majorService = new TarotService(RUSSIAN_CATALOG, majorRandom);
+        majorRandom.script(1);
+        SpreadSession majorSession = majorService.startSpread(DeckKind.MAJOR_ARCANA, SpreadSize.ONE);
+        Card majorCard = majorSession.drawNext();
+        Reading majorReading = majorSession.complete();
+        MajorPredictionVariant expectedMajor = RUSSIAN_CATALOG.majorPredictionVariants(majorCard.id()).get(1);
+        Assertions.assertEquals(expectedMajor.energy() + "\n" + expectedMajor.action(), majorReading.prediction());
+        Assertions.assertEquals(1, majorRandom.consumed());
+
+        ScriptedRandom questionRandom = new ScriptedRandom(103L);
+        TarotService questionService = new TarotService(RUSSIAN_CATALOG, questionRandom);
+        questionRandom.script(2);
+        SpreadSession questionSession = questionService.startQuestion("Будет ли успех?", RUSSIAN);
+        Card questionCard = questionSession.drawNext();
+        Reading questionReading = questionSession.complete();
+        Assertions.assertEquals(
+                "На вопрос \"Будет ли успех?\" карты отвечают: " + RUSSIAN_CATALOG
+                    .userPredictionVariants(questionCard.id())
+                    .get(2),
+                questionReading.prediction()
+        );
+        Assertions.assertEquals(1, questionRandom.consumed());
+
+        ScriptedRandom threeRandom = new ScriptedRandom(104L);
+        TarotService threeService = new TarotService(RUSSIAN_CATALOG, threeRandom);
+        threeRandom.script(2, 0, 1);
+        SpreadSession threeSession = threeService.startSpread(DeckKind.FULL, SpreadSize.THREE);
+        Card pastCard = threeSession.drawNext();
+        Card presentCard = threeSession.drawNext();
+        Card futureCard = threeSession.drawNext();
+        Reading threeReading = threeSession.complete();
+        Assertions.assertEquals(
+                        RUSSIAN_CATALOG.predictionX3Variants(pastCard.id(), 0).get(2)
+                + "\n\n"
+                + RUSSIAN_CATALOG.predictionX3Variants(presentCard.id(), 1).get(0)
+                + "\n\n"
+                + RUSSIAN_CATALOG.predictionX3Variants(futureCard.id(), 2).get(1),
+                threeReading.prediction()
+        );
+        Assertions.assertEquals(3, threeRandom.consumed());
+    }
+
+    @Test
+    void randomSelectionStaysWithinAllowedVariantsAcrossSeeds() {
+        Set<String> pickedFullOne = new LinkedHashSet<>();
+        for (long seed = 0; seed < 100; seed++) {
+            TarotService service = service(seed);
+
+            Reading full = drawAndComplete(service, DeckKind.FULL, SpreadSize.ONE);
+            int fullId = full.cards().getFirst().id();
+            assertInVariants(full.prediction(), RUSSIAN_CATALOG.predictionVariants(fullId));
+            pickedFullOne.add(full.prediction());
+
+            Reading major = drawAndComplete(service, DeckKind.MAJOR_ARCANA, SpreadSize.ONE);
+            int majorId = major.cards().getFirst().id();
+            assertMajorPairInVariants(major.prediction(), majorId);
+
+            Reading three = drawAndComplete(service, DeckKind.FULL, SpreadSize.THREE);
+            String[] lines = three.prediction().split("\n\n", -1);
+            Assertions.assertEquals(3, lines.length);
+            for (SpreadPosition position : SpreadPosition.values()) {
+                Card card = three.cards().get(position.index());
+                assertInVariants(
+                        lines[position.index()],
+                        RUSSIAN_CATALOG.predictionX3Variants(card.id(), position.index())
+                );
+            }
+
+            Reading question = askAndComplete(service, "Будет ли успех?", RUSSIAN);
+            assertQuestionAnswer(question, "Будет ли успех?", RUSSIAN, RUSSIAN_CATALOG);
+        }
+        Assertions.assertTrue(pickedFullOne.size() > 1, "Разные seed должны давать разные варианты");
+    }
+
+    @Test
+    void languageSwitchSelectsLocalizedCatalogAndQuestionUsesMessagesLanguage() {
+        ScriptedRandom random = new ScriptedRandom(105L);
+        TarotService service = new TarotService(RUSSIAN_CATALOG, ENGLISH_CATALOG, InterfaceLanguage.RU, random);
+        Assertions.assertEquals(InterfaceLanguage.RU, service.language());
+        Assertions.assertEquals(RUSSIAN_CATALOG.cardName(0), service.cardName(DeckKind.FULL.buildCards().getFirst()));
+
+        service.setLanguage(InterfaceLanguage.EN);
+        Assertions.assertEquals(InterfaceLanguage.EN, service.language());
+        Assertions.assertEquals(ENGLISH_CATALOG.cardName(0), service.cardName(DeckKind.FULL.buildCards().getFirst()));
+
+        random.script(1);
+        SpreadSession englishSession = service.startSpread(DeckKind.FULL, SpreadSize.ONE);
+        Card englishCard = englishSession.drawNext();
+        Reading englishReading = englishSession.complete();
+        Assertions.assertEquals(ENGLISH_CATALOG.cardName(englishCard.id()), englishReading.cardsText());
+        Assertions.assertEquals(
+                ENGLISH_CATALOG.predictionVariants(englishCard.id()).get(1),
+                englishReading.prediction()
+        );
+        Assertions.assertEquals(1, random.consumed());
+
+        random.script(0);
+        SpreadSession russianQuestionSession = service.startQuestion("Будет ли успех?", RUSSIAN);
+        Card russianQuestionCard = russianQuestionSession.drawNext();
+        Reading russianQuestionReading = russianQuestionSession.complete();
+        Assertions.assertEquals(RUSSIAN_CATALOG.cardName(russianQuestionCard.id()), russianQuestionReading.cardsText());
+        Assertions.assertEquals(
+                "На вопрос \"Будет ли успех?\" карты отвечают: "
+                + RUSSIAN_CATALOG.userPredictionVariants(russianQuestionCard.id()).get(0),
+                russianQuestionReading.prediction()
+        );
+
+        random.script(2);
+        SpreadSession englishQuestionSession = service.startQuestion("Will it succeed?", ENGLISH);
+        Card englishQuestionCard = englishQuestionSession.drawNext();
+        Reading englishQuestionReading = englishQuestionSession.complete();
+        Assertions.assertEquals(ENGLISH_CATALOG.cardName(englishQuestionCard.id()), englishQuestionReading.cardsText());
+        Assertions.assertEquals(
+                "For the question \"Will it succeed?\" the cards answer: "
+                + ENGLISH_CATALOG.userPredictionVariants(englishQuestionCard.id()).get(2),
+                englishQuestionReading.prediction()
+        );
+
+        service.setLanguage(InterfaceLanguage.RU);
+        random.script(2);
+        SpreadSession russianMajorSession = service.startSpread(DeckKind.MAJOR_ARCANA, SpreadSize.ONE);
+        Card russianMajorCard = russianMajorSession.drawNext();
+        Reading russianMajorReading = russianMajorSession.complete();
+        MajorPredictionVariant expectedRussianMajor =
+                RUSSIAN_CATALOG.majorPredictionVariants(russianMajorCard.id()).get(2);
+        Assertions.assertEquals(RUSSIAN_CATALOG.cardName(russianMajorCard.id()), russianMajorReading.cardsText());
+        Assertions.assertEquals(
+                expectedRussianMajor.energy() + "\n" + expectedRussianMajor.action(),
+                russianMajorReading.prediction()
+        );
+    }
+
+    @Test
+    void explicitCatalogConstructorsSupportLanguageSelection() {
+        TarotService languageConstructor = new TarotService(new Random(1L), InterfaceLanguage.EN);
+        Assertions.assertEquals(InterfaceLanguage.EN, languageConstructor.language());
+        Assertions.assertEquals(
+                ENGLISH_CATALOG.cardName(0),
+                languageConstructor.cardName(DeckKind.FULL.buildCards().getFirst())
+        );
+
+        TarotService bilingual = new TarotService(RUSSIAN_CATALOG, ENGLISH_CATALOG, new Random(1L));
+        bilingual.setLanguage(InterfaceLanguage.EN);
+        Assertions.assertEquals(ENGLISH_CATALOG.cardName(0), bilingual.cardName(DeckKind.FULL.buildCards().getFirst()));
+
+        TarotService fromMap = new TarotService(
+                Map.of(InterfaceLanguage.RU, RUSSIAN_CATALOG, InterfaceLanguage.EN, ENGLISH_CATALOG),
+                InterfaceLanguage.EN,
+                new Random(1L)
+        );
+        Assertions.assertEquals(InterfaceLanguage.EN, fromMap.language());
+        Assertions.assertEquals(ENGLISH_CATALOG.cardName(0), fromMap.cardName(DeckKind.FULL.buildCards().getFirst()));
+        Assertions.assertThrows(NullPointerException.class, () -> new TarotService(
+                Map.of(InterfaceLanguage.RU, RUSSIAN_CATALOG),
+                InterfaceLanguage.RU,
+                new Random(1L)
+        ));
+    }
+
+    @Test
+    void relocalizeCompletedFullOneReadingPreservesCardsAndVariantIndex() {
+        ScriptedRandom random = new ScriptedRandom(201L);
+        TarotService service = new TarotService(RUSSIAN_CATALOG, ENGLISH_CATALOG, InterfaceLanguage.RU, random);
+        random.script(2);
+        SpreadSession session = service.startSpread(DeckKind.FULL, SpreadSize.ONE);
+        Card card = session.drawNext();
+        Reading russianReading = session.complete();
+
+        Assertions.assertEquals(VariantIndices.of(2), russianReading.variantIndices());
+        Assertions.assertEquals(RUSSIAN_CATALOG.predictionVariants(card.id()).get(2), russianReading.prediction());
+        Assertions.assertEquals(1, random.consumed());
+
+        service.setLanguage(InterfaceLanguage.EN);
+        Reading englishReading = service.relocalize(session, ENGLISH).orElseThrow();
+
+        Assertions.assertEquals(russianReading.cards(), englishReading.cards());
+        Assertions.assertEquals(VariantIndices.of(2), englishReading.variantIndices());
+        Assertions.assertEquals(ENGLISH_CATALOG.cardName(card.id()), englishReading.cardsText());
+        Assertions.assertEquals(ENGLISH_CATALOG.predictionVariants(card.id()).get(2), englishReading.prediction());
+        Assertions.assertEquals(1, random.consumed());
+        Assertions.assertSame(englishReading, session.complete());
+    }
+
+    @Test
+    void relocalizeCompletedMajorReadingPreservesPairedVariantIndex() {
+        ScriptedRandom random = new ScriptedRandom(202L);
+        TarotService service = new TarotService(RUSSIAN_CATALOG, ENGLISH_CATALOG, InterfaceLanguage.RU, random);
+        random.script(1);
+        SpreadSession session = service.startSpread(DeckKind.MAJOR_ARCANA, SpreadSize.ONE);
+        Card card = session.drawNext();
+        Reading russianReading = session.complete();
+
+        Assertions.assertEquals(VariantIndices.of(1), russianReading.variantIndices());
+        MajorPredictionVariant expectedRussian = RUSSIAN_CATALOG.majorPredictionVariants(card.id()).get(1);
+        Assertions.assertEquals(expectedRussian.energy() + "\n" + expectedRussian.action(), russianReading.prediction());
+
+        service.setLanguage(InterfaceLanguage.EN);
+        Reading englishReading = service.relocalize(session, ENGLISH).orElseThrow();
+
+        MajorPredictionVariant expectedEnglish = ENGLISH_CATALOG.majorPredictionVariants(card.id()).get(1);
+        Assertions.assertEquals(russianReading.cards(), englishReading.cards());
+        Assertions.assertEquals(VariantIndices.of(1), englishReading.variantIndices());
+        Assertions.assertEquals(ENGLISH_CATALOG.cardName(card.id()), englishReading.cardsText());
+        Assertions.assertEquals(expectedEnglish.energy() + "\n" + expectedEnglish.action(), englishReading.prediction());
+        Assertions.assertEquals(1, random.consumed());
+    }
+
+    @Test
+    void relocalizeCompletedThreeCardReadingPreservesIndependentVariantIndices() {
+        ScriptedRandom random = new ScriptedRandom(203L);
+        TarotService service = new TarotService(RUSSIAN_CATALOG, ENGLISH_CATALOG, InterfaceLanguage.RU, random);
+        random.script(2, 0, 1);
+        SpreadSession session = service.startSpread(DeckKind.FULL, SpreadSize.THREE);
+        Card pastCard = session.drawNext();
+        Card presentCard = session.drawNext();
+        Card futureCard = session.drawNext();
+        Reading russianReading = session.complete();
+
+        Assertions.assertEquals(VariantIndices.of(2, 0, 1), russianReading.variantIndices());
+        Assertions.assertEquals(
+                        RUSSIAN_CATALOG.predictionX3Variants(pastCard.id(), 0).get(2)
+                + "\n\n"
+                + RUSSIAN_CATALOG.predictionX3Variants(presentCard.id(), 1).get(0)
+                + "\n\n"
+                + RUSSIAN_CATALOG.predictionX3Variants(futureCard.id(), 2).get(1),
+                russianReading.prediction()
+        );
+
+        service.setLanguage(InterfaceLanguage.EN);
+        Reading englishReading = service.relocalize(session, ENGLISH).orElseThrow();
+
+        Assertions.assertEquals(russianReading.cards(), englishReading.cards());
+        Assertions.assertEquals(VariantIndices.of(2, 0, 1), englishReading.variantIndices());
+        Assertions.assertEquals(
+                        ENGLISH_CATALOG.cardName(pastCard.id())
+                + "\n\n"
+                + ENGLISH_CATALOG.cardName(presentCard.id())
+                + "\n\n"
+                + ENGLISH_CATALOG.cardName(futureCard.id()),
+                englishReading.cardsText()
+        );
+        Assertions.assertEquals(
+                        ENGLISH_CATALOG.predictionX3Variants(pastCard.id(), 0).get(2)
+                + "\n\n"
+                + ENGLISH_CATALOG.predictionX3Variants(presentCard.id(), 1).get(0)
+                + "\n\n"
+                + ENGLISH_CATALOG.predictionX3Variants(futureCard.id(), 2).get(1),
+                englishReading.prediction()
+        );
+        Assertions.assertEquals(3, random.consumed());
+    }
+
+    @Test
+    void relocalizeCompletedQuestionUsesNewWrapperAndSameVariantIndex() {
+        ScriptedRandom random = new ScriptedRandom(204L);
+        TarotService service = new TarotService(RUSSIAN_CATALOG, ENGLISH_CATALOG, InterfaceLanguage.RU, random);
+        String question = "Будет ли успех?";
+        random.script(1);
+        SpreadSession session = service.startQuestion(question, RUSSIAN);
+        Card card = session.drawNext();
+        Reading russianReading = session.complete();
+
+        Assertions.assertEquals(VariantIndices.of(1), russianReading.variantIndices());
+        Assertions.assertEquals(
+                RUSSIAN.questionAnswer(question, RUSSIAN_CATALOG.userPredictionVariants(card.id()).get(1)),
+                russianReading.prediction()
+        );
+
+        service.setLanguage(InterfaceLanguage.EN);
+        Reading englishReading = service.relocalize(session, ENGLISH).orElseThrow();
+
+        Assertions.assertEquals(russianReading.cards(), englishReading.cards());
+        Assertions.assertEquals(VariantIndices.of(1), englishReading.variantIndices());
+        Assertions.assertEquals(ENGLISH_CATALOG.cardName(card.id()), englishReading.cardsText());
+        Assertions.assertEquals(
+                ENGLISH.questionAnswer(question, ENGLISH_CATALOG.userPredictionVariants(card.id()).get(1)),
+                englishReading.prediction()
+        );
+        Assertions.assertEquals(1, random.consumed());
+    }
+
+    @Test
+    void incompleteSpreadCompletesInNewLanguageAfterSwitch() {
+        ScriptedRandom random = new ScriptedRandom(205L);
+        TarotService service = new TarotService(RUSSIAN_CATALOG, ENGLISH_CATALOG, InterfaceLanguage.RU, random);
+        random.script(2, 1, 0);
+        SpreadSession session = service.startSpread(DeckKind.FULL, SpreadSize.THREE);
+        Card firstCard = session.drawNext();
+
+        service.setLanguage(InterfaceLanguage.EN);
+        Assertions.assertTrue(service.relocalize(session, ENGLISH).isEmpty());
+        Card secondCard = session.drawNext();
+        Card thirdCard = session.drawNext();
+        Reading reading = session.complete();
+
+        Assertions.assertEquals(VariantIndices.of(2, 1, 0), reading.variantIndices());
+        Assertions.assertEquals(
+                        ENGLISH_CATALOG.cardName(firstCard.id())
+                + "\n\n"
+                + ENGLISH_CATALOG.cardName(secondCard.id())
+                + "\n\n"
+                + ENGLISH_CATALOG.cardName(thirdCard.id()),
+                reading.cardsText()
+        );
+        Assertions.assertEquals(
+                        ENGLISH_CATALOG.predictionX3Variants(firstCard.id(), 0).get(2)
+                + "\n\n"
+                + ENGLISH_CATALOG.predictionX3Variants(secondCard.id(), 1).get(1)
+                + "\n\n"
+                + ENGLISH_CATALOG.predictionX3Variants(thirdCard.id(), 2).get(0),
+                reading.prediction()
+        );
+        Assertions.assertEquals(3, random.consumed());
+    }
+
+    @Test
+    void incompleteQuestionCompletesWithNewLanguageWrapperAndCatalog() {
+        ScriptedRandom random = new ScriptedRandom(206L);
+        TarotService service = new TarotService(RUSSIAN_CATALOG, ENGLISH_CATALOG, InterfaceLanguage.RU, random);
+        String question = "Будет ли успех?";
+        random.script(2);
+        SpreadSession session = service.startQuestion(question, RUSSIAN);
+
+        service.setLanguage(InterfaceLanguage.EN);
+        Assertions.assertTrue(service.relocalize(session, ENGLISH).isEmpty());
+        Card card = session.drawNext();
+        Reading reading = session.complete();
+
+        Assertions.assertEquals(VariantIndices.of(2), reading.variantIndices());
+        Assertions.assertEquals(ENGLISH_CATALOG.cardName(card.id()), reading.cardsText());
+        Assertions.assertEquals(
+                ENGLISH.questionAnswer(question, ENGLISH_CATALOG.userPredictionVariants(card.id()).get(2)),
+                reading.prediction()
+        );
+        Assertions.assertEquals(1, random.consumed());
+    }
+
+    @Test
+    void relocalizeIsObservableWithoutPriorSetLanguage() {
+        ScriptedRandom random = new ScriptedRandom(208L);
+        TarotService service = new TarotService(RUSSIAN_CATALOG, ENGLISH_CATALOG, InterfaceLanguage.RU, random);
+        random.script(1);
+        SpreadSession session = service.startSpread(DeckKind.FULL, SpreadSize.ONE);
+        Card card = session.drawNext();
+        Reading russianReading = session.complete();
+
+        Reading englishReading = service.relocalize(session, ENGLISH).orElseThrow();
+
+        Assertions.assertEquals(InterfaceLanguage.EN, service.language());
+        Assertions.assertEquals(ENGLISH_CATALOG.cardName(card.id()), service.cardName(card));
+        Assertions.assertEquals(VariantIndices.of(1), englishReading.variantIndices());
+        Assertions.assertEquals(ENGLISH_CATALOG.predictionVariants(card.id()).get(1), englishReading.prediction());
+        Assertions.assertEquals(russianReading.cards(), englishReading.cards());
+        Assertions.assertEquals(1, random.consumed());
+    }
+
+    @Test
+    void relocalizeIncompleteSpreadAlsoUpdatesServiceLanguage() {
+        ScriptedRandom random = new ScriptedRandom(209L);
+        TarotService service = new TarotService(RUSSIAN_CATALOG, ENGLISH_CATALOG, InterfaceLanguage.RU, random);
+        SpreadSession session = service.startSpread(DeckKind.FULL, SpreadSize.ONE);
+
+        Assertions.assertTrue(service.relocalize(session, ENGLISH).isEmpty());
+
+        Assertions.assertEquals(InterfaceLanguage.EN, service.language());
+        Assertions.assertEquals(
+                ENGLISH_CATALOG.cardName(DeckKind.FULL.buildCards().getFirst().id()),
+                service.cardName(DeckKind.FULL.buildCards().getFirst())
+        );
+        Assertions.assertEquals(0, random.consumed());
+    }
+
+    @Test
+    void relocalizeRejectsNullArguments() {
+        ScriptedRandom random = new ScriptedRandom(207L);
+        TarotService service = new TarotService(RUSSIAN_CATALOG, ENGLISH_CATALOG, InterfaceLanguage.RU, random);
+        random.script(2);
+        SpreadSession session = service.startSpread(DeckKind.FULL, SpreadSize.ONE);
+        session.drawNext();
+        session.complete();
+
+        Assertions.assertThrows(NullPointerException.class, () -> service.relocalize(null, ENGLISH));
+        Assertions.assertThrows(NullPointerException.class, () -> service.relocalize(session, null));
     }
 
     @Test
     void rejectsNullArguments() {
         Assertions.assertThrows(NullPointerException.class, () -> new TarotService(null, new Random(1L)));
-        Assertions.assertThrows(NullPointerException.class, () -> new TarotService(catalog(), null));
+        Assertions.assertThrows(NullPointerException.class, () -> new TarotService(catalog(), (RandomGenerator) null));
         TarotService service = service(1L);
         Assertions.assertThrows(NullPointerException.class, () -> service.startSpread(null, SpreadSize.ONE));
         Assertions.assertThrows(NullPointerException.class, () -> service.startSpread(DeckKind.FULL, null));
         Assertions.assertThrows(NullPointerException.class, () -> service.startQuestion("question", null));
         Assertions.assertThrows(NullPointerException.class, () -> service.remainingCardCount(null));
         Assertions.assertThrows(NullPointerException.class, () -> service.totalCardCount(null));
+        Assertions.assertThrows(NullPointerException.class, () -> service.setLanguage(null));
+        Assertions.assertThrows(NullPointerException.class, () -> new TarotService((RandomGenerator) null));
+        Assertions.assertThrows(NullPointerException.class, () -> new TarotService(
+                new Random(1L),
+                (InterfaceLanguage) null
+        ));
+        Assertions.assertThrows(NullPointerException.class, () -> service.cardName(null));
+        Assertions.assertThrows(NullPointerException.class, () -> service.relocalize(null, RUSSIAN));
+    }
+
+    private static void assertInVariants(String actual, List<String> variants) {
+        Assertions.assertTrue(variants.contains(actual), () -> "Значение не входит в допустимые варианты: "
+                + actual
+                + " / "
+                + variants);
+    }
+
+    private static void assertMajorPairInVariants(String actual, int cardId) {
+        List<String> allowed = RUSSIAN_CATALOG
+            .majorPredictionVariants(cardId)
+            .stream()
+            .map(variant -> variant.energy() + "\n" + variant.action())
+            .toList();
+        assertInVariants(actual, allowed);
+    }
+
+    private static void assertQuestionAnswer(Reading reading, String question, Messages messages, TarotCatalog catalog) {
+        Card card = reading.cards().getFirst();
+        Assertions.assertEquals(catalog.cardName(card.id()), reading.cardsText());
+        List<String> allowed = catalog
+            .userPredictionVariants(card.id())
+            .stream()
+            .map(variant -> messages.questionAnswer(question, variant))
+            .toList();
+        assertInVariants(reading.prediction(), allowed);
     }
 
     private static Reading drawAndComplete(TarotService service, DeckKind kind, SpreadSize size) {
@@ -475,10 +927,40 @@ class TarotServiceTest {
     }
 
     private static TarotService service(long seed) {
-        return new TarotService(catalog(), new Random(seed));
+        return new TarotService(new Random(seed));
     }
 
     private static TarotCatalog catalog() {
-        return CATALOG;
+        return RUSSIAN_CATALOG;
+    }
+
+    private static final class ScriptedRandom extends Random {
+        private int[] script = new int[0];
+        private int scriptIndex;
+
+        ScriptedRandom(long seed) {
+            super(seed);
+        }
+
+        void script(int... values) {
+            this.script = values.clone();
+            this.scriptIndex = 0;
+        }
+
+        int consumed() {
+            return scriptIndex;
+        }
+
+        @Override
+        public int nextInt(int bound) {
+            if (scriptIndex < script.length) {
+                int value = script[scriptIndex++];
+                if (value < 0 || value >= bound) {
+                    throw new IllegalStateException("Недопустимый скрипт " + value + " для bound " + bound);
+                }
+                return value;
+            }
+            return super.nextInt(bound);
+        }
     }
 }

@@ -12,6 +12,7 @@ import javafx.scene.canvas.Canvas;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.Region;
 import org.fxstudy.oraclefx.logic.model.card.Card;
+import org.fxstudy.oraclefx.logic.service.i18n.InterfaceLanguage;
 import org.fxstudy.oraclefx.ui.internal.AppCursors;
 import org.fxstudy.oraclefx.ui.internal.AppPalette;
 import org.fxstudy.oraclefx.ui.internal.CardImageCache;
@@ -40,6 +41,7 @@ public class TarotView extends Region {
     private final TarotMotion motion = TarotMotion.defaults();
     private final CardImageCache imageCache = new CardImageCache();
     private final AnimationTimer timer;
+    private InterfaceLanguage language = InterfaceLanguage.RU;
     private final List<Slot> slots = new ArrayList<>();
     private final Map<Integer, PositionLabel> positionLabels = new LinkedHashMap<>();
     private TarotPhase phase = TarotPhase.EMPTY;
@@ -164,6 +166,43 @@ public class TarotView extends Region {
 
     public TarotPhase phase() {
         return phase;
+    }
+
+    public InterfaceLanguage language() {
+        return language;
+    }
+
+    /**
+     * Переключает язык подписей на лицах карт без сброса расклада и анимаций:
+     * перерисовывает видимые изображения лиц и сохраняет состояние сцены.
+     */
+    public void setLanguage(InterfaceLanguage language) {
+        Objects.requireNonNull(language, "language");
+        if (this.language == language) {
+            return;
+        }
+        this.language = language;
+        imageCache.setLanguage(language);
+        if (!slots.isEmpty()) {
+            ensureImages();
+            layoutPositionLabels();
+        }
+        paintFrame();
+    }
+
+    /**
+     * Обновляет текст уже показанной подписи позиции, сохраняя её анимацию.
+     */
+    public void updatePositionLabel(int slotIndex, String text) {
+        Objects.requireNonNull(text, "text");
+        PositionLabel positionLabel = positionLabels.get(slotIndex);
+        if (positionLabel == null) {
+            return;
+        }
+        positionLabel.setText(text);
+        if (slotIndex >= 0 && slotIndex < slots.size()) {
+            positionLabel.positionAbove(slots.get(slotIndex));
+        }
     }
 
     public int slotCount() {

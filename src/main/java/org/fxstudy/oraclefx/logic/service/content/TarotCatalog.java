@@ -1,31 +1,38 @@
 package org.fxstudy.oraclefx.logic.service.content;
 
+import java.util.ArrayList;
+import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import org.fxstudy.oraclefx.logic.model.card.CardData;
 import org.fxstudy.oraclefx.logic.model.prediction.MajorPrediction;
+import org.fxstudy.oraclefx.logic.model.prediction.MajorPredictionVariant;
 import org.fxstudy.oraclefx.logic.model.prediction.TextPrediction;
 import org.fxstudy.oraclefx.logic.model.prediction.ThreeCardPrediction;
+import org.fxstudy.oraclefx.logic.service.i18n.InterfaceLanguage;
 
 /**
- * Тексты гаданий из JSON-ресурсов: названия карт, предсказания, пользовательские
- * толкования и тексты для расклада на три карты.
+ * Тексты гаданий из JSON-ресурсов выбранного языка: названия карт, предсказания,
+ * пользовательские толкования и тексты для расклада на три карты.
  */
 public final class TarotCatalog {
     private static final int CARD_COUNT = 78;
     private static final int MAJOR_COUNT = 22;
+    private static final int VARIANT_COUNT = 3;
     private static final String CARDS_RESOURCE = "cards.json";
     private static final String FULL_ONE_RESOURCE = "predictions/full-one.json";
     private static final String QUESTION_RESOURCE = "predictions/question.json";
     private static final String MAJOR_ONE_RESOURCE = "predictions/major-one.json";
     private static final String THREE_CARD_RESOURCE = "predictions/three-card.json";
     private static final String CARD_DESCRIPTION = "карта";
-    private static TarotCatalog standardInstance;
+    private static final String MAJOR_DESCRIPTION = "старший аркан";
+    private static final Map<InterfaceLanguage, TarotCatalog> STANDARD_CATALOGS = new EnumMap<>(InterfaceLanguage.class);
     private final Map<Integer, String> cardNames;
-    private final Map<Integer, String> predictions;
-    private final Map<Integer, String> userPredictions;
-    private final Map<Integer, MajorPrediction> majorPredictions;
+    private final Map<Integer, List<String>> predictions;
+    private final Map<Integer, List<String>> userPredictions;
+    private final Map<Integer, List<MajorPredictionVariant>> majorPredictions;
     private final Map<Integer, ThreeCardPrediction> threeCardPredictions;
 
     private TarotCatalog(
@@ -43,13 +50,26 @@ public final class TarotCatalog {
     }
 
     /**
-     * Стандартный набор текстов из ресурсов приложения; загружается один раз.
+     * Стандартный набор текстов выбранного языка из ресурсов приложения;
+     * загружается один раз для каждого языка.
      */
-    public static synchronized TarotCatalog standard() {
-        if (standardInstance == null) {
-            standardInstance = TarotContentLoader.loadStandard();
+    public static TarotCatalog standard(InterfaceLanguage language) {
+        Objects.requireNonNull(language, "language");
+        synchronized (STANDARD_CATALOGS) {
+            TarotCatalog catalog = STANDARD_CATALOGS.get(language);
+            if (catalog == null) {
+                catalog = TarotContentLoader.loadStandard(language);
+                STANDARD_CATALOGS.put(language, catalog);
+            }
+            return catalog;
         }
-        return standardInstance;
+    }
+
+    /**
+     * Стандартный русский набор текстов; эквивалент {@link #standard(InterfaceLanguage)} с {@code RU}.
+     */
+    public static TarotCatalog standard() {
+        return standard(InterfaceLanguage.RU);
     }
 
     /**
@@ -69,21 +89,45 @@ public final class TarotCatalog {
         return required(cardNames, cardId, CARD_DESCRIPTION);
     }
 
-    public String prediction(int cardId) {
+    public List<String> predictionVariants(int cardId) {
         return required(predictions, cardId, CARD_DESCRIPTION);
     }
 
-    public String userPrediction(int cardId) {
+    public String prediction(int cardId) {
+        return predictionVariants(cardId).getFirst();
+    }
+
+    public List<String> userPredictionVariants(int cardId) {
         return required(userPredictions, cardId, CARD_DESCRIPTION);
     }
 
+    public String userPrediction(int cardId) {
+        return userPredictionVariants(cardId).getFirst();
+    }
+
+    public List<MajorPredictionVariant> majorPredictionVariants(int cardId) {
+        return required(majorPredictions, cardId, MAJOR_DESCRIPTION);
+    }
+
     public String majorPrediction(int cardId) {
-        MajorPrediction prediction = required(majorPredictions, cardId, "старший аркан");
+        return majorPrediction(cardId, 0);
+    }
+
+    public String majorPrediction(int cardId, int variantIndex) {
+        List<MajorPredictionVariant> variants = majorPredictionVariants(cardId);
+        if (variantIndex < 0 || variantIndex >= variants.size()) {
+            throw new IllegalArgumentException("Неизвестный вариант старшего аркана: " + variantIndex);
+        }
+        MajorPredictionVariant prediction = variants.get(variantIndex);
         return prediction.energy() + "\n" + prediction.action();
     }
 
+    public List<String> predictionX3Variants(int cardId, int position) {
+        return required(threeCardPredictions, cardId, CARD_DESCRIPTION).variants(position);
+    }
+
     public String predictionX3(int cardId, int position) {
-        return required(threeCardPredictions, cardId, CARD_DESCRIPTION).text(position);
+        return predictionX3Variants(cardId, position).getFirst();
     }
 
     private static Map<Integer, String> indexCardNames(List<CardData> cards) {
@@ -101,18 +145,18 @@ public final class TarotCatalog {
         return Map.copyOf(result);
     }
 
-    private static Map<Integer, String> indexTextPredictions(
+    private static Map<Integer, List<String>> indexTextPredictions(
             List<TextPrediction> entries,
             int expectedCount,
             String resource
     ) {
         requireList(entries, resource);
-        Map<Integer, String> result = new HashMap<>();
+        Map<Integer, List<String>> result = new HashMap<>();
         for (TextPrediction entry : entries) {
             requireEntry(entry, resource);
             requireId(entry.id(), expectedCount, resource);
-            requireText(entry.text(), resource + " id " + entry.id());
-            if (result.put(entry.id(), entry.text()) != null) {
+            List<String> variants = requireVariants(entry.variants(), resource + " id " + entry.id());
+            if (result.put(entry.id(), variants) != null) {
                 throw new IllegalStateException("Дублируется id " + entry.id() + " в " + resource);
             }
         }
@@ -120,21 +164,36 @@ public final class TarotCatalog {
         return Map.copyOf(result);
     }
 
-    private static Map<Integer, MajorPrediction> indexMajorPredictions(List<MajorPrediction> entries) {
+    private static Map<Integer, List<MajorPredictionVariant>> indexMajorPredictions(List<MajorPrediction> entries) {
         String resource = MAJOR_ONE_RESOURCE;
         requireList(entries, resource);
-        Map<Integer, MajorPrediction> result = new HashMap<>();
+        Map<Integer, List<MajorPredictionVariant>> result = new HashMap<>();
         for (MajorPrediction entry : entries) {
             requireEntry(entry, resource);
             requireId(entry.id(), MAJOR_COUNT, resource);
-            requireText(entry.energy(), resource + " id " + entry.id() + " energy");
-            requireText(entry.action(), resource + " id " + entry.id() + " action");
-            if (result.put(entry.id(), entry) != null) {
+            List<MajorPredictionVariant> variants = requireMajorVariants(entry, resource);
+            if (result.put(entry.id(), variants) != null) {
                 throw new IllegalStateException("Дублируется id " + entry.id() + " в " + resource);
             }
         }
         requireComplete(result, MAJOR_COUNT, resource);
         return Map.copyOf(result);
+    }
+
+    private static List<MajorPredictionVariant> requireMajorVariants(MajorPrediction entry, String resource) {
+        String field = resource + " id " + entry.id();
+        requireVariantCount(entry.variants(), field);
+        List<MajorPredictionVariant> variants = new ArrayList<>(VARIANT_COUNT);
+        for (int variantIndex = 0; variantIndex < entry.variants().size(); variantIndex++) {
+            MajorPredictionVariant variant = entry.variants().get(variantIndex);
+            if (variant == null) {
+                throw new IllegalStateException("Пустой вариант: " + field + " variants[" + variantIndex + "]");
+            }
+            requireText(variant.energy(), field + " variants[" + variantIndex + "].energy");
+            requireText(variant.action(), field + " variants[" + variantIndex + "].action");
+            variants.add(variant);
+        }
+        return List.copyOf(variants);
     }
 
     private static Map<Integer, ThreeCardPrediction> indexThreeCardPredictions(List<ThreeCardPrediction> entries) {
@@ -144,15 +203,33 @@ public final class TarotCatalog {
         for (ThreeCardPrediction entry : entries) {
             requireEntry(entry, resource);
             requireId(entry.id(), CARD_COUNT, resource);
-            requireText(entry.past(), resource + " id " + entry.id() + " past");
-            requireText(entry.present(), resource + " id " + entry.id() + " present");
-            requireText(entry.future(), resource + " id " + entry.id() + " future");
-            if (result.put(entry.id(), entry) != null) {
-                throw new IllegalStateException("Дублируется id " + entry.id() + " в " + resource);
+            String field = resource + " id " + entry.id();
+            ThreeCardPrediction validated = new ThreeCardPrediction(
+                    entry.id(),
+                    requireVariants(entry.past(), field + " past"),
+                    requireVariants(entry.present(), field + " present"),
+                    requireVariants(entry.future(), field + " future")
+            );
+            if (result.put(validated.id(), validated) != null) {
+                throw new IllegalStateException("Дублируется id " + validated.id() + " в " + resource);
             }
         }
         requireComplete(result, CARD_COUNT, resource);
         return Map.copyOf(result);
+    }
+
+    private static List<String> requireVariants(List<String> variants, String field) {
+        requireVariantCount(variants, field);
+        for (String variant : variants) {
+            requireText(variant, field);
+        }
+        return List.copyOf(variants);
+    }
+
+    private static void requireVariantCount(List<?> variants, String field) {
+        if (variants == null || variants.size() != VARIANT_COUNT) {
+            throw new IllegalStateException("Ожидалось " + VARIANT_COUNT + " варианта: " + field);
+        }
     }
 
     private static void requireList(List<?> entries, String resource) {

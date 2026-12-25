@@ -1,5 +1,6 @@
 package org.fxstudy.oraclefx.ui.internal;
 
+import java.util.Objects;
 import javafx.animation.Animation;
 import javafx.animation.KeyFrame;
 import javafx.animation.KeyValue;
@@ -62,6 +63,13 @@ public final class PositionLabel {
 
     public Label node() {
         return label;
+    }
+
+    /**
+     * Меняет подпись позиции без пересоздания узла и перезапуска анимации.
+     */
+    public void setText(String text) {
+        label.setText(Objects.requireNonNull(text, "text"));
     }
 
     public void play() {

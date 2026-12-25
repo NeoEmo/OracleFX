@@ -18,6 +18,7 @@ import javafx.scene.text.Text;
 import org.fxstudy.oraclefx.logic.model.card.Card;
 import org.fxstudy.oraclefx.logic.model.deck.DeckKind;
 import org.fxstudy.oraclefx.logic.service.content.TarotCatalog;
+import org.fxstudy.oraclefx.logic.service.i18n.InterfaceLanguage;
 import org.fxstudy.oraclefx.resources.ResourcePaths;
 import org.fxstudy.oraclefx.ui.internal.AppPalette;
 import org.fxstudy.oraclefx.ui.internal.art.TarotCardRenderer;
@@ -70,7 +71,7 @@ public final class PreviewGenerator {
     private static void render(Path outputDirectory) throws IOException {
         Files.createDirectories(outputDirectory);
         List<Card> cards = DeckKind.FULL.buildCards();
-        TarotCatalog catalog = TarotCatalog.standard();
+        TarotCatalog catalog = TarotCatalog.standard(InterfaceLanguage.RU);
         Font captionFont = loadCaptionFont();
         int sheetCount = (cards.size() + CARDS_PER_SHEET - 1) / CARDS_PER_SHEET;
         for (int sheetIndex = 0; sheetIndex < sheetCount; sheetIndex++) {
@@ -112,7 +113,7 @@ public final class PreviewGenerator {
                 break;
             }
             Card card = cards.get(cardIndex);
-            Image cardImage = TarotCardRenderer.render(card, CARD_WIDTH, CARD_HEIGHT);
+            Image cardImage = TarotCardRenderer.render(card, CARD_WIDTH, CARD_HEIGHT, InterfaceLanguage.RU);
             int column = cellIndex % COLUMN_COUNT;
             int rowIndex = cellIndex / COLUMN_COUNT;
             int cardLeft = column * cellWidth + (cellWidth - CARD_WIDTH) / 2;

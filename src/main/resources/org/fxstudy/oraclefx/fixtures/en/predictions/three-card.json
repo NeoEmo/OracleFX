@@ -1,0 +1,1406 @@
+[
+  {
+    "id": 0,
+    "past": [
+      "Past: A beginning made from pure impulse, without regard for consequences. You allowed yourself a step that others might have considered rash, but it was precisely this step that set the process in motion.",
+      "Past: You began hastily without weighing the risks, and this created a shaky foundation.",
+      "Past: You broke free of familiar limits and allowed yourself to start with a clean slate."
+    ],
+    "present": [
+      "Present: You are at a point of pure potential where the rules have not yet been written. It is important to remain open and trusting even if the path seems unclear.",
+      "Present: You feel confused and lack a plan now, although opportunities are nearby.",
+      "Present: You are in free exploration and can allow yourself a creative experiment."
+    ],
+    "future": [
+      "Future: If you keep your lightness and readiness for surprises, the situation will lead to an unconventional but fateful turn. The outcome will depend on how true you remain to your inner calling.",
+      "Future: The future warns that scattered attention and naivety may waste the chance.",
+      "Future: An unexpected new chapter lies ahead if you trust the movement."
+    ]
+  },
+  {
+    "id": 1,
+    "past": [
+      "Past: You have already shown will and focused your resources on what you considered most important. Your previous steps were conscious and purposeful.",
+      "Past: You tried to manage events through cunning or relied too much on others' words.",
+      "Past: In the past you learned a practical skill and how to apply it in practice."
+    ],
+    "present": [
+      "Present: Now you have all the necessary tools, and the only question is how to use them. Your ability to focus intention determines the course of events.",
+      "Present: You doubt your abilities now and do not use your potential fully.",
+      "Present: Now is the time to gather your knowledge into one action and apply it confidently."
+    ],
+    "future": [
+      "Future: With the right use of your talents, you can turn your plans into reality. The result will be a direct consequence of your conscious activity.",
+      "Future: The future advises against overestimating yourself: talent without a plan is easily wasted.",
+      "Future: Success lies ahead through concrete skill and resourcefulness."
+    ]
+  },
+  {
+    "id": 2,
+    "past": [
+      "Past: Much was left hidden or unspoken in the past, and you relied on intuition more than on facts. Some knowledge came to you through silence rather than words.",
+      "Past: In the past you hid your feelings or ignored your intuition because of others' expectations.",
+      "Past: You trusted inner knowledge and learned to hear yourself without unnecessary words."
+    ],
+    "present": [
+      "Present: The answer lies not on the surface but deep in the subconscious. It is important to listen to your inner voice and trust what cannot be explained logically.",
+      "Present: It is important now to step out of isolation and not hide from your own feelings.",
+      "Present: The answer comes through silence, a dream, or calm observation now."
+    ],
+    "future": [
+      "Future: When you accept your intuitive nature, an understanding will open that changes your perception of the situation. The future is tied to revealing a mystery that is currently hidden.",
+      "Future: The future warns that omissions and self-deception will confuse the path.",
+      "Future: Deepening understanding and revealing what is hidden lie ahead."
+    ]
+  },
+  {
+    "id": 3,
+    "past": [
+      "Past: You created conditions for growth, invested care, and allowed processes to mature naturally. The past held a period of creativity or strengthening of bonds.",
+      "Past: In the past care for others may have gone too far and left you drained.",
+      "Past: You created comfort and invested in what you love without undue haste."
+    ],
+    "present": [
+      "Present: Active development or the birth of something new is taking place now. It is important to remain patient and not force events, letting them take their course.",
+      "Present: You tend to overprotect now or suppress growth with control.",
+      "Present: Now is a good time for creativity, making a home, and caring for yourself."
+    ],
+    "future": [
+      "Future: If you continue to nurture the situation with attention and love, it will bring abundant fruit. The result will be harmonious and stable.",
+      "Future: The future advises letting go of control: growth will happen faster without pressure.",
+      "Future: Natural ripening and a warm result lie ahead."
+    ]
+  },
+  {
+    "id": 4,
+    "past": [
+      "Past: In the past you established structure, took on responsibility, and perhaps acted through rigid boundaries. This created the basis for the current situation.",
+      "Past: In the past you fought for power or tried to remake everyone.",
+      "Past: In the past you learned to keep your word and answer for others."
+    ],
+    "present": [
+      "Present: Now a firm line and clear understanding of the rules are required. Order and discipline will help you keep control.",
+      "Present: Control may be becoming too rigid now; loosen your grip.",
+      "Present: Clear rules and calm fulfillment of duties matter now."
+    ],
+    "future": [
+      "Future: If you build a reliable system, the future promises stability and stronger positions. However, excessive rigidity may provoke resistance.",
+      "Future: The future warns of resistance if you continue to regulate everything.",
+      "Future: Stability lies ahead through reasonable discipline."
+    ]
+  },
+  {
+    "id": 5,
+    "past": [
+      "Past: You relied on tradition, the advice of authorities, or followed accepted norms. Your past experience was connected with learning or observing rules.",
+      "Past: In the past you blindly followed rules or rebelled against them.",
+      "Past: You gained experience through learning and contact with mentors."
+    ],
+    "present": [
+      "Present: Now it is important to find a wise mentor or turn to proven methods. Social norms and collective values play a key role.",
+      "Present: Others' authorities press on you now; it matters to hear your own view.",
+      "Present: Now it is worth relying on proven knowledge and discussing what matters with a wise person."
+    ],
+    "future": [
+      "Future: By following the wisdom accumulated by others, you will arrive at the right decision. The future will bring recognition and inclusion in a broader system.",
+      "Future: The future calls you to your own path: you may have to step away from the familiar system.",
+      "Future: Recognition through learning and mature understanding of tradition lies ahead."
+    ]
+  },
+  {
+    "id": 6,
+    "past": [
+      "Past: In the past you faced a choice that determined much. There may have been doubts between different paths or people.",
+      "Past: In the past the choice was made under pressure or against yourself.",
+      "Past: You learned to choose by listening to your heart and checking your values."
+    ],
+    "present": [
+      "Present: The choice is relevant again, and it cannot be avoided. It is important to understand what corresponds to your true values and what has been imposed from outside.",
+      "Present: You are avoiding a decision now or breaking with what matters.",
+      "Present: It is important now to acknowledge the inner conflict honestly and choose by conscience."
+    ],
+    "future": [
+      "Future: The future will take shape depending on how honestly you make this choice. The result will be either harmony or inner discord.",
+      "Future: The future warns of discord if the decision is insincere.",
+      "Future: Agreement and harmony through an honest choice lie ahead."
+    ]
+  },
+  {
+    "id": 7,
+    "past": [
+      "Past: You moved forward, often overcoming obstacles and managing contradictory forces. The past was a time of active advancement.",
+      "Past: In the past you hurried and pushed with force without noticing the direction.",
+      "Past: You boldly overcame resistance and learned to keep control."
+    ],
+    "present": [
+      "Present: Now it is important to maintain control and not let emotions override your will. You are steering the situation, but it demands constant attention.",
+      "Present: The situation calls for slowing down and checking your course now.",
+      "Present: You are able to steer events now if you stay composed."
+    ],
+    "future": [
+      "Future: With successful management you will reach your goal, overcoming all obstacles. If control weakens, the result may turn out opposite to what you expect.",
+      "Future: The future warns that stubbornness may lead to a collision.",
+      "Future: Victory lies ahead through disciplined will and a clear goal."
+    ]
+  },
+  {
+    "id": 8,
+    "past": [
+      "Past: You have already faced situations that required patience and inner calm rather than pressure. Past experience taught you that true strength lies in gentleness.",
+      "Past: In the past you suppressed anger or doubted yourself, yielding to others.",
+      "Past: You learned gentle strength and calm dignity."
+    ],
+    "present": [
+      "Present: Now it is important to tame your impulses not by suppressing them but by directing them into the right channel. Calm confidence works better than aggression.",
+      "Present: You are learning to respond to tension gently but confidently now.",
+      "Present: Gentle persistence will open what force cannot."
+    ],
+    "future": [
+      "Future: If you maintain inner harmony, the situation will yield to you without a struggle. The future will bring respect and recognition of your restraint.",
+      "Future: The future warns of exhaustion if you keep suppressing yourself.",
+      "Future: Respect and stability through gentleness and restraint lie ahead."
+    ]
+  },
+  {
+    "id": 9,
+    "past": [
+      "Past: You have already gone through periods of solitude or deep searching. The previous stage required you to turn inward.",
+      "Past: In the past solitude turned into isolation and escape from life.",
+      "Past: You consciously stepped aside to understand yourself."
+    ],
+    "present": [
+      "Present: Answers will not come from outside until you pause and listen to yourself. Silence and reflection become your main tools.",
+      "Present: It is important to come out to people now and not shut yourself in loneliness.",
+      "Present: Now is a time for silence, reflection, and an honest question to yourself."
+    ],
+    "future": [
+      "Future: After spending time alone with yourself, you will gain clarity that shows the way forward. The future will reveal itself from a new, deeper side.",
+      "Future: The future warns that withdrawal may lead to a feeling of abandonment.",
+      "Future: A quiet insight that gives direction lies ahead."
+    ]
+  },
+  {
+    "id": 10,
+    "past": [
+      "Past: Cycles of change have already operated in your life: rises gave way to falls, and vice versa. You were part of a current that was hard to control.",
+      "Past: In the past you resisted change and clung to the former way of life.",
+      "Past: The alternation of rises and falls taught you flexibility."
+    ],
+    "present": [
+      "Present: The situation is now at a turning point. Do not try to stop the rotation — better to maintain balance within.",
+      "Present: Fear of losing the familiar prevents you from accepting a new turn now.",
+      "Present: A moment of good fortune is coming for those ready to move with the flow."
+    ],
+    "future": [
+      "Future: Change is inevitable, and it will bring what must happen. The future depends not on resistance but on your readiness to adapt.",
+      "Future: The future warns that fighting the cycle will only prolong instability.",
+      "Future: A change of stage that brings renewal lies ahead."
+    ]
+  },
+  {
+    "id": 11,
+    "past": [
+      "Past: Certain choices were made in the past, and their consequences gradually accumulated. Your actions, even small ones, led to the present moment.",
+      "Past: In the past you looked for excuses instead of an honest view of consequences.",
+      "Past: You went through the experience of responsibility for your decisions."
+    ],
+    "present": [
+      "Present: A time is coming when causes and effects meet. Be utterly honest with yourself and with the situation.",
+      "Present: Bias or dishonesty is working against you now.",
+      "Present: It is important now to weigh the facts and act fairly."
+    ],
+    "future": [
+      "Future: The outcome will be fair even if it is not obvious now. The future will restore balance, and you will receive what you truly deserve.",
+      "Future: The future warns that injustice will return as disturbed balance.",
+      "Future: An honest outcome and restored balance lie ahead."
+    ]
+  },
+  {
+    "id": 12,
+    "past": [
+      "Past: You have already faced situations where habitual actions did not work. There may have been a period of forced pause or voluntary sacrifice.",
+      "Past: In the past the pause dragged on into fear of action and waiting for a miracle.",
+      "Past: You voluntarily stepped back to see the situation differently."
+    ],
+    "present": [
+      "Present: Now is not the time for active action. Trying to move in the old ways will lead only to exhaustion.",
+      "Present: Postponing the decision is turning into self-deception now.",
+      "Present: It is useful now to let go of your usual control and look from another side."
+    ],
+    "future": [
+      "Future: If you accept the need to stop and change your angle of vision, a new solution will open. The future will arrive after you let go of control.",
+      "Future: The future warns that endless waiting will take away the opportunity.",
+      "Future: A new view that opens an unexpected way out lies ahead."
+    ]
+  },
+  {
+    "id": 13,
+    "past": [
+      "Past: Endings and transitions have already occurred in the past. Something left your life, freeing up space.",
+      "Past: In the past you feared change and held on to what had already lost meaning.",
+      "Past: You went through cleansing by letting go of part of the past."
+    ],
+    "present": [
+      "Present: What has outlived its time is now coming to an end. Do not cling to what has outlived its time — it has already played its role.",
+      "Present: Resistance to completion is increasing fatigue now.",
+      "Present: A natural stage of completion and liberation is here now."
+    ],
+    "future": [
+      "Future: After completion a new cycle will begin. The future will be qualitatively different, and this liberation will become the start of growth.",
+      "Future: The future warns that a drawn-out farewell delays renewal.",
+      "Future: A qualitatively different stage, cleansed of the superfluous, lies ahead."
+    ]
+  },
+  {
+    "id": 14,
+    "past": [
+      "Past: You have already sought balance, perhaps swinging from one extreme to another. Experience taught you that stability is achieved through the middle.",
+      "Past: In the past you swung between extremes and lost stability.",
+      "Past: You learned to find the middle between different desires."
+    ],
+    "present": [
+      "Present: Now it is important not to hurry and not to fall into extremes. Gradualness and patience lead to the goal more reliably than sudden bursts.",
+      "Present: Emotions are swinging you from side to side now — restore balance through a simple action.",
+      "Present: It is useful now to blend two approaches and find an unexpected solution."
+    ],
+    "future": [
+      "Future: If you maintain balance, the situation will take a harmonious shape on its own. The future will bring stability and inner peace.",
+      "Future: The future warns that an extreme will bring new tension.",
+      "Future: Harmony through patience and acceptance of balance lies ahead."
+    ]
+  },
+  {
+    "id": 15,
+    "past": [
+      "Past: In the past there were attachments, dependencies, or illusions that seemed attractive. Perhaps you acted under the influence of fear or desire.",
+      "Past: In the past temptation or dependency controlled you more than you admitted.",
+      "Past: You experienced liberation from what kept you captive."
+    ],
+    "present": [
+      "Present: Now it is important to recognize what exactly keeps you unfree. What seems necessary may turn out to be a trap.",
+      "Present: It is important now to name honestly what limits your freedom.",
+      "Present: The time has come to reclaim control over your desires."
+    ],
+    "future": [
+      "Future: When you recognize your limitations, you will have a chance to overcome them. The future will depend on whether you dare to break the chains.",
+      "Future: The future warns that if the chain is not broken, it will grow stronger.",
+      "Future: Liberation and a clear choice of your own path lie ahead."
+    ]
+  },
+  {
+    "id": 16,
+    "past": [
+      "Past: In the past there was a structure that seemed solid but had hidden cracks. You may have ignored the warnings.",
+      "Past: In the past the collapse of the familiar seemed like an end, but it merely cleared space.",
+      "Past: You survived the destruction of what could no longer hold."
+    ],
+    "present": [
+      "Present: A sudden destruction of the familiar is taking place now. It is painful, but it sweeps away what could no longer serve as a support.",
+      "Present: Fear of change makes you dramatize what is happening now.",
+      "Present: It is useful now to accept the cleansing and not cling to ruins."
+    ],
+    "future": [
+      "Future: After the collapse of old forms, space will open for honest rebuilding. The future will begin with cleansing, even if now it seems like chaos.",
+      "Future: The future warns that resisting the inevitable will prolong pain.",
+      "Future: Building a new life on an honest foundation lies ahead."
+    ]
+  },
+  {
+    "id": 17,
+    "past": [
+      "Past: You have already passed through difficulties but always kept a spark of hope. Past experience showed you that light comes after darkness.",
+      "Past: In the past you lost faith and went through disappointment.",
+      "Past: Hope helped you get through dark periods."
+    ],
+    "present": [
+      "Present: Now it is important not to lose faith in the best even if results are not immediately visible. Your inner state attracts opportunities.",
+      "Present: Despondency or doubt prevents you from seeing the perspective now.",
+      "Present: Inspiration comes through silence and restoring your strength now."
+    ],
+    "future": [
+      "Future: Hope supported by action will lead to the fulfillment of your plans. The future will be bright if you do not abandon your dream.",
+      "Future: The future warns that despondency may steal the opportunity.",
+      "Future: Gentle recovery and inspiration lie ahead."
+    ]
+  },
+  {
+    "id": 18,
+    "past": [
+      "Past: In the past there were moments of uncertainty, deception, or hidden fears. Not everything was as it seemed at first glance.",
+      "Past: In the past deception or self-deception distorted your picture.",
+      "Past: You learned to trust intuition and discern hidden motives."
+    ],
+    "present": [
+      "Present: Much remains unclear now; illusions and anxieties distort perception. Trust intuition, but verify facts.",
+      "Present: Anxiety and fog prevent you from distinguishing reality from imagination now.",
+      "Present: It is important now to listen to the inner voice while staying connected to facts."
+    ],
+    "future": [
+      "Future: When you pass through this fog, the truth will be revealed. The future will require distinguishing the real from the imagined.",
+      "Future: The future warns that illusion may lead to disappointment.",
+      "Future: Clarification of what is hidden and the return of clarity lie ahead."
+    ]
+  },
+  {
+    "id": 19,
+    "past": [
+      "Past: In the past there were periods of clarity, success, and joy. You already know what it is to be in harmony with yourself.",
+      "Past: In the past you relied too much on luck and did not notice difficulties.",
+      "Past: You experienced bright success and felt the joy of life."
+    ],
+    "present": [
+      "Present: Everything is obvious now, obstacles are behind you. Enjoy the moment; it carries warmth and a positive outcome.",
+      "Present: Excessive optimism may hide a catch now.",
+      "Present: Now is a time of simple joy and a confident result."
+    ],
+    "future": [
+      "Future: The future promises continued good fortune and openness. The main thing is not to block this light with excessive self-confidence.",
+      "Future: The future warns that overconfidence may eclipse good fortune.",
+      "Future: Success lies ahead if you do not lose modesty."
+    ]
+  },
+  {
+    "id": 20,
+    "past": [
+      "Past: Past experience has accumulated lessons awaiting reflection. You have already heard an inner call to change.",
+      "Past: In the past you waved away signals until they grew louder.",
+      "Past: You went through a period of reassessing values."
+    ],
+    "present": [
+      "Present: The time has come to sum up and finally free yourself from the old. It is time to answer the call.",
+      "Present: You feel a need for change now, but still hesitate.",
+      "Present: Now it is worth consciously choosing what to leave behind."
+    ],
+    "future": [
+      "Future: After reassessing your values, a new stage will begin. The future will be connected with renewal and a conscious choice of direction.",
+      "Future: The future warns that an unlearned lesson will return once more.",
+      "Future: Renewal and a clear choice of direction lie ahead."
+    ]
+  },
+  {
+    "id": 21,
+    "past": [
+      "Past: You have traveled a long path through trials and achievements. All previous stages have come together into a coherent picture.",
+      "Past: In the past the cycle was not completed fully; a sense of incompleteness remained.",
+      "Past: You reached a certain peak and grew used to feeling complete."
+    ],
+    "present": [
+      "Present: You are now at the completion point of a cycle. Everything has come together, and you can feel wholeness.",
+      "Present: A sense of wholeness has not arrived yet, but completion is close.",
+      "Present: The stage is coming to an end and bringing a feeling of wholeness."
+    ],
+    "future": [
+      "Future: This stage opens the door to the next circle. The future will be a new journey, but with the baggage of attained wholeness.",
+      "Future: The future warns that unfinished business will follow you.",
+      "Future: A new circle opening up space lies ahead."
+    ]
+  },
+  {
+    "id": 22,
+    "past": [
+      "Past: In the past a foundation was laid or an opportunity appeared that required attention. The seed was sown.",
+      "Past: In the past an opportunity was missed due to indecision or haste.",
+      "Past: You began laying the foundation for future prosperity."
+    ],
+    "present": [
+      "Present: This opportunity is now manifesting in material or practical form. It is important not to miss the beginning.",
+      "Present: The chance exists now, but focus on the main thing is lacking.",
+      "Present: Now is a time of practical beginning and first investments."
+    ],
+    "future": [
+      "Future: If you use this resource wisely, it will bring steady growth. The future promises material support.",
+      "Future: The future warns that short-sightedness may deprive you of the fruits.",
+      "Future: Material support and steady growth lie ahead."
+    ]
+  },
+  {
+    "id": 23,
+    "past": [
+      "Past: You have already maintained balance among several affairs or responsibilities. The past required flexibility.",
+      "Past: In the past you took on too many tasks at once and lost balance.",
+      "Past: You easily changed plans and found unconventional solutions on the move."
+    ],
+    "present": [
+      "Present: Now it is important to keep juggling while maintaining rhythm. Do not let one element throw you off balance.",
+      "Present: It is important now to remove the superfluous and not tear yourself between everything.",
+      "Present: A sense of rhythm and redistributing attention help now."
+    ],
+    "future": [
+      "Future: If you stay flexible, you will successfully handle multiple tasks. The future will bring stability through adaptability.",
+      "Future: The future warns that overload will lead to exhaustion.",
+      "Future: Balance and successful juggling of affairs lie ahead."
+    ]
+  },
+  {
+    "id": 24,
+    "past": [
+      "Past: In the past you worked jointly on something or honed your craft. Everyone's contribution mattered.",
+      "Past: In the past joint work involved disagreements or unappreciated contribution.",
+      "Past: You learned mastery through interaction with others."
+    ],
+    "present": [
+      "Present: Now cooperation and quality execution of your part are important. The result depends on coordination.",
+      "Present: It is important to agree on contribution and quality now.",
+      "Present: Your competence is noticeable now, and others value it."
+    ],
+    "future": [
+      "Future: Through joint efforts the matter will reach a high level. The future will bring recognition of your competence.",
+      "Future: The future warns that without coordination the common result will suffer.",
+      "Future: A high result and respect for mastery lie ahead."
+    ]
+  },
+  {
+    "id": 25,
+    "past": [
+      "Past: You strove to hold on to what was achieved, perhaps with excessive fixation on preservation. The past shaped your attitude toward resources.",
+      "Past: In the past fear of loss made you hold on to resources too tightly.",
+      "Past: You learned reasonable thrift and reliance on stability."
+    ],
+    "present": [
+      "Present: Now it is important not to turn control into greed. Fear of loss can block new inflow.",
+      "Present: The value of what has been accumulated feels stronger now than the flow of the new.",
+      "Present: It is important now to preserve stability without clamping down."
+    ],
+    "future": [
+      "Future: If you loosen your grip, the flow will resume. The future depends on your ability to release what is excessive.",
+      "Future: The future warns that stinginess will cut off new flows.",
+      "Future: Sufficiency through wise distribution lies ahead."
+    ]
+  },
+  {
+    "id": 26,
+    "past": [
+      "Past: In the past there were periods of scarcity, loneliness, or the feeling of being left without support.",
+      "Past: In the past you felt abandoned and did not dare to ask for help.",
+      "Past: You went through need, which taught you to value support."
+    ],
+    "present": [
+      "Present: It may seem now that difficulties are insurmountable. But help is nearby if you open yourself to it.",
+      "Present: It is important not to close yourself off now: there are those nearby ready to help.",
+      "Present: Now it is worth reconsidering your attitude to scarcity and finding an inner resource."
+    ],
+    "future": [
+      "Future: The period of hardship is temporary. The future will bring relief when you accept support or reassess your values.",
+      "Future: The future warns that pride may prevent you from accepting help.",
+      "Future: Recovery through solidarity and new values lies ahead."
+    ]
+  },
+  {
+    "id": 27,
+    "past": [
+      "Past: In the past there were situations where you either gave or received help. The experience of exchange shaped your understanding of generosity.",
+      "Past: In the past help was given with conditions or accepted out of duty.",
+      "Past: You learned generosity and gratitude in fair exchange."
+    ],
+    "present": [
+      "Present: Now it is important to act without hidden motives, whether in the position of giver or receiver.",
+      "Present: It is important to check your motives now: is control hiding behind generosity?",
+      "Present: The time has come for honest and fair exchange."
+    ],
+    "future": [
+      "Future: A balanced exchange will lead to harmony. The future will bring gratitude and restored fairness.",
+      "Future: The future warns that one-sidedness will destroy trust.",
+      "Future: Mutual support and fair balance lie ahead."
+    ]
+  },
+  {
+    "id": 28,
+    "past": [
+      "Past: You have already invested effort and were waiting for results. The past required patience and evaluation.",
+      "Past: In the past your efforts did not give the expected result because of impatience.",
+      "Past: You have already invested effort and learned to wait for the fruits."
+    ],
+    "present": [
+      "Present: Now it is important to assess the intermediate results and decide whether to continue or adjust the path.",
+      "Present: It is important to review the plan now and not abandon what you started.",
+      "Present: Now is a good moment to assess what has already grown."
+    ],
+    "future": [
+      "Future: With patience and proper adjustment, the fruits will ripen. The future will repay what was invested, though not instantly.",
+      "Future: The future warns that lack of patience will undo your work.",
+      "Future: Fruits lie ahead if you keep tending the matter."
+    ]
+  },
+  {
+    "id": 29,
+    "past": [
+      "Past: You devoted time to improving your skills, repeating the same actions. The past shaped mastery.",
+      "Past: In the past you burned out from perfectionism and monotony.",
+      "Past: You learned mastery through practice and repetition."
+    ],
+    "present": [
+      "Present: Now it is important to keep working with full dedication, not distracted by momentary rewards.",
+      "Present: It is important not to get stuck in details now and to work with interest.",
+      "Present: Monotonous work is beginning to reveal the subtleties of the craft now."
+    ],
+    "future": [
+      "Future: Mastery will lead to high quality and recognition. The future will open doors thanks to your professionalism.",
+      "Future: The future warns that routine without meaning will lead to stagnation.",
+      "Future: Recognition for quality work lies ahead."
+    ]
+  },
+  {
+    "id": 30,
+    "past": [
+      "Past: You have already achieved self-sufficiency and learned to enjoy the fruits of your labor. The past gave you a sense of independence.",
+      "Past: In the past you worked too much and did not allow yourself joy.",
+      "Past: In the past you chose the path of self-reliance, and it strengthened your confidence."
+    ],
+    "present": [
+      "Present: Now you can allow yourself joy in what you have created. No one dictates terms to you.",
+      "Present: It is important now not to confuse self-sufficiency with isolation.",
+      "Present: Now is a time for quiet enjoyment of what has been achieved."
+    ],
+    "future": [
+      "Future: With inner support maintained, the future will be comfortable and abundant. You will be able to enjoy it without looking back.",
+      "Future: The future warns that workaholism will rob you of the joy of the fruits.",
+      "Future: Comfort and freedom through your own support lie ahead."
+    ]
+  },
+  {
+    "id": 31,
+    "past": [
+      "Past: In the past the foundations of well-being were laid, perhaps through family or long-term accumulation. You relied on tradition.",
+      "Past: In the past family expectations or loss of wealth undermined your confidence.",
+      "Past: You inherited the experience and support of those who came before."
+    ],
+    "present": [
+      "Present: Now it is important to value what was created not only by you but by those who came before. Stability provides support.",
+      "Present: It is important now to separate your well-being from others' expectations.",
+      "Present: Now is the time to strengthen home and shared values."
+    ],
+    "future": [
+      "Future: The future promises the continuation of the line, prosperity, and the passing on of experience. The result will be stable for generations.",
+      "Future: The future warns that the dark side of wealth is conflict over inheritance.",
+      "Future: A solid foundation for family and future generations lies ahead."
+    ]
+  },
+  {
+    "id": 32,
+    "past": [
+      "Past: In the past a spark of inspiration or a powerful impulse to act arose. You felt a surge of energy.",
+      "Past: In the past an idea flared up and quickly died without continuation.",
+      "Past: You felt inspiration and a bold impulse."
+    ],
+    "present": [
+      "Present: This energy now needs an outlet. It is important to direct it into a constructive channel without suppressing it.",
+      "Present: Enthusiasm is scattering now; it needs to be directed into a plan.",
+      "Present: The fire seeks an outlet and is ready to start now."
+    ],
+    "future": [
+      "Future: With the right direction, the fire will lead to a rapid start and enthusiasm. The future will be dynamic.",
+      "Future: The future warns that scattered energy will burn through your potential.",
+      "Future: A bright creative start and new opportunities lie ahead."
+    ]
+  },
+  {
+    "id": 33,
+    "past": [
+      "Past: You have already considered prospects, weighed opportunities, and made plans. The past was a time of reflection.",
+      "Past: In the past distant plans remained a dream because of fear of taking a step.",
+      "Past: In the past you broadened your horizon and saw more opportunities."
+    ],
+    "present": [
+      "Present: Now you stand on the threshold of choosing a direction. The vision is open, but a first step is needed.",
+      "Present: Now you need to narrow the horizon to one concrete step.",
+      "Present: You can see far now, and it is time to decide."
+    ],
+    "future": [
+      "Future: If you dare to act, the future will bring expanded horizons. Hesitation may preserve the status quo.",
+      "Future: The future warns that caution will turn into a missed chance.",
+      "Future: Expanding horizons and a distant goal lie ahead."
+    ]
+  },
+  {
+    "id": 34,
+    "past": [
+      "Past: The first steps have already been taken, and you have begun to see results. The past showed that the chosen path works.",
+      "Past: In the past early successes were not consolidated.",
+      "Past: In the past connections and partners appeared who supported the venture."
+    ],
+    "present": [
+      "Present: Now it is important to expand your influence, build connections, and wait. The matter is gaining momentum.",
+      "Present: It is important not to relax now and to keep building.",
+      "Present: Your plans are receiving support now and moving beyond the familiar."
+    ],
+    "future": [
+      "Future: With patience and a strategic approach, success will rise to a new level. The future will bring the first major fruits.",
+      "Future: The future warns that lack of coordination will slow growth.",
+      "Future: A large-scale result through patience lies ahead."
+    ]
+  },
+  {
+    "id": 35,
+    "past": [
+      "Past: In the past there were achievements that strengthened your position and gave cause for joy. You were building support.",
+      "Past: In the past stability rested on outward well-being without inner joy.",
+      "Past: In the past you found a circle of people with whom you felt at home."
+    ],
+    "present": [
+      "Present: A time of stability and celebration is coming now. It is important to share joy with those close to you.",
+      "Present: It is important now not to rest on your laurels but to strengthen the foundation.",
+      "Present: A respite has arrived now in which you can gather loved ones."
+    ],
+    "future": [
+      "Future: If you strengthen what has been achieved, the future will preserve harmony and provide a basis for the next stage.",
+      "Future: The future warns that excessive stability will turn into stagnation.",
+      "Future: Harmony and a new stage of growth lie ahead."
+    ]
+  },
+  {
+    "id": 36,
+    "past": [
+      "Past: In the past conflicts, competition, or clashes of interest arose. You participated in the struggle.",
+      "Past: In the past the argument was fruitless and drained your strength.",
+      "Past: In the past you learned that a clash can become a source of growth."
+    ],
+    "present": [
+      "Present: Now there is chaos and arguing around you. It is important not to forget your goal and not to get drawn into pointless disputes.",
+      "Present: Conflict may get out of control now if you give in to emotions.",
+      "Present: Your task now is to turn tension into a constructive conversation."
+    ],
+    "future": [
+      "Future: If you show wisdom and do not give in to provocation, the conflict may clarify positions. Otherwise, it will lead to exhaustion.",
+      "Future: The future warns that a fight without rules will lead to exhaustion.",
+      "Future: Growth through constructive rivalry lies ahead."
+    ]
+  },
+  {
+    "id": 37,
+    "past": [
+      "Past: You have already won victories and received recognition. The past confirmed your strength.",
+      "Past: In the past victory turned into pride or discord with those around you.",
+      "Past: You received recognition and began to believe in your strength."
+    ],
+    "present": [
+      "Present: Success is visible now, and you are in the spotlight. It is important to remain modest and use influence wisely.",
+      "Present: Recognition is coming from others now, and it is not worth pushing it away.",
+      "Present: Your example inspires those around you now."
+    ],
+    "future": [
+      "Future: With the right handling of victory, the future will bring leadership and new opportunities. Pride may lead to a fall.",
+      "Future: The future warns that overconfidence will push allies away.",
+      "Future: Well-deserved success and leadership lie ahead."
+    ]
+  },
+  {
+    "id": 38,
+    "past": [
+      "Past: You have already defended your positions, perhaps while on the defensive. The past tempered your resilience.",
+      "Past: In the past defense exhausted your strength and bred distrust.",
+      "Past: You learned resilience and the protection of your boundaries."
+    ],
+    "present": [
+      "Present: Now it is important not to give up occupied lines even if pressure is great. You know what you are holding on to.",
+      "Present: It is important now not to fight everyone but to protect what matters.",
+      "Present: You are ready to defend your position calmly and confidently."
+    ],
+    "future": [
+      "Future: If you hold the line, your positions will strengthen. Concessions may lead to losing what has been won.",
+      "Future: The future warns that stubbornness will lead to loss.",
+      "Future: Strengthening through reasonable resilience lies ahead."
+    ]
+  },
+  {
+    "id": 39,
+    "past": [
+      "Past: Events developed rapidly, and you barely had time to react. The past carried a rush.",
+      "Past: In the past haste and bustle led to mistakes.",
+      "Past: You lived in a rapid flow of events and learned to react."
+    ],
+    "present": [
+      "Present: Speed is high now, and delay may cost you missed opportunities. Act quickly but consciously.",
+      "Present: It is important to slow down now so as not to miss the essence.",
+      "Present: Movement is fast now and requires composure."
+    ],
+    "future": [
+      "Future: In the near future the situation will resolve swiftly. The future will bring a result in a short time.",
+      "Future: The future warns that racing without a goal will tire and exhaust you.",
+      "Future: Rapid development and travel lie ahead."
+    ]
+  },
+  {
+    "id": 40,
+    "past": [
+      "Past: You have already passed through trials and now feel fatigue, but also experience. The past left its traces.",
+      "Past: In the past constant wariness kept you from relaxing.",
+      "Past: In the past you learned to take care of yourself after a long struggle."
+    ],
+    "present": [
+      "Present: Now it is important not to give in to paranoia and not to see a threat where there is none. You have become stronger, but rest is needed.",
+      "Present: It is important to rest now and stop expecting a blow.",
+      "Present: Experience protects you now, but it is time to recover your strength."
+    ],
+    "future": [
+      "Future: After recovery you will be able to use the experience you have gained. The future will be calmer if you do not carry past wounds into it.",
+      "Future: The future warns that exhaustion will make you vulnerable.",
+      "Future: Calm and wise use of experience lie ahead."
+    ]
+  },
+  {
+    "id": 41,
+    "past": [
+      "Past: You took too much upon yourself, perhaps out of duty or a desire to control everything. The past was exhausting.",
+      "Past: In the past you carried everything alone and burned out from control.",
+      "Past: You got used to taking on more responsibility than necessary."
+    ],
+    "present": [
+      "Present: The burden has now become excessive. It is important to delegate or refuse the superfluous.",
+      "Present: You feel the limit of your strength now and want to control everything.",
+      "Present: It is time to admit now that part of your tasks can be given to others."
+    ],
+    "future": [
+      "Future: If you free yourself from the excess load, the future will become lighter and more productive. Continuing in the same way will lead to burnout.",
+      "Future: If you do not set aside some duties, fatigue will become a constant background.",
+      "Future: Delegation and a freer rhythm lie ahead."
+    ]
+  },
+  {
+    "id": 42,
+    "past": [
+      "Past: In the past a deep feeling or openness touched your heart. Perhaps a connection was beginning to form.",
+      "Past: In the past feeling overwhelmed you and prevented clear sight.",
+      "Past: You experienced sincere openness and deep affection."
+    ],
+    "present": [
+      "Present: The emotional flow is pure and sincere now. It is important to accept it without defenses.",
+      "Present: It is important now not to dissolve in emotions and to keep yourself.",
+      "Present: Your heart is open now and ready for a sincere flow."
+    ],
+    "future": [
+      "Future: If you open yourself to this feeling, it will bring joy and fulfillment. The future promises emotional closeness.",
+      "Future: The future warns that idealizing feeling will lead to disappointment.",
+      "Future: Warm relationships and creative uplift lie ahead."
+    ]
+  },
+  {
+    "id": 43,
+    "past": [
+      "Past: In the past there were unions, mutual attractions, or agreements based on affection. You learned how to be in a pair.",
+      "Past: In the past relationships lacked equality or trust.",
+      "Past: You learned to build a union on mutual respect."
+    ],
+    "present": [
+      "Present: Now it is important to meet the other as an equal. Harmony is built on mutual respect.",
+      "Present: It is important to discuss expectations now and restore balance.",
+      "Present: The union is strengthening now through honesty and mutuality."
+    ],
+    "future": [
+      "Future: If sincerity is maintained, the union will strengthen. The future will bring deep mutual understanding.",
+      "Future: The future warns that unequal exchange will destroy closeness.",
+      "Future: A harmonious union and equality lie ahead."
+    ]
+  },
+  {
+    "id": 44,
+    "past": [
+      "Past: You have already rejoiced in the company of friends or kindred spirits. The past was a time of lightness and support.",
+      "Past: In the past a celebration hid superficiality or loneliness in a crowd.",
+      "Past: You experienced the joy of a circle of friends and support."
+    ],
+    "present": [
+      "Present: A reason for celebration or gathering is coming now. Shared joy grows stronger.",
+      "Present: It is important to choose sincere communication now, not empty company.",
+      "Present: Now is a time of meetings, gathering, and joy."
+    ],
+    "future": [
+      "Future: If you maintain your connection with the community, the future will bring emotional support and pleasant events.",
+      "Future: The future warns that excessive fun will distract from what matters.",
+      "Future: Warm meetings and a sense of belonging lie ahead."
+    ]
+  },
+  {
+    "id": 45,
+    "past": [
+      "Past: In the past you were surrounded by opportunities but may not have noticed them due to habit or apathy.",
+      "Past: In the past you walked past a chance because you doubted yourself.",
+      "Past: You learned to value what is already there."
+    ],
+    "present": [
+      "Present: Now it is important to look closely at what you already have. The new may come from where you least expect it.",
+      "Present: It is important now to leave apathy behind and look around.",
+      "Present: You can accept the new now without rejecting what is offered."
+    ],
+    "future": [
+      "Future: If you change your focus of attention, the future will reveal an unexpected gift. Continued apathy will lead to missed chances.",
+      "Future: The future warns that discontent will deprive you of a gift.",
+      "Future: An unexpected offer and a renewed view lie ahead."
+    ]
+  },
+  {
+    "id": 46,
+    "past": [
+      "Past: In the past there was a loss or disappointment that left pain. You became fixated on what was lost.",
+      "Past: In the past loss overshadowed everything and drew you into bitterness.",
+      "Past: You went through loss and learned to live on."
+    ],
+    "present": [
+      "Present: Now it is important to turn your attention to what remains rather than to what is gone. Bitterness interferes with seeing.",
+      "Present: The pain of loss is still alive now, but interest in life is gradually returning.",
+      "Present: Now is a time of gentle recovery."
+    ],
+    "future": [
+      "Future: When you accept the loss, the path to healing will open. The future will bring restoration.",
+      "Future: The future warns that clinging to the past will delay healing.",
+      "Future: Acceptance and a return to life lie ahead."
+    ]
+  },
+  {
+    "id": 47,
+    "past": [
+      "Past: The past actively influences the present through memories, childhood encounters, or old connections. You drew from your roots.",
+      "Past: In the past you lived by memories and idealized the past.",
+      "Past: The past gave you experience and warm support."
+    ],
+    "present": [
+      "Present: Now it is important to separate warm memories from the need to live in the present. The past can give you a resource.",
+      "Present: It is important now not to run away into the past from present tasks.",
+      "Present: Old connections and experience help you understand the present now."
+    ],
+    "future": [
+      "Future: If you use the experience of the past without getting stuck in it, the future will be built on a solid foundation.",
+      "Future: The future warns that returning to the past will not solve new questions.",
+      "Future: Reliance on roots and a renewed view lie ahead."
+    ]
+  },
+  {
+    "id": 48,
+    "past": [
+      "Past: In the past there were many fantasies, illusions, or tempting but unreal options. You could lose yourself in dreams.",
+      "Past: In the past dreams and illusions led you away from reality.",
+      "Past: You learned to distinguish the desired from the possible."
+    ],
+    "present": [
+      "Present: Now it is important to sort out what is real and what is an empty illusion. Choice requires sobriety.",
+      "Present: It is important to narrow the choice now and not drown in fantasies.",
+      "Present: Now is a time for a sober assessment of options."
+    ],
+    "future": [
+      "Future: By distinguishing true desires, the future will lead to an attainable goal. Remaining in illusions will lead to disappointment.",
+      "Future: The future warns that self-deception will lead to vain hopes.",
+      "Future: A choice that becomes clear and attainable lies ahead."
+    ]
+  },
+  {
+    "id": 49,
+    "past": [
+      "Past: In the past you have already left places or situations that had exhausted themselves. You made a choice in favor of the new.",
+      "Past: In the past leaving was hard and you doubted for a long time.",
+      "Past: You have already left what stopped working."
+    ],
+    "present": [
+      "Present: The moment has come to leave what no longer nourishes you. This requires courage.",
+      "Present: It is important now not to return to the old out of fear of emptiness.",
+      "Present: Now is a time of conscious farewell to what is exhausted."
+    ],
+    "future": [
+      "Future: After leaving, the unknown will open. The future will be filled with a different quality if you do not look back.",
+      "Future: The future warns that doubts will keep you in stagnation.",
+      "Future: A new path and fresh experience lie ahead."
+    ]
+  },
+  {
+    "id": 50,
+    "past": [
+      "Past: In the past you achieved what you desired and knew how to rejoice in fulfillment. The past gave you the experience of satisfaction.",
+      "Past: In the past you experienced disappointment after a wish was fulfilled.",
+      "Past: In the past you valued quiet well-being without unnecessary noise."
+    ],
+    "present": [
+      "Present: Now you can enjoy the result. It is important not to turn this into complacency.",
+      "Present: It is important to rejoice now without guilt and without complacency.",
+      "Present: Now is a time of satisfaction and well-deserved rest."
+    ],
+    "future": [
+      "Future: With gratitude maintained, the future will continue to bring joy. Selfishness may lead to isolation.",
+      "Future: The future warns that chasing the new will prevent you from enjoying what you have.",
+      "Future: The fulfillment of a wish and gratitude lie ahead."
+    ]
+  },
+  {
+    "id": 51,
+    "past": [
+      "Past: In the past there were periods of harmony in family or a close circle. You experienced the fullness of emotional security.",
+      "Past: In the past family harmony was idealized or hid cracks.",
+      "Past: You experienced the warmth of loved ones and a feeling of protection."
+    ],
+    "present": [
+      "Present: Now it is important to cherish what is already there. Harmony is achieved or close at hand.",
+      "Present: It is important now not to idealize relationships and to speak honestly.",
+      "Present: Now is a time of closeness and emotional harmony."
+    ],
+    "future": [
+      "Future: If you preserve emotional warmth, the future will bring lasting happiness and the support of loved ones.",
+      "Future: The future warns that silencing grievances will destroy comfort.",
+      "Future: Harmony and the support of loved ones lie ahead."
+    ]
+  },
+  {
+    "id": 52,
+    "past": [
+      "Past: In the past a breakthrough of clarity occurred, perhaps a sudden understanding of truth. You saw what you had previously closed your eyes to.",
+      "Past: In the past you avoided the truth until it became too obvious.",
+      "Past: You went through a moment of sudden clarity and accepted the truth."
+    ],
+    "present": [
+      "Present: The truth is before you now, and it demands acceptance. It may be uncomfortable, but it is liberating.",
+      "Present: The truth may hurt now, but ignoring it will only confuse things further.",
+      "Present: The time has come for clarity and an honest decision."
+    ],
+    "future": [
+      "Future: If you accept this clarity and act in accordance with it, the future will become honest. Ignoring it will lead to repetition.",
+      "Future: The future warns that doubts and omissions will bring you back to the same situation.",
+      "Future: Liberating truth and a clear choice lie ahead."
+    ]
+  },
+  {
+    "id": 53,
+    "past": [
+      "Past: In the past you tried to avoid a difficult choice by shielding yourself from contradictions. This created inner tension.",
+      "Past: In the past you closed your eyes to a contradiction, hoping it would disappear.",
+      "Past: You learned to see both sides of an inner conflict."
+    ],
+    "present": [
+      "Present: Now it is necessary to remove the blindfold and acknowledge the conflict. The deadlock will resolve only through honest examination.",
+      "Present: You are avoiding a difficult conversation now, and the tension is growing.",
+      "Present: Candor and willingness to hear the other side will help break the deadlock."
+    ],
+    "future": [
+      "Future: When you meet the situation face to face, the future will become clear. Avoidance will prolong uncertainty.",
+      "Future: The future warns that self-deception will turn uncertainty into stagnation.",
+      "Future: Clarity through open discussion of contradictions lies ahead."
+    ]
+  },
+  {
+    "id": 54,
+    "past": [
+      "Past: In the past there was sharp pain, disappointment, or betrayal. You experienced a blow that left a wound.",
+      "Past: In the past the pain was so strong that you tried not to notice it.",
+      "Past: You experienced betrayal or loss and learned to live with it."
+    ],
+    "present": [
+      "Present: Now it is important to allow yourself to grieve without suppressing the feeling. Healing takes time.",
+      "Present: The pain is strong now, and it is better to live through it with someone close rather than in silence.",
+      "Present: The wound asks for attention and care now."
+    ],
+    "future": [
+      "Future: After the grief has been experienced, gradual recovery will come. The future will bring understanding and healing if you do not freeze in pain.",
+      "Future: Time will soften the sharpness, and the wound will stop being the center of life.",
+      "Future: Liberation from old pain through acceptance lies ahead."
+    ]
+  },
+  {
+    "id": 55,
+    "past": [
+      "Past: A period of tension and activity gave way to the need for rest. You already felt the need for a pause.",
+      "Past: In the past you ignored fatigue and worked at your limit.",
+      "Past: In the past you found a quiet corner where you could restore your strength."
+    ],
+    "present": [
+      "Present: Now it is essential to take time to recover. Activity without rest will lead to exhaustion.",
+      "Present: It is important to pause now, or your body and mind will demand it by force.",
+      "Present: Now is a time of recovery and silence."
+    ],
+    "future": [
+      "Future: If you allow yourself to recover, the future will meet you with renewed strength. Ignoring rest will lead to a breakdown.",
+      "Future: The future warns that rest cannot be postponed indefinitely.",
+      "Future: Renewed strength and a calm return lie ahead."
+    ]
+  },
+  {
+    "id": 56,
+    "past": [
+      "Past: In the past there were conflicts where victory came at a high price, perhaps through humiliation or lost respect.",
+      "Past: In the past you argued for a long time and won at the cost of relationships.",
+      "Past: You experienced conflict and learned to choose worthy means."
+    ],
+    "present": [
+      "Present: Now it is important to assess whether the game was worth the candle. Sometimes retreat is the wiser step.",
+      "Present: It is important now to understand whether this victory is worth the losses.",
+      "Present: Now is the time to step back from fruitless struggle."
+    ],
+    "future": [
+      "Future: If you step out of a fruitless struggle, the future will free you from unnecessary losses. Continuing will lead to loneliness.",
+      "Future: The future warns that a new war for rightness will leave emptiness.",
+      "Future: Peaceful resolution and preservation of dignity lie ahead."
+    ]
+  },
+  {
+    "id": 57,
+    "past": [
+      "Past: You have already made a transition from difficulties to a calmer state. It required determination.",
+      "Past: In the past you feared leaving the problem and delayed the decision.",
+      "Past: In the past you went through a crisis and came out of it a different person."
+    ],
+    "present": [
+      "Present: You are moving away from your problems now. Even if slowly, the direction is right.",
+      "Present: You are moving away from the storm now, but looking back.",
+      "Present: What weighed you down is staying behind now, and space for the new is opening."
+    ],
+    "future": [
+      "Future: The future will be more stable when you leave the past behind. It is important not to drag it along with you.",
+      "Future: The future warns that if you drag old grievances, the past will catch up.",
+      "Future: Quiet shores and healing lie ahead."
+    ]
+  },
+  {
+    "id": 58,
+    "past": [
+      "Past: In the past there may have been situations when you had to act secretly, unconventionally, or indirectly.",
+      "Past: In the past you hid the truth or acted behind someone's back.",
+      "Past: You learned to manage without direct confrontation."
+    ],
+    "present": [
+      "Present: Now it is important to assess the ethics of your methods. Strategy is needed, but not at any cost.",
+      "Present: It is important now to check whether your strategy is honest with others and yourself.",
+      "Present: You can act flexibly now, but without deception."
+    ],
+    "future": [
+      "Future: If you act wisely, the future will bring results. If you act with deceit, it will bring exposure.",
+      "Future: The future warns that what is hidden will become obvious.",
+      "Future: Success through smart and honest tactics lies ahead."
+    ]
+  },
+  {
+    "id": 59,
+    "past": [
+      "Past: In the past you felt cornered, limited by circumstances or your own thoughts.",
+      "Past: In the past you limited yourself with fears and others' opinions.",
+      "Past: You have already faced a feeling of helplessness and learned to overcome it."
+    ],
+    "present": [
+      "Present: Now it is important to understand that many limitations are an illusion. You are not as helpless as it seems.",
+      "Present: It is important now to notice that some limitations exist only in your head.",
+      "Present: You can now remove your shackles and reclaim freedom."
+    ],
+    "future": [
+      "Future: As soon as you change your beliefs, the future will open freedom to you. Self-limitation will keep you captive.",
+      "Future: The future warns that old beliefs will keep you in a cage.",
+      "Future: Liberation through a change of view lies ahead."
+    ]
+  },
+  {
+    "id": 60,
+    "past": [
+      "Past: In the past there were nights of anxiety, obsessive fears, and insomnia. You tormented yourself with dark thoughts.",
+      "Past: In the past sleepless thoughts exhausted you and painted worst-case scenarios.",
+      "Past: You went through a period of anxiety and learned to return to reality."
+    ],
+    "present": [
+      "Present: Now it is important to separate a real threat from an exaggerated one. Most fears live only in the mind.",
+      "Present: Nighttime fears seem bigger now than they do by day.",
+      "Present: Anxiety grows out of fatigue now, not facts."
+    ],
+    "future": [
+      "Future: If you leave the circle of anxious thoughts, the future will become clearer. Continuing will lead to nervous exhaustion.",
+      "Future: The future warns that if the anxious circle is not stopped, it will drain your strength.",
+      "Future: Relief after a long night lies ahead."
+    ]
+  },
+  {
+    "id": 61,
+    "past": [
+      "Past: In the past something happened that seemed like the final blow, the end. You hit rock bottom.",
+      "Past: In the past the ending seemed like the end of the world, though it became a cleansing.",
+      "Past: You experienced a fall and learned to accept the inevitable."
+    ],
+    "present": [
+      "Present: You are now at a point where things cannot get any worse. This is a moment of acceptance.",
+      "Present: You are at the bottom now, and paradoxically this gives support for a step upward.",
+      "Present: Now is the time to let go of the past and start anew."
+    ],
+    "future": [
+      "Future: After the bottom, only an ascent is possible. The future will begin with a clean slate when you let go of what has died.",
+      "Future: The future warns that the longer you cling to the old, the harder the ascent.",
+      "Future: Dawn and a new chapter lie ahead."
+    ]
+  },
+  {
+    "id": 62,
+    "past": [
+      "Past: In the past you began to learn something new, to study, to lay a foundation. Those were the first steps.",
+      "Past: In the past you began learning but quit because of impatience.",
+      "Past: You have already laid the foundation of a new skill."
+    ],
+    "present": [
+      "Present: Now it is important to focus on details and process. The result will not come immediately, but the foundation is being laid now.",
+      "Present: You are learning patience now through repeating simple actions.",
+      "Present: Study and practice provide support now."
+    ],
+    "future": [
+      "Future: With diligence and patience, the future will bring mastery and the first material fruits.",
+      "Future: You will begin to see a return on the effort invested.",
+      "Future: A new level of responsibility and trust in your craft lies ahead."
+    ]
+  },
+  {
+    "id": 63,
+    "past": [
+      "Past: In the past inspiration visited you, enthusiasm arose, or a new interest appeared. You were full of ideas.",
+      "Past: In the past there were many plans, but action was lacking.",
+      "Past: You experienced a surge of inspiration and creative energy."
+    ],
+    "present": [
+      "Present: Now it is important to direct this fire into a concrete channel, or it will dissipate. Begin without delay.",
+      "Present: It is important to choose one idea now and take the first step.",
+      "Present: Enthusiasm helps you begin something new now."
+    ],
+    "future": [
+      "Future: If you begin to act, the future will bring exciting events and new projects.",
+      "Future: Your initiative will be met with a response, and there will be a reason for inspiration.",
+      "Future: A chance to show initiative and inspire others with an idea lies ahead."
+    ]
+  },
+  {
+    "id": 64,
+    "past": [
+      "Past: In the past there was pleasant news, a timid feeling, or a creative proposal. You responded with your soul.",
+      "Past: In the past you did not dare to believe a pleasant sign.",
+      "Past: In the past you opened to new experience, and it brought inspiration."
+    ],
+    "present": [
+      "Present: Now it is important to remain open to gentle signals. A tender beginning can grow into something greater.",
+      "Present: It is important to remain open now and not hide behind defenses.",
+      "Present: Now is a time of gentle trust and attention to signs."
+    ],
+    "future": [
+      "Future: With trust in your feelings, the future will bring joy, friendship, or inspiring encounters.",
+      "Future: The future warns that naivety may turn into disappointment.",
+      "Future: Warm meetings and creative inspiration lie ahead."
+    ]
+  },
+  {
+    "id": 65,
+    "past": [
+      "Past: In the past you showed curiosity and sharpness of mind, perhaps being inclined toward argument or observation.",
+      "Past: In the past a sharp tongue and arguments left a mark.",
+      "Past: You learned observation and clarity of thought."
+    ],
+    "present": [
+      "Present: Now it is important to use vigilance without turning into a critic. Watch the facts.",
+      "Present: Sharp words may cut deeper now than you expect.",
+      "Present: It is worth observing now and asking precise questions."
+    ],
+    "future": [
+      "Future: If you direct your mind into a constructive channel, the future will bring clarity and protection from deception.",
+      "Future: The future warns that excessive criticism will lead into empty disputes.",
+      "Future: Clarity through precise words and facts lies ahead."
+    ]
+  },
+  {
+    "id": 66,
+    "past": [
+      "Past: In the past you moved toward your goal slowly but reliably, fulfilling your obligations. Patience was your ally.",
+      "Past: In the past caution kept you from taking a risk in time.",
+      "Past: You developed persistence and reliability."
+    ],
+    "present": [
+      "Present: Now it is important to maintain a measured pace without giving in to haste. Reliability matters more than speed.",
+      "Present: You are fulfilling your duties calmly and without unnecessary haste now.",
+      "Present: Now is a time of consistent and reliable work."
+    ],
+    "future": [
+      "Future: With consistency, the future will bring a steady result and a reputation as a responsible person.",
+      "Future: The future warns that delay will turn into stagnation.",
+      "Future: A reliable result and respect lie ahead."
+    ]
+  },
+  {
+    "id": 67,
+    "past": [
+      "Past: In the past you were full of energy and strove for new horizons, sometimes acting impulsively.",
+      "Past: In the past you acted too abruptly without considering consequences.",
+      "Past: You learned boldness and determination."
+    ],
+    "present": [
+      "Present: Now it is important to direct your ardor into a concrete channel, or you may burn bridges. Act boldly but with calculation.",
+      "Present: It is important to curb impatience now and direct your strength toward the goal.",
+      "Present: Now is a time of bold action and new experience."
+    ],
+    "future": [
+      "Future: If you keep your passion but add strategy, the future will bring rapid progress and bright victories.",
+      "Future: The future warns that impulsiveness will provoke conflict.",
+      "Future: A bold adventure and a change of scenery lie ahead."
+    ]
+  },
+  {
+    "id": 68,
+    "past": [
+      "Past: In the past you were carried away by a feeling and followed the call of your heart, perhaps performing romantic deeds.",
+      "Past: In the past romantic dreams prevented you from seeing the real person.",
+      "Past: You experienced a sincere emotional uplift."
+    ],
+    "present": [
+      "Present: Now it is important to distinguish depth of feeling from fleeting infatuation. Follow the call, but with open eyes.",
+      "Present: It is important now to trust your feelings but check illusions.",
+      "Present: Your heart is open to new experience now."
+    ],
+    "future": [
+      "Future: With sincerity, the future will bring beautiful development in relationships or inspiration. With self-deception, it will bring disappointment.",
+      "Future: The future warns that idealization will lead to disappointment.",
+      "Future: Sincere relationships and inspiration lie ahead."
+    ]
+  },
+  {
+    "id": 69,
+    "past": [
+      "Past: In the past you acted decisively and quickly, perhaps with excessive harshness. You acted rashly, shooting from the hip.",
+      "Past: In the past hasty decisions destroyed trust.",
+      "Past: You learned to act quickly and clearly."
+    ],
+    "present": [
+      "Present: Now it is important to slow down so as not to make mistakes. Truth requires not only speed but also caution.",
+      "Present: It is important now to listen first and decide later.",
+      "Present: Now is a time for a precise and honest choice."
+    ],
+    "future": [
+      "Future: If you rein in your ardor, the future will bring victory in a difficult matter. Impulsiveness will lead to conflicts.",
+      "Future: The future warns that harshness and haste will create enemies.",
+      "Future: Victory through clarity and decisiveness lies ahead."
+    ]
+  },
+  {
+    "id": 70,
+    "past": [
+      "Past: In the past you showed care for the material world, created comfort, and managed resources wisely.",
+      "Past: In the past care for sufficiency turned into control.",
+      "Past: You knew how to create comfort and manage resources."
+    ],
+    "present": [
+      "Present: Now it is important to continue combining practicality with emotional warmth. Your support lies in earthly reliability.",
+      "Present: You care for your home and loved ones through concrete deeds now.",
+      "Present: Now is a time of stability and earthly concerns."
+    ],
+    "future": [
+      "Future: With balance maintained, the future will be abundant and safe. You will be able to help others.",
+      "Future: Pettiness and greed may deprive you of stability.",
+      "Future: Sufficiency and reliable support lie ahead."
+    ]
+  },
+  {
+    "id": 71,
+    "past": [
+      "Past: In the past you were a source of energy and inspiration for others, showing charisma and confidence.",
+      "Past: In the past energy and charisma suppressed others' opinions.",
+      "Past: You knew how to inspire others and lead."
+    ],
+    "present": [
+      "Present: Now it is important to preserve warmth and not shift into pressure. Your presence warms the situation.",
+      "Present: Your confidence attracts people now, but requires gentleness.",
+      "Present: You are in the spotlight now and can inspire others."
+    ],
+    "future": [
+      "Future: If you remain true to yourself, the future will bring leadership and respect. Arrogance will push allies away.",
+      "Future: Jealousy and rivalry may cloud success.",
+      "Future: Recognition and inspiring influence lie ahead."
+    ]
+  },
+  {
+    "id": 72,
+    "past": [
+      "Past: In the past you relied on intuition and empathy, serving as an emotional support for others. You felt more deeply than many.",
+      "Past: In the past you dissolved in others' experiences and lost yourself.",
+      "Past: You knew how to feel deeply and support others."
+    ],
+    "present": [
+      "Present: Now it is important not to dissolve into others' feelings while preserving your boundaries. Your wisdom lies in acceptance.",
+      "Present: You sense others' moods keenly now and easily catch their emotions.",
+      "Present: Now is a time of intuition and gentle understanding."
+    ],
+    "future": [
+      "Future: If you maintain inner harmony, the future will bring deep understanding and emotional healing.",
+      "Future: Emotional exhaustion threatens if you do not conserve your strength.",
+      "Future: Trusting relationships and creative inspiration lie ahead."
+    ]
+  },
+  {
+    "id": 73,
+    "past": [
+      "Past: In the past you relied on reason, cut away the superfluous, and were independent in your judgments. Sometimes it looked harsh.",
+      "Past: In the past sharp judgments pushed people away.",
+      "Past: You learned to see clearly and speak the truth."
+    ],
+    "present": [
+      "Present: Now it is important to combine sharpness of mind with compassion. Truth without gentleness can wound.",
+      "Present: It is important now to be precise without being cold.",
+      "Present: Now is a time of independent and honest decisions."
+    ],
+    "future": [
+      "Future: With balance of reason and heart, the future will bring clarity and fair decisions. Coldness alone will lead to loneliness.",
+      "Future: Harshness may lead to loneliness.",
+      "Future: Clarity and a fair choice lie ahead."
+    ]
+  },
+  {
+    "id": 74,
+    "past": [
+      "Past: In the past you built material stability, managed resources, and perhaps held a leadership position.",
+      "Past: In the past stability rested on rigid control.",
+      "Past: You knew how to manage resources and take responsibility."
+    ],
+    "present": [
+      "Present: Now it is important to use what has been accumulated with a sense of responsibility. Your decisions affect many.",
+      "Present: It is important now to use power without pressure.",
+      "Present: Now is a time of mature planning and support."
+    ],
+    "future": [
+      "Future: If you are a wise steward, the future will bring prosperity and respect. Greed will destroy trust.",
+      "Future: If you think only of gain, you may lose respect and allies.",
+      "Future: Solid material support and influence lie ahead."
+    ]
+  },
+  {
+    "id": 75,
+    "past": [
+      "Past: In the past you were a leader, an inspirer, a person with vision. You led others, sometimes with excessive pressure.",
+      "Past: In the past ambitions led to dictatorship and excessive pressure.",
+      "Past: You learned to lead others and inspire."
+    ],
+    "present": [
+      "Present: Now it is important to remain confident without suppressing others. Your fire should warm, not burn.",
+      "Present: It is important now to lead gently without suppressing another's will.",
+      "Present: Now is a time of confident leadership."
+    ],
+    "future": [
+      "Future: With wise leadership, the future will bring the realization of large-scale projects. Dictatorship will lead to rebellion.",
+      "Future: Excessive pressure will turn into rebellion.",
+      "Future: Large-scale projects and recognition lie ahead."
+    ]
+  },
+  {
+    "id": 76,
+    "past": [
+      "Past: In the past you managed your emotions with mastery and were a reliable support in relationships. You combined depth with control.",
+      "Past: In the past you hid emotions behind outward calm.",
+      "Past: You knew how to be a support and preserve depth of feeling."
+    ],
+    "present": [
+      "Present: Now it is important not to suppress feelings for the sake of outward calm. True maturity allows you to show emotions as well.",
+      "Present: It is important now to let feelings show honestly.",
+      "Present: Now is a time of emotional maturity."
+    ],
+    "future": [
+      "Future: If you maintain balance, the future will bring harmony in relationships and inner peace. Excessive control will push loved ones away.",
+      "Future: Suppressed feelings will lead to detachment.",
+      "Future: Warmth and deep mutual understanding with loved ones lie ahead."
+    ]
+  },
+  {
+    "id": 77,
+    "past": [
+      "Past: In the past you embodied intellectual justice, solved complex problems, and established order through reason.",
+      "Past: In the past cold logic made you harsh.",
+      "Past: You knew how to make balanced and fair decisions."
+    ],
+    "present": [
+      "Present: Now it is important not to turn principle into coldness. Truth is higher than personal ambitions.",
+      "Present: It is important now to combine principles with compassion.",
+      "Present: Now is a time of clear and impartial thinking."
+    ],
+    "future": [
+      "Future: With honesty and impartiality, the future will bring authority and right decisions. Dogmatism will lead to conflicts.",
+      "Future: If you cling to rigid rules without flexibility, disputes and estrangement are possible.",
+      "Future: Respect for impartiality and clear decisions lies ahead."
+    ]
+  }
+]

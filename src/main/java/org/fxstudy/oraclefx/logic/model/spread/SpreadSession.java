@@ -20,8 +20,8 @@ public final class SpreadSession {
     private final int totalPositions;
     private final Optional<QuestionText> question;
     private final boolean hasAutoShuffled;
-    private final ReadingComposer readingComposer;
     private final List<Card> drawnCards = new ArrayList<>();
+    private ReadingComposer readingComposer;
     private Reading completedReading;
 
     public SpreadSession(
@@ -92,6 +92,10 @@ public final class SpreadSession {
         return question.map(QuestionText::text);
     }
 
+    public boolean hasCompletedReading() {
+        return completedReading != null;
+    }
+
     /**
      * Вытягивает ровно одну карту из колоды и назначает её следующей позиции по порядку кликов.
      */
@@ -117,6 +121,31 @@ public final class SpreadSession {
         if (completedReading == null) {
             completedReading = Objects.requireNonNull(readingComposer.compose(this), "reading");
         }
+        return completedReading;
+    }
+
+    /**
+     * Заменяет компоновщик для ещё не собранного предсказания, чтобы будущее
+     * завершение использовало актуальные язык и правила.
+     */
+    public void replaceReadingComposer(ReadingComposer readingComposer) {
+        this.readingComposer = Objects.requireNonNull(readingComposer, "readingComposer");
+    }
+
+    /**
+     * Пересобирает уже готовое предсказание, сохраняя вытянутые карты.
+     */
+    public Reading recompose(ReadingComposer readingComposer) {
+        Objects.requireNonNull(readingComposer, "readingComposer");
+        if (!isComplete()) {
+            throw new IllegalStateException("Ход расклада ещё не завершён: осталось позиций " + remainingChoices());
+        }
+        Reading previousReading = complete();
+        Reading recomposedReading = Objects.requireNonNull(readingComposer.compose(this), "reading");
+        if (!recomposedReading.cards().equals(previousReading.cards())) {
+            throw new IllegalArgumentException("Пересборка предсказания не должна менять вытянутые карты");
+        }
+        completedReading = recomposedReading;
         return completedReading;
     }
 }

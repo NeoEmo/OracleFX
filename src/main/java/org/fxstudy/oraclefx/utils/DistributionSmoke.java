@@ -4,11 +4,13 @@ import java.io.IOException;
 import java.net.URL;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.jar.JarFile;
 import org.fxstudy.oraclefx.logic.model.deck.DeckKind;
 import org.fxstudy.oraclefx.logic.service.content.TarotCatalog;
 import org.fxstudy.oraclefx.logic.service.content.TarotContentLoader;
+import org.fxstudy.oraclefx.logic.service.i18n.InterfaceLanguage;
 import org.fxstudy.oraclefx.resources.ResourcePaths;
 
 /**
@@ -20,54 +22,68 @@ public final class DistributionSmoke {
     private static final int CARD_COUNT = DeckKind.FULL.size();
     private static final int MAJOR_ARCANA_COUNT = 22;
     private static final int THREE_CARD_POSITION_COUNT = 3;
-    private static final List<String> REQUIRED_ENTRIES = List.of(
-            "module-info.class",
-            classpathEntry(ResourcePaths.fixture("cards.json")),
-            classpathEntry(ResourcePaths.fixture("predictions/question.json")),
-            classpathEntry(ResourcePaths.fixture("predictions/full-one.json")),
-            classpathEntry(ResourcePaths.fixture("predictions/major-one.json")),
-            classpathEntry(ResourcePaths.fixture("predictions/three-card.json")),
-            classpathEntry(ResourcePaths.fixture("text/oracle.json")),
-            messagesEntry(""),
-            messagesEntry("_en"),
-            classpathEntry(ResourcePaths.font("PT_Serif-Web-Regular.ttf")),
-            classpathEntry(ResourcePaths.font("PT_Serif-Web-Bold.ttf")),
-            classpathEntry(ResourcePaths.font("PT_Serif-Web-Italic.ttf")),
-            classpathEntry(ResourcePaths.font("PT_Serif-Web-BoldItalic.ttf")),
-            classpathEntry(ResourcePaths.font("OFL.txt")),
-            classpathEntry(ResourcePaths.FXML_VIEW),
-            classpathEntry(ResourcePaths.STYLES_CSS),
-            classpathEntry(ResourcePaths.THEME_CSS),
-            classpathEntry(ResourcePaths.music("AUTHORS.md")),
-            classpathEntry(ResourcePaths.music("Nocturnal-Ritual.mp3")),
-            classpathEntry(ResourcePaths.music("Nocturnal-Ritual-2.mp3")),
-            classpathEntry(ResourcePaths.music("Fortune-Tellers-Chamber.mp3")),
-            classpathEntry(ResourcePaths.music("Fortune-Tellers-Chamber-2.mp3")),
-            classpathEntry(ResourcePaths.sfx("AUTHORS.md")),
-            classpathEntry(ResourcePaths.sfx("ui/ui-click.wav")),
-            classpathEntry(ResourcePaths.sfx("ui/reset.wav")),
-            classpathEntry(ResourcePaths.sfx("cardSound/card-drop.wav")),
-            classpathEntry(ResourcePaths.sfx("cardSound/card-pick.wav")),
-            classpathEntry(ResourcePaths.sfx("cardSound/card-flip.wav")),
-            classpathEntry(ResourcePaths.sfx("cardSound/card-flip-2.wav")),
-            classpathEntry(ResourcePaths.sfx("cardSound/card-shuffle.wav")),
-            classpathEntry(ResourcePaths.sfx("prediction/prediction-reveal.wav")),
-            classpathEntry(ResourcePaths.sfx("oracle/oracle-voice.wav")),
-            classpathEntry(ResourcePaths.sfx("oracle/oracle-blip.wav")),
-            classpathEntry(ResourcePaths.DEFAULT_CURSOR),
-            classpathEntry(ResourcePaths.INTERACTIVE_CURSOR),
-            classpathEntry(ResourcePaths.CARDS_DIRECTORY + "README.md")
+    private static final int VARIANT_COUNT = 3;
+    private static final List<String> FIXTURE_FILES = List.of(
+            "cards.json",
+            "predictions/question.json",
+            "predictions/full-one.json",
+            "predictions/major-one.json",
+            "predictions/three-card.json",
+            "text/oracle.json"
     );
+    private static final List<String> REQUIRED_ENTRIES = requiredEntries();
 
     private DistributionSmoke() {
+    }
+
+    private static List<String> requiredEntries() {
+        List<String> entries = new ArrayList<>();
+        entries.add("module-info.class");
+        for (InterfaceLanguage language : InterfaceLanguage.values()) {
+            for (String fixture : FIXTURE_FILES) {
+                entries.add(classpathEntry(ResourcePaths.fixture(language.code(), fixture)));
+            }
+        }
+        entries.addAll(List.of(
+                messagesEntry(""),
+                messagesEntry("_en"),
+                classpathEntry(ResourcePaths.font("PT_Serif-Web-Regular.ttf")),
+                classpathEntry(ResourcePaths.font("PT_Serif-Web-Bold.ttf")),
+                classpathEntry(ResourcePaths.font("PT_Serif-Web-Italic.ttf")),
+                classpathEntry(ResourcePaths.font("PT_Serif-Web-BoldItalic.ttf")),
+                classpathEntry(ResourcePaths.font("OFL.txt")),
+                classpathEntry(ResourcePaths.FXML_VIEW),
+                classpathEntry(ResourcePaths.STYLES_CSS),
+                classpathEntry(ResourcePaths.THEME_CSS),
+                classpathEntry(ResourcePaths.music("AUTHORS.md")),
+                classpathEntry(ResourcePaths.music("Nocturnal-Ritual.mp3")),
+                classpathEntry(ResourcePaths.music("Nocturnal-Ritual-2.mp3")),
+                classpathEntry(ResourcePaths.music("Fortune-Tellers-Chamber.mp3")),
+                classpathEntry(ResourcePaths.music("Fortune-Tellers-Chamber-2.mp3")),
+                classpathEntry(ResourcePaths.sfx("AUTHORS.md")),
+                classpathEntry(ResourcePaths.sfx("ui/ui-click.wav")),
+                classpathEntry(ResourcePaths.sfx("ui/reset.wav")),
+                classpathEntry(ResourcePaths.sfx("cardSound/card-drop.wav")),
+                classpathEntry(ResourcePaths.sfx("cardSound/card-pick.wav")),
+                classpathEntry(ResourcePaths.sfx("cardSound/card-flip.wav")),
+                classpathEntry(ResourcePaths.sfx("cardSound/card-flip-2.wav")),
+                classpathEntry(ResourcePaths.sfx("cardSound/card-shuffle.wav")),
+                classpathEntry(ResourcePaths.sfx("prediction/prediction-reveal.wav")),
+                classpathEntry(ResourcePaths.sfx("oracle/oracle-voice.wav")),
+                classpathEntry(ResourcePaths.sfx("oracle/oracle-blip.wav")),
+                classpathEntry(ResourcePaths.DEFAULT_CURSOR),
+                classpathEntry(ResourcePaths.INTERACTIVE_CURSOR),
+                classpathEntry(ResourcePaths.CARDS_DIRECTORY + "README.md")
+        ));
+        return List.copyOf(entries);
     }
 
     private static String classpathEntry(String resourcePath) {
         return resourcePath.startsWith("/") ? resourcePath.substring(1) : resourcePath;
     }
 
-    private static String messagesEntry(String localeSuffix) {
-        return ResourcePaths.MESSAGES_BUNDLE.replace('.', '/') + localeSuffix + ".properties";
+    private static String messagesEntry(String languageSuffix) {
+        return ResourcePaths.MESSAGES_BUNDLE.replace('.', '/') + languageSuffix + ".properties";
     }
 
     @SuppressWarnings("java:S1172")
@@ -114,27 +130,51 @@ public final class DistributionSmoke {
     }
 
     private static void checkCatalogContent() {
-        TarotCatalog catalog = TarotCatalog.standard();
+        for (InterfaceLanguage language : InterfaceLanguage.values()) {
+            checkCatalogContent(TarotCatalog.standard(language));
+            TarotContentLoader.loadOracleText(language);
+        }
+    }
+
+    private static void checkCatalogContent(TarotCatalog catalog) {
         for (int cardId = 0; cardId < CARD_COUNT; cardId++) {
-            if (catalog.cardName(cardId).isBlank()
-                    || catalog.prediction(cardId).isBlank()
-                    || catalog.userPrediction(cardId).isBlank()) {
-                throw new IllegalStateException("Пустой контент для карты " + cardId);
+            if (catalog.cardName(cardId).isBlank()) {
+                throw new IllegalStateException("Пустое название карты " + cardId);
             }
+            checkVariants(catalog.predictionVariants(cardId), "Пустое предсказание карты " + cardId);
+            checkVariants(catalog.userPredictionVariants(cardId), "Пустое толкование вопроса карты " + cardId);
             checkThreeCardContent(catalog, cardId);
         }
         for (int cardId = 0; cardId < MAJOR_ARCANA_COUNT; cardId++) {
-            if (catalog.majorPrediction(cardId).isBlank()) {
-                throw new IllegalStateException("Пустое предсказание старшего аркана " + cardId);
+            if (catalog.majorPredictionVariants(cardId).size() != VARIANT_COUNT) {
+                throw new IllegalStateException("Неверное число вариантов старшего аркана " + cardId);
+            }
+            for (int variantIndex = 0; variantIndex < VARIANT_COUNT; variantIndex++) {
+                if (catalog.majorPrediction(cardId, variantIndex).isBlank()) {
+                    throw new IllegalStateException(
+                            "Пустое предсказание старшего аркана " + cardId + " вариант " + variantIndex
+                    );
+                }
             }
         }
-        TarotContentLoader.loadOracleText();
     }
 
     private static void checkThreeCardContent(TarotCatalog catalog, int cardId) {
         for (int position = 0; position < THREE_CARD_POSITION_COUNT; position++) {
-            if (catalog.predictionX3(cardId, position).isBlank()) {
-                throw new IllegalStateException("Пустой трёхкарточный текст для карты " + cardId);
+            checkVariants(
+                    catalog.predictionX3Variants(cardId, position),
+                    "Пустой трёхкарточный текст для карты " + cardId + " позиция " + position
+            );
+        }
+    }
+
+    private static void checkVariants(List<String> variants, String message) {
+        if (variants.size() != VARIANT_COUNT) {
+            throw new IllegalStateException(message + ": ожидалось вариантов " + VARIANT_COUNT);
+        }
+        for (String variant : variants) {
+            if (variant.isBlank()) {
+                throw new IllegalStateException(message);
             }
         }
     }

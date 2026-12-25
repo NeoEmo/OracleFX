@@ -13,7 +13,6 @@ import javafx.scene.control.TextField;
 import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
 import org.fxstudy.oraclefx.logic.model.deck.DeckKind;
-import org.fxstudy.oraclefx.logic.model.prediction.OracleText;
 import org.fxstudy.oraclefx.logic.model.prediction.QuestionText;
 import org.fxstudy.oraclefx.logic.model.prediction.SpreadSize;
 import org.fxstudy.oraclefx.logic.service.content.OracleTextService;
@@ -74,7 +73,11 @@ public class TarotController implements SettingsMenuActions, ReadingFlowActions 
         dependencies.soundEffects().applySettings(soundSettings);
         dependencies.musicEngine().start(soundSettings);
         messages = new Messages(language);
-        OracleText oracleText = OracleTextService.load(messages);
+        dependencies.tarotService().setLanguage(language);
+        if (tarot != null) {
+            tarot.setLanguage(language);
+        }
+        OracleTextService oracleTextService = dependencies.oracleTextService();
         applyCursorPolicy();
         settingsMenuComponent = new SettingsMenu(settingsMenu, soundSettings, this);
         installQuestionLengthLimit();
@@ -87,7 +90,7 @@ public class TarotController implements SettingsMenuActions, ReadingFlowActions 
                 card,
                 prediction,
                 messages,
-                oracleText
+                oracleTextService
         );
         refreshInterfaceTexts();
         AutoHeightTextArea cardAutoHeight = new AutoHeightTextArea(card);
@@ -159,9 +162,12 @@ public class TarotController implements SettingsMenuActions, ReadingFlowActions 
         }
         language = selectedLanguage;
         messages = new Messages(language);
-        OracleText oracleText = OracleTextService.load(messages);
         dependencies.languagePreferences().save(language);
-        readingFlow.updateTexts(messages, oracleText);
+        dependencies.tarotService().setLanguage(language);
+        if (tarot != null) {
+            tarot.setLanguage(language);
+        }
+        readingFlow.relocalize(messages);
         refreshInterfaceTexts();
     }
 

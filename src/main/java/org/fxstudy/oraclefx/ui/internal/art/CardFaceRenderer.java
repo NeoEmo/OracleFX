@@ -9,6 +9,7 @@ import javafx.scene.paint.RadialGradient;
 import javafx.scene.paint.Stop;
 import javafx.scene.text.FontWeight;
 import org.fxstudy.oraclefx.logic.model.card.Card;
+import org.fxstudy.oraclefx.logic.service.i18n.InterfaceLanguage;
 import org.fxstudy.oraclefx.ui.internal.art.major.MajorArcanaRenderer;
 import org.fxstudy.oraclefx.ui.internal.art.minor.MinorArcanaRenderer;
 
@@ -206,7 +207,7 @@ final class CardFaceRenderer {
         CardDrawingPrimitives.drawLine(graphics, 182, 470, 256, 470, 1.0, CardPalette.goldColor(0.45));
         CardDrawingPrimitives.drawStar(graphics, 150, 470, 4, 5.0, 1.2, 0, CardPalette.goldColor(0.85));
         // Верхний ранг
-        String topLabel = CardVisuals.cardTopLabel(card);
+        String topLabel = CardVisuals.cardTopLabel(card, InterfaceLanguage.RU);
         double topFontSize = CardVisuals.isCourtCard(card) ? 13.0 : 21.0;
         CardDrawingPrimitives.drawText(
                 graphics,
@@ -224,7 +225,7 @@ final class CardFaceRenderer {
             CardDrawingPrimitives.drawMiniSuit(graphics, CardVisuals.cardSuit(card), 216, 47, 0.55);
         }
         // Название карты
-        String captionText = CardVisuals.cardCaption(card);
+        String captionText = CardVisuals.cardCaption(card, InterfaceLanguage.RU);
         double captionFontSize = 15.0;
         while (captionFontSize > 9.0 && captionText.length() * captionFontSize * 0.70 > 228) {
             captionFontSize -= 0.5;

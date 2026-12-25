@@ -1,41 +1,73 @@
 package org.fxstudy.oraclefx.logic.service.content;
 
 import java.util.EnumMap;
+import java.util.List;
 import java.util.Map;
-import org.fxstudy.oraclefx.logic.model.prediction.OracleText;
+import org.fxstudy.oraclefx.logic.model.prediction.OracleTextVariants;
 import org.fxstudy.oraclefx.logic.model.prediction.SpreadPosition;
 
 /**
- * Плоская JSON-форма текста Оракула; преобразуется в доменный {@link OracleText}.
+ * Плоская JSON-форма текста Оракула; преобразуется в доменный {@link OracleTextVariants}.
+ * Каждое динамическое поле содержит три варианта, подписи позиций — фиксированные строки.
  */
 public record OracleTextJson(
-        String welcome,
-        String intro,
-        String drawPrompt,
-        String pastPrompt,
-        String presentPrompt,
-        String futurePrompt,
+        List<String> welcome,
+        List<String> intro,
+        List<String> drawPrompt,
+        List<String> pastPrompt,
+        List<String> presentPrompt,
+        List<String> futurePrompt,
         String pastLabel,
         String presentLabel,
         String futureLabel,
-        String reshufflePhrase
+        List<String> reshufflePhrase
 ) {
-    OracleText toOracleText() {
-        return new OracleText(
-                welcome,
-                intro,
-                drawPrompt,
-                positionTexts(pastPrompt, presentPrompt, futurePrompt),
-                positionTexts(pastLabel, presentLabel, futureLabel),
-                reshufflePhrase
+    static final int VARIANT_COUNT = 3;
+
+    OracleTextVariants toOracleTextVariants() {
+        return new OracleTextVariants(
+                requireVariants(welcome, "welcome"),
+                requireVariants(intro, "intro"),
+                requireVariants(drawPrompt, "drawPrompt"),
+                positionPromptVariants(
+                        requireVariants(pastPrompt, "pastPrompt"),
+                        requireVariants(presentPrompt, "presentPrompt"),
+                        requireVariants(futurePrompt, "futurePrompt")
+                ),
+                positionLabels(
+                        requireLabel(pastLabel, "pastLabel"),
+                        requireLabel(presentLabel, "presentLabel"),
+                        requireLabel(futureLabel, "futureLabel")
+                ),
+                requireVariants(reshufflePhrase, "reshufflePhrase")
         );
     }
 
-    private static Map<SpreadPosition, String> positionTexts(String past, String present, String future) {
-        EnumMap<SpreadPosition, String> texts = new EnumMap<>(SpreadPosition.class);
-        texts.put(SpreadPosition.PAST, past);
-        texts.put(SpreadPosition.PRESENT, present);
-        texts.put(SpreadPosition.FUTURE, future);
-        return texts;
+    private static List<String> requireVariants(List<String> variants, String fieldName) {
+        return TarotContentLoader.requireVariants(variants, fieldName);
+    }
+
+    private static String requireLabel(String label, String fieldName) {
+        return TarotContentLoader.requireNonBlank(label, fieldName);
+    }
+
+    private static Map<SpreadPosition, List<String>> positionPromptVariants(
+            List<String> past,
+            List<String> present,
+            List<String> future
+    ) {
+        EnumMap<SpreadPosition, List<String>> prompts = new EnumMap<>(SpreadPosition.class);
+        prompts.put(SpreadPosition.PAST, past);
+        prompts.put(SpreadPosition.PRESENT, present);
+        prompts.put(SpreadPosition.FUTURE, future);
+        return prompts;
+    }
+
+    private static Map<SpreadPosition, String> positionLabels(String past, String present, String future) {
+        EnumMap<SpreadPosition, String> labels = new EnumMap<>(SpreadPosition.class);
+        labels.put(SpreadPosition.PAST, past);
+        labels.put(SpreadPosition.PRESENT, present);
+        labels.put(SpreadPosition.FUTURE, future);
+        return labels;
     }
 }
