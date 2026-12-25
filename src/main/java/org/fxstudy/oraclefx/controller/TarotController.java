@@ -73,6 +73,10 @@ public class TarotController implements SettingsMenuActions, ReadingFlowActions 
         dependencies.soundEffects().applySettings(soundSettings);
         dependencies.musicEngine().start(soundSettings);
         messages = new Messages(language);
+        dependencies.tarotService().setLanguage(language);
+        if (tarot != null) {
+            tarot.setLanguage(language);
+        }
         OracleTextService oracleTextService = dependencies.oracleTextService();
         applyCursorPolicy();
         settingsMenuComponent = new SettingsMenu(settingsMenu, soundSettings, this);
@@ -159,7 +163,11 @@ public class TarotController implements SettingsMenuActions, ReadingFlowActions 
         language = selectedLanguage;
         messages = new Messages(language);
         dependencies.languagePreferences().save(language);
-        readingFlow.updateTexts(messages);
+        dependencies.tarotService().setLanguage(language);
+        if (tarot != null) {
+            tarot.setLanguage(language);
+        }
+        readingFlow.relocalize(messages);
         refreshInterfaceTexts();
     }
 

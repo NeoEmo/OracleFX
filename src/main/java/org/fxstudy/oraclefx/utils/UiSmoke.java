@@ -53,7 +53,9 @@ import javafx.stage.Window;
 import org.fxstudy.oraclefx.controller.TarotController;
 import org.fxstudy.oraclefx.controller.TarotControllerDependencies;
 import org.fxstudy.oraclefx.launcher.TarotApplication;
+import org.fxstudy.oraclefx.logic.model.card.Card;
 import org.fxstudy.oraclefx.logic.model.deck.DeckKind;
+import org.fxstudy.oraclefx.logic.model.prediction.MajorPrediction;
 import org.fxstudy.oraclefx.logic.model.prediction.OracleTextVariants;
 import org.fxstudy.oraclefx.logic.model.prediction.QuestionText;
 import org.fxstudy.oraclefx.logic.model.prediction.SpreadPosition;
@@ -62,6 +64,7 @@ import org.fxstudy.oraclefx.logic.service.audio.OracleBlipRhythm;
 import org.fxstudy.oraclefx.logic.service.audio.SilentMusicEngine;
 import org.fxstudy.oraclefx.logic.service.audio.SilentSoundEffects;
 import org.fxstudy.oraclefx.logic.service.content.OracleTextService;
+import org.fxstudy.oraclefx.logic.service.content.TarotCatalog;
 import org.fxstudy.oraclefx.logic.service.game.TarotService;
 import org.fxstudy.oraclefx.logic.service.i18n.InterfaceLanguage;
 import org.fxstudy.oraclefx.logic.service.i18n.Messages;
@@ -136,6 +139,8 @@ public final class UiSmoke {
     private static final String MUSIC_VOLUME_VALUE_ID = "musicVolumeValue";
     private static final String SFX_VOLUME_VALUE_ID = "sfxVolumeValue";
     private static final int SETTINGS_MENU_ITEM_COUNT = 13;
+    private static final TarotCatalog RUSSIAN_CATALOG = TarotCatalog.standard(InterfaceLanguage.RU);
+    private static final TarotCatalog ENGLISH_CATALOG = TarotCatalog.standard(InterfaceLanguage.EN);
 
     private UiSmoke() {
     }
@@ -841,6 +846,18 @@ public final class UiSmoke {
         String cardTextBeforeSwitch = onFxThread(() -> controller.card.getText());
         String chatTextBeforeSwitch = onFxThread(() -> controller.chat.getText());
         String predictionTextBeforeSwitch = onFxThread(() -> controller.prediction.getText());
+        int singleCardId = cardIdByName(RUSSIAN_CATALOG, cardTextBeforeSwitch);
+        int fullOneVariantIndex = variantIndex(
+                RUSSIAN_CATALOG.predictionVariants(singleCardId),
+                predictionTextBeforeSwitch,
+                "вариант предсказания одной карты"
+        );
+        String expectedEnglishCardText = ENGLISH_CATALOG.cardName(singleCardId);
+        String expectedEnglishPrediction = ENGLISH_CATALOG.predictionVariants(singleCardId).get(fullOneVariantIndex);
+        OracleTextVariants englishOracle = oracleService.variants(InterfaceLanguage.EN);
+        String expectedEnglishChat = englishOracle
+            .intro()
+            .get(variantIndex(oracleText.intro(), chatTextBeforeSwitch, "вступление Оракула на одной карте"));
         selectLanguage(controller, InterfaceLanguage.EN);
         assertLanguageUi(
                 scene,
@@ -860,15 +877,26 @@ public final class UiSmoke {
                 "реальные пользовательские настройки не изменены"
         );
         assertEquals(
-                cardTextBeforeSwitch,
+                expectedEnglishCardText,
                 onFxThread(() -> controller.card.getText()),
-                "карта не очищена при смене языка"
+                "карта переведена на английский без смены вытянутой карты"
         );
-        assertEquals(chatTextBeforeSwitch, onFxThread(() -> controller.chat.getText()), "чат не очищен при смене языка");
         assertEquals(
-                predictionTextBeforeSwitch,
+                expectedEnglishPrediction,
                 onFxThread(() -> controller.prediction.getText()),
-                "предсказание не очищено при смене языка"
+                "предсказание переведено на английский с сохранением варианта"
+        );
+        assertEquals(
+                expectedEnglishChat,
+                onFxThread(() -> controller.chat.getText()),
+                "реплика Оракула переведена на английский с сохранением варианта"
+        );
+        assertEquals(TarotPhase.COMPLETE, onFxThread(controller.tarot::phase), "расклад остался завершённым");
+        assertEquals(ONE_CARD_COUNT, onFxThread(controller.tarot::slotCount), "карта осталась на сцене");
+        assertEquals(
+                SlotRevealState.REVEALED,
+                onFxThread(() -> controller.tarot.slotState(0)),
+                "карта осталась раскрытой"
         );
         WritableImage englishFrame = snapshot(scene);
         save(englishFrame, outputDirectory.resolve("03b-one-card-english.png"));
@@ -887,12 +915,22 @@ public final class UiSmoke {
         assertEquals(
                 cardTextBeforeSwitch,
                 onFxThread(() -> controller.card.getText()),
-                "карта сохранена после возврата языка"
+                "карта восстановлена после возврата языка"
         );
         assertEquals(
                 predictionTextBeforeSwitch,
                 onFxThread(() -> controller.prediction.getText()),
-                "предсказание сохранено после возврата языка"
+                "предсказание восстановлено после возврата языка"
+        );
+        assertEquals(
+                chatTextBeforeSwitch,
+                onFxThread(() -> controller.chat.getText()),
+                "реплика Оракула восстановлена после возврата языка"
+        );
+        assertEquals(
+                SlotRevealState.REVEALED,
+                onFxThread(() -> controller.tarot.slotState(0)),
+                "карта осталась раскрытой после возврата языка"
         );
     }
 
@@ -905,7 +943,9 @@ public final class UiSmoke {
             double oneCardHeight,
             RecordingSoundEffects soundEffects
     ) throws Exception {
+        Messages english = new Messages(InterfaceLanguage.EN);
         OracleTextVariants oracleText = oracleService.variants(InterfaceLanguage.RU);
+        OracleTextVariants englishOracle = oracleService.variants(InterfaceLanguage.EN);
         onFxThread(() -> {
             findButton(scene, FULL_DECK_THREE_BUTTON_SELECTOR).fire();
             return null;
@@ -956,6 +996,84 @@ public final class UiSmoke {
         String firstCardName = onFxThread(() -> controller.card.getText());
         assertNonBlank(firstCardName, "имя первой выбранной карты");
         assertEquals(1, positionLabels(scene).size(), "одна подпись после первой карты");
+        assertPositionLabel(scene, controller, oracleText.labelForPosition(SpreadPosition.PAST), 2);
+        String presentPromptBeforeSwitch = onFxThread(() -> controller.chat.getText());
+        String expectedEnglishPresentPrompt = englishOracle
+            .promptsForPosition(SpreadPosition.PRESENT)
+            .get(
+                    variantIndex(
+                            oracleText.promptsForPosition(SpreadPosition.PRESENT),
+                            presentPromptBeforeSwitch,
+                            "призыв выбрать карту настоящего"
+                    )
+            );
+        int firstCardId = cardIdByName(RUSSIAN_CATALOG, firstCardName);
+        String expectedEnglishFirstCard = ENGLISH_CATALOG.cardName(firstCardId);
+        selectLanguage(controller, InterfaceLanguage.EN);
+        assertLanguageUi(
+                scene,
+                controller,
+                english,
+                english.questionPlaceholder(),
+                english.deckCounter(DeckKind.FULL, FULL_DECK_SIZE - 2, FULL_DECK_SIZE),
+                "английский во время незавершённого расклада на три карты"
+        );
+        assertEquals(
+                expectedEnglishFirstCard,
+                onFxThread(() -> controller.card.getText()),
+                "уже открытая карта переведена на английский без сброса расклада"
+        );
+        assertEquals(
+                "",
+                onFxThread(() -> controller.prediction.getText()),
+                "предсказание остаётся пустым до завершения расклада"
+        );
+        assertEquals(
+                expectedEnglishPresentPrompt,
+                onFxThread(() -> controller.chat.getText()),
+                "текущий призыв Оракула переведён на английский с сохранением варианта"
+        );
+        assertEquals(
+                TarotPhase.AWAITING_CHOICE,
+                onFxThread(controller.tarot::phase),
+                "незавершённый расклад сохранил фазу ожидания выбора"
+        );
+        assertEquals(THREE_CARD_COUNT, onFxThread(controller.tarot::slotCount), "три слота сохранены при смене языка");
+        assertEquals(
+                SlotRevealState.REVEALED,
+                onFxThread(() -> controller.tarot.slotState(2)),
+                "раскрытая карта осталась раскрытой"
+        );
+        assertEquals(
+                SlotRevealState.COVERED,
+                onFxThread(() -> controller.tarot.slotState(0)),
+                "закрытая карта осталась закрытой"
+        );
+        assertEquals(1, positionLabels(scene).size(), "подпись позиции сохранена при смене языка");
+        assertPositionLabel(scene, controller, englishOracle.labelForPosition(SpreadPosition.PAST), 2);
+        WritableImage englishPartialFrame = snapshot(scene);
+        save(englishPartialFrame, outputDirectory.resolve("04a-three-after-first-english.png"));
+        assertHasContent(englishPartialFrame, "незавершённый расклад на английском");
+
+        selectLanguage(controller, InterfaceLanguage.RU);
+        assertLanguageUi(
+                scene,
+                controller,
+                russian,
+                russian.questionPlaceholder(),
+                russian.deckCounter(DeckKind.FULL, FULL_DECK_SIZE - 2, FULL_DECK_SIZE),
+                "русский во время незавершённого расклада на три карты"
+        );
+        assertEquals(
+                firstCardName,
+                onFxThread(() -> controller.card.getText()),
+                "имя первой карты восстановлено на русском"
+        );
+        assertEquals(
+                presentPromptBeforeSwitch,
+                onFxThread(() -> controller.chat.getText()),
+                "текущий призыв Оракула восстановлен на русском"
+        );
         assertPositionLabel(scene, controller, oracleText.labelForPosition(SpreadPosition.PAST), 2);
         WritableImage afterFirstLabelFrame = snapshot(scene);
         save(afterFirstLabelFrame, outputDirectory.resolve("04a-three-after-first.png"));
@@ -1047,6 +1165,114 @@ public final class UiSmoke {
                 russian.deckCounter(DeckKind.FULL, FULL_DECK_SIZE - 4, FULL_DECK_SIZE),
                 "счётчик после расклада на три карты полной колоды"
         );
+
+        String threeCardChatBeforeSwitch = onFxThread(() -> controller.chat.getText());
+        String threeCardPredictionBeforeSwitch = onFxThread(() -> controller.prediction.getText());
+        String[] threeCardNames = threeCardsText.split("\n\n", -1);
+        String[] threeCardPredictionLines = threeCardPredictionBeforeSwitch.split("\n\n", -1);
+        if (threeCardNames.length != THREE_CARD_COUNT || threeCardPredictionLines.length != THREE_CARD_COUNT) {
+            throw new IllegalStateException(
+                    "Ожидались три карты и три строки предсказания: " + threeCardsText + " / " + threeCardPredictionBeforeSwitch
+            );
+        }
+        int[] threeCardIds = new int[THREE_CARD_COUNT];
+        int[] threeCardVariantIndices = new int[THREE_CARD_COUNT];
+        StringBuilder expectedEnglishCardsText = new StringBuilder();
+        StringBuilder expectedEnglishPredictionText = new StringBuilder();
+        for (int positionIndex = 0; positionIndex < THREE_CARD_COUNT; positionIndex++) {
+            threeCardIds[positionIndex] = cardIdByName(RUSSIAN_CATALOG, threeCardNames[positionIndex]);
+            threeCardVariantIndices[positionIndex] = variantIndex(
+                    RUSSIAN_CATALOG.predictionX3Variants(threeCardIds[positionIndex], positionIndex),
+                    threeCardPredictionLines[positionIndex],
+                    "вариант предсказания позиции " + positionIndex
+            );
+            if (positionIndex > 0) {
+                expectedEnglishCardsText.append("\n\n");
+                expectedEnglishPredictionText.append("\n\n");
+            }
+            expectedEnglishCardsText.append(ENGLISH_CATALOG.cardName(threeCardIds[positionIndex]));
+            expectedEnglishPredictionText.append(ENGLISH_CATALOG
+                .predictionX3Variants(threeCardIds[positionIndex], positionIndex)
+                .get(threeCardVariantIndices[positionIndex])
+            );
+        }
+        String expectedEnglishThreeCardChat = englishOracle
+            .intro()
+            .get(variantIndex(oracleText.intro(), threeCardChatBeforeSwitch, "вступление Оракула на трёх картах"));
+
+        selectLanguage(controller, InterfaceLanguage.EN);
+        assertLanguageUi(
+                scene,
+                controller,
+                english,
+                english.questionPlaceholder(),
+                english.deckCounter(DeckKind.FULL, FULL_DECK_SIZE - 4, FULL_DECK_SIZE),
+                "английский интерфейс расклада на три карты"
+        );
+        assertEquals(
+                expectedEnglishCardsText.toString(),
+                onFxThread(() -> controller.card.getText()),
+                "три карты переведены на английский без потери порядка"
+        );
+        assertEquals(
+                expectedEnglishPredictionText.toString(),
+                onFxThread(() -> controller.prediction.getText()),
+                "предсказание трёх карт переведено с сохранением независимых вариантов"
+        );
+        assertEquals(
+                expectedEnglishThreeCardChat,
+                onFxThread(() -> controller.chat.getText()),
+                "реплика Оракула на трёх картах переведена с сохранением варианта"
+        );
+        assertEquals(
+                TarotPhase.COMPLETE,
+                onFxThread(controller.tarot::phase),
+                "расклад на три карты остался завершённым"
+        );
+        assertEquals(THREE_CARD_COUNT, onFxThread(controller.tarot::slotCount), "все три карты остались на сцене");
+        for (int slotIndex = 0; slotIndex < THREE_CARD_COUNT; slotIndex++) {
+            int currentSlotIndex = slotIndex;
+            assertEquals(
+                    SlotRevealState.REVEALED,
+                    onFxThread(() -> controller.tarot.slotState(currentSlotIndex)),
+                    "карта " + slotIndex + " осталась раскрытой"
+            );
+        }
+        assertEquals(THREE_CARD_COUNT, positionLabels(scene).size(), "три подписи позиций сохранены при смене языка");
+        assertPositionLabel(scene, controller, englishOracle.labelForPosition(SpreadPosition.PAST), 2);
+        assertPositionLabel(scene, controller, englishOracle.labelForPosition(SpreadPosition.PRESENT), 0);
+        assertPositionLabel(scene, controller, englishOracle.labelForPosition(SpreadPosition.FUTURE), 1);
+        WritableImage threeCardsEnglishFrame = snapshot(scene);
+        save(threeCardsEnglishFrame, outputDirectory.resolve("05a-three-cards-english.png"));
+        assertHasContent(threeCardsEnglishFrame, "расклад на три карты на английском");
+
+        selectLanguage(controller, InterfaceLanguage.RU);
+        assertLanguageUi(
+                scene,
+                controller,
+                russian,
+                russian.questionPlaceholder(),
+                russian.deckCounter(DeckKind.FULL, FULL_DECK_SIZE - 4, FULL_DECK_SIZE),
+                "русский интерфейс расклада на три карты после возврата"
+        );
+        assertEquals(
+                threeCardsText,
+                onFxThread(() -> controller.card.getText()),
+                "названия трёх карт восстановлены на русском"
+        );
+        assertEquals(
+                threeCardPredictionBeforeSwitch,
+                onFxThread(() -> controller.prediction.getText()),
+                "предсказание трёх карт восстановлено на русском с теми же вариантами"
+        );
+        assertEquals(
+                threeCardChatBeforeSwitch,
+                onFxThread(() -> controller.chat.getText()),
+                "реплика Оракула восстановлена на русском"
+        );
+        assertPositionLabel(scene, controller, oracleText.labelForPosition(SpreadPosition.PAST), 2);
+        assertPositionLabel(scene, controller, oracleText.labelForPosition(SpreadPosition.PRESENT), 0);
+        assertPositionLabel(scene, controller, oracleText.labelForPosition(SpreadPosition.FUTURE), 1);
         return threeCardHeight;
     }
 
@@ -1140,6 +1366,16 @@ public final class UiSmoke {
             throw new IllegalStateException("Высота области карт одной карты неожиданно выросла");
         }
 
+        String majorCardBeforeSwitch = onFxThread(() -> controller.card.getText());
+        String majorChatBeforeSwitch = onFxThread(() -> controller.chat.getText());
+        String majorPredictionBeforeSwitch = onFxThread(() -> controller.prediction.getText());
+        int majorCardId = cardIdByName(RUSSIAN_CATALOG, majorCardBeforeSwitch);
+        int majorVariantIndex = majorVariantIndex(RUSSIAN_CATALOG, majorCardId, majorPredictionBeforeSwitch);
+        String expectedEnglishMajorCard = ENGLISH_CATALOG.cardName(majorCardId);
+        String expectedEnglishMajorPrediction = formatMajorPrediction(ENGLISH_CATALOG, majorCardId, majorVariantIndex);
+        String expectedEnglishMajorChat = englishOracle
+            .intro()
+            .get(variantIndex(oracleText.intro(), majorChatBeforeSwitch, "вступление Оракула на старшем аркане"));
         selectLanguage(controller, InterfaceLanguage.EN);
         assertLanguageUi(
                 scene,
@@ -1148,6 +1384,26 @@ public final class UiSmoke {
                 english.questionPlaceholder(),
                 english.deckCounter(DeckKind.MAJOR_ARCANA, MAJOR_DECK_SIZE - 1, MAJOR_DECK_SIZE),
                 "английский перед вопросом"
+        );
+        assertEquals(
+                expectedEnglishMajorCard,
+                onFxThread(() -> controller.card.getText()),
+                "карта старшего аркана переведена на английский"
+        );
+        assertEquals(
+                expectedEnglishMajorPrediction,
+                onFxThread(() -> controller.prediction.getText()),
+                "пара энергия/совет старшего аркана переведена с сохранением варианта"
+        );
+        assertEquals(
+                expectedEnglishMajorChat,
+                onFxThread(() -> controller.chat.getText()),
+                "реплика Оракула после старшего аркана переведена"
+        );
+        assertEquals(
+                SlotRevealState.REVEALED,
+                onFxThread(() -> controller.tarot.slotState(0)),
+                "карта старшего аркана осталась раскрытой"
         );
         String questionCardTextBefore = onFxThread(() -> controller.card.getText());
         String questionChatTextBefore = onFxThread(() -> controller.chat.getText());
@@ -1234,6 +1490,17 @@ public final class UiSmoke {
 
         String questionChatText = onFxThread(() -> controller.chat.getText());
         String questionCardText = onFxThread(() -> controller.card.getText());
+        int questionCardId = cardIdByName(ENGLISH_CATALOG, questionCardText);
+        int englishQuestionVariantIndex =
+                questionVariantIndex(ENGLISH_CATALOG, english, QUESTION, questionCardId, questionPrediction);
+        String expectedRussianQuestionCard = RUSSIAN_CATALOG.cardName(questionCardId);
+        String expectedRussianQuestionPrediction = russian.questionAnswer(
+                QUESTION,
+                RUSSIAN_CATALOG.userPredictionVariants(questionCardId).get(englishQuestionVariantIndex)
+        );
+        String expectedRussianQuestionChat = oracleText
+            .intro()
+            .get(variantIndex(englishOracle.intro(), questionChatText, "вступление Оракула после вопроса"));
         selectLanguage(controller, InterfaceLanguage.RU);
         assertLanguageUi(
                 scene,
@@ -1244,19 +1511,26 @@ public final class UiSmoke {
                 "русский после вопроса"
         );
         assertEquals(
-                questionChatText,
+                expectedRussianQuestionChat,
                 onFxThread(() -> controller.chat.getText()),
-                "чат сохранён при смене языка после вопроса"
+                "чат переведён на русский с сохранением варианта после вопроса"
         );
         assertEquals(
-                questionCardText,
+                expectedRussianQuestionCard,
                 onFxThread(() -> controller.card.getText()),
-                "карта сохранена при смене языка после вопроса"
+                "карта переведена на русский при смене языка после вопроса"
         );
         assertEquals(
-                questionPrediction,
+                expectedRussianQuestionPrediction,
                 onFxThread(() -> controller.prediction.getText()),
-                "предсказание сохранено при смене языка после вопроса"
+                "обёртка вопроса и толкование переведены на русский с тем же вариантом"
+        );
+        assertEquals(TarotPhase.COMPLETE, onFxThread(controller.tarot::phase), "ответ на вопрос остался завершённым");
+        assertEquals(ONE_CARD_COUNT, onFxThread(controller.tarot::slotCount), "карта вопроса осталась на сцене");
+        assertEquals(
+                SlotRevealState.REVEALED,
+                onFxThread(() -> controller.tarot.slotState(0)),
+                "карта вопроса осталась раскрытой"
         );
         WritableImage questionFrame = snapshot(scene);
         save(questionFrame, outputDirectory.resolve("06-question.png"));
@@ -3667,6 +3941,55 @@ public final class UiSmoke {
             assertEquals(expected.muted(), muteItem.isSelected(), description + ": mute");
             return null;
         });
+    }
+
+    private static int cardIdByName(TarotCatalog catalog, String cardName) {
+        for (Card card : DeckKind.FULL.buildCards()) {
+            if (catalog.cardName(card.id()).equals(cardName)) {
+                return card.id();
+            }
+        }
+        throw new IllegalStateException("Не найдена карта по названию: " + cardName);
+    }
+
+    private static int variantIndex(List<String> variants, String text, String description) {
+        int index = variants.indexOf(text);
+        if (index < 0) {
+            throw new IllegalStateException(description + ": текст не входит в варианты: " + text);
+        }
+        return index;
+    }
+
+    private static int majorVariantIndex(TarotCatalog catalog, int cardId, String prediction) {
+        List<MajorPrediction.Variant> variants = catalog.majorPredictionVariants(cardId);
+        for (int variantIndex = 0; variantIndex < variants.size(); variantIndex++) {
+            MajorPrediction.Variant variant = variants.get(variantIndex);
+            if ((variant.energy() + "\n" + variant.action()).equals(prediction)) {
+                return variantIndex;
+            }
+        }
+        throw new IllegalStateException("Предсказание старшего аркана не входит в варианты: " + prediction);
+    }
+
+    private static String formatMajorPrediction(TarotCatalog catalog, int cardId, int variantIndex) {
+        MajorPrediction.Variant variant = catalog.majorPredictionVariants(cardId).get(variantIndex);
+        return variant.energy() + "\n" + variant.action();
+    }
+
+    private static int questionVariantIndex(
+            TarotCatalog catalog,
+            Messages messages,
+            String question,
+            int cardId,
+            String prediction
+    ) {
+        List<String> variants = catalog.userPredictionVariants(cardId);
+        for (int variantIndex = 0; variantIndex < variants.size(); variantIndex++) {
+            if (messages.questionAnswer(question, variants.get(variantIndex)).equals(prediction)) {
+                return variantIndex;
+            }
+        }
+        throw new IllegalStateException("Предсказание вопроса не входит в варианты: " + prediction);
     }
 
     private static void waitUntilTextStable(

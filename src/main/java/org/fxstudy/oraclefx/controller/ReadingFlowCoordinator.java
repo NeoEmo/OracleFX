@@ -1,9 +1,15 @@
 package org.fxstudy.oraclefx.controller;
 
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
 import java.util.Objects;
+import java.util.stream.Collectors;
 import javafx.scene.control.TextArea;
 import org.fxstudy.oraclefx.logic.model.card.Card;
 import org.fxstudy.oraclefx.logic.model.deck.DeckKind;
+import org.fxstudy.oraclefx.logic.model.prediction.OracleTextVariants;
 import org.fxstudy.oraclefx.logic.model.prediction.QuestionText;
 import org.fxstudy.oraclefx.logic.model.prediction.Reading;
 import org.fxstudy.oraclefx.logic.model.prediction.SpreadPosition;
@@ -12,6 +18,7 @@ import org.fxstudy.oraclefx.logic.model.spread.SpreadSession;
 import org.fxstudy.oraclefx.logic.service.audio.SoundEffects;
 import org.fxstudy.oraclefx.logic.service.content.OracleTextService;
 import org.fxstudy.oraclefx.logic.service.game.TarotService;
+import org.fxstudy.oraclefx.logic.service.i18n.InterfaceLanguage;
 import org.fxstudy.oraclefx.logic.service.i18n.Messages;
 import org.fxstudy.oraclefx.ui.OracleView;
 import org.fxstudy.oraclefx.ui.TarotView;
@@ -29,17 +36,21 @@ final class ReadingFlowCoordinator {
     private final OracleView oracle;
     private final TarotView tarot;
     private final TextArea chatArea;
+    private final TextArea cardArea;
+    private final TextArea predictionArea;
     private final ReadingFlowActions actions;
     private final OracleBlipSpeaker blipSpeaker;
     private final Typewriter chatTypewriter;
     private final Typewriter cardTypewriter;
     private final Typewriter predictionTypewriter;
     private final OracleTextService oracleTextService;
+    private final Map<Integer, SpreadPosition> positionBySlot = new LinkedHashMap<>();
     private Messages messages;
     private DeckKind activeDeck = DeckKind.FULL;
     private SpreadSession currentSession;
     private long interactionGeneration;
     private boolean isQuestionPromptAccepted;
+    private List<SpeechPart> currentSpeech = List.of();
 
     ReadingFlowCoordinator(
             TarotControllerDependencies dependencies,
@@ -59,6 +70,8 @@ final class ReadingFlowCoordinator {
         this.oracle = oracle;
         this.tarot = tarot;
         this.chatArea = chat;
+        this.cardArea = card;
+        this.predictionArea = prediction;
         this.messages = Objects.requireNonNull(messages, "messages");
         this.oracleTextService = Objects.requireNonNull(oracleTextService, "oracleTextService");
         this.blipSpeaker = new OracleBlipSpeaker(soundEffects);
@@ -72,13 +85,27 @@ final class ReadingFlowCoordinator {
         }
     }
 
-    void updateTexts(Messages messages) {
+    /**
+     * Переводит текущее состояние сценария на новый язык: сохраняет карты,
+     * колоду, счётчик и вопрос, пересобирает завершённый расклад с теми же
+     * индексами вариантов и обновляет видимые тексты и подписи.
+     */
+    void relocalize(Messages messages) {
         this.messages = Objects.requireNonNull(messages, "messages");
+        skipActiveTypewriters();
+        if (currentSession != null) {
+            tarotService.relocalize(currentSession, this.messages);
+        }
+        updateChatForLanguage();
+        updateCardForLanguage();
+        updatePredictionForLanguage();
+        updatePositionLabelsForLanguage();
+        blipSpeaker.reset();
     }
 
     void welcome() {
         chatArea.setEditable(false);
-        startOracleSpeech(oracleTextService.welcome(messages.language()));
+        startOracleSpeech(List.of(pickSpeechPart(SpeechKind.WELCOME, null)));
     }
 
     void launchSpread(DeckKind deckKind, SpreadSize spreadSize) {
@@ -87,7 +114,7 @@ final class ReadingFlowCoordinator {
         SpreadSession session = tarotService.startSpread(deckKind, spreadSize);
         currentSession = session;
         actions.refreshDeckCounter(activeDeck);
-        String firstPrompt = selectFirstPrompt(spreadSize);
+        SpeechPart firstPrompt = selectFirstPrompt(spreadSize);
         presentSession(session, spreadSize.count(), firstPrompt);
     }
 
@@ -102,7 +129,7 @@ final class ReadingFlowCoordinator {
         SpreadSession session = tarotService.startQuestion(question.text(), launchMessages);
         currentSession = session;
         actions.refreshDeckCounter(activeDeck);
-        presentSession(session, SpreadSize.ONE.count(), oracleTextService.drawPrompt(messages.language()));
+        presentSession(session, SpreadSize.ONE.count(), pickSpeechPart(SpeechKind.DRAW_PROMPT, null));
     }
 
     void resetDeck() {
@@ -110,6 +137,8 @@ final class ReadingFlowCoordinator {
         interactionGeneration++;
         currentSession = null;
         isQuestionPromptAccepted = false;
+        positionBySlot.clear();
+        currentSpeech = List.of();
         if (tarot != null) {
             tarot.clear();
         }
@@ -142,6 +171,44 @@ final class ReadingFlowCoordinator {
         return isQuestionPromptAccepted;
     }
 
+    private void updateChatForLanguage() {
+        String chatText = currentSpeech.isEmpty() ? "" : renderSpeech(currentSpeech);
+        chatArea.setText(chatText);
+        chatArea.setScrollTop(Double.MAX_VALUE);
+    }
+
+    private void updateCardForLanguage() {
+        if (currentSession == null) {
+            return;
+        }
+        String cardText = currentSession
+            .drawnCards()
+            .stream()
+            .map(tarotService::cardName)
+            .collect(Collectors.joining(CARDS_TEXT_SEPARATOR));
+        cardArea.setText(cardText);
+    }
+
+    private void updatePredictionForLanguage() {
+        if (currentSession == null) {
+            return;
+        }
+        String predictionText = currentSession.hasCompletedReading() ? currentSession.complete().prediction() : "";
+        predictionArea.setText(predictionText);
+    }
+
+    private void updatePositionLabelsForLanguage() {
+        if (tarot == null) {
+            return;
+        }
+        for (Map.Entry<Integer, SpreadPosition> entry : positionBySlot.entrySet()) {
+            tarot.updatePositionLabel(
+                    entry.getKey(),
+                    oracleTextService.positionLabel(messages.language(), entry.getValue())
+            );
+        }
+    }
+
     private void onChatTypingTick() {
         if (oracle != null) {
             oracle.speak();
@@ -149,9 +216,10 @@ final class ReadingFlowCoordinator {
         blipSpeaker.onTypedCharacter();
     }
 
-    private void startOracleSpeech(String text) {
+    private void startOracleSpeech(List<SpeechPart> speechParts) {
+        currentSpeech = List.copyOf(Objects.requireNonNull(speechParts, "speechParts"));
         blipSpeaker.reset();
-        chatTypewriter.type(text, null);
+        chatTypewriter.type(renderSpeech(currentSpeech), null);
     }
 
     private void clearTypewriters() {
@@ -198,20 +266,21 @@ final class ReadingFlowCoordinator {
         chatTypewriter.cancel();
         if (session.isComplete()) {
             chatTypewriter.clear();
+            currentSpeech = List.of();
             blipSpeaker.reset();
         } else {
             SpreadPosition nextPosition = SpreadPosition.byIndex(session.nextPositionIndex());
-            startOracleSpeech(oracleTextService.positionPrompt(messages.language(), nextPosition));
+            startOracleSpeech(List.of(pickSpeechPart(SpeechKind.POSITION_PROMPT, nextPosition)));
         }
     }
 
-    private String selectFirstPrompt(SpreadSize spreadSize) {
+    private SpeechPart selectFirstPrompt(SpreadSize spreadSize) {
         return spreadSize == SpreadSize.THREE
-                ? oracleTextService.positionPrompt(messages.language(), SpreadPosition.PAST)
-                : oracleTextService.drawPrompt(messages.language());
+                ? pickSpeechPart(SpeechKind.POSITION_PROMPT, SpreadPosition.PAST)
+                : pickSpeechPart(SpeechKind.DRAW_PROMPT, null);
     }
 
-    private void presentSession(SpreadSession session, int cardCount, String firstPrompt) {
+    private void presentSession(SpreadSession session, int cardCount, SpeechPart firstPrompt) {
         long sessionGeneration = interactionGeneration;
         if (session.hasAutoShuffled() && tarot != null) {
             tarot.shuffle(() -> {
@@ -227,19 +296,22 @@ final class ReadingFlowCoordinator {
         dealAndPrompt(session, cardCount, firstPrompt);
     }
 
-    private void dealAndPrompt(SpreadSession session, int cardCount, String firstPrompt) {
+    private void dealAndPrompt(SpreadSession session, int cardCount, SpeechPart firstPrompt) {
         if (tarot != null) {
             tarot.dealFaceDown(cardCount);
         }
-        String prompt = session.hasAutoShuffled()
-                ? oracleTextService.reshufflePhrase(messages.language()) + RESHUFFLE_PROMPT_SEPARATOR + firstPrompt
-                : firstPrompt;
-        startOracleSpeech(prompt);
+        List<SpeechPart> speechParts = new ArrayList<>();
+        if (session.hasAutoShuffled()) {
+            speechParts.add(pickSpeechPart(SpeechKind.RESHUFFLE, null));
+        }
+        speechParts.add(firstPrompt);
+        startOracleSpeech(speechParts);
     }
 
     private void beginNewInteraction() {
         interactionGeneration++;
         currentSession = null;
+        positionBySlot.clear();
         soundEffects.stopCardShuffle();
         chatTypewriter.cancel();
         blipSpeaker.reset();
@@ -254,10 +326,9 @@ final class ReadingFlowCoordinator {
         if (tarot != null) {
             tarot.finishReveal();
             if (session.totalPositions() == SpreadSize.THREE.count()) {
-                tarot.showPositionLabel(
-                        slotIndex,
-                        oracleTextService.positionLabel(messages.language(), SpreadPosition.byIndex(positionIndex))
-                );
+                SpreadPosition position = SpreadPosition.byIndex(positionIndex);
+                positionBySlot.put(slotIndex, position);
+                tarot.showPositionLabel(slotIndex, oracleTextService.positionLabel(messages.language(), position));
             }
         }
         if (session.isComplete()) {
@@ -271,7 +342,7 @@ final class ReadingFlowCoordinator {
             oracle.vision();
         }
         soundEffects.playPredictionReveal();
-        startOracleSpeech(oracleTextService.intro(messages.language()));
+        startOracleSpeech(List.of(pickSpeechPart(SpeechKind.INTRO, null)));
         predictionTypewriter.type(reading.prediction(), null);
     }
 
@@ -313,4 +384,44 @@ final class ReadingFlowCoordinator {
     private boolean isStaleInteraction(SpreadSession session, long sessionGeneration) {
         return sessionGeneration != interactionGeneration || currentSession != session;
     }
+
+    private SpeechPart pickSpeechPart(SpeechKind kind, SpreadPosition position) {
+        OracleTextVariants variants = oracleTextService.variants(messages.language());
+        int variantCount = switch (kind) {
+            case WELCOME -> variants.welcome().size();
+            case INTRO -> variants.intro().size();
+            case DRAW_PROMPT -> variants.drawPrompt().size();
+            case POSITION_PROMPT -> variants.promptsForPosition(position).size();
+            case RESHUFFLE -> variants.reshufflePhrase().size();
+        };
+        return new SpeechPart(kind, position, oracleTextService.pickVariantIndex(variantCount));
+    }
+
+    private String renderSpeech(List<SpeechPart> speechParts) {
+        InterfaceLanguage language = messages.language();
+        return speechParts
+            .stream()
+            .map(part -> renderSpeechPart(part, language))
+            .collect(Collectors.joining(RESHUFFLE_PROMPT_SEPARATOR));
+    }
+
+    private String renderSpeechPart(SpeechPart part, InterfaceLanguage language) {
+        return switch (part.kind()) {
+            case WELCOME -> oracleTextService.welcome(language, part.variantIndex());
+            case INTRO -> oracleTextService.intro(language, part.variantIndex());
+            case DRAW_PROMPT -> oracleTextService.drawPrompt(language, part.variantIndex());
+            case POSITION_PROMPT -> oracleTextService.positionPrompt(language, part.position(), part.variantIndex());
+            case RESHUFFLE -> oracleTextService.reshufflePhrase(language, part.variantIndex());
+        };
+    }
+
+    private enum SpeechKind {
+        WELCOME,
+        INTRO,
+        DRAW_PROMPT,
+        POSITION_PROMPT,
+        RESHUFFLE,
+    }
+
+    private record SpeechPart(SpeechKind kind, SpreadPosition position, int variantIndex) {}
 }
