@@ -1,7 +1,8 @@
 package org.fxstudy.oraclefx.logic.service.i18n;
 
 /**
- * Язык интерфейса приложения. Контент карт и Оракула остаётся русским.
+ * Язык интерфейса и локализованного контента приложения: выбирает locale-каталог
+ * фикстур {@code fixtures/<code>/} и тексты интерфейса.
  */
 public enum InterfaceLanguage {
     RU("ru", "Русский"),

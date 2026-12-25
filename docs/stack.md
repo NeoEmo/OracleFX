@@ -54,9 +54,24 @@
 корни фикстур, шрифтов, музыки, SFX, курсоров и PNG-карт, а также имя bundle
 сообщений. Ниже — фактическая раскладка файлов.
 
-- `src/main/resources/org/fxstudy/oraclefx/fixtures/` — JSON-контент:
-  `cards.json`, режимы в `predictions/` и текст Оракула в `text/oracle.json`;
-  старые постраничные фикстуры удалены.
+- `src/main/resources/org/fxstudy/oraclefx/fixtures/` — симметричные
+  locale-каталоги `ru/` и `en/` (по 6 JSON-файлов каждый): `cards.json`,
+  `predictions/question.json`, `predictions/full-one.json`,
+  `predictions/major-one.json`, `predictions/three-card.json` и
+  `text/oracle.json`; старые постраничные фикстуры и общий корень без языка
+  удалены. Схема: `cards.json` — `{id, name}` для 78 карт;
+  `predictions/question.json` и `predictions/full-one.json` — `{id, variants:
+  [3 строки]}` для 78 карт; `predictions/major-one.json` — `{id, variants:
+  [{energy, action}, ...]}` для 22 старших арканов (пара «энергия дня + совет»
+  выбирается целиком); `predictions/three-card.json` — `{id, past: [3],
+  present: [3], future: [3]}` для 78 карт. `text/oracle.json` — массивы по 3 варианта для `welcome`,
+  `intro`, `drawPrompt`, `pastPrompt`, `presentPrompt`, `futurePrompt` и
+  `reshufflePhrase`; фиксированные `pastLabel`, `presentLabel`, `futureLabel`
+  остаются строками. Каждая динамическая запись содержит ровно три непустых
+  варианта, id полны и уникальны; загрузчик и каталог падают при нарушении
+  контракта. Все 12 файлов входят в JAR, jlink-образ и упакованное приложение;
+  их наличие и читаемость проверяют `DistributionSmoke` и
+  `make distribution-check`.
 - `src/main/resources/org/fxstudy/oraclefx/messages.properties` и
   `messages_en.properties` — пользовательские строки интерфейса для RU и EN.
   FXML не содержит зашитых переводимых подписей: кнопки, меню, счётчик и
@@ -133,18 +148,27 @@
 
 - `org.fxstudy.oraclefx.logic.model.card` — модель карт.
 - `org.fxstudy.oraclefx.logic.model.deck` — виды колод и `TarotDeck`.
-- `org.fxstudy.oraclefx.logic.model.prediction` — модели предсказаний,
-  `OracleText`, `QuestionText`, `SpreadPosition`, `SpreadSize`.
+- `org.fxstudy.oraclefx.logic.model.prediction` — модели предсказаний:
+  `TextPrediction`, `MajorPrediction` (пары `energy`/`action`), `ThreeCardPrediction`,
+  `Reading`, `VariantIndices`, `OracleText`, `OracleTextVariants`,
+  `QuestionText`, `SpreadPosition`, `SpreadSize`.
 - `org.fxstudy.oraclefx.logic.model.spread` — доменный ход расклада
   `SpreadSession` (вытягивание по одной карте на клик, позиции по порядку
   кликов, сборка итогового предсказания) и `ReadingComposer`.
 - `org.fxstudy.oraclefx.logic.service` — корневой пакет без production-классов;
   сервисы разложены по подпакетам ниже.
-- `org.fxstudy.oraclefx.logic.service.content` — загрузка контента: каталог
-  `TarotCatalog`, загрузчик `TarotContentLoader`, JSON-форма `OracleTextJson` и
-  сервис текста Оракула `OracleTextService`.
+- `org.fxstudy.oraclefx.logic.service.content` — загрузка и выбор контента:
+  каталог `TarotCatalog` (стандартный каталог кэшируется отдельно для `RU` и
+  `EN`), загрузчик `TarotContentLoader` (читает `fixtures/<code>/` и
+  валидирует id, дубли, непустые значения и ровно три варианта), JSON-форма
+  `OracleTextJson`, `RandomVariantSelector` (выбор индекса/элемента через
+  внедряемый `RandomGenerator`) и сервис текста Оракула `OracleTextService`
+  (выбирает вариант перед каждой репликой и возвращает полный локализованный
+  fallback выбранного языка при ошибке загрузки).
 - `org.fxstudy.oraclefx.logic.service.game` — `TarotService`: гадание на двух
-  колодах, ходы расклада и ответы на вопросы.
+  колодах, ходы расклада, ответы на вопросы, случайный выбор вариантов на
+  каждый расклад/вопрос и пересборка активного расклада при смене языка с
+  сохранением выбранных индексов вариантов.
 - `org.fxstudy.oraclefx.logic.service.settings` — хранение языка интерфейса в
   `InterfaceLanguagePreferences` (`Preferences`, по умолчанию и при
   повреждённом значении — русский); настройки звука `SoundSettings`,
@@ -159,7 +183,8 @@
 - `org.fxstudy.oraclefx.logic.service.link` — внешние ссылки `ExternalLink`,
   `LinkOpener` и `ResilientLinkOpener`.
 - `org.fxstudy.oraclefx.logic.service.i18n` — локализация `Messages` и
-  `InterfaceLanguage`.
+  `InterfaceLanguage`: коды `ru`/`en` выбирают `messages*.properties` и
+  locale-каталог контента `fixtures/ru`/`fixtures/en`.
 - `org.fxstudy.oraclefx.audio` — публичные движки на `javafx-media`:
   `AudioClipSfxEngine` загружает короткие WAV-ресурсы через `AudioClip`,
   применяет громкость эффектов и mute, заменяет предыдущий экземпляр
@@ -197,7 +222,13 @@
   UI и логики: FXML-поля и основной конструктор с record
   `TarotControllerDependencies` (фабрика дефолтов `applicationDefaults()`),
   язык и тексты интерфейса, preferences, применение звука/музыки, курсоры
-  статических элементов и делегирование сценарию. Ответственности вынесены
+  статических элементов и делегирование сценарию. При смене языка
+  контроллер обновляет `TarotService`, `TarotView` (язык подписей лиц и сброс
+  кэша `CardImageCache`) и просит `ReadingFlowCoordinator.relocalize`
+  пересобрать активный расклад: карты, колода, счётчик и вопрос сохраняются,
+  а названия карт, предсказание, чат Оракула и подписи позиций обновляются
+  на новом языке с сохранением выбранных индексов вариантов (если текст ещё
+  печатался, печать аккуратно завершается). Ответственности вынесены
   в отдельные типы: `SettingsMenu` строит и обновляет единое меню настроек
   (язык, тема, громкости, mute, ссылки) с сохранением id/порядка пунктов,
   удерживает popup внутри окна и назначает интерактивные курсоры пунктам и
@@ -220,26 +251,31 @@
   `CardHitTester`, `AppCursors`, `PositionLabel`, `AppPalette`, а также
   разложенная карточная сцена: `TarotMotion` (тайминги анимаций и отклика),
   `CardSceneLayout` и `SlotPlacement` (чистая геометрия 1–3 карт и колоды),
-  `CardImageCache` (LRU-кэш лиц и обложки), `SceneMath` (чистые помощники
+  `CardImageCache` (LRU-кэш лиц и обложки; ключ лица учитывает язык, а смена
+  языка сбрасывает накопленные лица), `SceneMath` (чистые помощники
   ограничения прогресса и сглаживания), `CardScenePainter`,
   `ShuffleSceneRenderer` и `CardEffectRenderer` (отрисовка сцены,
   перемешивания и эффектов ауры/тени/свечения/искр), `CardPointerInteraction`
   (pointer, hover/press-отклик, hit-test и курсор по обложкам).
 - `org.fxstudy.oraclefx.ui.internal.art` — отрисовка карт: фасад
   `TarotCardRenderer` (PNG-ассет лица из `ResourcePaths.cardFace` + рантайм
-  подписи), `CardFaceLabels` (ранги, значки масти и подпись поверх PNG),
-  `CardBackRenderer` (процедурная рубашка), палитра `CardPalette` (брендовые
-  цвета композиционно из `AppPalette` и карточные оттенки), шрифты
-  `CardFonts`, геометрия `CardGeometry`, визуальные метаданные `CardVisuals`
-  и примитивы `CardDrawingPrimitives`. Старые процедурные `CardFaceRenderer`,
+  подписи), `CardFaceLabels` (ранги, значки масти и подпись поверх PNG на
+  выбранном языке; верхняя метка карты вычисляется из локализованного
+  названия, поэтому в EN туз становится `ACE`), `CardBackRenderer`
+  (процедурная рубашка), палитра `CardPalette` (брендовые цвета
+  композиционно из `AppPalette` и карточные оттенки), шрифты `CardFonts`,
+  геометрия `CardGeometry`, визуальные метаданные `CardVisuals` и примитивы
+  `CardDrawingPrimitives`. Старые процедурные `CardFaceRenderer`,
   `art.major.*` и `art.minor.*` помечены `@Deprecated(forRemoval = true)` и в
   рантайме не используются.
 - `org.fxstudy.oraclefx.ui.internal.oracle` — палитра, метрики, примитивы,
   рендереры сцены Оракула и модель анимации (`OracleAnimationState`, `OraclePose`).
 - `org.fxstudy.oraclefx.utils` — генерация превью, PNG-курсоров
   (`CursorAssetGenerator`), mockup/рантайм-карт (`CardMockupGenerator`,
-  режимы с подписями и `--textless`), UI-smoke и distribution-smoke; входит в
-  модуль `org.fxstudy.oraclefx`, но не экспортируется другим модулям,
+  режимы с подписями и `--textless`), UI-smoke и distribution-smoke
+  (`DistributionSmoke` проверяет наличие и читаемость всех 12 локализованных
+  JSON-фикстур `RU`/`EN`); входит в модуль `org.fxstudy.oraclefx`, но не
+  экспортируется другим модулям,
   исключён из JaCoCo/Sonar coverage и не требует `java.desktop`.
 
 ## Правила кода
@@ -252,10 +288,22 @@
   и его подпакетах.
 - Служебные типы аудио — в неэкспортируемом пакете
   `org.fxstudy.oraclefx.audio.internal`.
-- Локализуется только интерфейс: кнопки, меню, подписи счётчика, подсказки
-  поля вопроса, шаблон ответа на вопрос и сообщения об ошибке/fallback Оракула.
-  Контент карт, толкования, предсказания, приветствие, вступление, призывы,
-  подписи позиций и фраза о перемешивании пока остаются на русском.
+- Язык интерфейса и контента единый: русский или английский. Локализуются
+  кнопки, меню, подписи счётчика, подсказки поля вопроса, шаблон ответа на
+  вопрос, названия карт, толкования, предсказания, реплики и подписи позиций
+  Оракула, подписи/ранги на лицах карт и сообщения об ошибке/fallback Оракула.
+  Контент лежит в `fixtures/ru/` и `fixtures/en/` по единой схеме из 6
+  JSON-файлов; каждая динамическая запись содержит ровно три непустых
+  варианта. Выбор случайного варианта идёт через `RandomVariantSelector` с
+  внедряемым `RandomGenerator`: предсказание и ответ на вопрос выбираются на
+  каждый расклад/вопрос; в раскладе на три карты позиции `past`, `present`,
+  `future` выбираются независимо (27 комбинаций на карту); в `major-one`
+  выбирается целая согласованная пара `{energy, action}`; Оракул выбирает
+  новый вариант перед каждой репликой (приветствие, вступление, призыв,
+  фраза о перемешивании). При смене языка активный расклад, подписи позиций,
+  лица карт и кэш перерисовываются, а выбранные индексы вариантов
+  сохраняются (`RU-вариант N ↔ EN-вариант N`), чтобы смысл не менялся
+  случайно; fallback Оракула всегда на выбранном языке.
 - Между запусками сохраняются язык интерфейса и настройки звука (громкость
   музыки и эффектов, mute, музыкальная тема). Сброс колоды сохраняет язык,
   активную колоду и настройки звука, но сбрасывает обе колоды и состояние

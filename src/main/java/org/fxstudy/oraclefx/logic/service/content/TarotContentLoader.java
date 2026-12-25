@@ -40,7 +40,7 @@ public final class TarotContentLoader {
     }
 
     /**
-     * Загружает русский текст Оракула из JSON-ресурса.
+     * Загружает текст Оракула для языка по умолчанию (русского) из JSON-ресурса.
      */
     public static OracleTextVariants loadOracleText() {
         return loadOracleText(InterfaceLanguage.RU);
