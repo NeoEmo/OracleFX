@@ -51,8 +51,8 @@
 
 Пути к ресурсам в Java-коде централизованы в
 `org.fxstudy.oraclefx.resources.ResourcePaths`: FXML-разметка, CSS-стили,
-корни фикстур, шрифтов, музыки, SFX и курсоров, а также имя bundle сообщений.
-Ниже — фактическая раскладка файлов.
+корни фикстур, шрифтов, музыки, SFX, курсоров и PNG-карт, а также имя bundle
+сообщений. Ниже — фактическая раскладка файлов.
 
 - `src/main/resources/org/fxstudy/oraclefx/fixtures/` — JSON-контент:
   `cards.json`, режимы в `predictions/` и текст Оракула в `text/oracle.json`;
@@ -72,6 +72,14 @@
   и `PngWriter`, без AWT. Оба PNG входят в JAR, jlink-образ и упакованное
   приложение; их наличие проверяют `DistributionSmoke` и
   `make distribution-check`.
+- `src/main/resources/org/fxstudy/oraclefx/cards/` — 78 PNG-ассетов лиц карт
+  `card-00.png … card-77.png` (900×1560): рамка, декор, иллюстрация,
+  скруглённое внутреннее окно, виньетка и золотой кант без текста; подписи,
+  ранги и значки масти дорисовываются в рантайме через `CardFaceLabels`.
+  Рядом лежит `README.md` с таблицей `card-NN → id → название → источник`.
+  Ассеты собраны `utils/CardMockupGenerator` из сгенерированных иллюстраций
+  (Muse Image 2 по мотивам Rider–Waite–Smith 1909, public domain); их наличие
+  проверяют `DistributionSmoke` и `make distribution-check`.
 - `src/main/resources/org/fxstudy/oraclefx/music/` — четыре MP3-трека
   двух музыкальных тем (`Nocturnal-Ritual`, `Nocturnal-Ritual-2`,
   `Fortune-Tellers-Chamber`, `Fortune-Tellers-Chamber-2`) и `AUTHORS.md`
@@ -218,17 +226,21 @@
   перемешивания и эффектов ауры/тени/свечения/искр), `CardPointerInteraction`
   (pointer, hover/press-отклик, hit-test и курсор по обложкам).
 - `org.fxstudy.oraclefx.ui.internal.art` — отрисовка карт: фасад
-  `TarotCardRenderer`, `CardFaceRenderer`, `CardBackRenderer`, палитра
-  `CardPalette` (брендовые цвета композиционно из `AppPalette` и карточные
-  оттенки), шрифты `CardFonts`, геометрия `CardGeometry`, визуальные
-  метаданные `CardVisuals` и примитивы `CardDrawingPrimitives`; `art.major`
-  и `art.minor` — отдельные иллюстрации старших и младших арканов.
+  `TarotCardRenderer` (PNG-ассет лица из `ResourcePaths.cardFace` + рантайм
+  подписи), `CardFaceLabels` (ранги, значки масти и подпись поверх PNG),
+  `CardBackRenderer` (процедурная рубашка), палитра `CardPalette` (брендовые
+  цвета композиционно из `AppPalette` и карточные оттенки), шрифты
+  `CardFonts`, геометрия `CardGeometry`, визуальные метаданные `CardVisuals`
+  и примитивы `CardDrawingPrimitives`. Старые процедурные `CardFaceRenderer`,
+  `art.major.*` и `art.minor.*` помечены `@Deprecated(forRemoval = true)` и в
+  рантайме не используются.
 - `org.fxstudy.oraclefx.ui.internal.oracle` — палитра, метрики, примитивы,
   рендереры сцены Оракула и модель анимации (`OracleAnimationState`, `OraclePose`).
 - `org.fxstudy.oraclefx.utils` — генерация превью, PNG-курсоров
-  (`CursorAssetGenerator`), UI-smoke и distribution-smoke; входит в модуль
-  `org.fxstudy.oraclefx`, но не экспортируется другим модулям, исключён из
-  JaCoCo/Sonar coverage и не требует `java.desktop`.
+  (`CursorAssetGenerator`), mockup/рантайм-карт (`CardMockupGenerator`,
+  режимы с подписями и `--textless`), UI-smoke и distribution-smoke; входит в
+  модуль `org.fxstudy.oraclefx`, но не экспортируется другим модулям,
+  исключён из JaCoCo/Sonar coverage и не требует `java.desktop`.
 
 ## Правила кода
 
