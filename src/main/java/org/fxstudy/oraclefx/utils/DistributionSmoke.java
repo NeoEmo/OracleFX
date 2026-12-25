@@ -22,6 +22,7 @@ public final class DistributionSmoke {
     private static final int CARD_COUNT = DeckKind.FULL.size();
     private static final int MAJOR_ARCANA_COUNT = 22;
     private static final int THREE_CARD_POSITION_COUNT = 3;
+    private static final int VARIANT_COUNT = 3;
     private static final List<String> FIXTURE_FILES = List.of(
             "cards.json",
             "predictions/question.json",
@@ -137,24 +138,43 @@ public final class DistributionSmoke {
 
     private static void checkCatalogContent(TarotCatalog catalog) {
         for (int cardId = 0; cardId < CARD_COUNT; cardId++) {
-            if (catalog.cardName(cardId).isBlank()
-                    || catalog.prediction(cardId).isBlank()
-                    || catalog.userPrediction(cardId).isBlank()) {
-                throw new IllegalStateException("Пустой контент для карты " + cardId);
+            if (catalog.cardName(cardId).isBlank()) {
+                throw new IllegalStateException("Пустое название карты " + cardId);
             }
+            checkVariants(catalog.predictionVariants(cardId), "Пустое предсказание карты " + cardId);
+            checkVariants(catalog.userPredictionVariants(cardId), "Пустое толкование вопроса карты " + cardId);
             checkThreeCardContent(catalog, cardId);
         }
         for (int cardId = 0; cardId < MAJOR_ARCANA_COUNT; cardId++) {
-            if (catalog.majorPrediction(cardId).isBlank()) {
-                throw new IllegalStateException("Пустое предсказание старшего аркана " + cardId);
+            if (catalog.majorPredictionVariants(cardId).size() != VARIANT_COUNT) {
+                throw new IllegalStateException("Неверное число вариантов старшего аркана " + cardId);
+            }
+            for (int variantIndex = 0; variantIndex < VARIANT_COUNT; variantIndex++) {
+                if (catalog.majorPrediction(cardId, variantIndex).isBlank()) {
+                    throw new IllegalStateException(
+                            "Пустое предсказание старшего аркана " + cardId + " вариант " + variantIndex
+                    );
+                }
             }
         }
     }
 
     private static void checkThreeCardContent(TarotCatalog catalog, int cardId) {
         for (int position = 0; position < THREE_CARD_POSITION_COUNT; position++) {
-            if (catalog.predictionX3(cardId, position).isBlank()) {
-                throw new IllegalStateException("Пустой трёхкарточный текст для карты " + cardId);
+            checkVariants(
+                    catalog.predictionX3Variants(cardId, position),
+                    "Пустой трёхкарточный текст для карты " + cardId + " позиция " + position
+            );
+        }
+    }
+
+    private static void checkVariants(List<String> variants, String message) {
+        if (variants.size() != VARIANT_COUNT) {
+            throw new IllegalStateException(message + ": ожидалось вариантов " + VARIANT_COUNT);
+        }
+        for (String variant : variants) {
+            if (variant.isBlank()) {
+                throw new IllegalStateException(message);
             }
         }
     }
