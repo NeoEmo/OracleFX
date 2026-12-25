@@ -72,10 +72,18 @@ required=(
   "org/fxstudy/oraclefx/sfx/oracle/oracle-blip.wav"
   "org/fxstudy/oraclefx/cursors/default.png"
   "org/fxstudy/oraclefx/cursors/interactive.png"
+  "org/fxstudy/oraclefx/cards/README.md"
 )
 for entry in "${required[@]}"; do
   if ! echo "$entries" | grep -qxF "$entry"; then
     echo "В JAR отсутствует $entry" >&2
+    exit 1
+  fi
+done
+for ((card_id = 0; card_id < 78; card_id++)); do
+  entry="$(printf 'org/fxstudy/oraclefx/cards/card-%02d.png' "$card_id")"
+  if ! echo "$entries" | grep -qxF "$entry"; then
+    echo "В JAR отсутствует PNG-ассет карты: $entry" >&2
     exit 1
   fi
 done

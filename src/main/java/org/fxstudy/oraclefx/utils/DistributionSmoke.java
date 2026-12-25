@@ -6,6 +6,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.jar.JarFile;
+import org.fxstudy.oraclefx.logic.model.deck.DeckKind;
 import org.fxstudy.oraclefx.logic.service.content.TarotCatalog;
 import org.fxstudy.oraclefx.logic.service.content.TarotContentLoader;
 import org.fxstudy.oraclefx.resources.ResourcePaths;
@@ -16,7 +17,7 @@ import org.fxstudy.oraclefx.resources.ResourcePaths;
  */
 public final class DistributionSmoke {
     private static final System.Logger LOGGER = System.getLogger(DistributionSmoke.class.getName());
-    private static final int CARD_COUNT = 78;
+    private static final int CARD_COUNT = DeckKind.FULL.size();
     private static final int MAJOR_ARCANA_COUNT = 22;
     private static final int THREE_CARD_POSITION_COUNT = 3;
     private static final List<String> REQUIRED_ENTRIES = List.of(
@@ -54,7 +55,8 @@ public final class DistributionSmoke {
             classpathEntry(ResourcePaths.sfx("oracle/oracle-voice.wav")),
             classpathEntry(ResourcePaths.sfx("oracle/oracle-blip.wav")),
             classpathEntry(ResourcePaths.DEFAULT_CURSOR),
-            classpathEntry(ResourcePaths.INTERACTIVE_CURSOR)
+            classpathEntry(ResourcePaths.INTERACTIVE_CURSOR),
+            classpathEntry(ResourcePaths.CARDS_DIRECTORY + "README.md")
     );
 
     private DistributionSmoke() {
@@ -87,6 +89,12 @@ public final class DistributionSmoke {
                 throw new IllegalStateException("В classpath нет ресурса: " + entry);
             }
         }
+        for (int cardId = 0; cardId < CARD_COUNT; cardId++) {
+            String entry = classpathEntry(ResourcePaths.cardFace(cardId));
+            if (DistributionSmoke.class.getResource("/" + entry) == null) {
+                throw new IllegalStateException("В classpath нет PNG-ассета карты: " + entry);
+            }
+        }
     }
 
     private static void checkJarEntries(Path jarPath) throws IOException {
@@ -94,6 +102,12 @@ public final class DistributionSmoke {
             for (String entry : REQUIRED_ENTRIES) {
                 if (jarFile.getEntry(entry) == null) {
                     throw new IllegalStateException("В JAR нет записи: " + entry);
+                }
+            }
+            for (int cardId = 0; cardId < CARD_COUNT; cardId++) {
+                String entry = classpathEntry(ResourcePaths.cardFace(cardId));
+                if (jarFile.getEntry(entry) == null) {
+                    throw new IllegalStateException("В JAR нет PNG-ассета карты: " + entry);
                 }
             }
         }

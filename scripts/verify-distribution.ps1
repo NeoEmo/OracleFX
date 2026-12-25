@@ -75,11 +75,18 @@ $required = @(
     "org/fxstudy/oraclefx/sfx/oracle/oracle-voice.wav",
     "org/fxstudy/oraclefx/sfx/oracle/oracle-blip.wav",
     "org/fxstudy/oraclefx/cursors/default.png",
-    "org/fxstudy/oraclefx/cursors/interactive.png"
+    "org/fxstudy/oraclefx/cursors/interactive.png",
+    "org/fxstudy/oraclefx/cards/README.md"
 )
 foreach ($entry in $required) {
     if ($entries -notcontains $entry) {
         throw "В JAR отсутствует $entry"
+    }
+}
+for ($cardId = 0; $cardId -lt 78; $cardId++) {
+    $cardEntry = "org/fxstudy/oraclefx/cards/card-{0:D2}.png" -f $cardId
+    if ($entries -notcontains $cardEntry) {
+        throw "В JAR отсутствует PNG-ассет карты: $cardEntry"
     }
 }
 
