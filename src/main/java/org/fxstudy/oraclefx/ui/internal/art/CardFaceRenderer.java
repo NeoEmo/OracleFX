@@ -12,6 +12,7 @@ import org.fxstudy.oraclefx.logic.model.card.Card;
 import org.fxstudy.oraclefx.ui.internal.art.major.MajorArcanaRenderer;
 import org.fxstudy.oraclefx.ui.internal.art.minor.MinorArcanaRenderer;
 
+@Deprecated(forRemoval = true)
 final class CardFaceRenderer {
     private CardFaceRenderer() {
     }

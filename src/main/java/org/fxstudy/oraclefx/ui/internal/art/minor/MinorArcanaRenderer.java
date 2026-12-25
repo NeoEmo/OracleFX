@@ -8,6 +8,7 @@ import org.fxstudy.oraclefx.logic.model.card.Suit;
 /**
  * Диспетчер отрисовки младших арканов.
  */
+@Deprecated(forRemoval = true)
 public final class MinorArcanaRenderer {
     private MinorArcanaRenderer() {
     }

@@ -8,6 +8,7 @@ import org.fxstudy.oraclefx.ui.internal.art.CardPalette;
 /**
  * Фон и декоративные элементы масти.
  */
+@Deprecated(forRemoval = true)
 public final class SuitBackdropArt {
     private SuitBackdropArt() {
     }

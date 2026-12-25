@@ -6,6 +6,7 @@ import org.fxstudy.oraclefx.ui.internal.art.CardPalette;
 /**
  * Индивидуальные профили внешности придворных карт.
  */
+@Deprecated(forRemoval = true)
 final class CourtProfiles {
     private CourtProfiles() {
     }
