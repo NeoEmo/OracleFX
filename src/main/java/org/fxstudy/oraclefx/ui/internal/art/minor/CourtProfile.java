@@ -5,6 +5,7 @@ import java.util.Objects;
 /**
  * Параметры внешности придворной карты: цвета, лицо, причёска и детали.
  */
+@Deprecated(forRemoval = true)
 public final class CourtProfile {
     private final CourtColors colors;
     private final CourtFace face;

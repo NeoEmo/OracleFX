@@ -11,6 +11,7 @@ import org.fxstudy.oraclefx.ui.internal.art.CardVisuals;
 /**
  * Лица, причёски, бороды и украшения придворных карт.
  */
+@Deprecated(forRemoval = true)
 public final class CourtFaceArt {
     private CourtFaceArt() {
     }

@@ -1,5 +1,7 @@
 package org.fxstudy.oraclefx.resources;
 
+import java.util.Locale;
+
 /**
  * Централизованные пути к classpath-ресурсам приложения.
  */
@@ -13,6 +15,7 @@ public final class ResourcePaths {
     public static final String MUSIC_DIRECTORY = RESOURCE_ROOT + "music/";
     public static final String SFX_DIRECTORY = RESOURCE_ROOT + "sfx/";
     public static final String CURSORS_DIRECTORY = RESOURCE_ROOT + "cursors/";
+    public static final String CARDS_DIRECTORY = RESOURCE_ROOT + "cards/";
     public static final String DEFAULT_CURSOR_FILE = "default.png";
     public static final String INTERACTIVE_CURSOR_FILE = "interactive.png";
     public static final String DEFAULT_CURSOR = CURSORS_DIRECTORY + DEFAULT_CURSOR_FILE;
@@ -40,5 +43,9 @@ public final class ResourcePaths {
 
     public static String cursor(String fileName) {
         return CURSORS_DIRECTORY + fileName;
+    }
+
+    public static String cardFace(int cardId) {
+        return String.format(Locale.ROOT, "%scard-%02d.png", CARDS_DIRECTORY, cardId);
     }
 }

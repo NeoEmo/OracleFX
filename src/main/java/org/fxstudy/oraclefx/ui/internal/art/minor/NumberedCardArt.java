@@ -9,6 +9,7 @@ import org.fxstudy.oraclefx.ui.internal.art.CardPalette;
 /**
  * Числовые раскладки младших арканов.
  */
+@Deprecated(forRemoval = true)
 public final class NumberedCardArt {
     private NumberedCardArt() {
     }

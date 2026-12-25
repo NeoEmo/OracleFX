@@ -5,6 +5,7 @@ import javafx.scene.canvas.GraphicsContext;
 /**
  * Диспетчер отрисовки старших арканов по номеру карты.
  */
+@Deprecated(forRemoval = true)
 public final class MajorArcanaRenderer {
     private static final CardArt[] CARD_ILLUSTRATIONS = {
             new FoolArt(),

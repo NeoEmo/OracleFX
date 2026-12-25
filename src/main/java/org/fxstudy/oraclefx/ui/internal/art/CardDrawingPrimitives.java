@@ -693,6 +693,28 @@ public final class CardDrawingPrimitives {
         graphics.fill();
     }
 
+    public static double measureTextWidth(
+            String content,
+            double fontSize,
+            FontWeight fontWeight,
+            double letterSpacingEm
+    ) {
+        Font font = Font.font(CardFonts.CARD_FONT_FAMILY, fontWeight, fontSize);
+        double letterSpacing = Math.max(0.0, letterSpacingEm) * fontSize;
+        if (letterSpacing <= 0.01 || content.length() < 2) {
+            Text text = new Text(content);
+            text.setFont(font);
+            return text.getLayoutBounds().getWidth();
+        }
+        double totalWidth = letterSpacing * (content.length() - 1);
+        for (int characterIndex = 0; characterIndex < content.length(); characterIndex++) {
+            Text probeText = new Text(String.valueOf(content.charAt(characterIndex)));
+            probeText.setFont(font);
+            totalWidth += probeText.getLayoutBounds().getWidth();
+        }
+        return totalWidth;
+    }
+
     public static void drawText(
             GraphicsContext graphics,
             String content,

@@ -5,6 +5,7 @@ import javafx.scene.canvas.GraphicsContext;
 /**
  * Стратегия отрисовки иллюстрации старшего аркана.
  */
+@Deprecated(forRemoval = true)
 public interface CardArt {
     void draw(GraphicsContext graphics);
 }

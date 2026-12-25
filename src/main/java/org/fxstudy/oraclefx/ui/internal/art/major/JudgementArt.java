@@ -11,6 +11,7 @@ import org.fxstudy.oraclefx.ui.internal.art.CardPalette;
 /**
  * Иллюстрация старшего аркана.
  */
+@Deprecated(forRemoval = true)
 public final class JudgementArt implements CardArt {
     @Override
     public void draw(GraphicsContext graphics) {

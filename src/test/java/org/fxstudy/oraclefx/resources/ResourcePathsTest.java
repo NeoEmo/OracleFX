@@ -1,10 +1,18 @@
 package org.fxstudy.oraclefx.resources;
 
+import java.io.IOException;
+import java.io.InputStream;
+import java.util.Arrays;
+import org.fxstudy.oraclefx.logic.model.deck.DeckKind;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 
 class ResourcePathsTest {
     private static final String ROOT = "/org/fxstudy/oraclefx/";
+    private static final byte[] PNG_SIGNATURE = {(byte) 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A};
+    private static final int PNG_HEADER_LENGTH = 24;
+    private static final int CARD_FACE_WIDTH = 900;
+    private static final int CARD_FACE_HEIGHT = 1560;
 
     @Test
     void exposesViewAndStyleResources() {
@@ -88,6 +96,52 @@ class ResourcePathsTest {
         assertResourceExists(ResourcePaths.INTERACTIVE_CURSOR);
         assertResourceExists(ResourcePaths.cursor("default.png"));
         assertResourceExists(ResourcePaths.cursor("interactive.png"));
+    }
+
+    @Test
+    void exposesCardAssets() {
+        int cardCount = DeckKind.FULL.size();
+        int lastCardId = cardCount - 1;
+        Assertions.assertEquals(ROOT + "cards/", ResourcePaths.CARDS_DIRECTORY);
+        Assertions.assertEquals(ROOT + "cards/card-00.png", ResourcePaths.cardFace(0));
+        Assertions.assertEquals(ROOT + "cards/card-77.png", ResourcePaths.cardFace(lastCardId));
+        assertResourceExists(ResourcePaths.cardFace(0));
+        assertResourceExists(ResourcePaths.cardFace(lastCardId));
+        for (int cardId = 0; cardId < cardCount; cardId++) {
+            assertResourceExists(ResourcePaths.cardFace(cardId));
+        }
+        assertResourceExists(ResourcePaths.CARDS_DIRECTORY + "README.md");
+    }
+
+    @Test
+    void cardFaceAssetsArePngWithExpectedDimensions() throws IOException {
+        for (int cardId = 0; cardId < DeckKind.FULL.size(); cardId++) {
+            String resourcePath = ResourcePaths.cardFace(cardId);
+            byte[] header = readHeader(resourcePath);
+            Assertions.assertArrayEquals(PNG_SIGNATURE, Arrays.copyOf(header, PNG_SIGNATURE.length), resourcePath);
+            Assertions.assertEquals('I', header[12], resourcePath);
+            Assertions.assertEquals('H', header[13], resourcePath);
+            Assertions.assertEquals('D', header[14], resourcePath);
+            Assertions.assertEquals('R', header[15], resourcePath);
+            Assertions.assertEquals(CARD_FACE_WIDTH, readBigEndianInt(header, 16), resourcePath + " width");
+            Assertions.assertEquals(CARD_FACE_HEIGHT, readBigEndianInt(header, 20), resourcePath + " height");
+        }
+    }
+
+    private static byte[] readHeader(String resourcePath) throws IOException {
+        try (InputStream stream = ResourcePathsTest.class.getResourceAsStream(resourcePath)) {
+            Assertions.assertNotNull(stream, resourcePath);
+            byte[] header = stream.readNBytes(PNG_HEADER_LENGTH);
+            Assertions.assertEquals(PNG_HEADER_LENGTH, header.length, resourcePath);
+            return header;
+        }
+    }
+
+    private static int readBigEndianInt(byte[] bytes, int offset) {
+        return ((bytes[offset] & 0xFF) << 24)
+                | ((bytes[offset + 1] & 0xFF) << 16)
+                | ((bytes[offset + 2] & 0xFF) << 8)
+                | (bytes[offset + 3] & 0xFF);
     }
 
     @Test

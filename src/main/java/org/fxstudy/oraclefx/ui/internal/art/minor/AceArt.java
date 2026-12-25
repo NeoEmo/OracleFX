@@ -10,6 +10,7 @@ import org.fxstudy.oraclefx.ui.internal.art.CardPalette;
 /**
  * Иллюстрации тузов (расклад на одну карту).
  */
+@Deprecated(forRemoval = true)
 public final class AceArt {
     private AceArt() {
     }

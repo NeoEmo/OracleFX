@@ -13,6 +13,7 @@ import org.fxstudy.oraclefx.ui.internal.art.CardVisuals;
 /**
  * Придворные карты: каркас, трон и атрибуты.
  */
+@Deprecated(forRemoval = true)
 public final class CourtCardArt {
     private CourtCardArt() {
     }

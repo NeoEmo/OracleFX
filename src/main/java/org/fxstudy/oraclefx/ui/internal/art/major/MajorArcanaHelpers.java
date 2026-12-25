@@ -12,6 +12,7 @@ import org.fxstudy.oraclefx.ui.internal.art.CardPalette;
 /**
  * Общие вспомогательные фигуры для иллюстраций старших арканов.
  */
+@Deprecated(forRemoval = true)
 public final class MajorArcanaHelpers {
     private MajorArcanaHelpers() {
     }
