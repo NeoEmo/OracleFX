@@ -1,0 +1,376 @@
+[
+  {
+    "id": 0,
+    "variants": [
+      {
+        "energy": "· Energy of the day: Beginning, spontaneity, trust in the path.",
+        "action": "· What to do: Allow yourself a small adventure. Act without a plan. Be open to surprises — they will bring good luck."
+      },
+      {
+        "energy": "· Energy of the day: Haste, naivety, scattered attention.",
+        "action": "· What to do: Do not make an important decision in the heat of the moment. Check whether you are ignoring risks."
+      },
+      {
+        "energy": "· Energy of the day: Freedom, play, stepping beyond familiar limits.",
+        "action": "· What to do: Try an unusual approach or a new venture — without a safety net, but with curiosity."
+      }
+    ]
+  },
+  {
+    "id": 1,
+    "variants": [
+      {
+        "energy": "· Energy of the day: Concentration, will, manifestation.",
+        "action": "· What to do: You have all the resources. Formulate your goal clearly and act. Today you can achieve remarkable efficiency."
+      },
+      {
+        "energy": "· Energy of the day: Manipulation, scattered strength, overconfidence.",
+        "action": "· What to do: Check whether you are using others or wasting your talent."
+      },
+      {
+        "energy": "· Energy of the day: Resourcefulness, focus, practical skill.",
+        "action": "· What to do: Choose one goal and apply your skill concretely — the result will not be long in coming."
+      }
+    ]
+  },
+  {
+    "id": 2,
+    "variants": [
+      {
+        "energy": "· Energy of the day: Intuition, mystery, pause.",
+        "action": "· What to do: Trust your inner voice rather than logic. Heed signs and dreams. The best decision today is to wait and listen."
+      },
+      {
+        "energy": "· Energy of the day: Secrecy, disconnection from yourself, things left unsaid.",
+        "action": "· What to do: Do not disappear into the fog and do not hide what matters even from yourself."
+      },
+      {
+        "energy": "· Energy of the day: Deep knowledge, calm, trust in the inner voice.",
+        "action": "· What to do: Write down your thoughts or sit in silence — the answer will surface on its own."
+      }
+    ]
+  },
+  {
+    "id": 3,
+    "variants": [
+      {
+        "energy": "· Energy of the day: Abundance, care, creativity.",
+        "action": "· What to do: Create beauty around you. Take care of your home, plants, and body. An ideal day for hobbies and tenderness."
+      },
+      {
+        "energy": "· Energy of the day: Overprotection, exhaustion, stagnant care.",
+        "action": "· What to do: Take care of yourself first, or care will become self-sacrifice."
+      },
+      {
+        "energy": "· Energy of the day: Creative power, comfort, natural harmony.",
+        "action": "· What to do: Create something warm around you: home, garden, drawing, a good dinner."
+      }
+    ]
+  },
+  {
+    "id": 4,
+    "variants": [
+      {
+        "energy": "· Energy of the day: Structure, control, order.",
+        "action": "· What to do: Make a clear plan and follow it. Take responsibility. Bring order to your affairs and thoughts. Act by the rules."
+      },
+      {
+        "energy": "· Energy of the day: Dogma, suppression, abuse of power.",
+        "action": "· What to do: Loosen your grip where it stifles; do not confuse order with dictatorship."
+      },
+      {
+        "energy": "· Energy of the day: Discipline, strategy, confident leadership.",
+        "action": "· What to do: Take on a specific responsibility and build a clear plan."
+      }
+    ]
+  },
+  {
+    "id": 5,
+    "variants": [
+      {
+        "energy": "· Energy of the day: Tradition, knowledge, morality.",
+        "action": "· What to do: Seek advice from wise people or trusted sources. Learn. Do things \"as they should be done.\" An important heart-to-heart conversation is possible."
+      },
+      {
+        "energy": "· Energy of the day: Dogmatism, blind obedience, someone else's rules.",
+        "action": "· What to do: Question the rule that has long stopped working."
+      },
+      {
+        "energy": "· Energy of the day: Wisdom, learning, deep values.",
+        "action": "· What to do: Talk to a mentor or study the subject thoroughly."
+      }
+    ]
+  },
+  {
+    "id": 6,
+    "variants": [
+      {
+        "energy": "· Energy of the day: Choice, harmony, temptation.",
+        "action": "· What to do: An important choice awaits you, even if it is small. Listen not only to reason but also to your heart. Strive for harmony with yourself and others."
+      },
+      {
+        "energy": "· Energy of the day: Divided feelings, jealousy, doubt in emotions.",
+        "action": "· What to do: Admit that a choice against yourself brings only anxiety."
+      },
+      {
+        "energy": "· Energy of the day: Mutuality, attraction, a union of equals.",
+        "action": "· What to do: Ask yourself what you truly love, and act from that."
+      }
+    ]
+  },
+  {
+    "id": 7,
+    "variants": [
+      {
+        "energy": "· Energy of the day: Movement, will, victory.",
+        "action": "· What to do: Actively advance your projects. Take control into your own hands. Today you can make rapid progress through determination."
+      },
+      {
+        "energy": "· Energy of the day: Stubbornness, racing, loss of direction.",
+        "action": "· What to do: Slow down and check whether you are heading the right way."
+      },
+      {
+        "energy": "· Energy of the day: Confidence, initiative, a quick dash.",
+        "action": "· What to do: Hold your course and do not be distracted by minor obstacles."
+      }
+    ]
+  },
+  {
+    "id": 8,
+    "variants": [
+      {
+        "energy": "· Energy of the day: Humility, courage, gentle strength.",
+        "action": "· What to do: Manage your emotions through patience rather than aggression. Show generosity. Your strength today lies in gentleness and confidence."
+      },
+      {
+        "energy": "· Energy of the day: Low spirits, self-doubt, compliance.",
+        "action": "· What to do: Do not confuse patience with weakness — set boundaries."
+      },
+      {
+        "energy": "· Energy of the day: Inner resilience, patience, kindness without weakness.",
+        "action": "· What to do: Answer the situation calmly and confidently, without pressure."
+      }
+    ]
+  },
+  {
+    "id": 9,
+    "variants": [
+      {
+        "energy": "· Energy of the day: Self-analysis, solitude, search for truth.",
+        "action": "· What to do: Spend time alone with yourself. Ask important questions. Seek answers within. Take a break from the bustle."
+      },
+      {
+        "energy": "· Energy of the day: Isolation, withdrawal from people, closedness.",
+        "action": "· What to do: Do not turn a pause into escape: call someone who is waiting."
+      },
+      {
+        "energy": "· Energy of the day: Contemplation, depth, honesty with yourself.",
+        "action": "· What to do: Set aside time for reflection and one honest question to yourself."
+      }
+    ]
+  },
+  {
+    "id": 10,
+    "variants": [
+      {
+        "energy": "· Energy of the day: Fate, an unexpected turn, luck.",
+        "action": "· What to do: Be ready for surprises — both pleasant and not so pleasant. A cycle is ending. Trust the course of events."
+      },
+      {
+        "energy": "· Energy of the day: Resistance to change, fear of loss, stagnation.",
+        "action": "· What to do: Stop clinging to the old — it no longer holds you."
+      },
+      {
+        "energy": "· Energy of the day: A change of cycle, a chance, the movement of fate.",
+        "action": "· What to do: Accept the turn and bet on a new opportunity."
+      }
+    ]
+  },
+  {
+    "id": 11,
+    "variants": [
+      {
+        "energy": "· Energy of the day: Balance, karma, justice.",
+        "action": "· What to do: Weigh all the pros and cons. Be honest with yourself and others. A summing-up or an important decision is possible."
+      },
+      {
+        "energy": "· Energy of the day: Bias, self-justification, injustice.",
+        "action": "· What to do: Acknowledge your role in the situation and correct the imbalance."
+      },
+      {
+        "energy": "· Energy of the day: Honesty, balance, a clear choice.",
+        "action": "· What to do: Weigh the facts and make a decision you will not regret."
+      }
+    ]
+  },
+  {
+    "id": 12,
+    "variants": [
+      {
+        "energy": "· Energy of the day: Waiting, surrender, a new perspective.",
+        "action": "· What to do: Do not push. Accept the pause. Look at the situation from another angle. Sometimes inaction is the best strategy."
+      },
+      {
+        "energy": "· Energy of the day: A prolonged pause, fear of action, procrastination.",
+        "action": "· What to do: Stop delaying — take one small trial step."
+      },
+      {
+        "energy": "· Energy of the day: Another angle, voluntary stop, reboot.",
+        "action": "· What to do: Change your usual routine — a small rearrangement will bring clarity."
+      }
+    ]
+  },
+  {
+    "id": 13,
+    "variants": [
+      {
+        "energy": "· Energy of the day: Transformation, ending, liberation.",
+        "action": "· What to do: Let go of what has outlived its time. Complete cycles. Today is an ideal day to get rid of old clutter — both physical and mental."
+      },
+      {
+        "energy": "· Energy of the day: Fear of change, clinging to the past, stagnation.",
+        "action": "· What to do: Let go of at least one thing or habit that has long been dead."
+      },
+      {
+        "energy": "· Energy of the day: Completion, cleansing, renewal.",
+        "action": "· What to do: Finish what was started and free space for the new."
+      }
+    ]
+  },
+  {
+    "id": 14,
+    "variants": [
+      {
+        "energy": "· Energy of the day: Harmony, healing, patience.",
+        "action": "· What to do: Seek the golden mean. Blend, adapt, find compromises. Act without haste."
+      },
+      {
+        "energy": "· Energy of the day: Extremes, impatience, inner discord.",
+        "action": "· What to do: Do not swing from one extreme to another; choose the middle."
+      },
+      {
+        "energy": "· Energy of the day: Blending experience, seeking compromise, creative synthesis.",
+        "action": "· What to do: Blend two approaches and act gradually."
+      }
+    ]
+  },
+  {
+    "id": 15,
+    "variants": [
+      {
+        "energy": "· Energy of the day: Seduction, dependency, temptation.",
+        "action": "· What to do: Be honest: what holds you captive? Recognize your shackles. It is easy to give in to temptation today — stay mindful."
+      },
+      {
+        "energy": "· Energy of the day: Obsession, guilt, attachment.",
+        "action": "· What to do: Name what holds you and reject the temptation for at least a day."
+      },
+      {
+        "energy": "· Energy of the day: Liberation, awareness, an honest look.",
+        "action": "· What to do: Break the chain of dependency — ask for support."
+      }
+    ]
+  },
+  {
+    "id": 16,
+    "variants": [
+      {
+        "energy": "· Energy of the day: Sudden changes, collapse of illusions, revelation.",
+        "action": "· What to do: Be flexible. What is crumbling was never your true support. Accept the changes — they will clear space for the new."
+      },
+      {
+        "energy": "· Energy of the day: Panic, catastrophizing, fear of collapse.",
+        "action": "· What to do: Give up the illusion of stability and start small where there is already empty space."
+      },
+      {
+        "energy": "· Energy of the day: Sudden cleansing, the fall of the old, freedom.",
+        "action": "· What to do: Stay calm in the chaos — clarity will return after the first step."
+      }
+    ]
+  },
+  {
+    "id": 17,
+    "variants": [
+      {
+        "energy": "· Energy of the day: Hope, healing, inspiration.",
+        "action": "· What to do: Share your light. Dream and make plans. Believe in the best. An ideal day for creativity and restoring your strength."
+      },
+      {
+        "energy": "· Energy of the day: Despondency, disbelief, disappointment.",
+        "action": "· What to do: Remember what already helped you survive a difficult time."
+      },
+      {
+        "energy": "· Energy of the day: Quiet faith, creative flow, renewal after fatigue.",
+        "action": "· What to do: Do one kind deed or return to creativity."
+      }
+    ]
+  },
+  {
+    "id": 18,
+    "variants": [
+      {
+        "energy": "· Energy of the day: Illusions, fear, the subconscious.",
+        "action": "· What to do: Trust your intuition, but verify the facts. Not everything you see is true. Minor deceptions or self-deception are possible."
+      },
+      {
+        "energy": "· Energy of the day: Anxious fog, suspiciousness, distorted perception.",
+        "action": "· What to do: Do not jump to conclusions — gather more information."
+      },
+      {
+        "energy": "· Energy of the day: Hidden knowledge, dreams, depth of feeling.",
+        "action": "· What to do: Trust a dream or a feeling, but confirm it with reality."
+      }
+    ]
+  },
+  {
+    "id": 19,
+    "variants": [
+      {
+        "energy": "· Energy of the day: Success, joy, clarity.",
+        "action": "· What to do: A day to shine! Share your optimism. Take on the boldest ideas. Everything will work out. Enjoy life."
+      },
+      {
+        "energy": "· Energy of the day: Excess optimism, overconfidence, fatigue.",
+        "action": "· What to do: Do not promise more than you can do; notice the shadow on the sun."
+      },
+      {
+        "energy": "· Energy of the day: Warmth, openness, simple pleasure.",
+        "action": "· What to do: Share joy and finish what matters with pleasure."
+      }
+    ]
+  },
+  {
+    "id": 20,
+    "variants": [
+      {
+        "energy": "· Energy of the day: Awakening, calling, reassessment.",
+        "action": "· What to do: It is time to sum up and realize your lessons. Hear your calling. Important news that changes everything is possible."
+      },
+      {
+        "energy": "· Energy of the day: Ignoring lessons, postponing reassessment.",
+        "action": "· What to do: Hear the signal that has repeated more than once."
+      },
+      {
+        "energy": "· Energy of the day: A signal heard, reflection, readiness for change.",
+        "action": "· What to do: Review the past and choose what truly matters."
+      }
+    ]
+  },
+  {
+    "id": 21,
+    "variants": [
+      {
+        "energy": "· Energy of the day: Completion, integration, harmony.",
+        "action": "· What to do: The cycle is successfully complete. Enjoy well-deserved rest and a sense of wholeness. Prepare for a new stage."
+      },
+      {
+        "energy": "· Energy of the day: A sense of incompleteness, emptiness, discord.",
+        "action": "· What to do: Close an unfinished task, even if it has been hanging for a long time."
+      },
+      {
+        "energy": "· Energy of the day: Calm, composure, a sense of full completion.",
+        "action": "· What to do: Mark the completion — thank the past and free space for the new."
+      }
+    ]
+  }
+]

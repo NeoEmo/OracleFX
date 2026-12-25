@@ -1,0 +1,626 @@
+[
+  {
+    "id": 0,
+    "variants": [
+      "· Start something new without overthinking it. Fortune favors the bold!",
+      "· A hasty step without calculation can become a trap. Assess the risks first.",
+      "· Freedom from unnecessary rules and a bold experiment will open an unexpected path."
+    ]
+  },
+  {
+    "id": 1,
+    "variants": [
+      "· You have all the resources you need. It is time to act with confidence.",
+      "· Be careful with overconfidence: talent without a plan is easily wasted.",
+      "· Focus on one concrete action — it will set off a chain of fortunate coincidences."
+    ]
+  },
+  {
+    "id": 2,
+    "variants": [
+      "· Trust your intuition. Silence speaks louder than words today.",
+      "· Secrecy and omissions will confuse things. Stay grounded in reality.",
+      "· Inner knowledge will suggest the answer if you do not rush to speak out."
+    ]
+  },
+  {
+    "id": 3,
+    "variants": [
+      "· Creativity and care will bring you satisfaction.",
+      "· Care will turn into excessive control. Do not forget your own needs.",
+      "· Invest in beauty and comfort — it will restore your strength and bring inspiration."
+    ]
+  },
+  {
+    "id": 4,
+    "variants": [
+      "· Show your organizational skills. Bring structure to the chaos.",
+      "· Excessive control and rigid rules will provoke resistance.",
+      "· Bring order to one area of your life — the rest will follow."
+    ]
+  },
+  {
+    "id": 5,
+    "variants": [
+      "· Wise advice is coming your way. It is time to learn.",
+      "· Dogmas and other people's authority keep you from hearing yourself.",
+      "· Turn to proven knowledge, but do not be afraid to break an outdated rule."
+    ]
+  },
+  {
+    "id": 6,
+    "variants": [
+      "· An important choice lies ahead. Heart and mind must find common ground.",
+      "· A choice made against your values brings inner discord.",
+      "· Listen to your heart: a sincere decision will reconcile contradictions."
+    ]
+  },
+  {
+    "id": 7,
+    "variants": [
+      "· Move toward your goal with determination. Victory is in your hands!",
+      "· Drive without direction leads to a dead end. Slow down and check your course.",
+      "· Manage your energy with composure — victory belongs to endurance, not haste."
+    ]
+  },
+  {
+    "id": 8,
+    "variants": [
+      "· Patience and gentleness will overcome any obstacle.",
+      "· Gentleness can turn into compliance and lost boundaries.",
+      "· Inner confidence is stronger than pressure: act calmly but firmly."
+    ]
+  },
+  {
+    "id": 9,
+    "variants": [
+      "· Time alone will do you good. The answers will come from within.",
+      "· Solitude has dragged on into isolation. It is time to return to people.",
+      "· A pause for reflection will bring clarity — ask yourself the essential question."
+    ]
+  },
+  {
+    "id": 10,
+    "variants": [
+      "· A time of sharp turns! Trust the flow of events.",
+      "· Change is frightening, but resistance only delays the turn.",
+      "· The wheel of fortune offers a chance — seize the moment and do not cling to the old."
+    ]
+  },
+  {
+    "id": 11,
+    "variants": [
+      "· Make balanced decisions. Karma moves quickly.",
+      "· Bias or dishonesty will turn against you.",
+      "· Weigh the consequences and act according to conscience — balance will be restored."
+    ]
+  },
+  {
+    "id": 12,
+    "variants": [
+      "· Look at the situation from a new angle. A pause is a blessing.",
+      "· The pause is turning into stagnation. Do not postpone the decision forever.",
+      "· Give up the old martyr position — change your view of the situation."
+    ]
+  },
+  {
+    "id": 13,
+    "variants": [
+      "· Let go of the old. Transformation is inevitable.",
+      "· Fear of change keeps you holding on to what has outlived its time. Let go.",
+      "· Complete the cycle consciously — cleansing will make room for the new."
+    ]
+  },
+  {
+    "id": 14,
+    "variants": [
+      "· Seek balance in everything. Harmony is your trump card.",
+      "· Endless compromises blur your boundaries. It is time to choose your side.",
+      "· Unite the opposites: patience and action will give the best result."
+    ]
+  },
+  {
+    "id": 15,
+    "variants": [
+      "· Be careful with temptations! Recognize your limitations.",
+      "· Free yourself from dependency — you are stronger than you think.",
+      "· Temptation is not a verdict: a conscious choice will restore control."
+    ]
+  },
+  {
+    "id": 16,
+    "variants": [
+      "· Unexpected changes for the better. The old collapses to make room for the new.",
+      "· Catastrophizing keeps you from seeing the way out. Destruction is not the end.",
+      "· A bold rejection of an old structure will clear the road for the new."
+    ]
+  },
+  {
+    "id": 17,
+    "variants": [
+      "· Dream boldly! A period of hope and inspiration lies ahead.",
+      "· Dreams are detached from reality. Come down to earth and take a step.",
+      "· Inspiration will return if you stop doubting yourself."
+    ]
+  },
+  {
+    "id": 18,
+    "variants": [
+      "· Listen to your subconscious. Not everything is as obvious as it seems.",
+      "· Fear and speculation distort the picture. Check the facts.",
+      "· Trust intuition, but do not let illusions govern your decisions."
+    ]
+  },
+  {
+    "id": 19,
+    "variants": [
+      "· A perfect day for joy and self-expression! Shine!",
+      "· Excessive optimism keeps you from noticing a catch.",
+      "· Simple pleasure and the warmth of the day will restore your taste for life."
+    ]
+  },
+  {
+    "id": 20,
+    "variants": [
+      "· A time for reassessment. It is time to understand the lessons of the past.",
+      "· You are ignoring the call to change — the past will remind you of itself.",
+      "· Time to sum up and hear your own inner answer."
+    ]
+  },
+  {
+    "id": 21,
+    "variants": [
+      "· The cycle is complete. Enjoy the harmony and prepare for something new.",
+      "· Something is incomplete: it has not been properly closed.",
+      "· Wholeness is achieved — you can build the next stage on a solid foundation."
+    ]
+  },
+  {
+    "id": 22,
+    "variants": [
+      "· A brilliant financial opportunity! Seize your chance!",
+      "· The opportunity is there, but an impulsive purchase will ruin everything.",
+      "· A small investment in a promising venture will bear fruit later."
+    ]
+  },
+  {
+    "id": 23,
+    "variants": [
+      "· Juggle your resources wisely. Balance is your best friend today.",
+      "· Multitasking is draining. Let go of the superfluous.",
+      "· Flexibility and a sense of rhythm will help you keep your balance."
+    ]
+  },
+  {
+    "id": 24,
+    "variants": [
+      "· Success in teamwork. Shared effort will bear fruit.",
+      "· Discord or unequal contribution in the team slows things down.",
+      "· Learn from masters and bring what you start to a high standard."
+    ]
+  },
+  {
+    "id": 25,
+    "variants": [
+      "· Maintain stability. Reliability matters more than risky ventures.",
+      "· Fear of losing what you have suffocates new opportunities.",
+      "· Thrift is useful, but do not let control become greed."
+    ]
+  },
+  {
+    "id": 26,
+    "variants": [
+      "· Temporary difficulties. Seek support — you are not alone.",
+      "· Help is closer than it seems. Open up to those ready to support you.",
+      "· Scarcity reminds you of the value of simple resources and mutual aid."
+    ]
+  },
+  {
+    "id": 27,
+    "variants": [
+      "· Generosity will return like a boomerang. Share your resources.",
+      "· Generosity without limits will lead to exhaustion.",
+      "· Receiving help matters too — exchange must be fair."
+    ]
+  },
+  {
+    "id": 28,
+    "variants": [
+      "· Persistent work will soon bear fruit. Do not slow down!",
+      "· Work without reviewing the plan brings no fruit. Assess the intermediate result.",
+      "· Patience and attention to detail will turn effort into results."
+    ]
+  },
+  {
+    "id": 29,
+    "variants": [
+      "· Invest your effort in a promising endeavor. It will pay off many times over.",
+      "· Perfectionism or routine drains your strength. Do not get stuck in details.",
+      "· Focus on quality — mastery comes through practice."
+    ]
+  },
+  {
+    "id": 30,
+    "variants": [
+      "· Enjoy the fruits of your labor. You have earned it!",
+      "· Guilt over success or fear of envy keeps you from rejoicing.",
+      "· Independence and sufficiency give you freedom worth using."
+    ]
+  },
+  {
+    "id": 31,
+    "variants": [
+      "· Prosperity and stability in the family. Financial security.",
+      "· Family expectations press on you. Separate your own desires from everyone else's.",
+      "· Legacy is not only money but experience you can apply."
+    ]
+  },
+  {
+    "id": 32,
+    "variants": [
+      "· A new project or a burst of inspiration! Act boldly!",
+      "· You have an idea, but enthusiasm fades quickly. It lacks a plan.",
+      "· A bold creative impulse will open unexpected opportunities."
+    ]
+  },
+  {
+    "id": 33,
+    "variants": [
+      "· Plan ambitious goals. The world awaits your achievements.",
+      "· Plans that are too broad remain dreams. A concrete step is needed.",
+      "· Farsightedness will help you choose a direction and stay focused."
+    ]
+  },
+  {
+    "id": 34,
+    "variants": [
+      "· The first results are here! Keep it up!",
+      "· Early success is relaxing you. Do not abandon the work through complacency.",
+      "· The first fruits came through connections and patience — continue."
+    ]
+  },
+  {
+    "id": 35,
+    "variants": [
+      "· Enjoy stability and prepare for a new leap.",
+      "· It is too early to rest on your laurels. The celebration will end — a new step is needed.",
+      "· Strengthen what you have achieved and share joy with those close to you."
+    ]
+  },
+  {
+    "id": 36,
+    "variants": [
+      "· Competition is heating up. Stand your ground.",
+      "· Arguments are tiring and lead you away from the goal. Choose the essential.",
+      "· Healthy competition spurs growth — do not fear rivalry."
+    ]
+  },
+  {
+    "id": 37,
+    "variants": [
+      "· Recognition for your merits! Others see your victories.",
+      "· Success has blinded you: pride pushes allies away.",
+      "· Victory came fairly — accept recognition and do not fear responsibility."
+    ]
+  },
+  {
+    "id": 38,
+    "variants": [
+      "· Defend your interests. Show strategic thinking.",
+      "· Defense is turning into paranoia. You are stronger than it seems.",
+      "· Defend your ground calmly — strategy matters more than pressure."
+    ]
+  },
+  {
+    "id": 39,
+    "variants": [
+      "· Rapid movement toward your goal. Energy is overflowing!",
+      "· Haste and bustle scatter your attention. Slow down.",
+      "· The flow of events carries a chance — act quickly but consciously."
+    ]
+  },
+  {
+    "id": 40,
+    "variants": [
+      "· Stay alert. Protect what you have achieved.",
+      "· Experience protects you: you are ready to meet the challenge.",
+      "· It is time to take off your armor and rest — the threat is already past."
+    ]
+  },
+  {
+    "id": 41,
+    "variants": [
+      "· Have you taken on too much? Redistribute the load.",
+      "· Letting go of the superfluous will restore lightness and clarity.",
+      "· Delegation and honest refusal are signs of maturity."
+    ]
+  },
+  {
+    "id": 42,
+    "variants": [
+      "· New love or a deep emotional connection!",
+      "· Emotions are overwhelming you — do not lose yourself in the other.",
+      "· Open your heart to a new feeling, but keep your clarity."
+    ]
+  },
+  {
+    "id": 43,
+    "variants": [
+      "· Harmony in relationships. Mutual affection and the joy of communication.",
+      "· Relationships lack equality: someone is pulling the blanket to their side.",
+      "· Sincere dialogue will strengthen the union and restore mutuality."
+    ]
+  },
+  {
+    "id": 44,
+    "variants": [
+      "· Fun with friends. A celebration for the soul!",
+      "· Idleness and unnecessary company distract from what matters.",
+      "· Meeting loved ones will bring support and joy."
+    ]
+  },
+  {
+    "id": 45,
+    "variants": [
+      "· Time to reassess your values. A brief emotional pause.",
+      "· Apathy keeps you from seeing new opportunities.",
+      "· Abundance dulls the taste — choose what is truly valuable."
+    ]
+  },
+  {
+    "id": 46,
+    "variants": [
+      "· Disappointment will pass. Cherish what remains.",
+      "· Allow yourself to sit with sadness, but do not turn it into a refuge.",
+      "· A new meaning lies ahead if you stop clinging to what is gone."
+    ]
+  },
+  {
+    "id": 47,
+    "variants": [
+      "· Nostalgia or a pleasant surprise from the past.",
+      "· The past holds you captive. Do not run away from the present.",
+      "· Warm memories will suggest a proven decision."
+    ]
+  },
+  {
+    "id": 48,
+    "variants": [
+      "· A choice between feeling and reason. Listen to your heart!",
+      "· Illusions and fantasies lead you away from reality. Look at the facts.",
+      "· Many promises — choose one attainable desire."
+    ]
+  },
+  {
+    "id": 49,
+    "variants": [
+      "· Time to let go of the old. New horizons await.",
+      "· You are leaving, but dragging old grievances along. Let go for real.",
+      "· A bold departure from the familiar will open new experience."
+    ]
+  },
+  {
+    "id": 50,
+    "variants": [
+      "· A cherished wish comes true. Complete satisfaction!",
+      "· Satisfaction can turn into complacency.",
+      "· Well-deserved joy is useful if you remember other areas of life."
+    ]
+  },
+  {
+    "id": 51,
+    "variants": [
+      "· Family happiness and inner harmony. A perfect union.",
+      "· A perfect picture hides unspoken grievances.",
+      "· The warmth and support of loved ones are your main resource now."
+    ]
+  },
+  {
+    "id": 52,
+    "variants": [
+      "· Clarity of thought! A breakthrough in understanding the situation.",
+      "· The truth is unpleasant, but it cannot be ignored.",
+      "· Clarity has come — it is time to decide without doubt."
+    ]
+  },
+  {
+    "id": 53,
+    "variants": [
+      "· Inner contradictions. Time to weigh all the pros and cons.",
+      "· Postponing the choice only increases anxiety.",
+      "· Acknowledge both sides of the conflict — then a decision will appear."
+    ]
+  },
+  {
+    "id": 54,
+    "variants": [
+      "· Emotional pain teaches wisdom. Accept this lesson.",
+      "· The wound is healing — you are becoming wiser and stronger.",
+      "· Do not suppress pain; let it pass and release it."
+    ]
+  },
+  {
+    "id": 55,
+    "variants": [
+      "· Time to recover your strength. Rest and regroup.",
+      "· Rest has stretched into avoidance of problems.",
+      "· A pause will restore your strength before the next step."
+    ]
+  },
+  {
+    "id": 56,
+    "variants": [
+      "· Conflict will not bring victory. Seek a compromise.",
+      "· There is a way out: step back and choose a peaceful solution.",
+      "· Do not waste strength on an argument not worth winning."
+    ]
+  },
+  {
+    "id": 57,
+    "variants": [
+      "· A way out of a difficult situation. Move forward!",
+      "· Change is frightening, but turning back is impossible.",
+      "· The path to calm is open — trust the movement."
+    ]
+  },
+  {
+    "id": 58,
+    "variants": [
+      "· Dishonest methods are all around. Stay vigilant.",
+      "· Vigilance will help you recognize deception.",
+      "· Act flexibly, but do not cross your own principles."
+    ]
+  },
+  {
+    "id": 59,
+    "variants": [
+      "· The feeling of limitation is an illusion. You can do more!",
+      "· Fear and self-suggestion keep you in a cage.",
+      "· Change your belief — and a way out will be found."
+    ]
+  },
+  {
+    "id": 60,
+    "variants": [
+      "· Anxious thoughts. Allow yourself to let go of control.",
+      "· Anxiety will recede if you return to real tasks.",
+      "· The night will end; do not mistake fears for truth."
+    ]
+  },
+  {
+    "id": 61,
+    "variants": [
+      "· A difficult cycle is over. Relief lies ahead.",
+      "· You have reached the bottom but fear admitting it. Accept it — and it will get easier.",
+      "· Liberation is near: let go of what has already died."
+    ]
+  },
+  {
+    "id": 62,
+    "variants": [
+      "· Good financial news.",
+      "· A small gain requires attention to detail.",
+      "· Learn and invest in a skill — income will come later."
+    ]
+  },
+  {
+    "id": 63,
+    "variants": [
+      "· Enthusiasm and new ideas in financial matters.",
+      "· Impulsive ideas without calculation risk failing.",
+      "· A creative approach to business will bring unexpected income."
+    ]
+  },
+  {
+    "id": 64,
+    "variants": [
+      "· A pleasant surprise or an offer in financial matters.",
+      "· The offer sounds tempting, but check the terms.",
+      "· Openness to new experience will bring a profitable opportunity."
+    ]
+  },
+  {
+    "id": 65,
+    "variants": [
+      "· Important news — stay attentive in financial matters.",
+      "· Rumors and incomplete information distort the picture.",
+      "· Be attentive to small details — they will decide the outcome."
+    ]
+  },
+  {
+    "id": 66,
+    "variants": [
+      "· Slow but steady progress.",
+      "· Slowness is turning into stagnation. Time to act.",
+      "· Reliability and consistency matter more than speed."
+    ]
+  },
+  {
+    "id": 67,
+    "variants": [
+      "· Decisive action, speed.",
+      "· Impulsiveness lets you down: think first.",
+      "· Bold forward movement will open new horizons."
+    ]
+  },
+  {
+    "id": 68,
+    "variants": [
+      "· A romantic proposal.",
+      "· A romantic haze hides unwillingness to commit.",
+      "· Follow the call of your heart, but do not lose your head."
+    ]
+  },
+  {
+    "id": 69,
+    "variants": [
+      "· Abrupt changes, hasty decisions.",
+      "· Decisiveness and clarity will help you cut through the knot quickly.",
+      "· Before you act rashly, hear the other side."
+    ]
+  },
+  {
+    "id": 70,
+    "variants": [
+      "· A practical and generous woman.",
+      "· Care for the material turns into petty control.",
+      "· Practicality and generosity will bring respect and sufficiency."
+    ]
+  },
+  {
+    "id": 71,
+    "variants": [
+      "· An energetic and inspiring personality.",
+      "· Your energy presses on others. Ease off the pressure.",
+      "· Charisma inspires — lead with warmth, not demands."
+    ]
+  },
+  {
+    "id": 72,
+    "variants": [
+      "· A sensitive and understanding friend.",
+      "· Empathy blurs boundaries: you take on others' feelings.",
+      "· Intuition and gentleness will help you understand hidden motives."
+    ]
+  },
+  {
+    "id": 73,
+    "variants": [
+      "· A witty and independent woman.",
+      "· Sharp judgments wound loved ones. Soften how you say it.",
+      "· A clear mind and independence will help you make the right decision."
+    ]
+  },
+  {
+    "id": 74,
+    "variants": [
+      "· A reliable partner or boss.",
+      "· Power and calculation make you rigid. Do not forget about people.",
+      "· Responsibility and farsightedness will strengthen your position."
+    ]
+  },
+  {
+    "id": 75,
+    "variants": [
+      "· A leader, an entrepreneur.",
+      "· Ambitions lead to dictatorship. Listen to others.",
+      "· Vision and energy will help you lead others."
+    ]
+  },
+  {
+    "id": 76,
+    "variants": [
+      "· A wise and kind adviser.",
+      "· Wisdom remains theory if you do not act.",
+      "· Calmness and depth of feeling will help you support others."
+    ]
+  },
+  {
+    "id": 77,
+    "variants": [
+      "· An experienced strategist, a judge.",
+      "· Cold calculation without compassion leads to loneliness.",
+      "· Honesty and clear principles will help resolve the dispute."
+    ]
+  }
+]

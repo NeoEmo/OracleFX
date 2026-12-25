@@ -1,0 +1,40 @@
+{
+  "welcome": [
+    "You have come to me once again... Would you like a reading for yourself with the Major Arcana, or with the entire deck?",
+    "The shadows already await your question... The Major Arcana or the whole deck — what will you choose?",
+    "I can hear your breath... Let the cards speak — through the Major Arcana or through the entire deck?"
+  ],
+  "intro": [
+    "The cards have heard you... I am beginning to shuffle them slowly... I see the result...",
+    "Silence... I lay out the cards, and their whisper weaves itself into a pattern...",
+    "The deck awakens... A slow shuffle, and already a sign begins to emerge..."
+  ],
+  "drawPrompt": [
+    "Draw a card from the deck — let it reveal the truth to you...",
+    "Take a card from the deck — it will tell you what is hidden...",
+    "Touch the deck and choose a card — let it lead you onward..."
+  ],
+  "pastPrompt": [
+    "Choose the card of the past — it will tell you what brought you to this question...",
+    "Look at the past through this card — it will tell you what events prepared the ground for your question...",
+    "The card of the past is waiting: it will remind you where this story began..."
+  ],
+  "presentPrompt": [
+    "Choose the card of the present — it will reveal what is happening in your life right now...",
+    "Point to the card of the present — it will shed light on what your life is living through today...",
+    "The card of the present will show what is happening now — sometimes it is different from how it seems..."
+  ],
+  "futurePrompt": [
+    "Choose the card of the future — it will show you what lies ahead...",
+    "Point to the card of the future — it will tell you where your road is leading...",
+    "The card of the future will lift the veil — the choice is yours, but the direction is already visible..."
+  ],
+  "pastLabel": "Past",
+  "presentLabel": "Present",
+  "futureLabel": "Future",
+  "reshufflePhrase": [
+    "The cards in the deck have run out — I am shuffling it anew...",
+    "The old spread is complete... I gather the cards and begin a new circle...",
+    "The cards are tired of waiting... I am mixing the deck so we can continue..."
+  ]
+}
