@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.8.1](https://github.com/NeoEmo/OracleFX/compare/v0.8.0...v0.8.1) (2026-12-25)
+
+
+### Bug Fixes
+
+* add UTF-8 BOM to distribution PowerShell scripts ([#61](https://github.com/NeoEmo/OracleFX/issues/61)) ([e4b5188](https://github.com/NeoEmo/OracleFX/commit/e4b518821ed5a9c429964c16929c0ef80b3e4790))
+* **ci:** run Windows distribution checks with PowerShell 7 ([28305d5](https://github.com/NeoEmo/OracleFX/commit/28305d59846391a48a59b49ad703deaef4ca983f))
+* repair Windows distribution verification (UTF-8 BOM and PowerShell 7) ([af170f7](https://github.com/NeoEmo/OracleFX/commit/af170f7a3d0c7598c12f7a7018d3c89ca81fae45))
+
 ## [0.8.0](https://github.com/NeoEmo/OracleFX/compare/v0.7.0...v0.8.0) (2026-12-24)
 
 
