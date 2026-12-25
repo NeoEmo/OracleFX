@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.OptionalInt;
 import java.util.function.Supplier;
 import javafx.animation.AnimationTimer;
 import javafx.application.Platform;
@@ -191,11 +192,7 @@ public final class MagicButtonOverlay {
      */
     public boolean isClickOnBadge(MouseEvent event) {
         Objects.requireNonNull(event, "event");
-        return findHitSlot(scenePoint(event)) >= 0;
-    }
-
-    public boolean isInsideBadge(double sceneX, double sceneY) {
-        return findHitSlot(new Point2D(sceneX, sceneY)) >= 0;
+        return findHitSlot(scenePoint(event)).isPresent();
     }
 
     private void renderEmpty(double sceneWidth, double sceneHeight) {
@@ -227,9 +224,9 @@ public final class MagicButtonOverlay {
             return;
         }
         refreshNow();
-        int hitSlot = findHitSlot(scenePoint(event));
-        if (hitSlot >= 0) {
-            pressedSlotIndex = hitSlot;
+        OptionalInt hitSlot = findHitSlot(scenePoint(event));
+        if (hitSlot.isPresent()) {
+            pressedSlotIndex = hitSlot.getAsInt();
             wasBadgePress = true;
             event.consume();
         } else {
@@ -251,12 +248,12 @@ public final class MagicButtonOverlay {
             return;
         }
         refreshNow();
-        int hitSlot = findHitSlot(scenePoint(event));
-        if (hitSlot >= 0) {
+        OptionalInt hitSlot = findHitSlot(scenePoint(event));
+        if (hitSlot.isPresent()) {
             event.consume();
             wasBadgePress = false;
             pressedSlotIndex = -1;
-            MagicTarget target = currentTargets.get(hitSlot);
+            MagicTarget target = currentTargets.get(hitSlot.getAsInt());
             if (target != null) {
                 target.action().run();
                 refreshNow();
@@ -269,13 +266,13 @@ public final class MagicButtonOverlay {
         }
     }
 
-    private int findHitSlot(Point2D scenePoint) {
+    private OptionalInt findHitSlot(Point2D scenePoint) {
         for (Map.Entry<Integer, Point2D> entry : currentCenters.entrySet()) {
             if (MagicButtonLayout.contains(entry.getValue(), scenePoint.getX(), scenePoint.getY())) {
-                return entry.getKey();
+                return OptionalInt.of(entry.getKey());
             }
         }
-        return -1;
+        return OptionalInt.empty();
     }
 
     private Point2D scenePoint(MouseEvent event) {

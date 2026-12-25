@@ -101,7 +101,7 @@ public class TarotController implements AppMenuActions, SettingsWindowActions, R
         OracleTextService oracleTextService = dependencies.oracleTextService();
         applyCursorPolicy();
         appMenu = new AppMenu(settingsMenu, this);
-        settingsWindow = new SettingsWindow(this, soundSettings, keyBindings, language);
+        settingsWindow = new SettingsWindow(this, soundSettings, graphicsSettings, keyBindings, language);
         settingsWindow.setOnHidden(() -> {
             appMenu.focusTrigger();
             refreshMagicOverlay();
@@ -175,6 +175,14 @@ public class TarotController implements AppMenuActions, SettingsWindowActions, R
 
     public AppMenu appMenu() {
         return appMenu;
+    }
+
+    /**
+     * Кнопка «Меню» верхней панели: триггер выпадающего меню, цель фокуса и
+     * магической кнопки главного окна.
+     */
+    public MenuButton menuTrigger() {
+        return settingsMenu;
     }
 
     public SettingsWindow settingsWindow() {
@@ -297,13 +305,12 @@ public class TarotController implements AppMenuActions, SettingsWindowActions, R
     }
 
     private void openSettingsWindow() {
-        Window owner =
-                settingsMenu != null && settingsMenu.getScene() != null ? settingsMenu.getScene().getWindow() : null;
+        MenuButton trigger = menuTrigger();
+        Window owner = trigger != null && trigger.getScene() != null ? trigger.getScene().getWindow() : null;
         if (owner == null) {
             return;
         }
-        settingsWindow.refresh(messages, language, soundSettings, keyBindings);
-        settingsWindow.refreshParticlesSelection(graphicsSettings.particlesEnabled());
+        settingsWindow.refresh(messages, language, soundSettings, graphicsSettings, keyBindings);
         settingsWindow.selectTab(SettingsTab.SOUND);
         settingsWindow.show(owner);
         refreshMagicOverlay();
@@ -370,15 +377,13 @@ public class TarotController implements AppMenuActions, SettingsWindowActions, R
     }
 
     private void changeParticlesEnabled(boolean particlesEnabled) {
-        if (particlesEnabled == graphicsSettings.particlesEnabled()) {
-            settingsWindow.refreshParticlesSelection(graphicsSettings.particlesEnabled());
-            return;
+        if (particlesEnabled != graphicsSettings.particlesEnabled()) {
+            GraphicsSettings updatedSettings = graphicsSettings.withParticlesEnabled(particlesEnabled);
+            graphicsSettings = updatedSettings;
+            dependencies.graphicsPreferences().save(updatedSettings);
+            applyGraphicsSettings(updatedSettings);
         }
-        GraphicsSettings updatedSettings = graphicsSettings.withParticlesEnabled(particlesEnabled);
-        graphicsSettings = updatedSettings;
-        dependencies.graphicsPreferences().save(updatedSettings);
-        applyGraphicsSettings(updatedSettings);
-        settingsWindow.refreshParticlesSelection(updatedSettings.particlesEnabled());
+        settingsWindow.refreshParticlesSelection(graphicsSettings.particlesEnabled());
     }
 
     private void applyGraphicsSettings(GraphicsSettings settings) {
@@ -410,8 +415,7 @@ public class TarotController implements AppMenuActions, SettingsWindowActions, R
         resetDeckButton.setText(messages.resetDeckLabel());
         appMenu.refresh(messages);
         refreshDeckCounter();
-        settingsWindow.refresh(messages, language, soundSettings, keyBindings);
-        settingsWindow.refreshParticlesSelection(graphicsSettings.particlesEnabled());
+        settingsWindow.refresh(messages, language, soundSettings, graphicsSettings, keyBindings);
         refreshQuestionPrompt();
         refreshMagicOverlay();
     }

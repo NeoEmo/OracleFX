@@ -191,7 +191,6 @@ class MessagesTest {
                     messages.settingsApplicationTabLabel().isBlank(),
                     "settingsApplicationTabLabel: " + language
             );
-            Assertions.assertFalse(messages.graphicsTabPlaceholder().isBlank(), "graphicsTabPlaceholder: " + language);
             Assertions.assertFalse(messages.keyBindingUnassigned().isBlank(), "keyBindingUnassigned: " + language);
             Assertions.assertFalse(messages.keyBindingCapturePrompt().isBlank(), "keyBindingCapturePrompt: "
                     + language);

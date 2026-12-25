@@ -23,7 +23,11 @@ public final class GraphicsSettingsPreferences {
     public GraphicsSettings load() {
         GraphicsSettings defaults = GraphicsSettings.defaults();
         try {
-            return new GraphicsSettings(loadBoolean(PARTICLES_ENABLED_KEY, defaults.particlesEnabled()));
+            return new GraphicsSettings(PreferenceValues.loadBoolean(
+                    preferences,
+                    PARTICLES_ENABLED_KEY,
+                    defaults.particlesEnabled()
+            ));
         } catch (IllegalStateException | IllegalArgumentException | SecurityException _) {
             return defaults;
         }
@@ -31,25 +35,10 @@ public final class GraphicsSettingsPreferences {
 
     public void save(GraphicsSettings settings) {
         Objects.requireNonNull(settings, "settings");
-        try {
-            preferences.put(PARTICLES_ENABLED_KEY, Boolean.toString(settings.particlesEnabled()));
-        } catch (IllegalStateException | SecurityException _) {
-            // Настройки недоступны: выбранные значения продолжают действовать в текущем сеансе.
-        }
-    }
-
-    private boolean loadBoolean(String key, boolean defaultValue) {
-        String storedValue = preferences.get(key, null);
-        if (storedValue == null) {
-            return defaultValue;
-        }
-        String normalizedValue = storedValue.trim();
-        if ("true".equalsIgnoreCase(normalizedValue)) {
-            return true;
-        }
-        if ("false".equalsIgnoreCase(normalizedValue)) {
-            return false;
-        }
-        return defaultValue;
+        PreferenceValues.saveSafely(() -> PreferenceValues.putBoolean(
+                preferences,
+                PARTICLES_ENABLED_KEY,
+                settings.particlesEnabled()
+        ));
     }
 }

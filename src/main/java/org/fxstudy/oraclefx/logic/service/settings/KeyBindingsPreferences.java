@@ -1,10 +1,8 @@
 package org.fxstudy.oraclefx.logic.service.settings;
 
 import java.util.EnumMap;
-import java.util.HashSet;
 import java.util.Locale;
 import java.util.Objects;
-import java.util.Set;
 import java.util.prefs.Preferences;
 import javafx.scene.input.KeyCode;
 
@@ -35,16 +33,11 @@ public final class KeyBindingsPreferences {
     public KeyBindings load() {
         try {
             EnumMap<KeyBindingAction, KeyCode> loaded = new EnumMap<>(KeyBindingAction.class);
-            Set<KeyCode> usedKeys = new HashSet<>();
             for (KeyBindingAction action : KeyBindingAction.values()) {
                 KeyCode key = loadKey(action);
-                if (key == null) {
-                    continue;
+                if (key != null) {
+                    loaded.put(action, key);
                 }
-                if (!usedKeys.add(key)) {
-                    return KeyBindings.defaults();
-                }
-                loaded.put(action, key);
             }
             return KeyBindings.fromMap(loaded);
         } catch (IllegalStateException | IllegalArgumentException | SecurityException _) {

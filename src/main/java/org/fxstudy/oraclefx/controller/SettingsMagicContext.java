@@ -35,10 +35,9 @@ final class SettingsMagicContext implements MagicTargetProvider {
         if (sceneBounds.getWidth() <= 0.0 || sceneBounds.getHeight() <= 0.0) {
             return List.of();
         }
-        List<MagicTarget> tabTargets = buildTabTargets(sceneBounds);
-        List<MagicTarget> visibleTargets = new ArrayList<>(MagicTargetSelection.visibleWithin(tabTargets, sceneBounds));
-        List<MagicTarget> controlTargets = buildControlTargets(sceneBounds);
-        List<MagicTarget> visibleControls = MagicTargetSelection.visibleWithin(controlTargets, sceneBounds);
+        List<MagicTarget> visibleTargets =
+                new ArrayList<>(MagicTargetSelection.visibleWithin(buildTabTargets(), sceneBounds));
+        List<MagicTarget> visibleControls = MagicTargetSelection.visibleWithin(buildControlTargets(), sceneBounds);
         Bounds contentViewport = settingsWindow.activeTabViewportBounds();
         if (contentViewport != null) {
             visibleControls = MagicTargetSelection.visibleWithin(visibleControls, contentViewport);
@@ -94,12 +93,12 @@ final class SettingsMagicContext implements MagicTargetProvider {
         return false;
     }
 
-    private List<MagicTarget> buildTabTargets(Bounds sceneBounds) {
+    private List<MagicTarget> buildTabTargets() {
         List<MagicTarget> tabTargets = new ArrayList<>();
         for (SettingsTab tab : SettingsTab.values()) {
             Node headerNode = settingsWindow.tabHeader(tab);
             Bounds targetBounds = sceneBoundsOf(headerNode);
-            if (targetBounds == null || !hasVisibleOverlap(targetBounds, sceneBounds)) {
+            if (targetBounds == null) {
                 continue;
             }
             SettingsTab tabToActivate = tab;
@@ -116,7 +115,7 @@ final class SettingsMagicContext implements MagicTargetProvider {
         return tabTargets;
     }
 
-    private List<MagicTarget> buildControlTargets(Bounds sceneBounds) {
+    private List<MagicTarget> buildControlTargets() {
         List<SettingsMagicControl> controls =
                 SettingsMagicSlots.limitedControls(settingsWindow.activeTabMagicControls());
         List<MagicTarget> controlTargets = new ArrayList<>();
@@ -152,12 +151,5 @@ final class SettingsMagicContext implements MagicTargetProvider {
             return null;
         }
         return bounds;
-    }
-
-    private static boolean hasVisibleOverlap(Bounds targetBounds, Bounds viewportBounds) {
-        return targetBounds.getMinX() < viewportBounds.getMaxX()
-                && targetBounds.getMaxX() > viewportBounds.getMinX()
-                && targetBounds.getMinY() < viewportBounds.getMaxY()
-                && targetBounds.getMaxY() > viewportBounds.getMinY();
     }
 }

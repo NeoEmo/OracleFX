@@ -143,16 +143,22 @@ final class KeyBindingsPanel {
             Button keyButton = keyButtons.get(action);
             controls.add(new SettingsMagicControl(row, keyButton::fire, keyButton));
         }
+        controls.add(new SettingsMagicControl(resetButton, resetButton::fire, resetButton));
         return List.copyOf(controls);
     }
 
     List<Node> focusTargets() {
         List<Node> targets = new ArrayList<>();
-        for (KeyBindingAction action : KeyBindingAction.values()) {
-            targets.add(keyButtons.get(action));
+        for (SettingsMagicControl control : magicControls()) {
+            if (control.focusNode() != null) {
+                targets.add(control.focusNode());
+            }
         }
-        targets.add(resetButton);
         return List.copyOf(targets);
+    }
+
+    KeyBindings keyBindings() {
+        return keyBindings;
     }
 
     List<Node> conflictFocusTargets() {

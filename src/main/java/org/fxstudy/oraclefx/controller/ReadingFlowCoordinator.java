@@ -141,25 +141,9 @@ final class ReadingFlowCoordinator {
     }
 
     void resetDeck() {
-        soundEffects.stopCardShuffle();
-        interactionGeneration++;
-        currentSession = null;
-        pendingCardReveal = null;
-        isQuestionPromptAccepted = false;
-        positionBySlot.clear();
-        currentSpeech = List.of();
-        if (tarot != null) {
-            tarot.clear();
-        }
-        clearTypewriters();
-        actions.clearQuestionInput();
-        actions.refreshQuestionPrompt();
+        clearInteractionForReset();
         tarotService.resetDecks();
-        actions.refreshDeckCounter(activeDeck);
-        welcome();
-        if (oracle != null) {
-            oracle.reset();
-        }
+        finishResetToWelcome();
     }
 
     /**
@@ -178,6 +162,12 @@ final class ReadingFlowCoordinator {
         if (!hasActiveReading()) {
             return false;
         }
+        clearInteractionForReset();
+        finishResetToWelcome();
+        return true;
+    }
+
+    private void clearInteractionForReset() {
         soundEffects.stopCardShuffle();
         interactionGeneration++;
         currentSession = null;
@@ -191,12 +181,14 @@ final class ReadingFlowCoordinator {
         clearTypewriters();
         actions.clearQuestionInput();
         actions.refreshQuestionPrompt();
+    }
+
+    private void finishResetToWelcome() {
         actions.refreshDeckCounter(activeDeck);
         welcome();
         if (oracle != null) {
             oracle.reset();
         }
-        return true;
     }
 
     void skipActiveTypewriters() {

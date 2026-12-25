@@ -23,6 +23,15 @@ class ThemeCssPaletteTest {
     );
     private static final List<String> RAW_BRAND_HEX_COLORS =
             List.of("#e6c36a", "#59e0d2", "#fff3c4", "#ffe6a6", "#9b7bff", "#f6dfa0");
+    private static final List<String> RAW_REPEATED_THEME_LITERALS = List.of(
+            "#50308f",
+            "#321865",
+            "rgba(80, 48, 143, 0.94)",
+            "rgba(50, 24, 101, 0.96)",
+            "#efe6ff",
+            "rgba(12, 8, 30, 0.92)",
+            "rgba(12, 8, 30, 0.42)"
+    );
     private static final Pattern APP_TOKEN_PATTERN = Pattern.compile("-app-[a-z0-9-]+");
 
     @Test
@@ -42,6 +51,18 @@ class ThemeCssPaletteTest {
             Assertions.assertFalse(
                     cssWithoutRootBlock.contains(rawHexColor),
                     "Вне .root остался raw-цвет " + rawHexColor
+            );
+        }
+    }
+
+    @Test
+    void usesRootTokensInsteadOfRepeatedThemeLiteralsOutsideRootBlock() throws IOException {
+        String cssWithoutRootBlock = removeRootBlock(readThemeCss()).toLowerCase(Locale.ROOT);
+
+        for (String rawLiteral : RAW_REPEATED_THEME_LITERALS) {
+            Assertions.assertFalse(
+                    cssWithoutRootBlock.contains(rawLiteral),
+                    "Вне .root остался повторяемый литерал " + rawLiteral
             );
         }
     }

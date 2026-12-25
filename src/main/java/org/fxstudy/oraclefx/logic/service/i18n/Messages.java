@@ -97,10 +97,6 @@ public final class Messages {
         return text("settings.tab.application");
     }
 
-    public String graphicsTabPlaceholder() {
-        return text("settings.graphics.placeholder");
-    }
-
     public String particlesLabel() {
         return text("settings.graphics.particles");
     }

@@ -2,6 +2,7 @@ package org.fxstudy.oraclefx.logic.service.settings;
 
 import java.util.Objects;
 import java.util.Optional;
+import java.util.OptionalInt;
 import javafx.scene.input.KeyCode;
 
 /**
@@ -19,16 +20,24 @@ public enum KeyBindingAction {
     MAGIC_SLOT_8("magic-slot-8", "keyBinding.action.magicSlot8", 7, KeyCode.DIGIT8),
     MAGIC_SLOT_9("magic-slot-9", "keyBinding.action.magicSlot9", 8, KeyCode.DIGIT9),
     MAGIC_SLOT_0("magic-slot-0", "keyBinding.action.magicSlot0", 9, KeyCode.DIGIT0),
-    FOCUS_TRAVERSAL("focus-traversal", "keyBinding.action.focusTraversal", -1, KeyCode.TAB),
-    BACK("back", "keyBinding.action.back", -1, KeyCode.ESCAPE),
-    CONFIRM("confirm", "keyBinding.action.confirm", -1, KeyCode.ENTER),;
+    FOCUS_TRAVERSAL("focus-traversal", "keyBinding.action.focusTraversal", KeyCode.TAB),
+    BACK("back", "keyBinding.action.back", KeyCode.ESCAPE),
+    CONFIRM("confirm", "keyBinding.action.confirm", KeyCode.ENTER),;
     public static final int MAGIC_SLOT_COUNT = 10;
     private final String code;
     private final String messageKey;
-    private final int magicSlotIndex;
+    private final OptionalInt magicSlotIndex;
     private final KeyCode defaultKey;
 
-    KeyBindingAction(String code, String messageKey, int magicSlotIndex, KeyCode defaultKey) {
+    KeyBindingAction(String code, String messageKey, int slotIndex, KeyCode defaultKey) {
+        this(code, messageKey, OptionalInt.of(slotIndex), defaultKey);
+    }
+
+    KeyBindingAction(String code, String messageKey, KeyCode defaultKey) {
+        this(code, messageKey, OptionalInt.empty(), defaultKey);
+    }
+
+    private KeyBindingAction(String code, String messageKey, OptionalInt magicSlotIndex, KeyCode defaultKey) {
         this.code = code;
         this.messageKey = messageKey;
         this.magicSlotIndex = magicSlotIndex;
@@ -44,17 +53,16 @@ public enum KeyBindingAction {
     }
 
     public boolean isMagicSlot() {
-        return magicSlotIndex >= 0;
+        return magicSlotIndex.isPresent();
     }
 
     /**
-     * Позиционный индекс магического слота 0–9 для будущего слоя магических кнопок.
+     * Позиционный индекс магического слота 0–9 для магических кнопок.
      */
     public int magicSlotIndex() {
-        if (!isMagicSlot()) {
-            throw new IllegalStateException("Действие не является магическим слотом: " + name());
-        }
-        return magicSlotIndex;
+        return magicSlotIndex.orElseThrow(() -> new IllegalStateException(
+                "Действие не является магическим слотом: " + name()
+        ));
     }
 
     public KeyCode defaultKey() {
@@ -66,7 +74,7 @@ public enum KeyBindingAction {
             return Optional.empty();
         }
         for (KeyBindingAction action : values()) {
-            if (action.magicSlotIndex == slotIndex) {
+            if (action.magicSlotIndex.isPresent() && action.magicSlotIndex.getAsInt() == slotIndex) {
                 return Optional.of(action);
             }
         }

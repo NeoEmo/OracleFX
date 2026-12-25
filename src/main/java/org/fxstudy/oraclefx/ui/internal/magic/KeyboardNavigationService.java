@@ -34,20 +34,6 @@ public final class KeyboardNavigationService {
     private final EventHandler<KeyEvent> keyPressedFilter = this::handleKeyPressed;
 
     /**
-     * Создаёт службу для сцены без дополнительного фильтра событий.
-     */
-    public KeyboardNavigationService(
-            Scene scene,
-            Supplier<KeyBindings> keyBindingsSupplier,
-            MagicSlotActivator magicSlotActivator,
-            Supplier<List<Node>> focusTargetsSupplier,
-            BooleanSupplier backHandler,
-            Predicate<Node> confirmOverride
-    ) {
-        this(scene, keyBindingsSupplier, magicSlotActivator, focusTargetsSupplier, backHandler, confirmOverride, event -> false);
-    }
-
-    /**
      * Создаёт службу с предикатом игнорируемых событий: окно настроек может
      * временно отключать обычную навигацию на время захвата клавиши или
      * подтверждения конфликта.
@@ -66,7 +52,7 @@ public final class KeyboardNavigationService {
         this.magicSlotActivator = Objects.requireNonNull(magicSlotActivator, "magicSlotActivator");
         this.focusTargetsSupplier = Objects.requireNonNull(focusTargetsSupplier, "focusTargetsSupplier");
         this.backHandler = Objects.requireNonNull(backHandler, "backHandler");
-        this.confirmOverride = confirmOverride;
+        this.confirmOverride = Objects.requireNonNull(confirmOverride, "confirmOverride");
         this.ignoredEventPredicate = Objects.requireNonNull(ignoredEventPredicate, "ignoredEventPredicate");
         scene.addEventFilter(KeyEvent.KEY_PRESSED, keyPressedFilter);
     }
@@ -89,6 +75,7 @@ public final class KeyboardNavigationService {
         }
         Optional<KeyBindingAction> actionOptional = keyBindings.actionFor(code);
         if (actionOptional.isEmpty()) {
+            consumeInactiveDefaultKey(event, code);
             return;
         }
         KeyBindingAction action = actionOptional.get();
@@ -123,7 +110,7 @@ public final class KeyboardNavigationService {
         if (isEditableTextInput(focusOwner)) {
             return false;
         }
-        if (focusOwner != null && confirmOverride != null && confirmOverride.test(focusOwner)) {
+        if (focusOwner != null && confirmOverride.test(focusOwner)) {
             return true;
         }
         if (focusOwner == null) {
@@ -137,6 +124,20 @@ public final class KeyboardNavigationService {
             return true;
         }
         return true;
+    }
+
+    /**
+     * Старые клавиши по умолчанию не должны продолжать нативную навигацию или
+     * активацию кнопки по умолчанию после переназначения действия на другую клавишу.
+     */
+    private void consumeInactiveDefaultKey(KeyEvent event, KeyCode code) {
+        if (code != KeyCode.TAB && code != KeyCode.ENTER) {
+            return;
+        }
+        if (isTypingInTextInput(event)) {
+            return;
+        }
+        event.consume();
     }
 
     private boolean isTypingInTextInput(KeyEvent event) {

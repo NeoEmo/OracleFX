@@ -1,7 +1,5 @@
 package org.fxstudy.oraclefx.ui.internal.magic;
 
-import java.io.IOException;
-import java.io.InputStream;
 import java.util.List;
 import javafx.geometry.Point2D;
 import javafx.geometry.VPos;
@@ -13,25 +11,24 @@ import javafx.scene.paint.Stop;
 import javafx.scene.text.Font;
 import javafx.scene.text.FontWeight;
 import javafx.scene.text.TextAlignment;
-import org.fxstudy.oraclefx.resources.ResourcePaths;
 import org.fxstudy.oraclefx.ui.internal.AppPalette;
+import org.fxstudy.oraclefx.ui.internal.art.CardFonts;
 
 /**
  * Рисует парящие золотые круглые магические кнопки с символом назначенной
- * клавиши. Новые PNG-ассеты не используются: только Canvas и встроенный PT Serif.
+ * клавиши. Новые PNG-ассеты не используются: только Canvas и бандленный PT Serif.
  */
 final class MagicButtonRenderer {
-    private static final String FONT_FILE = "PT_Serif-Web-Bold.ttf";
-    private static final Font BUNDLED_FONT = loadBundledFont();
-    private static final String FONT_FAMILY = BUNDLED_FONT == null ? null : BUNDLED_FONT.getFamily();
     private static final double GLOW_RADIUS_SCALE = 2.15;
     private static final double BORDER_WIDTH = 2.0;
     private static final double HIGHLIGHT_WIDTH = 1.0;
     private static final double SHORT_SYMBOL_FONT_SIZE = 15.0;
     private static final double LONG_SYMBOL_FONT_SIZE = 11.5;
+    private static final int SHORT_SYMBOL_MAX_LENGTH = 2;
     private static final double MAX_TEXT_WIDTH = 29.0;
     private static final double TEXT_BASELINE_OFFSET = 1.0;
     private static final double PRESSED_OFFSET = 1.5;
+    private static final double GRADIENT_MID_STOP = 0.55;
     private static final Color DARK_GOLD = Color.web("#8a5f1f");
     private static final Color DARK_PLUM_TEXT = Color.web("#2a124f");
     private static final Color TRANSPARENT_GOLD = AppPalette.withAlpha(AppPalette.GOLD, 0.0);
@@ -72,7 +69,7 @@ final class MagicButtonRenderer {
                 false,
                 CycleMethod.NO_CYCLE,
                 new Stop(0.0, GLOW_GOLD),
-                new Stop(0.55, SOFT_GLOW_GOLD),
+                new Stop(GRADIENT_MID_STOP, SOFT_GLOW_GOLD),
                 new Stop(1.0, TRANSPARENT_GOLD)
         );
         graphics.setFill(glow);
@@ -98,7 +95,7 @@ final class MagicButtonRenderer {
                 false,
                 CycleMethod.NO_CYCLE,
                 new Stop(0.0, topColor),
-                new Stop(0.55, bottomColor),
+                new Stop(GRADIENT_MID_STOP, bottomColor),
                 new Stop(1.0, DARK_GOLD)
         );
         graphics.setFill(body);
@@ -115,25 +112,12 @@ final class MagicButtonRenderer {
     }
 
     private static void paintSymbol(GraphicsContext graphics, String symbol, double centerX, double centerY) {
-        double fontSize = symbol.length() <= 2 ? SHORT_SYMBOL_FONT_SIZE : LONG_SYMBOL_FONT_SIZE;
-        Font font = FONT_FAMILY == null
-                ? Font.font("Serif", FontWeight.BOLD, fontSize)
-                : Font.font(FONT_FAMILY, FontWeight.BOLD, fontSize);
+        double fontSize = symbol.length() <= SHORT_SYMBOL_MAX_LENGTH ? SHORT_SYMBOL_FONT_SIZE : LONG_SYMBOL_FONT_SIZE;
+        Font font = Font.font(CardFonts.CARD_FONT_FAMILY, FontWeight.BOLD, fontSize);
         graphics.setFont(font);
         graphics.setTextAlign(TextAlignment.CENTER);
         graphics.setTextBaseline(VPos.CENTER);
         graphics.setFill(DARK_PLUM_TEXT);
         graphics.fillText(symbol, centerX, centerY + TEXT_BASELINE_OFFSET, MAX_TEXT_WIDTH);
-    }
-
-    private static Font loadBundledFont() {
-        try (InputStream stream = MagicButtonRenderer.class.getResourceAsStream(ResourcePaths.font(FONT_FILE))) {
-            if (stream == null) {
-                return null;
-            }
-            return Font.loadFont(stream, 12.0);
-        } catch (IOException exception) {
-            return null;
-        }
     }
 }

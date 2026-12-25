@@ -63,7 +63,7 @@ final class MainMagicContext implements MagicTargetProvider {
             return List.copyOf(appMenu.itemButtons());
         }
         List<Node> focusTargets = new ArrayList<>();
-        focusTargets.add(controller.settingsMenu);
+        focusTargets.add(controller.menuTrigger());
         focusTargets.add(controller.fullDeckOneButton);
         focusTargets.add(controller.majorArcanaOneButton);
         focusTargets.add(controller.fullDeckThreeButton);
@@ -94,7 +94,7 @@ final class MainMagicContext implements MagicTargetProvider {
     }
 
     boolean handleConfirm(Node focusOwner) {
-        if (focusOwner == controller.settingsMenu) {
+        if (focusOwner == controller.menuTrigger()) {
             appMenu.toggle();
             onStateChanged.run();
             return true;
@@ -140,13 +140,17 @@ final class MainMagicContext implements MagicTargetProvider {
                 MagicPlacement.ABOVE,
                 this::focusQuestionField
         );
-        addNodeTarget(targets, MENU_TRIGGER_SLOT, controller.settingsMenu, MagicPlacement.ABOVE, appMenu::toggle);
+        addNodeTarget(targets, MENU_TRIGGER_SLOT, controller.menuTrigger(), MagicPlacement.ABOVE, appMenu::toggle);
         return targets;
     }
 
     private List<MagicTarget> cardTargets() {
         TarotView tarot = controller.tarot;
-        if (tarot == null || tarot.phase() != TarotPhase.AWAITING_CHOICE) {
+        if (tarot == null) {
+            return List.of();
+        }
+        TarotPhase phase = tarot.phase();
+        if (phase != TarotPhase.AWAITING_CHOICE && phase != TarotPhase.REVEALING) {
             return List.of();
         }
         List<MagicTarget> targets = new ArrayList<>();

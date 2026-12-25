@@ -716,6 +716,7 @@ public final class UiSmoke {
                 () -> onFxThread(() -> !controller.appMenu().isOpen()),
                 SCENARIO_TIMEOUT_MS
         );
+        waitForFocus(scene, controller.settingsMenu, "фокус вернулся на кнопку Меню после клика вне панели");
         openAppMenu(controller);
         waitForFocus(scene, settingsMenuItem, "фокус на пункте Настройки перед ENTER");
         fireSceneKey(scene, KeyCode.ENTER, false);
@@ -3571,6 +3572,28 @@ public final class UiSmoke {
         long picksBeforeMagicKey = countEvents(soundEffects, RecordingSoundEffects.CARD_PICK_EVENT);
         long flipsBeforeMagicKey = countEvents(soundEffects, RecordingSoundEffects.CARD_FLIP_EVENT);
         fireSceneKey(scene, KeyCode.DIGIT2, false);
+        waitUntil(
+                "во время переворота кнопки остаются над оставшимися обложками",
+                () -> onFxThread(() -> {
+                    if (controller.tarot.phase() != TarotPhase.REVEALING
+                    || controller.tarot.slotState(1) != SlotRevealState.REVEALING) {
+                        return false;
+                    }
+                    MagicButtonOverlay overlay = requiredMagicOverlay(controller);
+                    overlay.refreshNow();
+                    return overlay.visibleSlotIndices().equals(List.of(0, 2))
+                    && overlay.buttonSymbol(0).map("1"::equals).orElse(false)
+                    && overlay.buttonSymbol(2).map("3"::equals).orElse(false);
+                }),
+                SCENARIO_TIMEOUT_MS
+        );
+        long picksDuringReveal = countEvents(soundEffects, RecordingSoundEffects.CARD_PICK_EVENT);
+        fireSceneKey(scene, KeyCode.DIGIT3, false);
+        assertEquals(
+                picksDuringReveal,
+                countEvents(soundEffects, RecordingSoundEffects.CARD_PICK_EVENT),
+                "магическая клавиша во время переворота не выбирает другую обложку"
+        );
         waitForRevealedAndAwaiting(controller, 1);
         waitUntil(
                 "подпись позиции после выбора средней карты",
@@ -3919,6 +3942,88 @@ public final class UiSmoke {
             assertEquals("1", overlay.buttonSymbol(0).orElseThrow(), "символ кнопки вернулся после сброса раскладки");
             return null;
         });
+        runReboundDefaultKeysInMainFlow(scene, controller, isolatedKeyBindingsPreferences);
+    }
+
+    private static void runReboundDefaultKeysInMainFlow(
+            Scene scene,
+            TarotController controller,
+            KeyBindingsPreferences isolatedKeyBindingsPreferences
+    ) throws Exception {
+        KeyBindings focusOnFunctionKey = KeyBindings.defaults().withKey(KeyBindingAction.FOCUS_TRAVERSAL, KeyCode.F1);
+        onFxThread(() -> {
+            controller.onKeyBindingsChanged(focusOnFunctionKey);
+            controller.menuTrigger().requestFocus();
+            return null;
+        });
+        waitForFocus(scene, controller.menuTrigger(), "фокус на кнопке Меню перед переназначенным TAB");
+        fireSceneKey(scene, KeyCode.TAB, false);
+        Thread.sleep(PRESS_SETTLE_DELAY_MS);
+        onFxThread(() -> {
+            assertEquals(
+                    controller.menuTrigger(),
+                    scene.getFocusOwner(),
+                    "старый TAB не переводит фокус после переназначения перехода фокуса на F1"
+            );
+            return null;
+        });
+        fireSceneKey(scene, KeyCode.TAB, true);
+        Thread.sleep(PRESS_SETTLE_DELAY_MS);
+        onFxThread(() -> {
+            assertEquals(
+                    controller.menuTrigger(),
+                    scene.getFocusOwner(),
+                    "старый SHIFT+TAB не переводит фокус после переназначения перехода фокуса на F1"
+            );
+            return null;
+        });
+        fireSceneKey(scene, KeyCode.F1, false);
+        waitForFocus(scene, controller.fullDeckOneButton, "F1 перевёл фокус на первую кнопку");
+        fireSceneKey(scene, KeyCode.F1, true);
+        waitForFocus(scene, controller.menuTrigger(), "SHIFT+F1 вернул фокус на кнопку Меню");
+
+        KeyBindings confirmOnFunctionKey = KeyBindings.defaults().withKey(KeyBindingAction.CONFIRM, KeyCode.F2);
+        onFxThread(() -> {
+            controller.onKeyBindingsChanged(confirmOnFunctionKey);
+            controller.fullDeckOneButton.requestFocus();
+            return null;
+        });
+        waitForFocus(scene, controller.fullDeckOneButton, "фокус на кнопке перед проверкой старого ENTER");
+        fireKeyPressAt(controller.fullDeckOneButton, KeyCode.ENTER, false);
+        Thread.sleep(PRESS_SETTLE_DELAY_MS);
+        onFxThread(() -> {
+            assertEquals(
+                    false,
+                    controller.hasActiveReading(),
+                    "старый ENTER не активирует кнопку после переназначения подтверждения на F2"
+            );
+            assertEquals(TarotPhase.EMPTY, controller.tarot.phase(), "старый ENTER не запускает расклад");
+            return null;
+        });
+        fireSceneKey(scene, KeyCode.F2, false);
+        waitUntil(
+                "F2 активировал кнопку подтверждения",
+                () -> onFxThread(() -> controller.hasActiveReading()),
+                SCENARIO_TIMEOUT_MS
+        );
+        waitForAwaitingCovered(controller, ONE_CARD_COUNT);
+        fireSceneKey(scene, KeyCode.ESCAPE, false);
+        waitUntil(
+                "отмена расклада после проверки F2",
+                () -> onFxThread(() -> !controller.hasActiveReading()
+                && controller.tarot.phase() == TarotPhase.EMPTY),
+                SCENARIO_TIMEOUT_MS
+        );
+        onFxThread(() -> {
+            controller.onKeyBindingsChanged(KeyBindings.defaults());
+            return null;
+        });
+        assertEquals(
+                KeyBindings.defaults(),
+                isolatedKeyBindingsPreferences.load(),
+                "раскладка по умолчанию восстановлена после проверки F1 и F2"
+        );
+        waitForMagicTargets(controller, 7, MAIN_MAGIC_SLOTS, "главный контекст после проверки F1 и F2");
     }
 
     private static void runSettingsMagicAndKeyboardFlow(
@@ -4746,6 +4851,82 @@ public final class UiSmoke {
         );
         waitForFocus(scene, controller.settingsMenu, "фокус вернулся на кнопку Меню после ESC");
         waitForMagicTargets(controller, 7, MAIN_MAGIC_SLOTS, "главные магические кнопки после сброса и закрытия");
+        runSettingsReboundConfirmConflictFlow(scene, controller, russian, isolatedKeyBindingsPreferences);
+    }
+
+    private static void runSettingsReboundConfirmConflictFlow(
+            Scene scene,
+            TarotController controller,
+            Messages russian,
+            KeyBindingsPreferences isolatedKeyBindingsPreferences
+    ) throws Exception {
+        KeyBindings defaults = KeyBindings.defaults();
+        openSettingsWindowViaMenu(controller);
+        onFxThread(() -> {
+            controller.settingsWindow().selectTab(SettingsTab.CONTROLS);
+            return null;
+        });
+        startKeyBindingCapture(controller, KeyBindingAction.CONFIRM);
+        pressSettingsKey(controller, KeyCode.F2);
+        KeyBindings confirmRebound = defaults.withKey(KeyBindingAction.CONFIRM, KeyCode.F2);
+        assertEquals(confirmRebound, controller.keyBindings(), "CONFIRM переназначен на F2");
+        startKeyBindingCapture(controller, KeyBindingAction.MAGIC_SLOT_1);
+        pressSettingsKey(controller, KeyCode.Q);
+        KeyBindings slotOneRebound = confirmRebound.withKey(KeyBindingAction.MAGIC_SLOT_1, KeyCode.Q);
+        assertEquals(slotOneRebound, controller.keyBindings(), "магический слот 1 назначен на Q");
+        startKeyBindingCapture(controller, KeyBindingAction.MAGIC_SLOT_2);
+        pressSettingsKey(controller, KeyCode.Q);
+        Scene settingsScene = controller.settingsWindow().scene();
+        Node replaceButton =
+                onFxThread(() -> settingsButtonInFx(controller, SettingsWindow.CONTROLS_CONFLICT_REPLACE_ID));
+        waitForFocus(settingsScene, replaceButton, "фокус на кнопке Заменить перед проверкой старого ENTER");
+        onFxThread(() -> {
+            assertConflictOverlayInFx(
+                    controller,
+                    russian,
+                    KeyCode.Q,
+                    KeyBindingAction.MAGIC_SLOT_1,
+                    "конфликт перед проверкой старого ENTER"
+            );
+            assertEquals(slotOneRebound, controller.keyBindings(), "конфликт ещё не изменяет раскладку");
+            return null;
+        });
+        pressSettingsKey(controller, KeyCode.ENTER);
+        Thread.sleep(PRESS_SETTLE_DELAY_MS);
+        onFxThread(() -> {
+            assertConflictOverlayInFx(
+                    controller,
+                    russian,
+                    KeyCode.Q,
+                    KeyBindingAction.MAGIC_SLOT_1,
+                    "старый ENTER не подтвердил замену"
+            );
+            assertEquals(
+                    slotOneRebound,
+                    controller.keyBindings(),
+                    "старый ENTER не подтверждает замену после переназначения CONFIRM на F2"
+            );
+            return null;
+        });
+        pressSettingsKey(controller, KeyCode.F2);
+        KeyBindings replaced = slotOneRebound.withReplacedKey(KeyBindingAction.MAGIC_SLOT_2, KeyCode.Q);
+        assertEquals(replaced, controller.keyBindings(), "F2 подтвердил замену конфликтующей клавиши");
+        assertEquals(replaced, isolatedKeyBindingsPreferences.load(), "замена через F2 сохранена");
+        onFxThread(() -> {
+            assertKeyBindingsControlsInFx(controller, russian, replaced, "замена после переназначения CONFIRM");
+            settingsButtonInFx(controller, SettingsWindow.CONTROLS_RESET_BUTTON_ID).fire();
+            return null;
+        });
+        assertEquals(defaults, controller.keyBindings(), "сброс восстановил раскладку после замены через F2");
+        assertEquals(defaults, isolatedKeyBindingsPreferences.load(), "сброс после замены через F2 сохранён");
+        pressSettingsKey(controller, KeyCode.ESCAPE);
+        waitUntil(
+                "окно настроек закрыто после проверки старого ENTER",
+                () -> onFxThread(() -> !controller.settingsWindow().isShowing()),
+                SCENARIO_TIMEOUT_MS
+        );
+        waitForFocus(scene, controller.menuTrigger(), "фокус вернулся на кнопку Меню после проверки F2");
+        waitForMagicTargets(controller, 7, MAIN_MAGIC_SLOTS, "главные кнопки после проверки F2");
     }
 
     private static void fireSettingsKey(TarotController controller, KeyCode keyCode, boolean shiftDown) throws Exception {

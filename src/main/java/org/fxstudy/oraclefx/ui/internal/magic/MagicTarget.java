@@ -1,7 +1,6 @@
 package org.fxstudy.oraclefx.ui.internal.magic;
 
 import java.util.Objects;
-import java.util.Optional;
 import javafx.geometry.Bounds;
 import javafx.scene.Node;
 import org.fxstudy.oraclefx.logic.service.settings.KeyBindingAction;
@@ -18,9 +17,5 @@ public record MagicTarget(int slotIndex, Bounds sceneBounds, MagicPlacement plac
         Objects.requireNonNull(sceneBounds, "sceneBounds");
         Objects.requireNonNull(placement, "placement");
         Objects.requireNonNull(action, "action");
-    }
-
-    public Optional<Node> focusNodeOptional() {
-        return Optional.ofNullable(focusNode);
     }
 }

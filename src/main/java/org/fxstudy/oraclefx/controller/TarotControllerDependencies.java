@@ -179,40 +179,6 @@ public record TarotControllerDependencies(
         );
     }
 
-    public TarotControllerDependencies withKeyBindingsPreferences(KeyBindingsPreferences updatedKeyBindingsPreferences) {
-        return new TarotControllerDependencies(
-                languagePreferences,
-                soundPreferences,
-                updatedKeyBindingsPreferences,
-                graphicsPreferences,
-                tarotService,
-                oracleTextService,
-                typingFrameMillis,
-                linkOpener,
-                linkFallback,
-                soundEffects,
-                musicEngine,
-                exitAction
-        );
-    }
-
-    public TarotControllerDependencies withGraphicsPreferences(GraphicsSettingsPreferences updatedGraphicsPreferences) {
-        return new TarotControllerDependencies(
-                languagePreferences,
-                soundPreferences,
-                keyBindingsPreferences,
-                updatedGraphicsPreferences,
-                tarotService,
-                oracleTextService,
-                typingFrameMillis,
-                linkOpener,
-                linkFallback,
-                soundEffects,
-                musicEngine,
-                exitAction
-        );
-    }
-
     public TarotControllerDependencies withLinkOpener(LinkOpener updatedLinkOpener) {
         return new TarotControllerDependencies(
                 languagePreferences,
@@ -244,23 +210,6 @@ public record TarotControllerDependencies(
                 updatedSoundEffects,
                 updatedMusicEngine,
                 exitAction
-        );
-    }
-
-    public TarotControllerDependencies withExitAction(Runnable updatedExitAction) {
-        return new TarotControllerDependencies(
-                languagePreferences,
-                soundPreferences,
-                keyBindingsPreferences,
-                graphicsPreferences,
-                tarotService,
-                oracleTextService,
-                typingFrameMillis,
-                linkOpener,
-                linkFallback,
-                soundEffects,
-                musicEngine,
-                updatedExitAction
         );
     }
 }

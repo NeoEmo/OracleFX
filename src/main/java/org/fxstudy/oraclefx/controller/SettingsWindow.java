@@ -134,7 +134,6 @@ public final class SettingsWindow {
     private final Button exitButton;
     private final KeyBindingsPanel keyBindingsPanel;
     private final MagicButtonOverlay magicOverlay;
-    private KeyBindings keyBindings;
     private boolean ownerInitialized;
     private boolean isRefreshing;
     private Runnable onHidden = () -> {};
@@ -142,19 +141,15 @@ public final class SettingsWindow {
     SettingsWindow(
             SettingsWindowActions actions,
             SoundSettings initialSettings,
+            GraphicsSettings initialGraphicsSettings,
             KeyBindings initialKeyBindings,
             InterfaceLanguage initialLanguage
     ) {
         this.actions = Objects.requireNonNull(actions, "actions");
-        this.keyBindings = Objects.requireNonNull(initialKeyBindings, "initialKeyBindings");
+        GraphicsSettings graphicsSettings = Objects.requireNonNull(initialGraphicsSettings, "initialGraphicsSettings");
         Messages initialMessages = new Messages(Objects.requireNonNull(initialLanguage, "initialLanguage"));
-        KeyBindingsActions panelActions =
-                updatedKeyBindings -> {
-            this.keyBindings = updatedKeyBindings;
-            actions.onKeyBindingsChanged(updatedKeyBindings);
-            refreshMagicOverlayNow(false);
-        };
-        this.keyBindingsPanel = new KeyBindingsPanel(panelActions, initialMessages, this.keyBindings);
+        KeyBindingsActions panelActions = actions::onKeyBindingsChanged;
+        this.keyBindingsPanel = new KeyBindingsPanel(panelActions, initialMessages, initialKeyBindings);
         SoundSettings soundSettings = Objects.requireNonNull(initialSettings, "initialSettings");
         root = new VBox();
         root.getStyleClass().add(WINDOW_STYLE_CLASS);
@@ -199,7 +194,7 @@ public final class SettingsWindow {
         particlesCheckBox = new CheckBox();
         particlesCheckBox.setId(PARTICLES_TOGGLE_ID);
         particlesCheckBox.getStyleClass().add(CHECK_STYLE_CLASS);
-        particlesCheckBox.setSelected(GraphicsSettings.DEFAULT_PARTICLES_ENABLED);
+        particlesCheckBox.setSelected(graphicsSettings.particlesEnabled());
         particlesCheckBox.setOnAction(event -> actions.onParticlesToggleRequested());
         AppCursors.applyInteractiveCursor(particlesCheckBox);
         exitButton = new Button();
@@ -243,9 +238,9 @@ public final class SettingsWindow {
         stage.setMinHeight(MIN_WINDOW_HEIGHT);
         stage.setOnCloseRequest(event -> hide());
         SettingsMagicContext magicContext = new SettingsMagicContext(this, keyBindingsPanel);
-        magicOverlay = new MagicButtonOverlay(scene, magicContext, () -> keyBindings);
-        keyBindingsPanel.setOnStateChanged(() -> refreshMagicOverlayNow(false));
-        new KeyboardNavigationService(scene, () -> keyBindings, magicOverlay::activateSlot, magicContext::focusTargets, magicContext::handleBack, magicContext::handleConfirm, event -> keyBindingsPanel.isCapturing());
+        magicOverlay = new MagicButtonOverlay(scene, magicContext, keyBindingsPanel::keyBindings);
+        keyBindingsPanel.setOnStateChanged(this::refreshMagicOverlay);
+        new KeyboardNavigationService(scene, keyBindingsPanel::keyBindings, magicOverlay::activateSlot, magicContext::focusTargets, magicContext::handleBack, magicContext::handleConfirm, event -> keyBindingsPanel.isCapturing());
         scene
             .widthProperty()
             .addListener((observable, oldWidth, newWidth) -> scheduleMagicOverlayRefresh());
@@ -256,7 +251,7 @@ public final class SettingsWindow {
             .showingProperty()
             .addListener((observable, wasShowing, isShowing) -> {
                 if (!isShowing) {
-                    refreshMagicOverlayNow(false);
+                    refreshMagicOverlay();
                 }
             });
     }
@@ -273,12 +268,10 @@ public final class SettingsWindow {
             keyBindingsPanel.resetScrollPosition();
             stage.show();
             stage.toFront();
-            root.applyCss();
-            root.layout();
-            configureTabHeaders();
+            relayoutContent();
             applyTabCursors();
             tabPane.requestFocus();
-            refreshMagicOverlayNow(false);
+            refreshMagicOverlay();
         }
     }
 
@@ -286,10 +279,10 @@ public final class SettingsWindow {
         keyBindingsPanel.cancelPendingInteraction();
         if (stage.isShowing()) {
             stage.hide();
-            refreshMagicOverlayNow(false);
+            refreshMagicOverlay();
             onHidden.run();
         } else {
-            refreshMagicOverlayNow(false);
+            refreshMagicOverlay();
         }
     }
 
@@ -382,11 +375,9 @@ public final class SettingsWindow {
             tabPane.getSelectionModel().select(targetTab);
         }
         if (stage.isShowing()) {
-            root.applyCss();
-            root.layout();
-            configureTabHeaders();
+            relayoutContent();
         }
-        refreshMagicOverlayNow(false);
+        refreshMagicOverlay();
     }
 
     void activateTab(SettingsTab tab) {
@@ -396,20 +387,20 @@ public final class SettingsWindow {
         if (tabHeader != null && stage.isShowing()) {
             tabHeader.requestFocus();
         }
-        refreshMagicOverlayNow(false);
     }
 
     public void refresh(
             Messages messages,
             InterfaceLanguage language,
             SoundSettings soundSettings,
+            GraphicsSettings graphicsSettings,
             KeyBindings keyBindings
     ) {
         Objects.requireNonNull(messages, "messages");
         Objects.requireNonNull(language, "language");
         Objects.requireNonNull(soundSettings, "soundSettings");
+        Objects.requireNonNull(graphicsSettings, "graphicsSettings");
         Objects.requireNonNull(keyBindings, "keyBindings");
-        this.keyBindings = keyBindings;
         stage.setTitle(messages.settingsWindowTitle());
         headerLabel.setText(messages.settingsWindowTitle());
         tabs.get(SettingsTab.SOUND).setText(messages.settingsSoundTabLabel());
@@ -432,6 +423,7 @@ public final class SettingsWindow {
         refreshMusicThemeSelection(soundSettings.musicTheme());
         refreshMuteSelection(soundSettings.muted());
         refreshOracleSpeechToggle(soundSettings.oracleSpeechEnabled());
+        refreshParticlesSelection(graphicsSettings.particlesEnabled());
         refreshVolumeValueLabels(messages, soundSettings);
         isRefreshing = true;
         try {
@@ -441,11 +433,9 @@ public final class SettingsWindow {
             isRefreshing = false;
         }
         if (stage.isShowing()) {
-            root.applyCss();
-            root.layout();
-            configureTabHeaders();
+            relayoutContent();
         }
-        refreshMagicOverlayNow(false);
+        refreshMagicOverlay();
     }
 
     public void refreshLanguageSelection(InterfaceLanguage language) {
@@ -471,7 +461,7 @@ public final class SettingsWindow {
         oracleSpeechCheckBox.setSelected(enabled);
     }
 
-    public void refreshParticlesSelection(boolean particlesEnabled) {
+    void refreshParticlesSelection(boolean particlesEnabled) {
         particlesCheckBox.setSelected(particlesEnabled);
     }
 
@@ -541,12 +531,13 @@ public final class SettingsWindow {
     }
 
     List<Node> activeTabFocusTargets() {
-        return switch (activeTab()) {
-            case SOUND -> soundFocusTargets();
-            case GRAPHICS -> List.of(particlesCheckBox);
-            case CONTROLS -> keyBindingsPanel.focusTargets();
-            case APPLICATION -> languageFocusTargets();
-        };
+        List<Node> focusTargets = new ArrayList<>();
+        for (SettingsMagicControl control : activeTabMagicControls()) {
+            if (control.focusNode() != null) {
+                focusTargets.add(control.focusNode());
+            }
+        }
+        return List.copyOf(focusTargets);
     }
 
     private List<SettingsMagicControl> soundMagicControls() {
@@ -569,26 +560,6 @@ public final class SettingsWindow {
             controls.add(new SettingsMagicControl(button, button::fire, button));
         }
         return List.copyOf(controls);
-    }
-
-    private List<Node> soundFocusTargets() {
-        List<Node> focusTargets = new ArrayList<>();
-        for (MusicTheme musicTheme : MusicTheme.values()) {
-            focusTargets.add(themeButtons.get(musicTheme));
-        }
-        focusTargets.add(musicVolumeSlider);
-        focusTargets.add(sfxVolumeSlider);
-        focusTargets.add(muteCheckBox);
-        focusTargets.add(oracleSpeechCheckBox);
-        return List.copyOf(focusTargets);
-    }
-
-    private List<Node> languageFocusTargets() {
-        List<Node> focusTargets = new ArrayList<>();
-        for (InterfaceLanguage language : InterfaceLanguage.values()) {
-            focusTargets.add(languageButtons.get(language));
-        }
-        return List.copyOf(focusTargets);
     }
 
     private void buildTabs() {
@@ -718,10 +689,13 @@ public final class SettingsWindow {
         }
     }
 
-    private void applyTabCursors() {
+    private void relayoutContent() {
         root.applyCss();
         root.layout();
         configureTabHeaders();
+    }
+
+    private void applyTabCursors() {
         for (Node tabHeader : tabHeaderNodes.values()) {
             AppCursors.applyInteractiveCursor(tabHeader);
         }
@@ -769,18 +743,13 @@ public final class SettingsWindow {
     }
 
     private void scheduleMagicOverlayRefresh() {
-        refreshMagicOverlayNow(false);
-        Platform.runLater(() -> refreshMagicOverlayNow(false));
+        refreshMagicOverlay();
+        Platform.runLater(this::refreshMagicOverlay);
     }
 
-    private void refreshMagicOverlayNow(boolean relayout) {
+    private void refreshMagicOverlay() {
         if (magicOverlay == null) {
             return;
-        }
-        if (relayout && stage.isShowing()) {
-            root.applyCss();
-            root.layout();
-            configureTabHeaders();
         }
         magicOverlay.refreshNow();
     }

@@ -1,7 +1,7 @@
 package org.fxstudy.oraclefx.logic.service.link;
 
 /**
- * Внешние ссылки меню настроек: репозиторий проекта, Telegram и email автора.
+ * Внешние ссылки «Меню»: репозиторий проекта, Telegram и email автора.
  */
 public enum ExternalLink {
     GITHUB("github", "https://github.com/NeoEmo/OracleFX", "link.github"),

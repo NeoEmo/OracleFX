@@ -5,7 +5,7 @@ import javafx.scene.input.KeyCode;
 
 /**
  * Короткое символьное представление клавиши для подписей вкладки «Управление»
- * и будущих магических кнопок.
+ * и магических кнопок.
  */
 public final class KeySymbol {
     private static final int DIGIT_PREFIX_LENGTH = "DIGIT".length();

@@ -28,9 +28,10 @@ public final class SoundSettingsPreferences {
         try {
             int musicVolume = loadVolume(MUSIC_VOLUME_KEY, defaults.musicVolumePercent());
             int sfxVolume = loadVolume(SFX_VOLUME_KEY, defaults.sfxVolumePercent());
-            boolean muted = loadBoolean(MUTED_KEY, defaults.muted());
+            boolean muted = PreferenceValues.loadBoolean(preferences, MUTED_KEY, defaults.muted());
             MusicTheme musicTheme = MusicTheme.fromCode(preferences.get(MUSIC_THEME_KEY, defaults.musicTheme().code()));
-            boolean oracleSpeechEnabled = loadBoolean(ORACLE_SPEECH_KEY, defaults.oracleSpeechEnabled());
+            boolean oracleSpeechEnabled =
+                    PreferenceValues.loadBoolean(preferences, ORACLE_SPEECH_KEY, defaults.oracleSpeechEnabled());
             return new SoundSettings(musicVolume, sfxVolume, muted, musicTheme, oracleSpeechEnabled);
         } catch (IllegalStateException | IllegalArgumentException | SecurityException _) {
             return defaults;
@@ -39,15 +40,13 @@ public final class SoundSettingsPreferences {
 
     public void save(SoundSettings settings) {
         Objects.requireNonNull(settings, "settings");
-        try {
+        PreferenceValues.saveSafely(() -> {
             preferences.put(MUSIC_VOLUME_KEY, Integer.toString(settings.musicVolumePercent()));
             preferences.put(SFX_VOLUME_KEY, Integer.toString(settings.sfxVolumePercent()));
-            preferences.put(MUTED_KEY, Boolean.toString(settings.muted()));
+            PreferenceValues.putBoolean(preferences, MUTED_KEY, settings.muted());
             preferences.put(MUSIC_THEME_KEY, settings.musicTheme().code());
-            preferences.put(ORACLE_SPEECH_KEY, Boolean.toString(settings.oracleSpeechEnabled()));
-        } catch (IllegalStateException | SecurityException _) {
-            // Настройки недоступны: выбранные значения продолжают действовать в текущем сеансе.
-        }
+            PreferenceValues.putBoolean(preferences, ORACLE_SPEECH_KEY, settings.oracleSpeechEnabled());
+        });
     }
 
     private int loadVolume(String key, int defaultValue) {
@@ -64,20 +63,5 @@ public final class SoundSettingsPreferences {
         } catch (NumberFormatException _) {
             return defaultValue;
         }
-    }
-
-    private boolean loadBoolean(String key, boolean defaultValue) {
-        String storedValue = preferences.get(key, null);
-        if (storedValue == null) {
-            return defaultValue;
-        }
-        String normalizedValue = storedValue.trim();
-        if ("true".equalsIgnoreCase(normalizedValue)) {
-            return true;
-        }
-        if ("false".equalsIgnoreCase(normalizedValue)) {
-            return false;
-        }
-        return defaultValue;
     }
 }

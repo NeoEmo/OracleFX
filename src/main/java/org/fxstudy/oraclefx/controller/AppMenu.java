@@ -32,7 +32,7 @@ import org.fxstudy.oraclefx.ui.internal.AppCursors;
  * Управляемое выпадающее меню приложения внутри сцены главного окна.
  * Верхняя {@link MenuButton} остаётся визуальным триггером, а её стандартный
  * popup заменяется панелью в корне сцены, поэтому все пункты доступны
- * будущему Canvas-слою и клавиатурной навигации в одном дереве узлов.
+ * Canvas-слою магических кнопок и клавиатурной навигации в одном дереве узлов.
  */
 public final class AppMenu {
     public static final String PANEL_ID = "app-menu-panel";
@@ -148,10 +148,6 @@ public final class AppMenu {
         return panel;
     }
 
-    public MenuButton trigger() {
-        return trigger;
-    }
-
     /**
      * Пункты меню сверху вниз в порядке отображения, без разделителя.
      */
@@ -191,8 +187,7 @@ public final class AppMenu {
         item.setMaxWidth(Double.MAX_VALUE);
         AppCursors.applyInteractiveCursor(item);
         item.setOnAction(event -> {
-            hide();
-            focusTrigger();
+            closeAndFocusTrigger();
             action.run();
         });
         return item;
@@ -285,15 +280,20 @@ public final class AppMenu {
             return;
         }
         if (!(event.getTarget() instanceof Node target)) {
-            hide();
+            closeAndFocusTrigger();
             event.consume();
             return;
         }
         if (isDescendantOf(target, panel) || isDescendantOf(target, trigger)) {
             return;
         }
-        hide();
+        closeAndFocusTrigger();
         event.consume();
+    }
+
+    private void closeAndFocusTrigger() {
+        hide();
+        focusTrigger();
     }
 
     private void focusFirstItem() {
