@@ -64,11 +64,11 @@ jobs:
             archive_ext: zip
             mvnw: ./mvnw.cmd
             verify_command: >
-              powershell -NoProfile -ExecutionPolicy Bypass
+              pwsh -NoProfile -ExecutionPolicy Bypass
               -File ci/scripts/verify-distribution.ps1
               -ProjectRoot "$env:GITHUB_WORKSPACE"
             package_command: >
-              powershell -NoProfile -ExecutionPolicy Bypass
+              pwsh -NoProfile -ExecutionPolicy Bypass
               -File ci/scripts/package-distribution.ps1
               -Version "$env:VERSION"
               -ProjectRoot "$env:GITHUB_WORKSPACE"
