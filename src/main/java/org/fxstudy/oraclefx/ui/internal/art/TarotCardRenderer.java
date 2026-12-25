@@ -1,5 +1,6 @@
 package org.fxstudy.oraclefx.ui.internal.art;
 
+import java.util.Objects;
 import javafx.scene.SnapshotParameters;
 import javafx.scene.canvas.Canvas;
 import javafx.scene.canvas.GraphicsContext;
@@ -9,6 +10,7 @@ import javafx.scene.shape.FillRule;
 import javafx.scene.shape.StrokeLineCap;
 import javafx.scene.shape.StrokeLineJoin;
 import org.fxstudy.oraclefx.logic.model.card.Card;
+import org.fxstudy.oraclefx.logic.service.i18n.InterfaceLanguage;
 
 /**
  * Публичный фасад отрисовки карт Таро: лицо карты собирается из PNG-ассета
@@ -22,12 +24,20 @@ public final class TarotCardRenderer {
     private TarotCardRenderer() {
     }
 
+    /**
+     * Русский вариант отрисовки лица для устаревших и служебных инструментов.
+     */
     public static Image render(Card card, double pixelWidth, double pixelHeight) {
+        return render(card, pixelWidth, pixelHeight, InterfaceLanguage.RU);
+    }
+
+    public static Image render(Card card, double pixelWidth, double pixelHeight, InterfaceLanguage language) {
+        Objects.requireNonNull(language, "language");
         Image cardFaceAsset = CardFaceAssetCache.load(card.id());
         Canvas canvas = createCanvas(pixelWidth, pixelHeight);
         GraphicsContext graphics = canvas.getGraphicsContext2D();
         graphics.drawImage(cardFaceAsset, 0, 0, CARD_WIDTH, CARD_HEIGHT);
-        CardFaceLabels.draw(graphics, card);
+        CardFaceLabels.draw(graphics, card, language);
         return snapshot(canvas);
     }
 

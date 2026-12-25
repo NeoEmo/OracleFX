@@ -187,7 +187,7 @@ public final class CardMockupGenerator {
         drawFrameDecorations(graphics);
         drawInnerWindowBorder(graphics);
         if (!textless) {
-            CardFaceLabels.draw(graphics, card);
+            CardFaceLabels.draw(graphics, card, InterfaceLanguage.RU);
         }
 
         SnapshotParameters parameters = new SnapshotParameters();

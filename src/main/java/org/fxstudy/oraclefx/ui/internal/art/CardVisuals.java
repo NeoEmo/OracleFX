@@ -1,6 +1,7 @@
 package org.fxstudy.oraclefx.ui.internal.art;
 
 import java.util.Locale;
+import java.util.Objects;
 import javafx.scene.paint.Color;
 import org.fxstudy.oraclefx.logic.model.card.Card;
 import org.fxstudy.oraclefx.logic.model.card.MajorArcana;
@@ -64,24 +65,47 @@ public final class CardVisuals {
         return ((MinorArcana) card).rank().courtIndex();
     }
 
-    public static String cardCaption(Card card) {
-        String cardName = TarotCatalog.standard(InterfaceLanguage.RU).cardName(card.id());
+    /**
+     * Подпись карты в нижней части лица на выбранном языке.
+     */
+    public static String cardCaption(Card card, InterfaceLanguage language) {
+        Objects.requireNonNull(card, "card");
+        String cardName = TarotCatalog.standard(Objects.requireNonNull(language, "language")).cardName(card.id());
         if (card instanceof MajorArcana) {
             return cardName.replaceFirst("^[0-9IVXLC]+\\.\\s*", "").toUpperCase(Locale.ROOT);
         }
         return cardName.toUpperCase(Locale.ROOT);
     }
 
-    public static String cardTopLabel(Card card) {
+    /**
+     * Верхняя метка карты: римские цифры для старших арканов и чисел 2–10,
+     * первое слово названия для туза и карт двора на выбранном языке.
+     */
+    public static String cardTopLabel(Card card, InterfaceLanguage language) {
+        Objects.requireNonNull(card, "card");
+        Objects.requireNonNull(language, "language");
         if (isMajorArcana(card)) {
             return ROMAN_NUMERALS[cardNumber(card)];
         }
         int arcanaNumber = cardNumber(card);
-        if (arcanaNumber <= 10) {
-            return arcanaNumber == 1 ? "ТУЗ" : ROMAN_NUMERALS[arcanaNumber];
+        if (arcanaNumber == 1 || isCourtCard(card)) {
+            return firstWord(cardName(card, language));
         }
-        String cardName = TarotCatalog.standard(InterfaceLanguage.RU).cardName(card.id());
-        return cardName.substring(0, cardName.indexOf(' ')).toUpperCase(Locale.ROOT);
+        return ROMAN_NUMERALS[arcanaNumber];
+    }
+
+    /**
+     * Русский вариант подписи для устаревших и служебных инструментов.
+     */
+    public static String cardCaption(Card card) {
+        return cardCaption(card, InterfaceLanguage.RU);
+    }
+
+    /**
+     * Русский вариант верхней метки для устаревших и служебных инструментов.
+     */
+    public static String cardTopLabel(Card card) {
+        return cardTopLabel(card, InterfaceLanguage.RU);
     }
 
     public static Color accentColor(Card card) {
@@ -95,5 +119,15 @@ public final class CardVisuals {
             case CUPS -> CardPalette.TEAL;
             case SWORDS -> CardPalette.PERIWINKLE;
         };
+    }
+
+    private static String cardName(Card card, InterfaceLanguage language) {
+        return TarotCatalog.standard(language).cardName(card.id());
+    }
+
+    private static String firstWord(String cardName) {
+        int spaceIndex = cardName.indexOf(' ');
+        String firstWord = spaceIndex < 0 ? cardName : cardName.substring(0, spaceIndex);
+        return firstWord.toUpperCase(Locale.ROOT);
     }
 }

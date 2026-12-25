@@ -113,7 +113,7 @@ public final class PreviewGenerator {
                 break;
             }
             Card card = cards.get(cardIndex);
-            Image cardImage = TarotCardRenderer.render(card, CARD_WIDTH, CARD_HEIGHT);
+            Image cardImage = TarotCardRenderer.render(card, CARD_WIDTH, CARD_HEIGHT, InterfaceLanguage.RU);
             int column = cellIndex % COLUMN_COUNT;
             int rowIndex = cellIndex / COLUMN_COUNT;
             int cardLeft = column * cellWidth + (cellWidth - CARD_WIDTH) / 2;

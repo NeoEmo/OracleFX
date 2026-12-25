@@ -1,8 +1,10 @@
 package org.fxstudy.oraclefx.ui.internal.art;
 
+import java.util.Objects;
 import javafx.scene.canvas.GraphicsContext;
 import javafx.scene.text.FontWeight;
 import org.fxstudy.oraclefx.logic.model.card.Card;
+import org.fxstudy.oraclefx.logic.service.i18n.InterfaceLanguage;
 
 /**
  * Рисует ранги, значки масти и подпись карты поверх PNG-ассета.
@@ -28,8 +30,16 @@ public final class CardFaceLabels {
     private CardFaceLabels() {
     }
 
+    /**
+     * Русский вариант отрисовки подписей для устаревших и служебных инструментов.
+     */
     public static void draw(GraphicsContext graphics, Card card) {
-        String topLabel = CardVisuals.cardTopLabel(card);
+        draw(graphics, card, InterfaceLanguage.RU);
+    }
+
+    public static void draw(GraphicsContext graphics, Card card, InterfaceLanguage language) {
+        Objects.requireNonNull(language, "language");
+        String topLabel = CardVisuals.cardTopLabel(card, language);
         double topFontSize = CardVisuals.isCourtCard(card) ? COURT_TOP_LABEL_FONT_SIZE : REGULAR_TOP_LABEL_FONT_SIZE;
         CardDrawingPrimitives.drawText(
                 graphics,
@@ -57,7 +67,7 @@ public final class CardFaceLabels {
                     MINI_SUIT_SCALE
             );
         }
-        String captionText = CardVisuals.cardCaption(card);
+        String captionText = CardVisuals.cardCaption(card, language);
         double captionFontSize = CAPTION_FONT_SIZE;
         while (captionFontSize > MIN_CAPTION_FONT_SIZE
                 && CardDrawingPrimitives.measureTextWidth(
