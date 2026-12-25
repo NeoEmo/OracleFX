@@ -111,6 +111,15 @@ class MessagesTest {
     }
 
     @Test
+    void exposesLocalizedGraphicsParticlesStrings() {
+        Messages russian = new Messages(InterfaceLanguage.RU);
+        Messages english = new Messages(InterfaceLanguage.EN);
+
+        Assertions.assertEquals("Частицы", russian.particlesLabel());
+        Assertions.assertEquals("Particles", english.particlesLabel());
+    }
+
+    @Test
     void exposesLocalizedKeyBindingControlsStrings() {
         Messages russian = new Messages(InterfaceLanguage.RU);
         Messages english = new Messages(InterfaceLanguage.EN);

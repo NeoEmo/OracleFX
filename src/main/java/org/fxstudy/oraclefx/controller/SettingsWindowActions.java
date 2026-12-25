@@ -19,5 +19,7 @@ interface SettingsWindowActions extends KeyBindingsActions {
 
     void onOracleSpeechToggleRequested();
 
+    void onParticlesToggleRequested();
+
     void onExitRequested();
 }

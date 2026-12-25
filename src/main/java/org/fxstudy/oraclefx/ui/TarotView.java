@@ -62,6 +62,7 @@ public class TarotView extends Region {
     private Runnable shuffleCompletion;
     private boolean isFlipCallbackNotified = true;
     private boolean isRunning;
+    private boolean particlesEnabled = true;
 
     public TarotView() {
         setMinSize(0, 0);
@@ -170,6 +171,22 @@ public class TarotView extends Region {
 
     public InterfaceLanguage language() {
         return language;
+    }
+
+    /**
+     * Включает или отключает декоративные искры-блёстки при перевороте карт.
+     * Аура, свечение, тени и основные анимации сцены остаются.
+     */
+    public void setParticlesEnabled(boolean particlesEnabled) {
+        if (this.particlesEnabled == particlesEnabled) {
+            return;
+        }
+        this.particlesEnabled = particlesEnabled;
+        paintFrame();
+    }
+
+    public boolean isParticlesEnabled() {
+        return particlesEnabled;
     }
 
     /**
@@ -570,7 +587,8 @@ public class TarotView extends Region {
                 revealElapsedSeconds,
                 shuffleElapsedSeconds,
                 auraSeconds,
-                revealingSlotIndex
+                revealingSlotIndex,
+                particlesEnabled
         );
     }
 

@@ -79,6 +79,8 @@ import org.fxstudy.oraclefx.logic.service.game.TarotService;
 import org.fxstudy.oraclefx.logic.service.i18n.InterfaceLanguage;
 import org.fxstudy.oraclefx.logic.service.i18n.Messages;
 import org.fxstudy.oraclefx.logic.service.link.ExternalLink;
+import org.fxstudy.oraclefx.logic.service.settings.GraphicsSettings;
+import org.fxstudy.oraclefx.logic.service.settings.GraphicsSettingsPreferences;
 import org.fxstudy.oraclefx.logic.service.settings.InterfaceLanguagePreferences;
 import org.fxstudy.oraclefx.logic.service.settings.KeyBindingAction;
 import org.fxstudy.oraclefx.logic.service.settings.KeyBindings;
@@ -166,7 +168,7 @@ public final class UiSmoke {
     private static final String SETTINGS_TABS_ID = "settings-tabs";
     private static final String SETTINGS_EXIT_BUTTON_ID = "settings-exit-button";
     private static final String LANGUAGE_CAPTION_ID = "settings-language-caption";
-    private static final String GRAPHICS_PLACEHOLDER_ID = "graphicsPlaceholder";
+    private static final String PARTICLES_TOGGLE_ID = "particlesToggle";
     private static final int APP_MENU_ENTRY_COUNT = 6;
     private static final TarotCatalog RUSSIAN_CATALOG = TarotCatalog.standard(InterfaceLanguage.RU);
     private static final TarotCatalog ENGLISH_CATALOG = TarotCatalog.standard(InterfaceLanguage.EN);
@@ -189,6 +191,7 @@ public final class UiSmoke {
         InterfaceLanguagePreferences languagePreferences = new InterfaceLanguagePreferences(isolatedPreferencesNode);
         SoundSettingsPreferences soundPreferences = new SoundSettingsPreferences(isolatedPreferencesNode);
         KeyBindingsPreferences keyBindingsPreferences = new KeyBindingsPreferences(isolatedPreferencesNode);
+        GraphicsSettingsPreferences graphicsPreferences = new GraphicsSettingsPreferences(isolatedPreferencesNode);
         LinkOpenerRecorder linkOpenerRecorder = new LinkOpenerRecorder();
         RecordingSoundEffects soundEffects = new RecordingSoundEffects();
         RecordingMusicEngine musicEngine = new RecordingMusicEngine();
@@ -199,6 +202,7 @@ public final class UiSmoke {
                 languagePreferences,
                 soundPreferences,
                 keyBindingsPreferences,
+                graphicsPreferences,
                 linkOpenerRecorder,
                 soundEffects,
                 musicEngine,
@@ -214,6 +218,7 @@ public final class UiSmoke {
                 languagePreferences,
                 soundPreferences,
                 keyBindingsPreferences,
+                graphicsPreferences,
                 linkOpenerRecorder,
                 soundEffects,
                 exitRequests,
@@ -242,6 +247,7 @@ public final class UiSmoke {
             InterfaceLanguagePreferences languagePreferences,
             SoundSettingsPreferences soundPreferences,
             KeyBindingsPreferences keyBindingsPreferences,
+            GraphicsSettingsPreferences graphicsPreferences,
             LinkOpenerRecorder linkOpenerRecorder,
             RecordingSoundEffects soundEffects,
             RecordingMusicEngine musicEngine,
@@ -261,7 +267,7 @@ public final class UiSmoke {
                 loader.setControllerFactory(controllerType -> {
                     if (controllerType == TarotController.class) {
                         TarotService tarotService = new TarotService(new Random(RANDOM_SEED));
-                        TarotControllerDependencies dependencies = new TarotControllerDependencies(languagePreferences, soundPreferences, keyBindingsPreferences, tarotService, deterministicOracleService(), TYPING_FRAME_MILLIS, linkOpenerRecorder, linkOpenerRecorder, soundEffects, musicEngine, () -> exitRequests.incrementAndGet());
+                        TarotControllerDependencies dependencies = new TarotControllerDependencies(languagePreferences, soundPreferences, keyBindingsPreferences, graphicsPreferences, tarotService, deterministicOracleService(), TYPING_FRAME_MILLIS, linkOpenerRecorder, linkOpenerRecorder, soundEffects, musicEngine, () -> exitRequests.incrementAndGet());
                         return new TarotController(dependencies);
                     }
                     throw new IllegalStateException("Неожиданный контроллер FXML: " + controllerType.getName());
@@ -293,6 +299,7 @@ public final class UiSmoke {
             InterfaceLanguagePreferences languagePreferences,
             SoundSettingsPreferences soundPreferences,
             KeyBindingsPreferences keyBindingsPreferences,
+            GraphicsSettingsPreferences graphicsPreferences,
             LinkOpenerRecorder linkOpenerRecorder,
             RecordingSoundEffects soundEffects,
             AtomicInteger exitRequests,
@@ -312,6 +319,7 @@ public final class UiSmoke {
                         languagePreferences,
                         soundPreferences,
                         keyBindingsPreferences,
+                        graphicsPreferences,
                         linkOpenerRecorder,
                         soundEffects,
                         exitRequests
@@ -344,6 +352,7 @@ public final class UiSmoke {
             InterfaceLanguagePreferences isolatedLanguagePreferences,
             SoundSettingsPreferences isolatedSoundPreferences,
             KeyBindingsPreferences isolatedKeyBindingsPreferences,
+            GraphicsSettingsPreferences isolatedGraphicsPreferences,
             LinkOpenerRecorder linkOpenerRecorder,
             RecordingSoundEffects soundEffects,
             AtomicInteger exitRequests
@@ -358,6 +367,7 @@ public final class UiSmoke {
         String realSfxVolumeBefore = realPreferences.get(SoundSettingsPreferences.SFX_VOLUME_KEY, null);
         String realMutedBefore = realPreferences.get(SoundSettingsPreferences.MUTED_KEY, null);
         String realMusicThemeBefore = realPreferences.get(SoundSettingsPreferences.MUSIC_THEME_KEY, null);
+        String realParticlesBefore = realPreferences.get(GraphicsSettingsPreferences.PARTICLES_ENABLED_KEY, null);
         List<String> realKeyBindingPreferenceKeys = keyBindingPreferenceKeys();
         List<String> realKeyBindingsBefore = preferenceValues(realPreferences, realKeyBindingPreferenceKeys);
 
@@ -435,6 +445,13 @@ public final class UiSmoke {
                 realKeyBindingsBefore,
                 preferenceValues(realPreferences, realKeyBindingPreferenceKeys),
                 "реальные настройки клавиш не изменены"
+        );
+
+        runGraphicsParticlesFlow(scene, controller, russian, english, isolatedGraphicsPreferences, outputDirectory);
+        assertEquals(
+                realParticlesBefore,
+                realPreferences.get(GraphicsSettingsPreferences.PARTICLES_ENABLED_KEY, null),
+                "реальная настройка частиц не изменена"
         );
 
         runOneCardFlow(
@@ -975,6 +992,116 @@ public final class UiSmoke {
         );
     }
 
+    private static void runGraphicsParticlesFlow(
+            Scene scene,
+            TarotController controller,
+            Messages russian,
+            Messages english,
+            GraphicsSettingsPreferences isolatedGraphicsPreferences,
+            Path outputDirectory
+    ) throws Exception {
+        assertEquals(
+                GraphicsSettings.defaults(),
+                isolatedGraphicsPreferences.load(),
+                "настройки графики по умолчанию в изолированном хранилище"
+        );
+        onFxThread(() -> {
+            assertEquals(GraphicsSettings.defaults(), controller.graphicsSettings(), "графика по умолчанию");
+            assertEquals(true, controller.oracle.isParticlesEnabled(), "частицы Оракула включены по умолчанию");
+            assertEquals(true, controller.tarot.isParticlesEnabled(), "частицы карт включены по умолчанию");
+            return null;
+        });
+
+        openSettingsWindowViaMenu(controller);
+        WritableImage[] disabledFrames = new WritableImage[2];
+        onFxThread(() -> {
+            SettingsWindow settingsWindow = controller.settingsWindow();
+            settingsWindow.selectTab(SettingsTab.GRAPHICS);
+            settingsWindow.scene().getRoot().applyCss();
+            settingsWindow.scene().getRoot().layout();
+            CheckBox particlesToggle = settingsCheckBoxInFx(controller, PARTICLES_TOGGLE_ID);
+            assertEquals(russian.particlesLabel(), particlesToggle.getText(), "русская подпись тумблера частиц");
+            assertEquals(true, particlesToggle.isSelected(), "тумблер частиц включён по умолчанию");
+            disabledFrames[0] = scene.snapshot(null);
+            particlesToggle.fire();
+            assertEquals(false, particlesToggle.isSelected(), "тумблер частиц снят");
+            disabledFrames[1] = scene.snapshot(null);
+            return null;
+        });
+        save(disabledFrames[0], outputDirectory.resolve("15-particles-enabled.png"));
+        save(disabledFrames[1], outputDirectory.resolve("15-particles-disabled.png"));
+        assertHasContent(disabledFrames[0], "сцена с включёнными частицами");
+        assertHasContent(disabledFrames[1], "сцена с выключенными частицами");
+        assertFramesDiffer(disabledFrames[0], disabledFrames[1], "отключение частиц меняет кадр");
+        assertEquals(
+                GraphicsSettings.defaults().withParticlesEnabled(false),
+                isolatedGraphicsPreferences.load(),
+                "выключение частиц сохранено в изолированном хранилище"
+        );
+        onFxThread(() -> {
+            assertEquals(
+                    GraphicsSettings.defaults().withParticlesEnabled(false),
+                    controller.graphicsSettings(),
+                    "выключение частиц применено сразу"
+            );
+            assertEquals(false, controller.oracle.isParticlesEnabled(), "частицы Оракула выключены сразу");
+            assertEquals(false, controller.tarot.isParticlesEnabled(), "искры карт выключены сразу");
+            assertEquals(true, controller.settingsWindow().isShowing(), "окно настроек осталось открытым");
+            return null;
+        });
+
+        selectLanguage(controller, InterfaceLanguage.EN);
+        onFxThread(() -> {
+            controller.settingsWindow().selectTab(SettingsTab.GRAPHICS);
+            CheckBox particlesToggle = settingsCheckBoxInFx(controller, PARTICLES_TOGGLE_ID);
+            assertEquals(english.particlesLabel(), particlesToggle.getText(), "английская подпись частиц");
+            assertEquals(false, particlesToggle.isSelected(), "смена языка не сбросила тумблер частиц");
+            return null;
+        });
+        selectLanguage(controller, InterfaceLanguage.RU);
+        onFxThread(() -> {
+            controller.settingsWindow().selectTab(SettingsTab.GRAPHICS);
+            CheckBox particlesToggle = settingsCheckBoxInFx(controller, PARTICLES_TOGGLE_ID);
+            assertEquals(
+                    russian.particlesLabel(),
+                    particlesToggle.getText(),
+                    "русская подпись частиц после смены языка"
+            );
+            assertEquals(false, particlesToggle.isSelected(), "возврат языка не сбросил тумблер частиц");
+            return null;
+        });
+
+        WritableImage[] restoredFrames = new WritableImage[2];
+        onFxThread(() -> {
+            CheckBox particlesToggle = settingsCheckBoxInFx(controller, PARTICLES_TOGGLE_ID);
+            restoredFrames[0] = scene.snapshot(null);
+            particlesToggle.fire();
+            assertEquals(true, particlesToggle.isSelected(), "тумблер частиц включён повторно");
+            restoredFrames[1] = scene.snapshot(null);
+            return null;
+        });
+        save(restoredFrames[1], outputDirectory.resolve("15-particles-enabled-again.png"));
+        assertFramesDiffer(restoredFrames[0], restoredFrames[1], "возврат частиц меняет кадр");
+        assertEquals(
+                GraphicsSettings.defaults(),
+                isolatedGraphicsPreferences.load(),
+                "возврат частиц сохранён в изолированном хранилище"
+        );
+        onFxThread(() -> {
+            assertEquals(GraphicsSettings.defaults(), controller.graphicsSettings(), "частицы снова включены");
+            assertEquals(true, controller.oracle.isParticlesEnabled(), "частицы Оракула вернулись");
+            assertEquals(true, controller.tarot.isParticlesEnabled(), "искры карт вернулись");
+            return null;
+        });
+
+        pressSettingsKey(controller, KeyCode.ESCAPE);
+        waitUntil(
+                "окно настроек закрыто после сценария частиц",
+                () -> onFxThread(() -> !controller.settingsWindow().isShowing()),
+                SCENARIO_TIMEOUT_MS
+        );
+    }
+
     private static void startKeyBindingCapture(TarotController controller, KeyBindingAction action) throws Exception {
         onFxThread(() -> {
             controlsKeyButtonInFx(controller, action).fire();
@@ -1148,8 +1275,8 @@ public final class UiSmoke {
                 || settingsWindow.soundTabContent().lookup("#" + MUSIC_THEME_CAPTION_ID) == null) {
             throw new IllegalStateException("Во вкладке Звук отсутствуют обязательные элементы звука");
         }
-        if (settingsWindow.graphicsTabContent().lookup("#" + GRAPHICS_PLACEHOLDER_ID) == null) {
-            throw new IllegalStateException("Во вкладке Графика отсутствует заглушка");
+        if (settingsWindow.graphicsTabContent().lookup("#" + PARTICLES_TOGGLE_ID) == null) {
+            throw new IllegalStateException("Во вкладке Графика отсутствует тумблер частиц");
         }
         if (settingsWindow.controlsTabContent().lookup("#" + SettingsWindow.CONTROLS_PANEL_ID) == null
                 || settingsWindow.controlsTabContent().lookup("#" + SettingsWindow.CONTROLS_ACTION_LIST_ID) == null
@@ -1236,9 +1363,9 @@ public final class UiSmoke {
                 description + ": подпись выбора языка"
         );
         assertEquals(
-                messages.graphicsTabPlaceholder(),
-                labelInFx(controller, GRAPHICS_PLACEHOLDER_ID).getText(),
-                description + ": заглушка вкладки Графика"
+                messages.particlesLabel(),
+                settingsCheckBoxInFx(controller, PARTICLES_TOGGLE_ID).getText(),
+                description + ": подпись тумблера частиц"
         );
         assertKeyBindingsControlsInFx(
                 controller,
