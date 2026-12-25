@@ -1,11 +1,14 @@
 package org.fxstudy.oraclefx.controller;
 
+import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import javafx.application.Platform;
+import javafx.geometry.Bounds;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.control.Button;
@@ -51,6 +54,8 @@ final class KeyBindingsPanel {
     private static final double CONFLICT_MESSAGE_MAX_WIDTH = 380.0;
     private final KeyBindingsActions actions;
     private final StackPane root;
+    private final VBox actionList;
+    private final ScrollPane scrollPane;
     private final Label captureStatusLabel;
     private final Button resetButton;
     private final StackPane conflictOverlay;
@@ -69,6 +74,7 @@ final class KeyBindingsPanel {
     private KeyCode pendingKey;
     private KeyBindingAction pendingConflictingAction;
     private KeyCode swallowedReleaseKey;
+    private Runnable onStateChanged = () -> {};
 
     KeyBindingsPanel(KeyBindingsActions actions, Messages initialMessages, KeyBindings initialKeyBindings) {
         this.actions = Objects.requireNonNull(actions, "actions");
@@ -80,14 +86,14 @@ final class KeyBindingsPanel {
         registerNode(root);
         VBox content = new VBox();
         content.getStyleClass().add(CONTROLS_CONTENT_STYLE_CLASS);
-        VBox actionList = new VBox();
+        actionList = new VBox();
         actionList.setId(SettingsWindow.CONTROLS_ACTION_LIST_ID);
         actionList.getStyleClass().add(ACTION_LIST_STYLE_CLASS);
         registerNode(actionList);
         for (KeyBindingAction action : KeyBindingAction.values()) {
             createActionRow(action, actionList);
         }
-        ScrollPane scrollPane = new ScrollPane(actionList);
+        scrollPane = new ScrollPane(actionList);
         scrollPane.setId(SettingsWindow.CONTROLS_SCROLL_ID);
         scrollPane.getStyleClass().add(SCROLL_STYLE_CLASS);
         scrollPane.setFitToWidth(true);
@@ -126,6 +132,50 @@ final class KeyBindingsPanel {
         return nodesById.get(nodeId);
     }
 
+    void setOnStateChanged(Runnable listener) {
+        onStateChanged = Objects.requireNonNull(listener, "listener");
+    }
+
+    List<SettingsMagicControl> magicControls() {
+        List<SettingsMagicControl> controls = new ArrayList<>();
+        for (KeyBindingAction action : KeyBindingAction.values()) {
+            HBox row = actionRows.get(action);
+            Button keyButton = keyButtons.get(action);
+            controls.add(new SettingsMagicControl(row, keyButton::fire, keyButton));
+        }
+        return List.copyOf(controls);
+    }
+
+    List<Node> focusTargets() {
+        List<Node> targets = new ArrayList<>();
+        for (KeyBindingAction action : KeyBindingAction.values()) {
+            targets.add(keyButtons.get(action));
+        }
+        targets.add(resetButton);
+        return List.copyOf(targets);
+    }
+
+    List<Node> conflictFocusTargets() {
+        return List.of(replaceButton, cancelButton);
+    }
+
+    void resetScrollPosition() {
+        scrollPane.setVvalue(0.0);
+    }
+
+    Bounds visibleViewportBoundsInScene() {
+        if (scrollPane.getScene() == null) {
+            return null;
+        }
+        Node viewportNode = scrollPane.lookup(".viewport");
+        Node boundsNode = viewportNode != null ? viewportNode : scrollPane;
+        Bounds bounds = boundsNode.localToScene(boundsNode.getBoundsInLocal());
+        if (bounds == null || bounds.getWidth() <= 0.0 || bounds.getHeight() <= 0.0) {
+            return null;
+        }
+        return bounds;
+    }
+
     void refresh(Messages updatedMessages, KeyBindings updatedKeyBindings) {
         messages = Objects.requireNonNull(updatedMessages, "updatedMessages");
         keyBindings = Objects.requireNonNull(updatedKeyBindings, "updatedKeyBindings");
@@ -141,9 +191,12 @@ final class KeyBindingsPanel {
 
     boolean handleKeyPressed(KeyEvent event) {
         Objects.requireNonNull(event, "event");
+        if (event.isConsumed()) {
+            return false;
+        }
         KeyCode code = event.getCode();
         if (pendingConflictingAction != null) {
-            if (code == KeyCode.ESCAPE) {
+            if (isBackKey(code)) {
                 swallowedReleaseKey = code;
                 cancelConflict();
                 return true;
@@ -154,7 +207,7 @@ final class KeyBindingsPanel {
             return false;
         }
         swallowedReleaseKey = code;
-        if (code == KeyCode.ESCAPE) {
+        if (isBackKey(code)) {
             cancelCapture();
             return true;
         }
@@ -245,6 +298,13 @@ final class KeyBindingsPanel {
         keyButton.setMinWidth(KEY_BUTTON_MIN_WIDTH);
         keyButton.setAlignment(Pos.CENTER);
         keyButton.setOnAction(event -> beginCapture(action));
+        keyButton
+            .focusedProperty()
+            .addListener((observable, wasFocused, isFocused) -> {
+                if (isFocused) {
+                    scrollIntoView(keyButton);
+                }
+            });
         AppCursors.applyInteractiveCursor(keyButton);
         row.getChildren().addAll(actionLabel, keyButton);
         actionRows.put(action, row);
@@ -370,6 +430,7 @@ final class KeyBindingsPanel {
         }
         replaceButton.setDefaultButton(isConfirmingConflict);
         setVisibleAndManaged(conflictOverlay, isConfirmingConflict);
+        onStateChanged.run();
     }
 
     private String keyText(Optional<KeyCode> key) {
@@ -392,6 +453,39 @@ final class KeyBindingsPanel {
         Button keyButton = keyButtons.get(action);
         if (keyButton != null && keyButton.getScene() != null) {
             keyButton.requestFocus();
+        }
+    }
+
+    private boolean isBackKey(KeyCode keyCode) {
+        return keyCode != null && keyBindings.keyFor(KeyBindingAction.BACK).filter(keyCode::equals).isPresent();
+    }
+
+    private void scrollIntoView(Node targetNode) {
+        if (scrollPane.getScene() == null) {
+            return;
+        }
+        Node viewportNode = scrollPane.lookup(".viewport");
+        if (viewportNode == null) {
+            return;
+        }
+        Bounds viewportBounds = viewportNode.localToScene(viewportNode.getBoundsInLocal());
+        Bounds nodeBounds = targetNode.localToScene(targetNode.getBoundsInLocal());
+        Bounds contentBounds = actionList.localToScene(actionList.getBoundsInLocal());
+        if (viewportBounds == null || nodeBounds == null || contentBounds == null) {
+            return;
+        }
+        double scrollableHeight = contentBounds.getHeight() - viewportBounds.getHeight();
+        if (scrollableHeight <= 0.0) {
+            return;
+        }
+        if (nodeBounds.getMinY() < viewportBounds.getMinY()) {
+            double targetOffset = nodeBounds.getMinY() - contentBounds.getMinY();
+            scrollPane.setVvalue(Math.clamp(targetOffset / scrollableHeight, 0.0, 1.0));
+            scrollPane.layout();
+        } else if (nodeBounds.getMaxY() > viewportBounds.getMaxY()) {
+            double targetOffset = nodeBounds.getMaxY() - contentBounds.getMinY() - viewportBounds.getHeight();
+            scrollPane.setVvalue(Math.clamp(targetOffset / scrollableHeight, 0.0, 1.0));
+            scrollPane.layout();
         }
     }
 

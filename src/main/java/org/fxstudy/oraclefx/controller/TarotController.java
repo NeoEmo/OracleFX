@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.function.Consumer;
+import javafx.application.Platform;
 import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
 import javafx.geometry.Point2D;
@@ -101,6 +102,14 @@ public class TarotController implements AppMenuActions, SettingsWindowActions, R
         applyCursorPolicy();
         appMenu = new AppMenu(settingsMenu, this);
         settingsWindow = new SettingsWindow(this, soundSettings, keyBindings, language);
+        settingsWindow.setOnHidden(() -> {
+            appMenu.focusTrigger();
+            refreshMagicOverlay();
+            Platform.runLater(() -> {
+                appMenu.focusTrigger();
+                refreshMagicOverlay();
+            });
+        });
         installQuestionLengthLimit();
         readingFlow = new ReadingFlowCoordinator(
                 dependencies,

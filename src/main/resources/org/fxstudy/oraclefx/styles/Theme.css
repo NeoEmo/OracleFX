@@ -397,6 +397,7 @@
 
 .settings-tabs .tab:focused {
     -fx-border-color: -app-teal-focus-border;
+    -fx-effect: dropshadow(gaussian, -app-teal-focus-glow, 12, 0.25, 0, 0);
 }
 
 .settings-tabs .tab .tab-label {
@@ -422,7 +423,7 @@
 
 .settings-tab-content {
     -fx-spacing: 10;
-    -fx-padding: 4;
+    -fx-padding: 4 4 4 30;
 }
 
 .settings-section-caption {
@@ -461,6 +462,13 @@
     -fx-background-color: -app-gold;
     -fx-background-insets: 0;
     -fx-background-radius: 50%;
+}
+
+.settings-radio:focused,
+.settings-check:focused {
+    -fx-background-color: -app-teal-menu-hover;
+    -fx-background-radius: 8;
+    -fx-effect: dropshadow(gaussian, -app-teal-focus-glow, 10, 0.2, 0, 0);
 }
 
 .settings-radio:focused .radio,
@@ -516,6 +524,11 @@
     -fx-border-radius: 6;
     -fx-border-width: 1;
     -fx-pref-height: 6;
+}
+
+.settings-slider:focused .track {
+    -fx-border-color: -app-teal-focus-border;
+    -fx-effect: dropshadow(gaussian, -app-teal-focus-glow, 8, 0.2, 0, 0);
 }
 
 .settings-slider .thumb {
