@@ -884,9 +884,10 @@ public final class ScenarioSupport {
         Bounds exportBounds = boundsInScene(exportButton);
         Point2D copyCenter = overlay.buttonCenter(7).orElseThrow();
         Point2D exportCenter = overlay.buttonCenter(8).orElseThrow();
-        if (copyCenter.getX() + radius > copyBounds.getMinX() + LAYOUT_TOLERANCE_PIXELS) {
+        Point2D questionCenter = overlay.buttonCenter(5).orElseThrow();
+        if (copyCenter.getY() + radius > copyBounds.getMinY() + LAYOUT_TOLERANCE_PIXELS) {
             throw new IllegalStateException(
-                    "Магическая кнопка копирования (слот 7) перекрывает кнопку Копировать: center="
+                    "Магическая кнопка копирования (слот 7) должна быть над кнопкой Копировать: center="
                     + copyCenter
                     + ", target="
                     + copyBounds
@@ -897,11 +898,41 @@ public final class ScenarioSupport {
                     "Магическая кнопка экспорта (слот 8) перекрывает кнопку Экспорт: center=" + exportCenter + ", target=" + exportBounds
             );
         }
-        if (copyCenter.distance(exportCenter) < radius * 2.0 - LAYOUT_TOLERANCE_PIXELS) {
+        if (circleIntersectsBounds(questionCenter, radius, exportBounds)) {
             throw new IllegalStateException(
-                    "Магические кнопки копирования и экспорта перекрывают друг друга: " + copyCenter + " и " + exportCenter
+                    "Магическая кнопка вопроса (слот 5) перекрывает кнопку Экспорт: center="
+                    + questionCenter
+                    + ", target="
+                    + exportBounds
             );
         }
+        Bounds questionBounds = boundsInScene(controller.questionField);
+        if (questionCenter.getX() <= questionBounds.getMinX() + questionBounds.getWidth() * 0.5) {
+            throw new IllegalStateException(
+                    "Магическая кнопка вопроса (слот 5) должна быть над правой частью поля вопроса: center=" + questionCenter
+            );
+        }
+        if (copyCenter.distance(exportCenter) < radius * 2.0 - LAYOUT_TOLERANCE_PIXELS
+                || copyCenter.distance(questionCenter) < radius * 2.0 - LAYOUT_TOLERANCE_PIXELS
+                || exportCenter.distance(questionCenter) < radius * 2.0 - LAYOUT_TOLERANCE_PIXELS) {
+            throw new IllegalStateException(
+                    "Магические кнопки копирования, экспорта и вопроса перекрывают друг друга: "
+                    + copyCenter
+                    + ", "
+                    + exportCenter
+                    + ", "
+                    + questionCenter
+            );
+        }
+    }
+
+    private static boolean circleIntersectsBounds(Point2D center, double radius, Bounds bounds) {
+        double closestX = Math.clamp(center.getX(), bounds.getMinX(), bounds.getMaxX());
+        double closestY = Math.clamp(center.getY(), bounds.getMinY(), bounds.getMaxY());
+        double deltaX = center.getX() - closestX;
+        double deltaY = center.getY() - closestY;
+        double effectiveRadius = Math.max(0.0, radius - LAYOUT_TOLERANCE_PIXELS);
+        return deltaX * deltaX + deltaY * deltaY < effectiveRadius * effectiveRadius;
     }
 
     public static OracleTextService deterministicOracleService() {

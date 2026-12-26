@@ -151,11 +151,11 @@ final class MainMagicContext implements MagicTargetProvider {
                 targets,
                 QUESTION_FIELD_SLOT,
                 controller.questionField,
-                MagicPlacement.ABOVE,
+                MagicPlacement.ABOVE_RIGHT,
                 this::focusQuestionField
         );
         addNodeTarget(targets, MENU_TRIGGER_SLOT, controller.menuTrigger(), MagicPlacement.BELOW, appMenu::toggle);
-        addActiveButtonTarget(targets, COPY_PREDICTION_SLOT, controller.copyPredictionButton, MagicPlacement.LEFT);
+        addActiveButtonTarget(targets, COPY_PREDICTION_SLOT, controller.copyPredictionButton, MagicPlacement.ABOVE);
         addActiveButtonTarget(targets, EXPORT_PREDICTION_SLOT, controller.exportPredictionButton, MagicPlacement.ABOVE);
         return targets;
     }

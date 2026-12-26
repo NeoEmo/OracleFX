@@ -5,6 +5,7 @@ package org.fxstudy.oraclefx.ui.internal.magic;
  */
 public enum MagicPlacement {
     ABOVE,
+    ABOVE_RIGHT,
     BELOW,
     LEFT,
 }
