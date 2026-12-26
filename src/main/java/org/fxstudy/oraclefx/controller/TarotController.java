@@ -124,7 +124,7 @@ public class TarotController implements AppMenuActions, SettingsWindowActions, R
         if (tarot != null) {
             tarot.setLanguage(language);
         }
-        applyGraphicsSettings(graphicsSettings);
+        applyGraphicsSettings(graphicsSettings, false);
         OracleTextService oracleTextService = dependencies.oracleTextService();
         applyCursorPolicy();
         appMenu = new AppMenu(settingsMenu, this);
@@ -664,13 +664,14 @@ public class TarotController implements AppMenuActions, SettingsWindowActions, R
     }
 
     private void updateGraphicsSettings(GraphicsSettings updatedSettings) {
+        WindowMode previousWindowMode = graphicsSettings.windowMode();
         graphicsSettings = updatedSettings;
         dependencies.graphicsPreferences().save(updatedSettings);
-        applyGraphicsSettings(updatedSettings);
+        applyGraphicsSettings(updatedSettings, previousWindowMode != updatedSettings.windowMode());
         refreshMagicOverlay();
     }
 
-    private void applyGraphicsSettings(GraphicsSettings settings) {
+    private void applyGraphicsSettings(GraphicsSettings settings, boolean applyWindowMode) {
         if (oracle != null) {
             oracle.setParticlesEnabled(settings.particlesEnabled());
             oracle.setOracleAnimationsEnabled(settings.oracleAnimationsEnabled());
@@ -686,9 +687,11 @@ public class TarotController implements AppMenuActions, SettingsWindowActions, R
         if (settingsWindow != null) {
             settingsWindow.setSmoothScrollEnabled(settings.smoothScrollEnabled());
         }
-        WindowModeApplier applier = windowModeApplier();
-        if (applier != null) {
-            applier.apply(settings.windowMode());
+        if (applyWindowMode) {
+            WindowModeApplier applier = windowModeApplier();
+            if (applier != null) {
+                applier.apply(settings.windowMode());
+            }
         }
         refreshMagicOverlay();
     }
