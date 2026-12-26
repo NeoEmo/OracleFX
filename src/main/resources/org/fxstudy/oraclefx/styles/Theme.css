@@ -53,6 +53,7 @@
     -app-gold-separator: rgba(230, 195, 106, 0.28);
     -app-gold-label-glow: rgba(230, 195, 106, 0.35);
     -app-teal-highlight: rgba(89, 224, 210, 0.35);
+    -app-gold-highlight: rgba(230, 195, 106, 0.34);
     -app-teal-focus-glow: rgba(89, 224, 210, 0.35);
     -app-teal-panel-glow: rgba(89, 224, 210, 0.14);
     -app-teal-button-glow: rgba(89, 224, 210, 0.55);
@@ -297,6 +298,11 @@
 .text-field:focused {
     -fx-border-color: -app-teal-focus-border;
     -fx-effect: dropshadow(gaussian, -app-teal-focus-glow, 14, 0.2, 0, 0);
+}
+
+#questionField {
+    -fx-highlight-fill: -app-gold-highlight;
+    -fx-highlight-text-fill: -app-cream;
 }
 
 /* ---- Верхняя панель и меню настроек ---- */

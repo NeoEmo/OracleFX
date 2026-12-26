@@ -73,6 +73,7 @@ public final class DistributionSmoke {
                 classpathEntry(ResourcePaths.sfx("oracle/oracle-blip.wav")),
                 classpathEntry(ResourcePaths.DEFAULT_CURSOR),
                 classpathEntry(ResourcePaths.INTERACTIVE_CURSOR),
+                classpathEntry(ResourcePaths.TEXT_CURSOR),
                 classpathEntry(ResourcePaths.CARDS_DIRECTORY + "README.md")
         ));
         return List.copyOf(entries);

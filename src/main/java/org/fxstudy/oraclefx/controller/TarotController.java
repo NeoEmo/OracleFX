@@ -315,9 +315,9 @@ public class TarotController implements AppMenuActions, SettingsWindowActions, R
         AppCursors.applyInteractiveCursor(exportPredictionButton);
         AppCursors.applyInteractiveCursor(settingsMenu);
         AppCursors.applyTextCursor(questionField);
-        AppCursors.applyTextCursor(chat);
-        AppCursors.applyTextCursor(card);
-        AppCursors.applyTextCursor(prediction);
+        AppCursors.applyReadOnlyTextAreaPolicy(chat);
+        AppCursors.applyReadOnlyTextAreaPolicy(card);
+        AppCursors.applyReadOnlyTextAreaPolicy(prediction);
     }
 
     private void installQuestionLengthLimit() {

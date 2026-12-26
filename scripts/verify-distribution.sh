@@ -78,6 +78,7 @@ required=(
   "org/fxstudy/oraclefx/sfx/oracle/oracle-blip.wav"
   "org/fxstudy/oraclefx/cursors/default.png"
   "org/fxstudy/oraclefx/cursors/interactive.png"
+  "org/fxstudy/oraclefx/cursors/text.png"
   "org/fxstudy/oraclefx/cards/README.md"
 )
 for entry in "${required[@]}"; do

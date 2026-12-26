@@ -6256,11 +6256,12 @@ public final class UiSmoke {
                     settingsButtonInFx(controller, SETTINGS_EXIT_BUTTON_ID).getCursor(),
                     "курсор кнопки Выход в окне настроек"
             );
-            assertEquals(Cursor.TEXT, controller.questionField.getCursor(), "текстовый курсор поля вопроса");
-            assertEquals(Cursor.TEXT, controller.chat.getCursor(), "текстовый курсор чата");
-            assertEquals(Cursor.TEXT, controller.card.getCursor(), "текстовый курсор области карт");
-            assertEquals(Cursor.TEXT, controller.prediction.getCursor(), "текстовый курсор предсказания");
+            assertTextCursorValueInFx(controller.questionField.getCursor(), "курсор выделения поля вопроса");
+            assertReadOnlyTextAreaPolicyInFx(controller.chat, "read-only область чата");
+            assertReadOnlyTextAreaPolicyInFx(controller.card, "read-only область карт");
+            assertReadOnlyTextAreaPolicyInFx(controller.prediction, "read-only область предсказания");
             assertDistinctDefaultAndInteractiveCursorsInFx("глобальные курсоры приложения");
+            assertDistinctTextCursorInFx("глобальные курсоры приложения");
             return null;
         });
     }
@@ -6310,13 +6311,66 @@ public final class UiSmoke {
         }
     }
 
+    private static void assertTextCursorValueInFx(Cursor cursor, String description) {
+        Cursor expectedCursor = AppCursors.textCursor();
+        if (!Objects.equals(expectedCursor, cursor)) {
+            throw new IllegalStateException(
+                    "Неожиданный курсор: " + description + ": ожидался " + expectedCursor + ", получен " + cursor
+            );
+        }
+        if (cursor instanceof ImageCursor imageCursor) {
+            assertMagicCursorImageInFx(
+                    imageCursor,
+                    description,
+                    AppCursors.TEXT_HOTSPOT_X_PIXELS,
+                    AppCursors.TEXT_HOTSPOT_Y_PIXELS
+            );
+        } else if (!Cursor.TEXT.equals(cursor)) {
+            throw new IllegalStateException(
+                    "Курсор выделения должен быть магическим ImageCursor или fallback-текстом: " + description + ", получен " + cursor
+            );
+        }
+    }
+
+    private static void assertReadOnlyTextAreaPolicyInFx(TextArea textArea, String description) {
+        assertDefaultMagicCursorValueInFx(textArea.getCursor(), description + ": курсор");
+        if (textArea.isEditable()) {
+            throw new IllegalStateException(description + ": область должна быть не редактируемой");
+        }
+        String originalText = textArea.getText();
+        textArea.selectAll();
+        if (!textArea.getSelectedText().isEmpty()) {
+            throw new IllegalStateException(description + ": выделение всей области не запрещено");
+        }
+        textArea.selectRange(0, Math.min(3, originalText.length()));
+        if (!textArea.getSelectedText().isEmpty()) {
+            throw new IllegalStateException(description + ": выделение диапазона не запрещено");
+        }
+        Event.fireEvent(textArea, new KeyEvent(KeyEvent.KEY_PRESSED, "", "", KeyCode.DOWN, true, false, false, false));
+        if (!textArea.getSelectedText().isEmpty()) {
+            throw new IllegalStateException(description + ": выделение с клавиатуры не запрещено");
+        }
+        if (!originalText.equals(textArea.getText())) {
+            throw new IllegalStateException(description + ": текст read-only области изменился");
+        }
+    }
+
     private static void assertMagicCursorImageInFx(ImageCursor imageCursor, String description) {
+        assertMagicCursorImageInFx(imageCursor, description, AppCursors.HOTSPOT_X_PIXELS, AppCursors.HOTSPOT_Y_PIXELS);
+    }
+
+    private static void assertMagicCursorImageInFx(
+            ImageCursor imageCursor,
+            String description,
+            double expectedHotspotX,
+            double expectedHotspotY
+    ) {
         Image cursorImage = imageCursor.getImage();
         if (cursorImage == null || cursorImage.isError()) {
             throw new IllegalStateException("Изображение магического курсора недоступно: " + description);
         }
-        if (Math.abs(imageCursor.getHotspotX() - AppCursors.HOTSPOT_X_PIXELS) > 0.001
-                || Math.abs(imageCursor.getHotspotY() - AppCursors.HOTSPOT_Y_PIXELS) > 0.001) {
+        if (Math.abs(imageCursor.getHotspotX() - expectedHotspotX) > 0.001
+                || Math.abs(imageCursor.getHotspotY() - expectedHotspotY) > 0.001) {
             throw new IllegalStateException(
                     "Неверный hotspot магического курсора: "
                     + imageCursor.getHotspotX()
@@ -6354,6 +6408,29 @@ public final class UiSmoke {
             if (!cursorImagesDiffer(defaultImage, interactiveImage)) {
                 throw new IllegalStateException(description + ": изображения курсоров визуально не отличаются");
             }
+        }
+    }
+
+    private static void assertDistinctTextCursorInFx(String description) {
+        Cursor defaultCursor = AppCursors.defaultCursor();
+        Cursor interactiveCursor = AppCursors.interactiveCursor();
+        Cursor textCursor = AppCursors.textCursor();
+        if (Objects.equals(defaultCursor, textCursor) || Objects.equals(interactiveCursor, textCursor)) {
+            throw new IllegalStateException(description + ": курсор выделения совпадает с другим курсором");
+        }
+        if (!(textCursor instanceof ImageCursor textImageCursor)) {
+            return;
+        }
+        Image textImage = textImageCursor.getImage();
+        if (defaultCursor instanceof ImageCursor defaultImageCursor && !cursorImagesDiffer(
+                defaultImageCursor.getImage(),
+                textImage
+        )) {
+            throw new IllegalStateException(description + ": изображение text-курсора совпадает с default");
+        }
+        if (interactiveCursor instanceof ImageCursor interactiveImageCursor
+                && !cursorImagesDiffer(interactiveImageCursor.getImage(), textImage)) {
+            throw new IllegalStateException(description + ": изображение text-курсора совпадает с interactive");
         }
     }
 
