@@ -36,6 +36,8 @@ interface SettingsWindowActions extends KeyBindingsActions {
 
     void onOracleVariantSelected(OracleVariant selectedVariant);
 
+    void onTypingSpeedChanged(double frameMillis);
+
     void onClearHistoryRequested();
 
     void onExitRequested();

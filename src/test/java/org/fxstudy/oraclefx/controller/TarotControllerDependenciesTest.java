@@ -1,11 +1,15 @@
 package org.fxstudy.oraclefx.controller;
 
+import java.util.UUID;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.prefs.Preferences;
 import org.fxstudy.oraclefx.logic.service.audio.MusicEngine;
 import org.fxstudy.oraclefx.logic.service.audio.SilentMusicEngine;
 import org.fxstudy.oraclefx.logic.service.audio.SilentSoundEffects;
 import org.fxstudy.oraclefx.logic.service.audio.SoundEffects;
 import org.fxstudy.oraclefx.logic.service.link.LinkOpener;
+import org.fxstudy.oraclefx.logic.service.settings.ApplicationSettings;
+import org.fxstudy.oraclefx.logic.service.settings.ApplicationSettingsPreferences;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 
@@ -26,6 +30,12 @@ class TarotControllerDependenciesTest {
         Assertions.assertNotNull(dependencies.soundEffects());
         Assertions.assertNotNull(dependencies.musicEngine());
         Assertions.assertNotNull(dependencies.exitAction());
+        Assertions.assertNotNull(dependencies.applicationPreferences());
+        Assertions.assertFalse(dependencies.applicationPreferences().isFixed());
+        Assertions.assertEquals(
+                ApplicationSettings.DEFAULT_TYPING_FRAME_MILLIS,
+                dependencies.initialTypingFrameMillis(ApplicationSettings.defaults())
+        );
     }
 
     @Test
@@ -57,6 +67,7 @@ class TarotControllerDependenciesTest {
         Assertions.assertSame(defaults.soundPreferences(), withAudio.soundPreferences());
         Assertions.assertSame(defaults.keyBindingsPreferences(), withAudio.keyBindingsPreferences());
         Assertions.assertSame(defaults.graphicsPreferences(), withAudio.graphicsPreferences());
+        Assertions.assertSame(defaults.applicationPreferences(), withAudio.applicationPreferences());
         Assertions.assertSame(defaults.tarotService(), withAudio.tarotService());
         Assertions.assertSame(defaults.oracleTextService(), withAudio.oracleTextService());
         Assertions.assertEquals(defaults.typingFrameMillis(), withAudio.typingFrameMillis());
@@ -71,6 +82,8 @@ class TarotControllerDependenciesTest {
         TarotControllerDependencies defaults = TarotControllerDependencies.applicationDefaults();
         AtomicInteger exitRequests = new AtomicInteger();
         Runnable exitAction = exitRequests::incrementAndGet;
+        ApplicationSettingsPreferences applicationPreferences =
+                ApplicationSettingsPreferences.fixed(ApplicationSettings.defaults().withTypingFrameMillis(70));
         TarotControllerDependencies dependencies = new TarotControllerDependencies(
                 defaults.languagePreferences(),
                 defaults.soundPreferences(),
@@ -83,13 +96,15 @@ class TarotControllerDependenciesTest {
                 defaults.linkFallback(),
                 defaults.soundEffects(),
                 defaults.musicEngine(),
-                exitAction
+                exitAction,
+                applicationPreferences
         );
 
         Assertions.assertSame(defaults.languagePreferences(), dependencies.languagePreferences());
         Assertions.assertSame(defaults.soundPreferences(), dependencies.soundPreferences());
         Assertions.assertSame(defaults.keyBindingsPreferences(), dependencies.keyBindingsPreferences());
         Assertions.assertSame(defaults.graphicsPreferences(), dependencies.graphicsPreferences());
+        Assertions.assertSame(applicationPreferences, dependencies.applicationPreferences());
         Assertions.assertSame(defaults.tarotService(), dependencies.tarotService());
         Assertions.assertSame(defaults.oracleTextService(), dependencies.oracleTextService());
         Assertions.assertEquals(defaults.typingFrameMillis(), dependencies.typingFrameMillis());
@@ -101,6 +116,73 @@ class TarotControllerDependenciesTest {
 
         dependencies.exitAction().run();
         Assertions.assertEquals(1, exitRequests.get());
+    }
+
+    @Test
+    void legacyConstructorsUseFixedApplicationSettingsDerivedFromTypingInterval() {
+        TarotControllerDependencies defaults = TarotControllerDependencies.applicationDefaults();
+        TarotControllerDependencies exact = withTypingFrameMillis(defaults, 75L);
+
+        Assertions.assertTrue(exact.applicationPreferences().isFixed());
+        Assertions.assertEquals(75, exact.applicationPreferences().load().typingFrameMillis());
+        Assertions.assertEquals(75L, exact.initialTypingFrameMillis(exact.applicationPreferences().load()));
+
+        TarotControllerDependencies accelerated = withTypingFrameMillis(defaults, 8L);
+        Assertions.assertTrue(accelerated.applicationPreferences().isFixed());
+        Assertions.assertEquals(
+                ApplicationSettings.MIN_TYPING_FRAME_MILLIS,
+                accelerated.applicationPreferences().load().typingFrameMillis()
+        );
+        Assertions.assertEquals(
+                8L,
+                accelerated.initialTypingFrameMillis(accelerated.applicationPreferences().load()),
+                "ускоренный тестовый интервал сохраняется для печати"
+        );
+
+        TarotControllerDependencies slowed = withTypingFrameMillis(defaults, 200L);
+        Assertions.assertTrue(slowed.applicationPreferences().isFixed());
+        Assertions.assertEquals(
+                ApplicationSettings.MAX_TYPING_FRAME_MILLIS,
+                slowed.applicationPreferences().load().typingFrameMillis()
+        );
+        Assertions.assertEquals(
+                200L,
+                slowed.initialTypingFrameMillis(slowed.applicationPreferences().load()),
+                "замедленный тестовый интервал сохраняется для печати"
+        );
+    }
+
+    @Test
+    void storedApplicationSettingsDriveInitialIntervalForProductionPreferences() throws Exception {
+        Preferences node = Preferences.userRoot().node("oraclefx-dependencies-test-" + UUID.randomUUID());
+        try {
+            ApplicationSettingsPreferences applicationPreferences = new ApplicationSettingsPreferences(node);
+            ApplicationSettings saved = ApplicationSettings.defaults().withTypingFrameMillis(80);
+            applicationPreferences.save(saved);
+            TarotControllerDependencies defaults = TarotControllerDependencies.applicationDefaults();
+            TarotControllerDependencies dependencies = new TarotControllerDependencies(
+                    defaults.languagePreferences(),
+                    defaults.soundPreferences(),
+                    defaults.keyBindingsPreferences(),
+                    defaults.graphicsPreferences(),
+                    defaults.tarotService(),
+                    defaults.oracleTextService(),
+                    defaults.typingFrameMillis(),
+                    defaults.linkOpener(),
+                    defaults.linkFallback(),
+                    defaults.soundEffects(),
+                    defaults.musicEngine(),
+                    defaults.exitAction(),
+                    applicationPreferences
+            );
+
+            ApplicationSettings loaded = dependencies.applicationPreferences().load();
+            Assertions.assertEquals(saved, loaded);
+            Assertions.assertFalse(dependencies.applicationPreferences().isFixed());
+            Assertions.assertEquals(80L, dependencies.initialTypingFrameMillis(loaded));
+        } finally {
+            node.removeNode();
+        }
     }
 
     private static TarotControllerDependencies withTypingFrameMillis(

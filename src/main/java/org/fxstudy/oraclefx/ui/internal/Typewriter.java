@@ -9,14 +9,17 @@ import javafx.util.Duration;
 
 /**
  * Независимая печать текста в одной {@link TextArea}: поддерживает замену текста,
- * дописывание в конец, отмену и мгновенное завершение с единственным вызовом завершения.
+ * дописывание в конец, смену интервала на лету, отмену и мгновенное завершение
+ * с единственным вызовом завершения.
  */
 public final class Typewriter {
     private static final long DEFAULT_FRAME_MILLIS = 50L;
-    private final TextArea target;
+    private static final FrameScheduler JAVAFX_TIMELINE_SCHEDULER = Typewriter::startJavaFxTimeline;
+    private final TextTarget target;
     private final Runnable onTypingTick;
-    private final long frameMillis;
-    private Timeline timeline;
+    private final FrameScheduler frameScheduler;
+    private long frameMillis;
+    private FrameHandle frameHandle;
     private String fullTarget = "";
     private int characterIndex;
     private Runnable completion;
@@ -28,11 +31,19 @@ public final class Typewriter {
     }
 
     public Typewriter(TextArea target, Runnable onTypingTick, long frameMillis) {
+        this(
+                new TextAreaTarget(Objects.requireNonNull(target, "target")),
+                onTypingTick,
+                frameMillis,
+                JAVAFX_TIMELINE_SCHEDULER
+        );
+    }
+
+    Typewriter(TextTarget target, Runnable onTypingTick, long frameMillis, FrameScheduler frameScheduler) {
         this.target = Objects.requireNonNull(target, "target");
         this.onTypingTick = onTypingTick;
-        if (frameMillis <= 0L) {
-            throw new IllegalArgumentException("Интервал печати должен быть положительным: " + frameMillis);
-        }
+        this.frameScheduler = Objects.requireNonNull(frameScheduler, "frameScheduler");
+        validateFrameMillis(frameMillis);
         this.frameMillis = frameMillis;
     }
 
@@ -79,11 +90,11 @@ public final class Typewriter {
         if (!isTyping) {
             return;
         }
-        stopTimeline();
+        stopFrameHandle();
         isTyping = false;
         generation++;
         target.setText(fullTarget);
-        target.setScrollTop(Double.MAX_VALUE);
+        target.scrollToBottom();
         Runnable completionToRun = completion;
         completion = null;
         if (completionToRun != null) {
@@ -112,14 +123,32 @@ public final class Typewriter {
         return isTyping;
     }
 
+    public long frameMillis() {
+        return frameMillis;
+    }
+
+    /**
+     * Меняет интервал печати. Идущая печать продолжается с новым интервалом,
+     * не сбрасывая напечатанный текст и не теряя завершение.
+     */
+    public void setFrameMillis(long updatedFrameMillis) {
+        validateFrameMillis(updatedFrameMillis);
+        if (frameMillis == updatedFrameMillis) {
+            return;
+        }
+        frameMillis = updatedFrameMillis;
+        if (!isTyping) {
+            return;
+        }
+        stopFrameHandle();
+        long runGeneration = ++generation;
+        frameHandle = frameScheduler.schedule(frameMillis, () -> onFrame(runGeneration));
+    }
+
     private void beginTyping() {
         isTyping = true;
         long runGeneration = ++generation;
-        Timeline typingTimeline =
-                new Timeline(new KeyFrame(Duration.millis((double) frameMillis), event -> onFrame(runGeneration)));
-        typingTimeline.setCycleCount(Animation.INDEFINITE);
-        timeline = typingTimeline;
-        typingTimeline.play();
+        frameHandle = frameScheduler.schedule(frameMillis, () -> onFrame(runGeneration));
     }
 
     private void onFrame(long runGeneration) {
@@ -129,7 +158,7 @@ public final class Typewriter {
         if (characterIndex < fullTarget.length()) {
             characterIndex++;
             target.setText(fullTarget.substring(0, characterIndex));
-            target.setScrollTop(Double.MAX_VALUE);
+            target.scrollToBottom();
             if (onTypingTick != null) {
                 onTypingTick.run();
             }
@@ -145,7 +174,7 @@ public final class Typewriter {
         if (!isTyping || runGeneration != generation) {
             return;
         }
-        stopTimeline();
+        stopFrameHandle();
         isTyping = false;
         generation++;
         Runnable completionToRun = completion;
@@ -156,22 +185,82 @@ public final class Typewriter {
     }
 
     private void resetCurrentRun() {
-        stopTimeline();
+        stopFrameHandle();
         isTyping = false;
         generation++;
         completion = null;
     }
 
-    private void stopTimeline() {
-        if (timeline != null) {
-            timeline.stop();
-            timeline = null;
+    private void stopFrameHandle() {
+        if (frameHandle != null) {
+            frameHandle.cancel();
+            frameHandle = null;
         }
+    }
+
+    private static void validateFrameMillis(long frameMillis) {
+        if (frameMillis <= 0L) {
+            throw new IllegalArgumentException("Интервал печати должен быть положительным: " + frameMillis);
+        }
+    }
+
+    private static FrameHandle startJavaFxTimeline(long intervalMillis, Runnable frameAction) {
+        Timeline timeline =
+                new Timeline(new KeyFrame(Duration.millis((double) intervalMillis), event -> frameAction.run()));
+        timeline.setCycleCount(Animation.INDEFINITE);
+        timeline.play();
+        return timeline::stop;
     }
 
     private static void runCompletion(Runnable onComplete) {
         if (onComplete != null) {
             onComplete.run();
+        }
+    }
+
+    interface TextTarget {
+        String getText();
+
+        void setText(String text);
+
+        void clear();
+
+        void scrollToBottom();
+    }
+
+    interface FrameScheduler {
+        FrameHandle schedule(long intervalMillis, Runnable frameAction);
+    }
+
+    interface FrameHandle {
+        void cancel();
+    }
+
+    private static final class TextAreaTarget implements TextTarget {
+        private final TextArea area;
+
+        private TextAreaTarget(TextArea area) {
+            this.area = area;
+        }
+
+        @Override
+        public String getText() {
+            return area.getText();
+        }
+
+        @Override
+        public void setText(String text) {
+            area.setText(text);
+        }
+
+        @Override
+        public void clear() {
+            area.clear();
+        }
+
+        @Override
+        public void scrollToBottom() {
+            area.setScrollTop(Double.MAX_VALUE);
         }
     }
 }
