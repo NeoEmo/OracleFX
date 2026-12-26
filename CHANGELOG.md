@@ -1,5 +1,28 @@
 # Changelog
 
+## [0.13.0](https://github.com/NeoEmo/OracleFX/compare/v0.12.0...v0.13.0) (2026-12-26)
+
+
+### Features
+
+* add detailed canvas oracle speech bubble ([#133](https://github.com/NeoEmo/OracleFX/issues/133)) ([e9e1e78](https://github.com/NeoEmo/OracleFX/commit/e9e1e78605c9f5f98c9159dc44349f5e910b2c18))
+* add oracle speech bubble and replace chat text area ([#132](https://github.com/NeoEmo/OracleFX/issues/132)) ([4c119b7](https://github.com/NeoEmo/OracleFX/commit/4c119b720e39d1b990d32346cbf792915eec7395))
+* review fixes, UiSmoke refactor and Oracle speech bubble ([#128](https://github.com/NeoEmo/OracleFX/issues/128)) ([f473077](https://github.com/NeoEmo/OracleFX/commit/f4730777aa7b132bd0c359077a27e3b01f903a3f))
+
+
+### Bug Fixes
+
+* address sonar nullability findings for speech bubble ([#133](https://github.com/NeoEmo/OracleFX/issues/133)) ([3f16755](https://github.com/NeoEmo/OracleFX/commit/3f16755e3a8da29c6444fab07b1da8895c2f8727))
+* reorder graphics settings and improve keyboard export navigation ([#129](https://github.com/NeoEmo/OracleFX/issues/129)) ([82e814e](https://github.com/NeoEmo/OracleFX/commit/82e814e82516ab7f09fcc494cf9ec14bb41d9edb))
+* reposition magic copy and question badges ([#129](https://github.com/NeoEmo/OracleFX/issues/129)) ([b6ed525](https://github.com/NeoEmo/OracleFX/commit/b6ed525877d0d20d505810d4798a48c47451a55d))
+* stabilize settings scroll focus and ui smoke assertions ([#129](https://github.com/NeoEmo/OracleFX/issues/129)) ([8f0024a](https://github.com/NeoEmo/OracleFX/commit/8f0024a54786abc0573adcded0be3d876a1ace89))
+
+
+### Documentation
+
+* document ui smoke refactor and oracle speech bubble ([#134](https://github.com/NeoEmo/OracleFX/issues/134)) ([33fac2c](https://github.com/NeoEmo/OracleFX/commit/33fac2c65263aae41e189b2fb0fa86d608b7e664))
+* reflect merged stage 8 and PR [#135](https://github.com/NeoEmo/OracleFX/issues/135) in roadmap ([#134](https://github.com/NeoEmo/OracleFX/issues/134)) ([6cf2671](https://github.com/NeoEmo/OracleFX/commit/6cf267184b2c2728fd85028697c7310a0b32e206))
+
 ## [0.12.0](https://github.com/NeoEmo/OracleFX/compare/v0.11.0...v0.12.0) (2026-12-26)
 
 
