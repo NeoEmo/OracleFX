@@ -1,10 +1,17 @@
 package org.fxstudy.oraclefx.launcher;
 
 import java.io.IOException;
+import java.util.List;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicReference;
+import javafx.animation.PauseTransition;
 import javafx.application.Application;
+import javafx.application.Platform;
 import javafx.fxml.FXMLLoader;
 import javafx.scene.Scene;
+import javafx.scene.image.Image;
 import javafx.stage.Stage;
+import javafx.util.Duration;
 import org.fxstudy.oraclefx.audio.AudioClipSfxEngine;
 import org.fxstudy.oraclefx.audio.JavaFxMusicEngine;
 import org.fxstudy.oraclefx.controller.TarotController;
@@ -14,7 +21,6 @@ import org.fxstudy.oraclefx.logic.service.audio.SilentMusicEngine;
 import org.fxstudy.oraclefx.logic.service.audio.SilentSoundEffects;
 import org.fxstudy.oraclefx.logic.service.audio.SoundEffects;
 import org.fxstudy.oraclefx.resources.ResourcePaths;
-import org.fxstudy.oraclefx.ui.AppIcon;
 import org.fxstudy.oraclefx.ui.internal.AppCursors;
 
 public class TarotApplication extends Application {
@@ -27,6 +33,135 @@ public class TarotApplication extends Application {
 
     @Override
     public void start(Stage stage) throws IOException {
+        long startedAtNanos = System.nanoTime();
+        StartupSplashPolicy splashPolicy = new StartupSplashPolicy(startedAtNanos);
+        StartupContext startupContext = new StartupContext();
+        StartupPreparation preparation =
+                new StartupPreparation(startupContext, JavaFxThreadRunner.INSTANCE, INITIAL_WIDTH, INITIAL_HEIGHT);
+        List<StartupPipeline.Step> steps = preparation.steps();
+        AtomicReference<StartupProgress> latestProgress =
+                new AtomicReference<>(new StartupProgress(0, steps.size(), steps.getFirst().stage()));
+        AtomicReference<StartupSplashWindow> splashWindow = new AtomicReference<>();
+        AtomicBoolean startupFinished = new AtomicBoolean(false);
+
+        PauseTransition splashDelay =
+                new PauseTransition(Duration.millis(StartupSplashPolicy.DEFAULT_THRESHOLD_NANOS / 1_000_000.0));
+        splashDelay.setOnFinished(event -> onSplashDelay(
+                splashDelay,
+                stage,
+                startupContext,
+                splashPolicy,
+                latestProgress,
+                splashWindow,
+                startupFinished
+        ));
+        splashDelay.play();
+
+        StartupPipeline pipeline = new StartupPipeline(steps, new StartupPipeline.Listener() {
+            @Override
+            public void onProgress(StartupProgress progress) {
+                latestProgress.set(progress);
+                Platform.runLater(() -> {
+                    StartupSplashWindow splash = splashWindow.get();
+                    if (splash != null && !startupFinished.get()) {
+                        splash.update(progress);
+                    }
+                });
+            }
+
+            @Override
+            public void onStageFailed(StartupStage failedStage, Throwable error) {
+                logStartupFailure(failedStage, error);
+            }
+        });
+
+        Thread startupThread = new Thread(() -> {
+            try {
+                pipeline.run();
+            } catch (Throwable error) {
+                logStartupFailure(null, error);
+            } finally {
+                Platform.runLater(() -> finishStartup(
+                        stage,
+                        startupContext,
+                        splashDelay,
+                        splashPolicy,
+                        splashWindow,
+                        startupFinished
+                ));
+            }
+        }, "oraclefx-startup");
+        startupThread.setDaemon(true);
+        startupThread.start();
+    }
+
+    private void onSplashDelay(
+            PauseTransition splashDelay,
+            Stage primaryStage,
+            StartupContext startupContext,
+            StartupSplashPolicy splashPolicy,
+            AtomicReference<StartupProgress> latestProgress,
+            AtomicReference<StartupSplashWindow> splashWindow,
+            AtomicBoolean startupFinished
+    ) {
+        if (startupFinished.get() || splashPolicy.isShown()) {
+            return;
+        }
+        long remainingNanos = splashPolicy.remainingDelayNanos(System.nanoTime());
+        if (remainingNanos > 0L) {
+            splashDelay.setDuration(Duration.millis(Math.max(1.0, remainingNanos / 1_000_000.0)));
+            splashDelay.playFromStart();
+            return;
+        }
+        if (!splashPolicy.shouldShowNow(System.nanoTime())) {
+            return;
+        }
+        try {
+            startupContext.ensureIcons();
+        } catch (RuntimeException | LinkageError error) {
+            logStartupFailure(null, error);
+        }
+        StartupSplashWindow splash = new StartupSplashWindow(primaryStage, startupContext.icons());
+        StartupProgress progress = latestProgress.get();
+        if (progress != null) {
+            splash.update(progress);
+        }
+        splashWindow.set(splash);
+        splash.show();
+    }
+
+    private void finishStartup(
+            Stage primaryStage,
+            StartupContext startupContext,
+            PauseTransition splashDelay,
+            StartupSplashPolicy splashPolicy,
+            AtomicReference<StartupSplashWindow> splashWindow,
+            AtomicBoolean startupFinished
+    ) {
+        splashDelay.stop();
+        splashPolicy.markFinished(System.nanoTime());
+        startupFinished.set(true);
+        StartupSplashWindow splash = splashWindow.getAndSet(null);
+        try {
+            Scene scene = createMainScene();
+            if (splash != null) {
+                splash.close();
+            }
+            configureAndShowPrimaryStage(primaryStage, scene, startupContext);
+        } catch (IOException exception) {
+            if (splash != null) {
+                splash.close();
+            }
+            throw new IllegalStateException("Не удалось загрузить главное окно", exception);
+        } catch (RuntimeException | Error error) {
+            if (splash != null) {
+                splash.close();
+            }
+            throw error;
+        }
+    }
+
+    private Scene createMainScene() throws IOException {
         FXMLLoader fxmlLoader = new FXMLLoader(TarotApplication.class.getResource(ResourcePaths.FXML_VIEW));
         HostServicesLinkOpener linkOpener = new HostServicesLinkOpener(getHostServices());
         if (isAudioDisabled()) {
@@ -50,16 +185,41 @@ public class TarotApplication extends Application {
         scene.getStylesheets().add(getClass().getResource(ResourcePaths.STYLES_CSS).toExternalForm());
         scene.getStylesheets().add(getClass().getResource(ResourcePaths.THEME_CSS).toExternalForm());
         AppCursors.applyDefaultCursor(scene);
+        return scene;
+    }
+
+    private void configureAndShowPrimaryStage(Stage stage, Scene scene, StartupContext startupContext) {
         System.setProperty("prism.allowhidpi", "false");
         // Иконка рисуется кодом в палитре колоды (AppIcon), без внешнего файла
-        stage.getIcons().addAll(AppIcon.createIcons());
+        applyPrimaryStageIcons(stage, startupContext);
         stage.setTitle("OracleFX");
         stage.setMinWidth(MIN_WIDTH);
         stage.setMinHeight(MIN_HEIGHT);
         stage.setScene(scene);
+        // Выбранный режим окна (T-121) применяется здесь до показа главного окна.
         stage.setMaximized(true);
         stage.setOnCloseRequest(event -> stopAudio());
         stage.show();
+    }
+
+    private static void applyPrimaryStageIcons(Stage stage, StartupContext startupContext) {
+        try {
+            startupContext.ensureIcons();
+            List<Image> icons = startupContext.icons();
+            if (!icons.isEmpty()) {
+                stage.getIcons().setAll(icons);
+            }
+        } catch (RuntimeException | LinkageError error) {
+            logStartupFailure(null, error);
+        }
+    }
+
+    private static void logStartupFailure(StartupStage stage, Throwable error) {
+        String scope = stage == null ? "startup" : "startup stage " + stage;
+        System.err.println("OracleFX " + scope + " failed: " + error);
+        if (error != null) {
+            error.printStackTrace(System.err);
+        }
     }
 
     @Override

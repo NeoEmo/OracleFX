@@ -207,6 +207,24 @@ public class OracleView extends Region {
     }
 
     /**
+     * Прогревает отрисовку статичного слоя сцены выбранного варианта Оракула
+     * на offscreen-Canvas до показа главного окна. Вызывается на FX-потоке;
+     * результат не добавляется в граф сцены.
+     */
+    public static void warmUpStaticLayer(OracleVariant variant, double width, double height, boolean particlesEnabled) {
+        Objects.requireNonNull(variant, "variant");
+        double safeWidth = Double.isFinite(width) && width > 1.0 ? width : OracleMetrics.LOGICAL_WIDTH;
+        double safeHeight = Double.isFinite(height) && height > 1.0 ? height : OracleMetrics.LOGICAL_HEIGHT;
+        Canvas warmupCanvas = new Canvas(safeWidth, safeHeight);
+        GraphicsContext graphics = warmupCanvas.getGraphicsContext2D();
+        graphics.setFillRule(FillRule.NON_ZERO);
+        graphics.setLineCap(StrokeLineCap.ROUND);
+        graphics.setLineJoin(StrokeLineJoin.ROUND);
+        graphics.setGlobalAlpha(1.0);
+        OracleRenderStrategy.forVariant(variant).renderStaticBackdrop(graphics, safeWidth, safeHeight, particlesEnabled);
+    }
+
+    /**
      * Включает или отключает декоративные частицы: мерцающий слой звёзд и
      * фоновые моты. Оракул, свечи, хрустальный шар и их анимации остаются.
      */
