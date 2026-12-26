@@ -24,6 +24,23 @@ class MagicButtonLayoutTest {
     }
 
     @Test
+    void placesBadgeAboveTargetAlignedToRightEdge() {
+        Point2D center =
+                MagicButtonLayout.centerFor(TARGET_BOUNDS, MagicPlacement.ABOVE_RIGHT, SCENE_WIDTH, SCENE_HEIGHT);
+
+        Assertions.assertEquals(
+                180.0 - MagicButtonLayout.BUTTON_RADIUS - MagicButtonLayout.EDGE_MARGIN,
+                center.getX(),
+                0.0001
+        );
+        Assertions.assertEquals(
+                100.0 - MagicButtonLayout.ABOVE_GAP - MagicButtonLayout.BUTTON_RADIUS,
+                center.getY(),
+                0.0001
+        );
+    }
+
+    @Test
     void placesBadgeLeftOfRowCenteredVertically() {
         Point2D center = MagicButtonLayout.centerFor(TARGET_BOUNDS, MagicPlacement.LEFT, SCENE_WIDTH, SCENE_HEIGHT);
 

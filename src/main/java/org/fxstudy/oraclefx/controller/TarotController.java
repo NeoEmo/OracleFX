@@ -46,6 +46,7 @@ import org.fxstudy.oraclefx.logic.service.settings.MusicTheme;
 import org.fxstudy.oraclefx.logic.service.settings.OracleVariant;
 import org.fxstudy.oraclefx.logic.service.settings.SoundSettings;
 import org.fxstudy.oraclefx.logic.service.settings.WindowMode;
+import org.fxstudy.oraclefx.ui.OracleSpeechBubble;
 import org.fxstudy.oraclefx.ui.OracleView;
 import org.fxstudy.oraclefx.ui.TarotView;
 import org.fxstudy.oraclefx.ui.internal.AppCursors;
@@ -55,7 +56,7 @@ import org.fxstudy.oraclefx.ui.internal.magic.MagicButtonOverlay;
 
 public class TarotController implements AppMenuActions, SettingsWindowActions, ReadingFlowActions {
     private static final String PREDICTION_STATUS_ERROR_STYLE_CLASS = "prediction-status-error";
-    public TextArea chat;
+    public OracleSpeechBubble chat;
     public TextArea prediction;
     public TextArea card;
     public TextField questionField;
@@ -112,6 +113,9 @@ public class TarotController implements AppMenuActions, SettingsWindowActions, R
     }
 
     public void initialize() {
+        if (chat != null) {
+            chat.setId(OracleSpeechBubble.ID);
+        }
         language = dependencies.languagePreferences().load();
         soundSettings = dependencies.soundPreferences().load();
         keyBindings = dependencies.keyBindingsPreferences().load();
@@ -315,7 +319,6 @@ public class TarotController implements AppMenuActions, SettingsWindowActions, R
         AppCursors.applyInteractiveCursor(exportPredictionButton);
         AppCursors.applyInteractiveCursor(settingsMenu);
         AppCursors.applyTextCursor(questionField);
-        AppCursors.applyReadOnlyTextAreaPolicy(chat);
         AppCursors.applyReadOnlyTextAreaPolicy(card);
         AppCursors.applyReadOnlyTextAreaPolicy(prediction);
     }
@@ -676,6 +679,11 @@ public class TarotController implements AppMenuActions, SettingsWindowActions, R
             oracle.setParticlesEnabled(settings.particlesEnabled());
             oracle.setOracleAnimationsEnabled(settings.oracleAnimationsEnabled());
             oracle.setOracleVariant(settings.oracleVariant());
+        }
+        if (chat != null) {
+            chat.setAnimationsEnabled(settings.oracleAnimationsEnabled());
+            chat.setParticlesEnabled(settings.particlesEnabled());
+            chat.setStyleVariant(settings.oracleVariant());
         }
         if (tarot != null) {
             tarot.setParticlesEnabled(settings.particlesEnabled());

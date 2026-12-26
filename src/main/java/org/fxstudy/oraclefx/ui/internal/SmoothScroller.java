@@ -6,6 +6,7 @@ import javafx.animation.KeyFrame;
 import javafx.animation.KeyValue;
 import javafx.animation.Timeline;
 import javafx.geometry.Bounds;
+import javafx.scene.Node;
 import javafx.scene.control.ScrollPane;
 import javafx.util.Duration;
 
@@ -64,6 +65,35 @@ public final class SmoothScroller {
         double deltaValue = Math.signum(pageDirection) * pagePixels / scrollableHeight;
         double targetValue = Math.clamp(currentValue + deltaValue, 0.0, 1.0);
         scrollTo(targetValue);
+    }
+
+    public void scrollToNode(Node node) {
+        Objects.requireNonNull(node, "node");
+        Node content = scrollPane.getContent();
+        if (content == null || node.getScene() == null || content.getScene() != node.getScene()) {
+            return;
+        }
+        Bounds viewportBounds = scrollPane.getViewportBounds();
+        double viewportHeight = viewportBounds == null ? 0.0 : viewportBounds.getHeight();
+        double contentHeight = content.getBoundsInLocal().getHeight();
+        double scrollableHeight = contentHeight - viewportHeight;
+        if (viewportHeight <= 0.0 || scrollableHeight <= MIN_SCROLLABLE_HEIGHT) {
+            return;
+        }
+        Bounds nodeBounds = content.sceneToLocal(node.localToScene(node.getBoundsInLocal()));
+        if (nodeBounds == null) {
+            return;
+        }
+        double currentOffset = scrollPane.getVvalue() * scrollableHeight;
+        double margin = Math.min(24.0, viewportHeight * 0.1);
+        double nodeTop = nodeBounds.getMinY();
+        double nodeBottom = nodeBounds.getMaxY();
+        if (nodeTop >= currentOffset + margin && nodeBottom <= currentOffset + viewportHeight - margin) {
+            return;
+        }
+        double targetOffset =
+                nodeTop < currentOffset + margin ? nodeTop - margin * 2.0 : nodeBottom - viewportHeight + margin;
+        scrollTo(Math.clamp(targetOffset / scrollableHeight, 0.0, 1.0));
     }
 
     public void stop() {

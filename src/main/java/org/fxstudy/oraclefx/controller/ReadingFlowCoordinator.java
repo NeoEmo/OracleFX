@@ -23,6 +23,7 @@ import org.fxstudy.oraclefx.logic.service.history.ReadingHistoryService;
 import org.fxstudy.oraclefx.logic.service.history.ReadingKind;
 import org.fxstudy.oraclefx.logic.service.i18n.InterfaceLanguage;
 import org.fxstudy.oraclefx.logic.service.i18n.Messages;
+import org.fxstudy.oraclefx.ui.OracleSpeechBubble;
 import org.fxstudy.oraclefx.ui.OracleView;
 import org.fxstudy.oraclefx.ui.TarotView;
 import org.fxstudy.oraclefx.ui.internal.Typewriter;
@@ -38,7 +39,7 @@ final class ReadingFlowCoordinator {
     private final SoundEffects soundEffects;
     private final OracleView oracle;
     private final TarotView tarot;
-    private final TextArea chatArea;
+    private final OracleSpeechBubble speechBubble;
     private final TextArea cardArea;
     private final TextArea predictionArea;
     private final ReadingFlowActions actions;
@@ -62,7 +63,7 @@ final class ReadingFlowCoordinator {
             ReadingFlowActions actions,
             OracleView oracle,
             TarotView tarot,
-            TextArea chat,
+            OracleSpeechBubble chat,
             TextArea card,
             TextArea prediction,
             Messages messages,
@@ -89,7 +90,7 @@ final class ReadingFlowCoordinator {
             ReadingFlowActions actions,
             OracleView oracle,
             TarotView tarot,
-            TextArea chat,
+            OracleSpeechBubble chat,
             TextArea card,
             TextArea prediction,
             Messages messages,
@@ -103,7 +104,7 @@ final class ReadingFlowCoordinator {
         this.actions = Objects.requireNonNull(actions, "actions");
         this.oracle = oracle;
         this.tarot = tarot;
-        this.chatArea = chat;
+        this.speechBubble = chat;
         this.cardArea = card;
         this.predictionArea = prediction;
         this.messages = Objects.requireNonNull(messages, "messages");
@@ -111,7 +112,7 @@ final class ReadingFlowCoordinator {
         this.historyService = Objects.requireNonNull(historyService, "historyService");
         this.blipSpeaker = new OracleBlipSpeaker(soundEffects);
         Runnable typingTick = oracle == null ? null : oracle::speak;
-        this.chatTypewriter = new Typewriter(chat, this::onChatTypingTick, typingFrameMillis);
+        this.chatTypewriter = new Typewriter(speechBubble, this::onChatTypingTick, typingFrameMillis);
         this.cardTypewriter = new Typewriter(card, typingTick, typingFrameMillis);
         this.predictionTypewriter = new Typewriter(prediction, typingTick, typingFrameMillis);
         if (tarot != null) {
@@ -128,11 +129,12 @@ final class ReadingFlowCoordinator {
     void relocalize(Messages messages) {
         this.messages = Objects.requireNonNull(messages, "messages");
         boolean wasCardNameTyping = cardTypewriter.isTyping();
+        boolean wasChatTyping = chatTypewriter.isTyping();
         cancelActiveTypewriters();
         if (currentSession != null) {
             tarotService.relocalize(currentSession, this.messages);
         }
-        updateChatForLanguage();
+        updateChatForLanguage(wasChatTyping);
         String cardText = renderCardText();
         PendingCardReveal pendingReveal = pendingCardReveal;
         if (wasCardNameTyping && pendingReveal != null && !cardText.isEmpty()) {
@@ -147,7 +149,6 @@ final class ReadingFlowCoordinator {
     }
 
     void welcome() {
-        chatArea.setEditable(false);
         startOracleSpeech(List.of(pickSpeechPart(SpeechKind.WELCOME, null)));
         actions.refreshReadingExportAvailability();
     }
@@ -297,10 +298,17 @@ final class ReadingFlowCoordinator {
         predictionTypewriter.setFrameMillis(frameMillis);
     }
 
-    private void updateChatForLanguage() {
+    private void updateChatForLanguage(boolean wasChatTyping) {
         String chatText = currentSpeech.isEmpty() ? "" : renderSpeech(currentSpeech);
-        chatArea.setText(chatText);
-        chatArea.setScrollTop(Double.MAX_VALUE);
+        if (chatText == null) {
+            chatText = "";
+        }
+        speechBubble.setText(chatText);
+        if (chatText.isEmpty()) {
+            speechBubble.hideImmediately();
+        } else if (wasChatTyping) {
+            speechBubble.completeSpeech();
+        }
     }
 
     private String renderCardText() {
@@ -344,11 +352,14 @@ final class ReadingFlowCoordinator {
     private void startOracleSpeech(List<SpeechPart> speechParts) {
         currentSpeech = List.copyOf(Objects.requireNonNull(speechParts, "speechParts"));
         blipSpeaker.reset();
-        chatTypewriter.type(renderSpeech(currentSpeech), null);
+        String speechText = renderSpeech(currentSpeech);
+        speechBubble.beginSpeech(speechText);
+        chatTypewriter.type(speechText, speechBubble::completeSpeech);
     }
 
     private void clearTypewriters() {
         chatTypewriter.clear();
+        speechBubble.hideImmediately();
         cardTypewriter.clear();
         predictionTypewriter.clear();
         blipSpeaker.reset();
@@ -403,6 +414,7 @@ final class ReadingFlowCoordinator {
         chatTypewriter.cancel();
         if (session.isComplete()) {
             chatTypewriter.clear();
+            speechBubble.hideImmediately();
             currentSpeech = List.of();
             blipSpeaker.reset();
         } else {
@@ -451,7 +463,9 @@ final class ReadingFlowCoordinator {
         pendingCardReveal = null;
         positionBySlot.clear();
         soundEffects.stopCardShuffle();
-        chatTypewriter.cancel();
+        chatTypewriter.clear();
+        speechBubble.hideImmediately();
+        currentSpeech = List.of();
         blipSpeaker.reset();
         cardTypewriter.clear();
         predictionTypewriter.clear();

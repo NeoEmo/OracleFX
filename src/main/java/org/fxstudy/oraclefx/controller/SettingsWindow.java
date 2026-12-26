@@ -19,6 +19,7 @@ import javafx.scene.control.CheckBox;
 import javafx.scene.control.ContentDisplay;
 import javafx.scene.control.Label;
 import javafx.scene.control.RadioButton;
+import javafx.scene.control.ScrollPane;
 import javafx.scene.control.Slider;
 import javafx.scene.control.Tab;
 import javafx.scene.control.TabPane;
@@ -52,6 +53,7 @@ import org.fxstudy.oraclefx.logic.service.settings.SoundSettings;
 import org.fxstudy.oraclefx.logic.service.settings.WindowMode;
 import org.fxstudy.oraclefx.resources.ResourcePaths;
 import org.fxstudy.oraclefx.ui.internal.AppCursors;
+import org.fxstudy.oraclefx.ui.internal.SmoothScroller;
 import org.fxstudy.oraclefx.ui.internal.magic.KeyboardNavigationService;
 
 /**
@@ -86,6 +88,7 @@ public final class SettingsWindow {
     private static final String CLOSE_ICON_STYLE_CLASS = "settings-window-close-icon";
     private static final String TAB_PANE_STYLE_CLASS = "settings-tabs";
     private static final String TAB_CONTENT_STYLE_CLASS = "settings-tab-content";
+    private static final String TAB_SCROLL_STYLE_CLASS = "settings-tab-scroll";
     private static final String RADIO_STYLE_CLASS = "settings-radio";
     private static final String CHECK_STYLE_CLASS = "settings-check";
     private static final String VOLUME_CONTROL_STYLE_CLASS = "settings-volume-control";
@@ -98,6 +101,7 @@ public final class SettingsWindow {
     private static final String EXIT_BUTTON_STYLE_CLASS = "settings-exit-button";
     private static final String TAB_ID_PREFIX = "settings-tab-";
     private static final String TAB_CONTENT_ID_PREFIX = "settings-content-";
+    public static final String TAB_SCROLL_ID_PREFIX = "settings-scroll-";
     private static final String LANGUAGE_ITEM_ID_PREFIX = "language-";
     private static final String THEME_ITEM_ID_PREFIX = "theme-";
     public static final String PARTICLES_TOGGLE_ID = "particlesToggle";
@@ -180,6 +184,8 @@ public final class SettingsWindow {
     private final TabPane tabPane;
     private final Map<SettingsTab, Tab> tabs = new EnumMap<>(SettingsTab.class);
     private final Map<SettingsTab, VBox> tabContents = new EnumMap<>(SettingsTab.class);
+    private final Map<SettingsTab, ScrollPane> tabScrollPanes = new EnumMap<>(SettingsTab.class);
+    private final Map<SettingsTab, SmoothScroller> tabScrollers = new EnumMap<>(SettingsTab.class);
     private final Map<SettingsTab, Node> tabHeaderNodes = new EnumMap<>(SettingsTab.class);
     private final Map<InterfaceLanguage, RadioButton> languageButtons = new EnumMap<>(InterfaceLanguage.class);
     private final Map<MusicTheme, RadioButton> themeButtons = new EnumMap<>(MusicTheme.class);
@@ -229,6 +235,7 @@ public final class SettingsWindow {
     private boolean isConfirmingClearHistory;
     private double dragOffsetX;
     private double dragOffsetY;
+    private boolean smoothScrollEnabled;
     private Runnable onHidden = () -> {};
 
     SettingsWindow(
@@ -245,8 +252,9 @@ public final class SettingsWindow {
                 Objects.requireNonNull(initialApplicationSettings, "initialApplicationSettings");
         Messages initialMessages = new Messages(Objects.requireNonNull(initialLanguage, "initialLanguage"));
         KeyBindingsActions panelActions = actions::onKeyBindingsChanged;
+        this.smoothScrollEnabled = graphicsSettings.smoothScrollEnabled();
         this.keyBindingsPanel = new KeyBindingsPanel(panelActions, initialMessages, initialKeyBindings);
-        this.keyBindingsPanel.setSmoothScrollEnabled(graphicsSettings.smoothScrollEnabled());
+        this.keyBindingsPanel.setSmoothScrollEnabled(this.smoothScrollEnabled);
         SoundSettings soundSettings = Objects.requireNonNull(initialSettings, "initialSettings");
         root = new VBox();
         root.getStyleClass().add(WINDOW_STYLE_CLASS);
@@ -431,8 +439,12 @@ public final class SettingsWindow {
             .getSelectionModel()
             .selectedItemProperty()
             .addListener((observable, previousTab, selectedTab) -> {
-                if (selectedTab != tabs.get(SettingsTab.CONTROLS)) {
+                SettingsTab selectedSettingsTab = tabFor(selectedTab);
+                if (selectedSettingsTab != SettingsTab.CONTROLS) {
                     keyBindingsPanel.cancelPendingInteraction();
+                }
+                if (selectedSettingsTab != null) {
+                    resetTabScroll(selectedSettingsTab);
                 }
             });
         HBox footer = new HBox();
@@ -455,16 +467,22 @@ public final class SettingsWindow {
                 event.consume();
                 return;
             }
-            if (!keyBindingsPanel.isConfirmingConflict() && activeTab() == SettingsTab.CONTROLS) {
-                if (event.getCode() == KeyCode.PAGE_UP) {
-                    keyBindingsPanel.scrollByPage(-1);
-                    event.consume();
-                } else if (event.getCode() == KeyCode.PAGE_DOWN) {
-                    keyBindingsPanel.scrollByPage(1);
-                    event.consume();
-                }
+            if (keyBindingsPanel.isConfirmingConflict()) {
+                return;
+            }
+            if (event.getCode() == KeyCode.PAGE_UP || event.getCode() == KeyCode.PAGE_DOWN) {
+                int pageDirection = event.getCode() == KeyCode.PAGE_DOWN ? 1 : -1;
+                scrollActiveTabByPage(pageDirection);
+                event.consume();
             }
         });
+        scene
+            .focusOwnerProperty()
+            .addListener((observable, previousFocus, newFocus) -> {
+                if (newFocus != null) {
+                    scrollTabToFocusedNode(newFocus);
+                }
+            });
         scene.addEventFilter(KeyEvent.KEY_RELEASED, event -> {
             if (keyBindingsPanel.handleKeyReleased(event)) {
                 event.consume();
@@ -501,6 +519,7 @@ public final class SettingsWindow {
         copyOwnerStylesheets(owner);
         if (!stage.isShowing()) {
             keyBindingsPanel.resetScrollPosition();
+            resetTabScrollPositions();
             if (!positionInitialized) {
                 centerOnOwner(owner);
                 positionInitialized = true;
@@ -605,6 +624,11 @@ public final class SettingsWindow {
         return tabContents.get(tab);
     }
 
+    public ScrollPane tabScrollPane(SettingsTab tab) {
+        Objects.requireNonNull(tab, "tab");
+        return tabScrollPanes.get(tab);
+    }
+
     public VBox soundTabContent() {
         return tabContent(SettingsTab.SOUND);
     }
@@ -645,6 +669,11 @@ public final class SettingsWindow {
                 return node;
             }
         }
+        for (ScrollPane scrollPane : tabScrollPanes.values()) {
+            if (nodeId.equals(scrollPane.getId())) {
+                return scrollPane;
+            }
+        }
         return null;
     }
 
@@ -653,6 +682,8 @@ public final class SettingsWindow {
         Tab targetTab = tabs.get(tab);
         if (tabPane.getSelectionModel().getSelectedItem() != targetTab) {
             tabPane.getSelectionModel().select(targetTab);
+        } else {
+            resetTabScroll(tab);
         }
         if (stage.isShowing()) {
             relayoutContent();
@@ -736,7 +767,7 @@ public final class SettingsWindow {
         refreshOracleVariantSelection(graphicsSettings.oracleVariant());
         refreshWindowModeSelection(graphicsSettings.windowMode());
         refreshMagicButtonsSelection(graphicsSettings.magicButtonsVisible());
-        keyBindingsPanel.setSmoothScrollEnabled(graphicsSettings.smoothScrollEnabled());
+        setSmoothScrollEnabled(graphicsSettings.smoothScrollEnabled());
         refreshVolumeValueLabels(messages, soundSettings);
         isRefreshing = true;
         try {
@@ -812,7 +843,11 @@ public final class SettingsWindow {
     }
 
     void setSmoothScrollEnabled(boolean smoothScrollEnabled) {
+        this.smoothScrollEnabled = smoothScrollEnabled;
         keyBindingsPanel.setSmoothScrollEnabled(smoothScrollEnabled);
+        for (SmoothScroller scroller : tabScrollers.values()) {
+            scroller.setSmoothScrollEnabled(smoothScrollEnabled);
+        }
     }
 
     void refreshMagicButtonsSelection(boolean magicButtonsVisible) {
@@ -862,6 +897,66 @@ public final class SettingsWindow {
         return SettingsTab.SOUND;
     }
 
+    private SettingsTab tabFor(Tab selectedTab) {
+        if (selectedTab == null) {
+            return null;
+        }
+        for (Map.Entry<SettingsTab, Tab> entry : tabs.entrySet()) {
+            if (entry.getValue() == selectedTab) {
+                return entry.getKey();
+            }
+        }
+        return null;
+    }
+
+    private void scrollActiveTabByPage(int pageDirection) {
+        SettingsTab active = activeTab();
+        if (active == SettingsTab.CONTROLS) {
+            keyBindingsPanel.scrollByPage(pageDirection);
+            return;
+        }
+        SmoothScroller scroller = tabScrollers.get(active);
+        if (scroller != null) {
+            scroller.scrollByPage(pageDirection);
+        }
+    }
+
+    private void scrollTabToFocusedNode(Node focusedNode) {
+        for (Map.Entry<SettingsTab, ScrollPane> entry : tabScrollPanes.entrySet()) {
+            VBox content = tabContents.get(entry.getKey());
+            if (content == null || !isDescendantOf(content, focusedNode)) {
+                continue;
+            }
+            SmoothScroller scroller = tabScrollers.get(entry.getKey());
+            if (scroller != null) {
+                scroller.scrollToNode(focusedNode);
+            }
+            return;
+        }
+    }
+
+    private static boolean isDescendantOf(Node ancestor, Node node) {
+        for (Node current = node; current != null; current = current.getParent()) {
+            if (current == ancestor) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private void resetTabScrollPositions() {
+        for (SettingsTab tab : tabScrollPanes.keySet()) {
+            resetTabScroll(tab);
+        }
+    }
+
+    private void resetTabScroll(SettingsTab tab) {
+        SmoothScroller scroller = tabScrollers.get(tab);
+        if (scroller != null) {
+            scroller.scrollToStart();
+        }
+    }
+
     public Node tabHeader(SettingsTab tab) {
         Objects.requireNonNull(tab, "tab");
         return tabHeaderNodes.get(tab);
@@ -900,6 +995,9 @@ public final class SettingsWindow {
                 focusTargets.add(oracleSpeechCheckBox);
             }
             case GRAPHICS -> {
+                for (WindowMode windowMode : WindowMode.values()) {
+                    focusTargets.add(windowModeButtons.get(windowMode));
+                }
                 focusTargets.add(particlesCheckBox);
                 focusTargets.add(cardAnimationsCheckBox);
                 focusTargets.add(oracleAnimationsCheckBox);
@@ -909,9 +1007,6 @@ public final class SettingsWindow {
                 focusTargets.add(oracleVariantButtons.get(OracleVariant.DETAILED));
                 focusTargets.add(magicButtonsCheckBox);
                 focusTargets.add(magicButtonsSizeSlider);
-                for (WindowMode windowMode : WindowMode.values()) {
-                    focusTargets.add(windowModeButtons.get(windowMode));
-                }
             }
             case CONTROLS -> focusTargets.addAll(keyBindingsPanel.focusTargets());
             case APPLICATION -> {
@@ -931,9 +1026,23 @@ public final class SettingsWindow {
             content.setId(TAB_CONTENT_ID_PREFIX + settingsTab.code());
             content.getStyleClass().add(TAB_CONTENT_STYLE_CLASS);
             populateTab(settingsTab, content);
+            Node tabContentNode = content;
+            if (settingsTab != SettingsTab.CONTROLS) {
+                ScrollPane scrollPane = new ScrollPane(content);
+                scrollPane.setId(TAB_SCROLL_ID_PREFIX + settingsTab.code());
+                scrollPane.getStyleClass().add(TAB_SCROLL_STYLE_CLASS);
+                scrollPane.setFitToWidth(true);
+                scrollPane.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
+                scrollPane.setVbarPolicy(ScrollPane.ScrollBarPolicy.AS_NEEDED);
+                scrollPane.setPannable(false);
+                scrollPane.setFocusTraversable(false);
+                tabScrollPanes.put(settingsTab, scrollPane);
+                tabScrollers.put(settingsTab, new SmoothScroller(scrollPane, smoothScrollEnabled));
+                tabContentNode = scrollPane;
+            }
             Tab tab = new Tab();
             tab.setId(TAB_ID_PREFIX + settingsTab.code());
-            tab.setContent(content);
+            tab.setContent(tabContentNode);
             tab.setClosable(false);
             tabs.put(settingsTab, tab);
             tabContents.put(settingsTab, content);
@@ -971,6 +1080,19 @@ public final class SettingsWindow {
     }
 
     private void populateGraphicsTab(VBox content) {
+        createWindowModeButtons();
+        content
+            .getChildren()
+            .add(
+                    createGraphicsSection(
+                            windowSectionCaption,
+                            windowModeButtons.get(WindowMode.MAXIMIZED),
+                            windowModeButtons.get(WindowMode.WINDOW_1280x720),
+                            windowModeButtons.get(WindowMode.WINDOW_1600x900),
+                            windowModeButtons.get(WindowMode.WINDOW_1920x1080),
+                            windowModeButtons.get(WindowMode.FULLSCREEN)
+                    )
+            );
         content
             .getChildren()
             .add(
@@ -1000,19 +1122,6 @@ public final class SettingsWindow {
                             magicButtonsSectionCaption,
                             magicButtonsCheckBox,
                             createVolumeControl(magicButtonsSizeCaption, magicButtonsSizeSlider, magicButtonsSizeValue)
-                    )
-            );
-        createWindowModeButtons();
-        content
-            .getChildren()
-            .add(
-                    createGraphicsSection(
-                            windowSectionCaption,
-                            windowModeButtons.get(WindowMode.MAXIMIZED),
-                            windowModeButtons.get(WindowMode.WINDOW_1280x720),
-                            windowModeButtons.get(WindowMode.WINDOW_1600x900),
-                            windowModeButtons.get(WindowMode.WINDOW_1920x1080),
-                            windowModeButtons.get(WindowMode.FULLSCREEN)
                     )
             );
     }

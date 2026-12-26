@@ -145,6 +145,27 @@ class TypewriterTest {
     }
 
     @Test
+    void exposesGeneralTextTargetConstructorForNonTextAreaTargets() {
+        FakeTarget target = new FakeTarget();
+        target.setText("ab");
+        AtomicInteger completions = new AtomicInteger();
+
+        Typewriter defaultIntervalTypewriter = new Typewriter(target, null);
+        Assertions.assertEquals(50L, defaultIntervalTypewriter.frameMillis());
+        Assertions.assertFalse(defaultIntervalTypewriter.isTyping());
+        defaultIntervalTypewriter.append("", completions::incrementAndGet);
+        Assertions.assertEquals(1, completions.get());
+        Assertions.assertEquals("ab", target.getText());
+        Assertions.assertEquals(1, completions.get());
+
+        Typewriter customIntervalTypewriter = new Typewriter(target, null, 25L);
+        Assertions.assertEquals(25L, customIntervalTypewriter.frameMillis());
+        Assertions.assertFalse(customIntervalTypewriter.isTyping());
+        customIntervalTypewriter.clear();
+        Assertions.assertEquals("", target.getText());
+    }
+
+    @Test
     void rejectsNonPositiveIntervals() {
         FakeTarget area = new FakeTarget();
         ManualScheduler scheduler = new ManualScheduler();

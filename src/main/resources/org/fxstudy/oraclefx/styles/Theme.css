@@ -116,7 +116,7 @@
     -fx-background-color: transparent;
 }
 
-#chat, #card, #prediction {
+#card, #prediction {
     -fx-background-color: linear-gradient(to bottom, rgba(28, 17, 62, 0.80), rgba(13, 8, 32, 0.90));
     -fx-background-radius: 16;
     -fx-border-color: -app-gold-border-soft;
@@ -125,12 +125,6 @@
     -fx-padding: 4;
     -fx-effect: dropshadow(gaussian, rgba(4, 2, 14, 0.65), 18, 0.15, 0, 4),
                 dropshadow(gaussian, -app-teal-panel-glow, 16, 0.2, 0, 0);
-}
-
-#chat {
-    -fx-font-style: italic;
-    -fx-text-fill: #dcd0ff;
-    -fx-font-size: 13.5px;
 }
 
 #card {
@@ -142,6 +136,43 @@
 #prediction {
     -fx-text-fill: #f2ebff;
     -fx-font-size: 15px;
+}
+
+/* ---- Речевое облако Оракула ---- */
+
+.oracle-speech-bubble {
+    -fx-background-color: transparent;
+}
+
+.oracle-speech-bubble .oracle-speech-bubble-body {
+    -fx-background-color: linear-gradient(to bottom, rgba(28, 17, 62, 0.90), rgba(13, 8, 32, 0.94));
+    -fx-background-radius: 22;
+    -fx-border-color: -app-gold-border-soft;
+    -fx-border-radius: 22;
+    -fx-border-width: 1.2;
+    -fx-effect: dropshadow(gaussian, rgba(4, 2, 14, 0.62), 18, 0.18, 0, 4),
+                dropshadow(gaussian, -app-teal-panel-glow, 14, 0.2, 0, 0);
+}
+
+.oracle-speech-bubble .oracle-speech-tail {
+    -fx-fill: rgba(13, 8, 32, 0.94);
+    -fx-stroke: -app-gold-border-soft;
+    -fx-stroke-width: 1.1;
+}
+
+.oracle-speech-bubble .oracle-speech-text {
+    -fx-font-family: "PT Serif", serif;
+    -fx-font-size: 13.5px;
+    -fx-font-style: italic;
+    -fx-text-fill: #dcd0ff;
+    -fx-text-alignment: left;
+    -fx-padding: 0;
+    -fx-background-color: transparent;
+}
+
+.oracle-speech-bubble.oracle-speech-bubble-detailed .oracle-speech-text {
+    -fx-text-fill: #f7f0ff;
+    -fx-effect: dropshadow(gaussian, rgba(4, 2, 14, 0.75), 4, 0.25, 0, 1);
 }
 
 /* ---- Действия с текущим предсказанием ---- */
@@ -513,7 +544,7 @@
 }
 
 .settings-tabs .tab-header-area {
-    -fx-padding: 0 0 4 0;
+    -fx-padding: 0;
 }
 
 .settings-tabs .tab-header-area .tab-header-background {
@@ -550,6 +581,15 @@
     -fx-effect: dropshadow(gaussian, -app-teal-focus-glow, 12, 0.25, 0, 0);
 }
 
+.settings-tabs .tab .focus-indicator,
+.settings-tabs .tab:selected .focus-indicator {
+    -fx-background-color: transparent;
+    -fx-border-color: transparent;
+    -fx-border-width: 0;
+    -fx-effect: null;
+    -fx-opacity: 0;
+}
+
 .settings-tabs .tab .tab-label {
     -fx-text-fill: #dcd0ff;
     -fx-font-family: "PT Serif", serif;
@@ -567,8 +607,44 @@
     -fx-border-color: -app-gold-border-soft;
     -fx-border-radius: 0 14 14 14;
     -fx-border-width: 1;
-    -fx-padding: 18;
+    -fx-padding: 14 14 14 14;
     -fx-effect: dropshadow(gaussian, rgba(4, 2, 14, 0.5), 14, 0.15, 0, 3);
+}
+
+.settings-tab-scroll {
+    -fx-background-color: transparent;
+    -fx-background: transparent;
+    -fx-border-color: transparent;
+    -fx-padding: 0;
+    -fx-fit-to-width: true;
+}
+
+.settings-tab-scroll > .viewport {
+    -fx-background-color: transparent;
+}
+
+.settings-tab-scroll .corner {
+    -fx-background-color: transparent;
+}
+
+.settings-tab-scroll .scroll-bar:vertical {
+    -fx-background-color: transparent;
+    -fx-pref-width: 8;
+    -fx-padding: 2 0 2 0;
+}
+
+.settings-tab-scroll .scroll-bar:vertical .track {
+    -fx-background-color: transparent;
+}
+
+.settings-tab-scroll .scroll-bar:vertical .thumb {
+    -fx-background-color: -app-gold-scrollbar-thumb;
+    -fx-background-radius: 4;
+}
+
+.settings-tab-scroll .scroll-bar:vertical .thumb:hover,
+.settings-tab-scroll .scroll-bar:vertical .thumb:pressed {
+    -fx-background-color: -app-gold-scrollbar-thumb-hover;
 }
 
 .settings-tab-content {

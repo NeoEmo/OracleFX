@@ -62,6 +62,13 @@ public final class MagicButtonLayout {
                     sceneHeight,
                     scale
             );
+            case ABOVE_RIGHT -> clampCenter(
+                    targetBounds.getMaxX() - radius - EDGE_MARGIN,
+                    targetBounds.getMinY() - ABOVE_GAP - radius,
+                    sceneWidth,
+                    sceneHeight,
+                    scale
+            );
             case BELOW -> clampCenter(
                     targetCenterX,
                     targetBounds.getMaxY() + BELOW_GAP + radius,
