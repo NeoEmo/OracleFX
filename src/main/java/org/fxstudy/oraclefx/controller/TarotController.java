@@ -24,6 +24,7 @@ import org.fxstudy.oraclefx.logic.model.deck.DeckKind;
 import org.fxstudy.oraclefx.logic.model.prediction.QuestionText;
 import org.fxstudy.oraclefx.logic.model.prediction.SpreadSize;
 import org.fxstudy.oraclefx.logic.service.content.OracleTextService;
+import org.fxstudy.oraclefx.logic.service.history.ReadingHistoryService;
 import org.fxstudy.oraclefx.logic.service.i18n.InterfaceLanguage;
 import org.fxstudy.oraclefx.logic.service.i18n.Messages;
 import org.fxstudy.oraclefx.logic.service.link.ExternalLink;
@@ -68,6 +69,8 @@ public class TarotController implements AppMenuActions, SettingsWindowActions, R
     private final List<Consumer<KeyBindings>> keyBindingsListeners = new ArrayList<>();
     private AppMenu appMenu;
     private SettingsWindow settingsWindow;
+    private HistoryWindow historyWindow;
+    private ReadingHistoryService historyService;
     private ReadingFlowCoordinator readingFlow;
     private MainMagicContext magicContext;
     private MagicButtonOverlay magicOverlay;
@@ -112,6 +115,16 @@ public class TarotController implements AppMenuActions, SettingsWindowActions, R
                 refreshMagicOverlay();
             });
         });
+        historyService = ReadingHistoryService.applicationDefaults();
+        historyWindow = new HistoryWindow(historyService, dependencies.tarotService(), messages, this::keyBindings);
+        historyWindow.setOnHidden(() -> {
+            appMenu.focusTrigger();
+            refreshMagicOverlay();
+            Platform.runLater(() -> {
+                appMenu.focusTrigger();
+                refreshMagicOverlay();
+            });
+        });
         installQuestionLengthLimit();
         readingFlow = new ReadingFlowCoordinator(
                 dependencies,
@@ -122,7 +135,8 @@ public class TarotController implements AppMenuActions, SettingsWindowActions, R
                 card,
                 prediction,
                 messages,
-                oracleTextService
+                oracleTextService,
+                historyService
         );
         readingFlow.setOracleSpeechEnabled(soundSettings.oracleSpeechEnabled());
         magicContext = new MainMagicContext(this, appMenu, settingsWindow, readingFlow, this::refreshMagicOverlay);
@@ -185,6 +199,14 @@ public class TarotController implements AppMenuActions, SettingsWindowActions, R
         return settingsWindow;
     }
 
+    public HistoryWindow historyWindow() {
+        return historyWindow;
+    }
+
+    public ReadingHistoryService historyService() {
+        return historyService;
+    }
+
     public KeyBindings keyBindings() {
         return keyBindings;
     }
@@ -236,10 +258,31 @@ public class TarotController implements AppMenuActions, SettingsWindowActions, R
     }
 
     @Override
+    public void onHistoryRequested() {
+        dependencies.soundEffects().playUiClick();
+        appMenu.hide();
+        openHistoryWindow();
+    }
+
+    @Override
+    public void onClearHistoryRequested() {
+        dependencies.soundEffects().playUiClick();
+        if (historyService != null) {
+            historyService.clear();
+        }
+        if (historyWindow != null) {
+            historyWindow.refresh(messages);
+        }
+    }
+
+    @Override
     public void onExitRequested() {
         dependencies.soundEffects().playUiClick();
         appMenu.hide();
         settingsWindow.close();
+        if (historyWindow != null) {
+            historyWindow.close();
+        }
         dependencies.exitAction().run();
     }
 
@@ -350,6 +393,17 @@ public class TarotController implements AppMenuActions, SettingsWindowActions, R
         settingsWindow.refresh(messages, language, soundSettings, graphicsSettings, keyBindings);
         settingsWindow.selectTab(SettingsTab.SOUND);
         settingsWindow.show(owner);
+        refreshMagicOverlay();
+    }
+
+    private void openHistoryWindow() {
+        MenuButton trigger = menuTrigger();
+        Window owner = trigger != null && trigger.getScene() != null ? trigger.getScene().getWindow() : null;
+        if (owner == null || historyWindow == null) {
+            return;
+        }
+        historyWindow.refresh(messages);
+        historyWindow.show(owner);
         refreshMagicOverlay();
     }
 
@@ -526,6 +580,9 @@ public class TarotController implements AppMenuActions, SettingsWindowActions, R
         appMenu.refresh(messages);
         refreshDeckCounter();
         settingsWindow.refresh(messages, language, soundSettings, graphicsSettings, keyBindings);
+        if (historyWindow != null) {
+            historyWindow.refresh(messages);
+        }
         refreshQuestionPrompt();
         refreshMagicOverlay();
     }

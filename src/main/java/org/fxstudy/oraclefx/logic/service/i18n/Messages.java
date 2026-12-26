@@ -4,6 +4,7 @@ import java.util.Locale;
 import java.util.Objects;
 import java.util.ResourceBundle;
 import org.fxstudy.oraclefx.logic.model.deck.DeckKind;
+import org.fxstudy.oraclefx.logic.model.prediction.SpreadSize;
 import org.fxstudy.oraclefx.logic.service.link.ExternalLink;
 import org.fxstudy.oraclefx.logic.service.settings.KeyBindingAction;
 import org.fxstudy.oraclefx.logic.service.settings.MusicTheme;
@@ -73,6 +74,10 @@ public final class Messages {
         return text("settings.menu");
     }
 
+    public String menuHistoryLabel() {
+        return text("menu.history");
+    }
+
     public String exitLabel() {
         return text("menu.exit");
     }
@@ -83,6 +88,65 @@ public final class Messages {
 
     public String settingsCloseLabel() {
         return text("settings.close");
+    }
+
+    public String historyWindowTitle() {
+        return text("history.window.title");
+    }
+
+    public String historyCloseLabel() {
+        return text("history.close");
+    }
+
+    public String historyEmptyLabel() {
+        return text("history.empty");
+    }
+
+    public String historyDateLabel() {
+        return text("history.date");
+    }
+
+    public String historyQuestionLabel() {
+        return text("history.question");
+    }
+
+    public String historyCardsLabel() {
+        return text("history.cards");
+    }
+
+    public String historyPredictionLabel() {
+        return text("history.prediction");
+    }
+
+    public String spreadSizeLabel(SpreadSize size) {
+        Objects.requireNonNull(size, "size");
+        return text(size == SpreadSize.THREE ? "history.spread.three" : "history.spread.one");
+    }
+
+    public String historySpreadTitle(DeckKind deckKind, SpreadSize spreadSize) {
+        Objects.requireNonNull(deckKind, "deckKind");
+        Objects.requireNonNull(spreadSize, "spreadSize");
+        return String.format(bundle.getString("history.entry.spread"), deckName(deckKind), spreadSizeLabel(spreadSize));
+    }
+
+    public String clearHistoryLabel() {
+        return text("settings.history.clear");
+    }
+
+    public String clearHistoryConfirmTitle() {
+        return text("settings.history.confirm.title");
+    }
+
+    public String clearHistoryConfirmMessage() {
+        return text("settings.history.confirm.message");
+    }
+
+    public String clearHistoryConfirmAcceptLabel() {
+        return text("settings.history.confirm.accept");
+    }
+
+    public String clearHistoryConfirmCancelLabel() {
+        return text("settings.history.confirm.cancel");
     }
 
     public String settingsSoundTabLabel() {

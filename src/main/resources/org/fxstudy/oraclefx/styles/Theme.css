@@ -820,3 +820,194 @@
     -fx-effect: dropshadow(gaussian, -app-violet-label-glow, 14, 0.35, 0, 0),
                 dropshadow(gaussian, -app-gold-label-glow, 8, 0.2, 0, 1);
 }
+
+/* ---- Окно истории гаданий ---- */
+
+.settings-tab-stack {
+    -fx-background-color: transparent;
+}
+
+.settings-clear-history-button {
+    -fx-background-color: linear-gradient(to bottom, -app-danger-top, -app-danger-bottom);
+    -fx-background-radius: 16;
+    -fx-border-color: -app-danger-border;
+    -fx-border-radius: 16;
+    -fx-border-width: 1.4;
+    -fx-text-fill: -app-cream;
+    -fx-font-family: "PT Serif", serif;
+    -fx-font-size: 14px;
+    -fx-font-weight: bold;
+    -fx-padding: 9 18 9 18;
+    -fx-effect: dropshadow(gaussian, -app-danger-glow, 12, 0.25, 0, 2);
+}
+
+.settings-clear-history-button:hover {
+    -fx-background-color: linear-gradient(to bottom, -app-danger-hover-top, -app-danger-hover-bottom);
+    -fx-border-color: -app-cream;
+    -fx-text-fill: -app-cream;
+    -fx-effect: dropshadow(gaussian, -app-danger-glow, 16, 0.3, 0, 0);
+}
+
+.settings-clear-history-button:pressed {
+    -fx-background-color: -app-danger-pressed;
+    -fx-effect: innershadow(gaussian, rgba(0, 0, 0, 0.65), 8, 0.2, 0, 2);
+    -fx-translate-y: 1;
+}
+
+.settings-clear-history-button:focused {
+    -fx-border-color: -app-teal;
+    -fx-effect: dropshadow(gaussian, -app-teal-focus-glow, 14, 0.25, 0, 0);
+}
+
+.settings-confirm-overlay {
+    -fx-background-color: rgba(8, 4, 20, 0.74);
+    -fx-background-radius: 14;
+    -fx-padding: 16;
+}
+
+.settings-confirm-card {
+    -fx-background-color: linear-gradient(to bottom, rgba(58, 30, 110, 0.98), rgba(24, 13, 54, 0.98));
+    -fx-background-radius: 14;
+    -fx-border-color: -app-gold-menu-border;
+    -fx-border-radius: 14;
+    -fx-border-width: 1.2;
+    -fx-padding: 18 20 16 20;
+    -fx-spacing: 12;
+    -fx-effect: dropshadow(gaussian, rgba(4, 2, 14, 0.65), 18, 0.2, 0, 4);
+}
+
+.settings-confirm-title {
+    -fx-text-fill: -app-text-gold;
+    -fx-font-family: "PT Serif", serif;
+    -fx-font-size: 16px;
+    -fx-font-weight: bold;
+    -fx-effect: dropshadow(gaussian, -app-gold-label-glow, 8, 0.2, 0, 1);
+}
+
+.settings-confirm-message {
+    -fx-text-fill: -app-text-soft;
+    -fx-font-family: "PT Serif", serif;
+    -fx-font-size: 14px;
+}
+
+.settings-confirm-buttons {
+    -fx-alignment: center-right;
+    -fx-spacing: 10;
+    -fx-padding: 4 0 0 0;
+}
+
+.history-body {
+    -fx-spacing: 14;
+    -fx-alignment: top-left;
+}
+
+.history-scroll {
+    -fx-background-color: transparent;
+    -fx-background: transparent;
+    -fx-border-color: transparent;
+    -fx-padding: 0;
+}
+
+.history-scroll > .viewport {
+    -fx-background-color: transparent;
+}
+
+.history-list-pane {
+    -fx-background-color: rgba(20, 11, 46, 0.78);
+    -fx-background-radius: 14;
+    -fx-border-color: -app-gold-border-soft;
+    -fx-border-radius: 14;
+    -fx-border-width: 1;
+    -fx-padding: 12;
+    -fx-effect: dropshadow(gaussian, rgba(4, 2, 14, 0.5), 14, 0.15, 0, 3);
+}
+
+.history-list {
+    -fx-spacing: 6;
+    -fx-padding: 2;
+}
+
+.history-entry {
+    -fx-background-color: -app-row-background;
+    -fx-background-radius: 10;
+    -fx-border-color: transparent;
+    -fx-border-radius: 10;
+    -fx-border-width: 1;
+    -fx-text-fill: -app-text-soft;
+    -fx-font-family: "PT Serif", serif;
+    -fx-font-size: 13px;
+    -fx-font-weight: normal;
+    -fx-padding: 8 12 8 12;
+    -fx-alignment: center-left;
+    -fx-effect: null;
+}
+
+.history-entry:hover,
+.history-entry:focused {
+    -fx-background-color: -app-teal-menu-highlight;
+    -fx-border-color: -app-teal-focus-border;
+    -fx-text-fill: -app-cream;
+    -fx-effect: none;
+}
+
+.history-entry:pressed {
+    -fx-background-color: -app-teal-menu-hover;
+    -fx-translate-y: 0;
+}
+
+.history-entry.selected {
+    -fx-background-color: -app-selection-top;
+    -fx-border-color: -app-teal;
+    -fx-text-fill: -app-cream;
+}
+
+.history-details-pane {
+    -fx-background-color: rgba(20, 11, 46, 0.78);
+    -fx-background-radius: 14;
+    -fx-border-color: -app-gold-border-soft;
+    -fx-border-radius: 14;
+    -fx-border-width: 1;
+    -fx-padding: 4;
+    -fx-effect: dropshadow(gaussian, rgba(4, 2, 14, 0.5), 14, 0.15, 0, 3);
+}
+
+.history-details {
+    -fx-spacing: 10;
+    -fx-padding: 12;
+}
+
+.history-details-block {
+    -fx-spacing: 2;
+}
+
+.history-details-caption {
+    -fx-text-fill: -app-text-gold;
+    -fx-font-family: "PT Serif", serif;
+    -fx-font-size: 13px;
+    -fx-font-weight: bold;
+}
+
+.history-details-value {
+    -fx-text-fill: -app-text-soft;
+    -fx-font-family: "PT Serif", serif;
+    -fx-font-size: 14px;
+    -fx-line-spacing: 3;
+}
+
+.history-empty {
+    -fx-alignment: center;
+    -fx-spacing: 10;
+    -fx-padding: 30;
+    -fx-background-color: rgba(20, 11, 46, 0.78);
+    -fx-background-radius: 14;
+    -fx-border-color: -app-gold-border-soft;
+    -fx-border-radius: 14;
+    -fx-border-width: 1;
+}
+
+.history-empty-label {
+    -fx-text-fill: -app-text-soft;
+    -fx-font-family: "PT Serif", serif;
+    -fx-font-size: 15px;
+    -fx-font-style: italic;
+}

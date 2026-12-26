@@ -18,6 +18,8 @@ import org.fxstudy.oraclefx.logic.model.spread.SpreadSession;
 import org.fxstudy.oraclefx.logic.service.audio.SoundEffects;
 import org.fxstudy.oraclefx.logic.service.content.OracleTextService;
 import org.fxstudy.oraclefx.logic.service.game.TarotService;
+import org.fxstudy.oraclefx.logic.service.history.ReadingHistoryService;
+import org.fxstudy.oraclefx.logic.service.history.ReadingKind;
 import org.fxstudy.oraclefx.logic.service.i18n.InterfaceLanguage;
 import org.fxstudy.oraclefx.logic.service.i18n.Messages;
 import org.fxstudy.oraclefx.ui.OracleView;
@@ -44,6 +46,7 @@ final class ReadingFlowCoordinator {
     private final Typewriter cardTypewriter;
     private final Typewriter predictionTypewriter;
     private final OracleTextService oracleTextService;
+    private final ReadingHistoryService historyService;
     private final Map<Integer, SpreadPosition> positionBySlot = new LinkedHashMap<>();
     private Messages messages;
     private DeckKind activeDeck = DeckKind.FULL;
@@ -62,7 +65,8 @@ final class ReadingFlowCoordinator {
             TextArea card,
             TextArea prediction,
             Messages messages,
-            OracleTextService oracleTextService
+            OracleTextService oracleTextService,
+            ReadingHistoryService historyService
     ) {
         Objects.requireNonNull(dependencies, "dependencies");
         this.tarotService = dependencies.tarotService();
@@ -75,6 +79,7 @@ final class ReadingFlowCoordinator {
         this.predictionArea = prediction;
         this.messages = Objects.requireNonNull(messages, "messages");
         this.oracleTextService = Objects.requireNonNull(oracleTextService, "oracleTextService");
+        this.historyService = Objects.requireNonNull(historyService, "historyService");
         this.blipSpeaker = new OracleBlipSpeaker(soundEffects);
         Runnable typingTick = oracle == null ? null : oracle::speak;
         this.chatTypewriter = new Typewriter(chat, this::onChatTypingTick, dependencies.typingFrameMillis());
@@ -403,12 +408,30 @@ final class ReadingFlowCoordinator {
 
     private void completeReading(SpreadSession session) {
         Reading reading = session.complete();
+        recordCompletedReading(session, reading);
         if (oracle != null) {
             oracle.vision();
         }
         soundEffects.playPredictionReveal();
         startOracleSpeech(List.of(pickSpeechPart(SpeechKind.INTRO, null)));
         predictionTypewriter.type(reading.prediction(), null);
+    }
+
+    private void recordCompletedReading(SpreadSession session, Reading reading) {
+        ReadingKind kind = session.isQuestion() ? ReadingKind.QUESTION : ReadingKind.SPREAD;
+        SpreadSize spreadSize = session.totalPositions() == SpreadSize.THREE.count() ? SpreadSize.THREE : SpreadSize.ONE;
+        try {
+            historyService.recordCompletedReading(
+                    kind,
+                    session.deckKind(),
+                    spreadSize,
+                    session.question(),
+                    reading,
+                    messages.language()
+            );
+        } catch (RuntimeException ignored) {
+            // Ошибка сохранения истории не должна прерывать завершённое гадание.
+        }
     }
 
     private void startCardReveal(

@@ -36,5 +36,7 @@ interface SettingsWindowActions extends KeyBindingsActions {
 
     void onOracleVariantSelected(OracleVariant selectedVariant);
 
+    void onClearHistoryRequested();
+
     void onExitRequested();
 }

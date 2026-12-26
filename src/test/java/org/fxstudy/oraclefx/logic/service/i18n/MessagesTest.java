@@ -5,6 +5,7 @@ import java.util.Locale;
 import java.util.ResourceBundle;
 import java.util.Set;
 import org.fxstudy.oraclefx.logic.model.deck.DeckKind;
+import org.fxstudy.oraclefx.logic.model.prediction.SpreadSize;
 import org.fxstudy.oraclefx.logic.service.link.ExternalLink;
 import org.fxstudy.oraclefx.logic.service.settings.KeyBindingAction;
 import org.fxstudy.oraclefx.logic.service.settings.MusicTheme;
@@ -123,6 +124,48 @@ class MessagesTest {
 
         Assertions.assertEquals("Частицы", russian.particlesLabel());
         Assertions.assertEquals("Particles", english.particlesLabel());
+    }
+
+    @Test
+    void exposesLocalizedHistoryAndClearConfirmationStrings() {
+        Messages russian = new Messages(InterfaceLanguage.RU);
+        Messages english = new Messages(InterfaceLanguage.EN);
+
+        Assertions.assertEquals("История", russian.menuHistoryLabel());
+        Assertions.assertEquals("History", english.menuHistoryLabel());
+        Assertions.assertEquals("История", russian.historyWindowTitle());
+        Assertions.assertEquals("History", english.historyWindowTitle());
+        Assertions.assertEquals("Закрыть", russian.historyCloseLabel());
+        Assertions.assertEquals("Close", english.historyCloseLabel());
+        Assertions.assertEquals("Завершённых гаданий пока нет", russian.historyEmptyLabel());
+        Assertions.assertEquals("No completed readings yet", english.historyEmptyLabel());
+        Assertions.assertEquals("Дата и время", russian.historyDateLabel());
+        Assertions.assertEquals("Date and time", english.historyDateLabel());
+        Assertions.assertEquals("Вопрос", russian.historyQuestionLabel());
+        Assertions.assertEquals("Question", english.historyQuestionLabel());
+        Assertions.assertEquals("Карты", russian.historyCardsLabel());
+        Assertions.assertEquals("Cards", english.historyCardsLabel());
+        Assertions.assertEquals("Предсказание", russian.historyPredictionLabel());
+        Assertions.assertEquals("Prediction", english.historyPredictionLabel());
+        Assertions.assertEquals("1 карта", russian.spreadSizeLabel(SpreadSize.ONE));
+        Assertions.assertEquals("3 карты", russian.spreadSizeLabel(SpreadSize.THREE));
+        Assertions.assertEquals("1 card", english.spreadSizeLabel(SpreadSize.ONE));
+        Assertions.assertEquals("3 cards", english.spreadSizeLabel(SpreadSize.THREE));
+        Assertions.assertEquals("Полная колода · 3 карты", russian.historySpreadTitle(DeckKind.FULL, SpreadSize.THREE));
+        Assertions.assertEquals(
+                "Major arcana · 1 card",
+                english.historySpreadTitle(DeckKind.MAJOR_ARCANA, SpreadSize.ONE)
+        );
+        Assertions.assertEquals("Очистить историю", russian.clearHistoryLabel());
+        Assertions.assertEquals("Clear history", english.clearHistoryLabel());
+        Assertions.assertEquals("Очистить историю?", russian.clearHistoryConfirmTitle());
+        Assertions.assertEquals("Clear history?", english.clearHistoryConfirmTitle());
+        Assertions.assertEquals("Все сохранённые гадания будут удалены.", russian.clearHistoryConfirmMessage());
+        Assertions.assertEquals("All saved readings will be removed.", english.clearHistoryConfirmMessage());
+        Assertions.assertEquals("Очистить", russian.clearHistoryConfirmAcceptLabel());
+        Assertions.assertEquals("Clear", english.clearHistoryConfirmAcceptLabel());
+        Assertions.assertEquals("Отмена", russian.clearHistoryConfirmCancelLabel());
+        Assertions.assertEquals("Cancel", english.clearHistoryConfirmCancelLabel());
     }
 
     @Test
@@ -250,6 +293,43 @@ class MessagesTest {
             Assertions.assertFalse(
                     messages.deckCounter(DeckKind.MAJOR_ARCANA, 22, 22).isBlank(),
                     "deckCounter MAJOR_ARCANA: " + language
+            );
+            Assertions.assertFalse(messages.menuHistoryLabel().isBlank(), "menuHistoryLabel: " + language);
+            Assertions.assertFalse(messages.historyWindowTitle().isBlank(), "historyWindowTitle: " + language);
+            Assertions.assertFalse(messages.historyCloseLabel().isBlank(), "historyCloseLabel: " + language);
+            Assertions.assertFalse(messages.historyEmptyLabel().isBlank(), "historyEmptyLabel: " + language);
+            Assertions.assertFalse(messages.historyDateLabel().isBlank(), "historyDateLabel: " + language);
+            Assertions.assertFalse(messages.historyQuestionLabel().isBlank(), "historyQuestionLabel: " + language);
+            Assertions.assertFalse(messages.historyCardsLabel().isBlank(), "historyCardsLabel: " + language);
+            Assertions.assertFalse(messages.historyPredictionLabel().isBlank(), "historyPredictionLabel: " + language);
+            for (SpreadSize spreadSize : SpreadSize.values()) {
+                Assertions.assertFalse(
+                        messages.spreadSizeLabel(spreadSize).isBlank(),
+                        "spreadSizeLabel " + spreadSize + ": " + language
+                );
+                for (DeckKind deckKind : DeckKind.values()) {
+                    Assertions.assertFalse(
+                            messages.historySpreadTitle(deckKind, spreadSize).isBlank(),
+                            "historySpreadTitle " + deckKind + "/" + spreadSize + ": " + language
+                    );
+                }
+            }
+            Assertions.assertFalse(messages.clearHistoryLabel().isBlank(), "clearHistoryLabel: " + language);
+            Assertions.assertFalse(
+                    messages.clearHistoryConfirmTitle().isBlank(),
+                    "clearHistoryConfirmTitle: " + language
+            );
+            Assertions.assertFalse(
+                    messages.clearHistoryConfirmMessage().isBlank(),
+                    "clearHistoryConfirmMessage: " + language
+            );
+            Assertions.assertFalse(
+                    messages.clearHistoryConfirmAcceptLabel().isBlank(),
+                    "clearHistoryConfirmAcceptLabel: " + language
+            );
+            Assertions.assertFalse(
+                    messages.clearHistoryConfirmCancelLabel().isBlank(),
+                    "clearHistoryConfirmCancelLabel: " + language
             );
         }
     }

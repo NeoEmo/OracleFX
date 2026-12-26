@@ -9,6 +9,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.ResourceBundle;
+import javafx.application.Platform;
 import javafx.geometry.Bounds;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
@@ -29,6 +30,7 @@ import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
+import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
@@ -110,6 +112,14 @@ public final class SettingsWindow {
     public static final String MAGIC_BUTTONS_SIZE_CAPTION_ID = "magicButtonsSizeCaption";
     public static final String MAGIC_BUTTONS_SIZE_SLIDER_ID = "magicButtonsSizeSlider";
     public static final String MAGIC_BUTTONS_SIZE_VALUE_ID = "magicButtonsSizeValue";
+    public static final String CLEAR_HISTORY_BUTTON_ID = "settings-clear-history-button";
+    public static final String CLEAR_HISTORY_CONFIRM_OVERLAY_ID = "settings-clear-history-confirm-overlay";
+    public static final String CLEAR_HISTORY_CONFIRM_TITLE_ID = "settings-clear-history-confirm-title";
+    public static final String CLEAR_HISTORY_CONFIRM_MESSAGE_ID = "settings-clear-history-confirm-message";
+    public static final String CLEAR_HISTORY_CONFIRM_BUTTON_ID = "settings-clear-history-confirm";
+    public static final String CLEAR_HISTORY_CANCEL_BUTTON_ID = "settings-clear-history-cancel";
+    public static final String CLEAR_HISTORY_CONFIRM_ACCEPT_ID = CLEAR_HISTORY_CONFIRM_BUTTON_ID;
+    public static final String CLEAR_HISTORY_CONFIRM_CANCEL_ID = CLEAR_HISTORY_CANCEL_BUTTON_ID;
     private static final String MUTE_ITEM_ID = "mute-toggle";
     private static final String ORACLE_SPEECH_ITEM_ID = "oracleSpeechToggle";
     private static final String MUSIC_THEME_CAPTION_ID = "musicThemeCaption";
@@ -185,11 +195,18 @@ public final class SettingsWindow {
     private final Label magicButtonsSizeValue;
     private final Slider magicButtonsSizeSlider;
     private final Label languageCaption;
+    private final Button clearHistoryButton;
+    private final StackPane clearHistoryConfirmOverlay;
+    private final Label clearHistoryConfirmTitle;
+    private final Label clearHistoryConfirmMessage;
+    private final Button clearHistoryConfirmButton;
+    private final Button clearHistoryCancelButton;
     private final Button exitButton;
     private final KeyBindingsPanel keyBindingsPanel;
     private boolean ownerInitialized;
     private boolean positionInitialized;
     private boolean isRefreshing;
+    private boolean isConfirmingClearHistory;
     private double dragOffsetX;
     private double dragOffsetY;
     private Runnable onHidden = () -> {};
@@ -323,6 +340,46 @@ public final class SettingsWindow {
             .valueProperty()
             .addListener((observable, oldValue, newValue) -> notifyMagicButtonsSizeChanged(newValue.doubleValue()));
         AppCursors.applyInteractiveCursor(magicButtonsSizeSlider);
+        clearHistoryButton = new Button();
+        clearHistoryButton.setId(CLEAR_HISTORY_BUTTON_ID);
+        clearHistoryButton.getStyleClass().add("settings-clear-history-button");
+        clearHistoryButton.setMaxWidth(Double.MAX_VALUE);
+        clearHistoryButton.setOnAction(event -> showClearHistoryConfirmation());
+        AppCursors.applyInteractiveCursor(clearHistoryButton);
+        clearHistoryConfirmTitle = new Label();
+        clearHistoryConfirmTitle.setId(CLEAR_HISTORY_CONFIRM_TITLE_ID);
+        clearHistoryConfirmTitle.getStyleClass().add("settings-confirm-title");
+        clearHistoryConfirmTitle.setMaxWidth(Double.MAX_VALUE);
+        clearHistoryConfirmMessage = new Label();
+        clearHistoryConfirmMessage.setId(CLEAR_HISTORY_CONFIRM_MESSAGE_ID);
+        clearHistoryConfirmMessage.getStyleClass().add("settings-confirm-message");
+        clearHistoryConfirmMessage.setWrapText(true);
+        clearHistoryConfirmMessage.setMaxWidth(380.0);
+        clearHistoryCancelButton = new Button();
+        clearHistoryCancelButton.setId(CLEAR_HISTORY_CANCEL_BUTTON_ID);
+        clearHistoryCancelButton.getStyleClass().add("settings-confirm-cancel");
+        clearHistoryCancelButton.setOnAction(event -> cancelClearHistoryConfirmation());
+        AppCursors.applyInteractiveCursor(clearHistoryCancelButton);
+        clearHistoryConfirmButton = new Button();
+        clearHistoryConfirmButton.setId(CLEAR_HISTORY_CONFIRM_BUTTON_ID);
+        clearHistoryConfirmButton.getStyleClass().add("settings-confirm-accept");
+        clearHistoryConfirmButton.setOnAction(event -> confirmClearHistory());
+        AppCursors.applyInteractiveCursor(clearHistoryConfirmButton);
+        HBox clearHistoryConfirmButtons = new HBox(10.0, clearHistoryCancelButton, clearHistoryConfirmButton);
+        clearHistoryConfirmButtons.setAlignment(Pos.CENTER_RIGHT);
+        clearHistoryConfirmButtons.getStyleClass().add("settings-confirm-buttons");
+        VBox clearHistoryConfirmCard =
+                new VBox(12.0, clearHistoryConfirmTitle, clearHistoryConfirmMessage, clearHistoryConfirmButtons);
+        clearHistoryConfirmCard.getStyleClass().add("settings-confirm-card");
+        clearHistoryConfirmCard.setMaxWidth(440.0);
+        clearHistoryConfirmCard.setMaxHeight(Region.USE_PREF_SIZE);
+        clearHistoryConfirmOverlay = new StackPane(clearHistoryConfirmCard);
+        clearHistoryConfirmOverlay.setId(CLEAR_HISTORY_CONFIRM_OVERLAY_ID);
+        clearHistoryConfirmOverlay.getStyleClass().add("settings-confirm-overlay");
+        clearHistoryConfirmOverlay.setMaxSize(Double.MAX_VALUE, Double.MAX_VALUE);
+        clearHistoryConfirmOverlay.setVisible(false);
+        clearHistoryConfirmOverlay.setManaged(false);
+        StackPane.setAlignment(clearHistoryConfirmCard, Pos.CENTER);
         exitButton = new Button();
         exitButton.setId(EXIT_BUTTON_ID);
         exitButton.getStyleClass().add(EXIT_BUTTON_STYLE_CLASS);
@@ -343,8 +400,12 @@ public final class SettingsWindow {
         exitButton.setMaxWidth(Double.MAX_VALUE);
         HBox.setHgrow(exitButton, Priority.ALWAYS);
         footer.getChildren().add(exitButton);
-        VBox.setVgrow(tabPane, Priority.ALWAYS);
-        root.getChildren().addAll(headerBar, tabPane, footer);
+        tabPane.setMaxSize(Double.MAX_VALUE, Double.MAX_VALUE);
+        StackPane tabStack = new StackPane(tabPane, clearHistoryConfirmOverlay);
+        tabStack.getStyleClass().add("settings-tab-stack");
+        tabStack.setMaxSize(Double.MAX_VALUE, Double.MAX_VALUE);
+        VBox.setVgrow(tabStack, Priority.ALWAYS);
+        root.getChildren().addAll(headerBar, tabStack, footer);
         scene = new Scene(root);
         scene.setFill(Color.TRANSPARENT);
         AppCursors.applyDefaultCursor(scene);
@@ -376,7 +437,17 @@ public final class SettingsWindow {
         stage.setMinHeight(MIN_WINDOW_HEIGHT);
         stage.setOnCloseRequest(event -> hide());
         SettingsKeyboardContext keyboardContext = new SettingsKeyboardContext(this, keyBindingsPanel);
-        new KeyboardNavigationService(scene, keyBindingsPanel::keyBindings, slotIndex -> false, keyboardContext::focusTargets, keyboardContext::handleBack, keyboardContext::handleConfirm, event -> keyBindingsPanel.isCapturing());
+        new KeyboardNavigationService(scene, keyBindingsPanel::keyBindings, slotIndex -> false, () -> isConfirmingClearHistory()
+                ? clearHistoryConfirmFocusTargets()
+                : keyboardContext.focusTargets(), () -> handleKeyboardBack(keyboardContext), keyboardContext::handleConfirm, event -> keyBindingsPanel.isCapturing());
+    }
+
+    private boolean handleKeyboardBack(SettingsKeyboardContext keyboardContext) {
+        if (isConfirmingClearHistory()) {
+            cancelClearHistoryConfirmation();
+            return true;
+        }
+        return keyboardContext.handleBack();
     }
 
     public void show(Window owner) {
@@ -402,6 +473,7 @@ public final class SettingsWindow {
     }
 
     public void hide() {
+        resetClearHistoryConfirmation();
         keyBindingsPanel.cancelPendingInteraction();
         if (stage.isShowing()) {
             stage.hide();
@@ -415,6 +487,60 @@ public final class SettingsWindow {
 
     void setOnHidden(Runnable listener) {
         onHidden = Objects.requireNonNull(listener, "listener");
+    }
+
+    boolean isConfirmingClearHistory() {
+        return isConfirmingClearHistory;
+    }
+
+    List<Node> clearHistoryConfirmFocusTargets() {
+        if (!isConfirmingClearHistory) {
+            return List.of();
+        }
+        return List.of(clearHistoryCancelButton, clearHistoryConfirmButton);
+    }
+
+    void cancelClearHistoryConfirmation() {
+        if (!isConfirmingClearHistory) {
+            return;
+        }
+        resetClearHistoryConfirmation();
+        if (stage.isShowing() && clearHistoryButton.getScene() != null) {
+            clearHistoryButton.requestFocus();
+        }
+    }
+
+    private void showClearHistoryConfirmation() {
+        isConfirmingClearHistory = true;
+        clearHistoryConfirmOverlay.setVisible(true);
+        clearHistoryConfirmOverlay.setManaged(true);
+        if (stage.isShowing()) {
+            root.applyCss();
+            root.layout();
+        }
+        clearHistoryCancelButton.requestFocus();
+        Platform.runLater(() -> {
+            if (isConfirmingClearHistory) {
+                clearHistoryCancelButton.requestFocus();
+            }
+        });
+    }
+
+    private void confirmClearHistory() {
+        if (!isConfirmingClearHistory) {
+            return;
+        }
+        resetClearHistoryConfirmation();
+        actions.onClearHistoryRequested();
+        if (stage.isShowing() && clearHistoryButton.getScene() != null) {
+            clearHistoryButton.requestFocus();
+        }
+    }
+
+    private void resetClearHistoryConfirmation() {
+        isConfirmingClearHistory = false;
+        clearHistoryConfirmOverlay.setVisible(false);
+        clearHistoryConfirmOverlay.setManaged(false);
     }
 
     public boolean isShowing() {
@@ -468,7 +594,17 @@ public final class SettingsWindow {
         if (node != null) {
             return node;
         }
-        return keyBindingsPanel.nodeById(nodeId);
+        node = keyBindingsPanel.nodeById(nodeId);
+        if (node != null) {
+            return node;
+        }
+        for (VBox content : tabContents.values()) {
+            node = content.lookup("#" + nodeId);
+            if (node != null) {
+                return node;
+            }
+        }
+        return null;
     }
 
     public void selectTab(SettingsTab tab) {
@@ -533,6 +669,11 @@ public final class SettingsWindow {
         magicButtonsSectionCaption.setText(localizedText(language, MAGIC_BUTTONS_SECTION_LABEL_KEY));
         magicButtonsCheckBox.setText(messages.magicButtonsLabel());
         magicButtonsSizeCaption.setText(messages.magicButtonsSizeLabel());
+        clearHistoryButton.setText(messages.clearHistoryLabel());
+        clearHistoryConfirmTitle.setText(messages.clearHistoryConfirmTitle());
+        clearHistoryConfirmMessage.setText(messages.clearHistoryConfirmMessage());
+        clearHistoryConfirmButton.setText(messages.clearHistoryConfirmAcceptLabel());
+        clearHistoryCancelButton.setText(messages.clearHistoryConfirmCancelLabel());
         keyBindingsPanel.refresh(messages, keyBindings);
         exitButton.setText(messages.exitLabel());
         refreshLanguageSelection(language);
@@ -703,6 +844,7 @@ public final class SettingsWindow {
                 for (InterfaceLanguage language : InterfaceLanguage.values()) {
                     focusTargets.add(languageButtons.get(language));
                 }
+                focusTargets.add(clearHistoryButton);
             }
         }
         return List.copyOf(focusTargets);
@@ -819,6 +961,7 @@ public final class SettingsWindow {
             languageButtons.put(language, button);
             content.getChildren().add(button);
         }
+        content.getChildren().add(clearHistoryButton);
     }
 
     private RadioButton createRadioButton(String buttonId) {
