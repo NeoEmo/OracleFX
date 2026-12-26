@@ -232,7 +232,8 @@ public final class UiSmoke {
         RecordingMusicEngine musicEngine = new RecordingMusicEngine();
         AtomicInteger exitRequests = new AtomicInteger();
         String previousHistoryFile = System.getProperty(ReadingHistoryService.FILE_OVERRIDE_PROPERTY);
-        Path isolatedHistoryDirectory = Files.createTempDirectory("oraclefx-ui-smoke-history-");
+        Path isolatedHistoryDirectory = Files.createDirectories(outputDirectory.resolve("history-"
+                + UUID.randomUUID()));
         Path isolatedHistoryFile = isolatedHistoryDirectory.resolve("history.json");
         System.setProperty(ReadingHistoryService.FILE_OVERRIDE_PROPERTY, isolatedHistoryFile.toString());
         Exception scenarioFailure = null;
@@ -587,7 +588,7 @@ public final class UiSmoke {
                 isolatedGraphicsPreferences
         );
         runOracleSpeechToggleFlow(linkOpenerRecorder);
-        runStage8IntegrationFlow();
+        runStage8IntegrationFlow(outputDirectory);
         LOGGER.log(System.Logger.Level.INFO, "UI smoke OK; кадры сохранены в {0}", outputDirectory.toAbsolutePath());
     }
 
@@ -5646,13 +5647,13 @@ public final class UiSmoke {
         }
     }
 
-    private static void runStage8IntegrationFlow() throws Exception {
+    private static void runStage8IntegrationFlow(Path outputDirectory) throws Exception {
         assertStartupModelSafe();
         Messages russian = new Messages(InterfaceLanguage.RU);
         Messages english = new Messages(InterfaceLanguage.EN);
         OracleTextService oracleService = deterministicOracleService();
         OracleTextVariants russianOracle = oracleService.variants(InterfaceLanguage.RU);
-        Path stageDirectory = Files.createTempDirectory("oraclefx-ui-smoke-stage8-");
+        Path stageDirectory = Files.createDirectories(outputDirectory.resolve("stage8-" + UUID.randomUUID()));
         Path historyFile = stageDirectory.resolve("history.json");
         Path exportDirectory = Files.createDirectories(stageDirectory.resolve("export"));
         Preferences node = Preferences.userRoot().node("oraclefx-ui-smoke-stage8-" + UUID.randomUUID());
@@ -6563,7 +6564,7 @@ public final class UiSmoke {
         assertEquals(expectedStages, StartupStage.orderedStages(), "этапы загрузочного экрана");
         assertEquals(
                 0.0,
-                new StartupProgress(0, expectedStages.size(), StartupStage.SETTINGS_AND_LANGUAGE).fraction(),
+                new StartupProgress(0, StartupStage.orderedStages().size(), StartupStage.SETTINGS_AND_LANGUAGE).fraction(),
                 "начальный прогресс загрузки"
         );
         StartupSplashPolicy fastPolicy = new StartupSplashPolicy(0L);

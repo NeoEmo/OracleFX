@@ -815,7 +815,7 @@ public class TarotController implements AppMenuActions, SettingsWindowActions, R
             showPredictionStatus(messages.predictionExportError(), true);
             return;
         }
-        if (selectedTarget == null || selectedTarget.isEmpty()) {
+        if (selectedTarget.isEmpty()) {
             return;
         }
         Path target = ensureTxtExtension(selectedTarget.get());

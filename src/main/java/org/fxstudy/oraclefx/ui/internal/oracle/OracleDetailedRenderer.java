@@ -419,7 +419,7 @@ public final class OracleDetailedRenderer {
         graphics.bezierCurveTo(470, 272, 446, 230, 398, 218);
         graphics.stroke();
         for (int dotIndex = 0; dotIndex < 6; dotIndex++) {
-            double dotY = 244 + dotIndex * 17;
+            double dotY = 244.0 + dotIndex * 17.0;
             double offset = Math.sin(dotIndex * 0.8) * 3.0;
             graphics.setFill(OraclePrimitives.goldColor(0.26));
             graphics.fillOval(297 + offset, dotY, 3.0, 3.0);
@@ -847,7 +847,7 @@ public final class OracleDetailedRenderer {
         double[][] constellationStars = new double[5][2];
         for (int starIndex = 0; starIndex < 5; starIndex++) {
             double angle = Math.toRadians(constellationRotation + starIndex * 72.0);
-            double starRadius = 16 + (starIndex % 2) * 14;
+            double starRadius = 16.0 + (starIndex % 2) * 14.0;
             constellationStars[starIndex][0] = centerX + Math.cos(angle) * starRadius;
             constellationStars[starIndex][1] = centerY + Math.sin(angle) * starRadius * 0.7;
         }

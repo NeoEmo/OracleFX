@@ -99,7 +99,7 @@ public final class OracleDetailedBackdropRenderer {
         graphics.setStroke(Color.rgb(155, 220, 255, 0.12));
         graphics.setLineWidth(1.2);
         for (int arcIndex = 0; arcIndex < 4; arcIndex++) {
-            double radius = 120 + arcIndex * 26;
+            double radius = 120.0 + arcIndex * 26.0;
             graphics.beginPath();
             graphics.arc(centerX, centerY, radius, radius, 0, 360);
             graphics.stroke();
