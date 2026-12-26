@@ -1,9 +1,12 @@
 package org.fxstudy.oraclefx.logic.service.settings;
 
+import java.util.Objects;
+
 /**
  * Неизменяемые настройки графики: декоративные частицы, видимость магических
  * кнопок и их размер в процентах от базового, анимации карт, анимация Оракула,
- * левитация магических кнопок и плавная постраничная прокрутка.
+ * левитация магических кнопок, плавная постраничная прокрутка и вариант
+ * отрисовки Оракула.
  */
 public record GraphicsSettings(
         boolean particlesEnabled,
@@ -12,7 +15,8 @@ public record GraphicsSettings(
         boolean cardAnimationsEnabled,
         boolean smoothScrollEnabled,
         boolean oracleAnimationsEnabled,
-        boolean magicButtonFloatEnabled
+        boolean magicButtonFloatEnabled,
+        OracleVariant oracleVariant
 ) {
     public static final boolean DEFAULT_PARTICLES_ENABLED = true;
     public static final boolean DEFAULT_MAGIC_BUTTONS_VISIBLE = true;
@@ -23,8 +27,10 @@ public record GraphicsSettings(
     public static final boolean DEFAULT_SMOOTH_SCROLL_ENABLED = true;
     public static final boolean DEFAULT_ORACLE_ANIMATIONS_ENABLED = true;
     public static final boolean DEFAULT_MAGIC_BUTTON_FLOAT_ENABLED = true;
+    public static final OracleVariant DEFAULT_ORACLE_VARIANT = OracleVariant.FAST;
 
     public GraphicsSettings {
+        Objects.requireNonNull(oracleVariant, "oracleVariant");
         if (magicButtonsSizePercent < MIN_MAGIC_BUTTONS_SIZE_PERCENT
                 || magicButtonsSizePercent > MAX_MAGIC_BUTTONS_SIZE_PERCENT) {
             throw new IllegalArgumentException(
@@ -34,6 +40,27 @@ public record GraphicsSettings(
                     + MAX_MAGIC_BUTTONS_SIZE_PERCENT
             );
         }
+    }
+
+    public GraphicsSettings(
+            boolean particlesEnabled,
+            boolean magicButtonsVisible,
+            int magicButtonsSizePercent,
+            boolean cardAnimationsEnabled,
+            boolean smoothScrollEnabled,
+            boolean oracleAnimationsEnabled,
+            boolean magicButtonFloatEnabled
+    ) {
+        this(
+                particlesEnabled,
+                magicButtonsVisible,
+                magicButtonsSizePercent,
+                cardAnimationsEnabled,
+                smoothScrollEnabled,
+                oracleAnimationsEnabled,
+                magicButtonFloatEnabled,
+                DEFAULT_ORACLE_VARIANT
+        );
     }
 
     public GraphicsSettings(
@@ -76,7 +103,8 @@ public record GraphicsSettings(
                 DEFAULT_CARD_ANIMATIONS_ENABLED,
                 DEFAULT_SMOOTH_SCROLL_ENABLED,
                 DEFAULT_ORACLE_ANIMATIONS_ENABLED,
-                DEFAULT_MAGIC_BUTTON_FLOAT_ENABLED
+                DEFAULT_MAGIC_BUTTON_FLOAT_ENABLED,
+                DEFAULT_ORACLE_VARIANT
         );
     }
 
@@ -91,7 +119,8 @@ public record GraphicsSettings(
                 cardAnimationsEnabled,
                 smoothScrollEnabled,
                 oracleAnimationsEnabled,
-                magicButtonFloatEnabled
+                magicButtonFloatEnabled,
+                oracleVariant
         );
     }
 
@@ -106,7 +135,8 @@ public record GraphicsSettings(
                 cardAnimationsEnabled,
                 smoothScrollEnabled,
                 oracleAnimationsEnabled,
-                magicButtonFloatEnabled
+                magicButtonFloatEnabled,
+                oracleVariant
         );
     }
 
@@ -121,7 +151,8 @@ public record GraphicsSettings(
                 cardAnimationsEnabled,
                 smoothScrollEnabled,
                 oracleAnimationsEnabled,
-                magicButtonFloatEnabled
+                magicButtonFloatEnabled,
+                oracleVariant
         );
     }
 
@@ -136,7 +167,8 @@ public record GraphicsSettings(
                 updatedCardAnimationsEnabled,
                 smoothScrollEnabled,
                 oracleAnimationsEnabled,
-                magicButtonFloatEnabled
+                magicButtonFloatEnabled,
+                oracleVariant
         );
     }
 
@@ -151,7 +183,8 @@ public record GraphicsSettings(
                 cardAnimationsEnabled,
                 updatedSmoothScrollEnabled,
                 oracleAnimationsEnabled,
-                magicButtonFloatEnabled
+                magicButtonFloatEnabled,
+                oracleVariant
         );
     }
 
@@ -166,7 +199,8 @@ public record GraphicsSettings(
                 cardAnimationsEnabled,
                 smoothScrollEnabled,
                 updatedOracleAnimationsEnabled,
-                magicButtonFloatEnabled
+                magicButtonFloatEnabled,
+                oracleVariant
         );
     }
 
@@ -181,7 +215,24 @@ public record GraphicsSettings(
                 cardAnimationsEnabled,
                 smoothScrollEnabled,
                 oracleAnimationsEnabled,
-                updatedMagicButtonFloatEnabled
+                updatedMagicButtonFloatEnabled,
+                oracleVariant
+        );
+    }
+
+    /**
+     * Возвращает копию с другим вариантом отрисовки Оракула.
+     */
+    public GraphicsSettings withOracleVariant(OracleVariant updatedOracleVariant) {
+        return new GraphicsSettings(
+                particlesEnabled,
+                magicButtonsVisible,
+                magicButtonsSizePercent,
+                cardAnimationsEnabled,
+                smoothScrollEnabled,
+                oracleAnimationsEnabled,
+                magicButtonFloatEnabled,
+                updatedOracleVariant
         );
     }
 

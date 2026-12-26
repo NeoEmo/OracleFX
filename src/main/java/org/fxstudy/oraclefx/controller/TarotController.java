@@ -31,6 +31,7 @@ import org.fxstudy.oraclefx.logic.service.link.ResilientLinkOpener;
 import org.fxstudy.oraclefx.logic.service.settings.GraphicsSettings;
 import org.fxstudy.oraclefx.logic.service.settings.KeyBindings;
 import org.fxstudy.oraclefx.logic.service.settings.MusicTheme;
+import org.fxstudy.oraclefx.logic.service.settings.OracleVariant;
 import org.fxstudy.oraclefx.logic.service.settings.SoundSettings;
 import org.fxstudy.oraclefx.ui.OracleView;
 import org.fxstudy.oraclefx.ui.TarotView;
@@ -301,6 +302,12 @@ public class TarotController implements AppMenuActions, SettingsWindowActions, R
     }
 
     @Override
+    public void onOracleVariantSelected(OracleVariant selectedVariant) {
+        dependencies.soundEffects().playUiClick();
+        changeOracleVariant(selectedVariant);
+    }
+
+    @Override
     public void onSmoothScrollToggleRequested() {
         dependencies.soundEffects().playUiClick();
         changeSmoothScrollEnabled(!graphicsSettings.smoothScrollEnabled());
@@ -441,6 +448,14 @@ public class TarotController implements AppMenuActions, SettingsWindowActions, R
         settingsWindow.refreshSmoothScrollSelection(graphicsSettings.smoothScrollEnabled());
     }
 
+    private void changeOracleVariant(OracleVariant oracleVariant) {
+        Objects.requireNonNull(oracleVariant, "oracleVariant");
+        if (oracleVariant != graphicsSettings.oracleVariant()) {
+            updateGraphicsSettings(graphicsSettings.withOracleVariant(oracleVariant));
+        }
+        settingsWindow.refreshOracleVariantSelection(graphicsSettings.oracleVariant());
+    }
+
     private void changeMagicButtonsVisible(boolean magicButtonsVisible) {
         if (magicButtonsVisible != graphicsSettings.magicButtonsVisible()) {
             updateGraphicsSettings(graphicsSettings.withMagicButtonsVisible(magicButtonsVisible));
@@ -475,6 +490,7 @@ public class TarotController implements AppMenuActions, SettingsWindowActions, R
         if (oracle != null) {
             oracle.setParticlesEnabled(settings.particlesEnabled());
             oracle.setOracleAnimationsEnabled(settings.oracleAnimationsEnabled());
+            oracle.setOracleVariant(settings.oracleVariant());
         }
         if (tarot != null) {
             tarot.setParticlesEnabled(settings.particlesEnabled());

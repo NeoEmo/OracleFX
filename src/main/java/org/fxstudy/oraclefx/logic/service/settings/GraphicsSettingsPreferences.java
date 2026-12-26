@@ -16,6 +16,7 @@ public final class GraphicsSettingsPreferences {
     public static final String SMOOTH_SCROLL_ENABLED_KEY = "graphics.smoothScroll.enabled";
     public static final String ORACLE_ANIMATIONS_ENABLED_KEY = "graphics.oracleAnimations.enabled";
     public static final String MAGIC_BUTTON_FLOAT_ENABLED_KEY = "graphics.magicButtonFloat.enabled";
+    public static final String ORACLE_VARIANT_KEY = "graphics.oracle.variant";
     private final Preferences preferences;
 
     public GraphicsSettingsPreferences(Preferences preferences) {
@@ -54,7 +55,8 @@ public final class GraphicsSettingsPreferences {
                             preferences,
                             MAGIC_BUTTON_FLOAT_ENABLED_KEY,
                             defaults.magicButtonFloatEnabled()
-                    )
+                    ),
+                    loadOracleVariant(preferences, defaults.oracleVariant())
             );
         } catch (IllegalStateException | IllegalArgumentException | SecurityException _) {
             return defaults;
@@ -71,6 +73,17 @@ public final class GraphicsSettingsPreferences {
             PreferenceValues.putBoolean(preferences, SMOOTH_SCROLL_ENABLED_KEY, settings.smoothScrollEnabled());
             PreferenceValues.putBoolean(preferences, ORACLE_ANIMATIONS_ENABLED_KEY, settings.oracleAnimationsEnabled());
             PreferenceValues.putBoolean(preferences, MAGIC_BUTTON_FLOAT_ENABLED_KEY, settings.magicButtonFloatEnabled());
+            preferences.put(ORACLE_VARIANT_KEY, settings.oracleVariant().storageValue());
         });
+    }
+
+    private static OracleVariant loadOracleVariant(Preferences preferences, OracleVariant defaultVariant) {
+        Objects.requireNonNull(preferences, "preferences");
+        Objects.requireNonNull(defaultVariant, "defaultVariant");
+        String storedValue = preferences.get(ORACLE_VARIANT_KEY, null);
+        if (storedValue == null) {
+            return defaultVariant;
+        }
+        return OracleVariant.parse(storedValue);
     }
 }

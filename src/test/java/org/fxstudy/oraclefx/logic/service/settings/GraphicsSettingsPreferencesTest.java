@@ -140,6 +140,44 @@ class GraphicsSettingsPreferencesTest {
     }
 
     @Test
+    void savesAndLoadsDetailedOracleVariantAndDefaultsToFast() {
+        GraphicsSettingsPreferences preferences = new GraphicsSettingsPreferences(node);
+        Assertions.assertEquals(OracleVariant.FAST, preferences.load().oracleVariant());
+
+        GraphicsSettings detailed = GraphicsSettings.defaults().withOracleVariant(OracleVariant.DETAILED);
+        preferences.save(detailed);
+        Assertions.assertEquals(detailed, preferences.load());
+        Assertions.assertEquals(OracleVariant.DETAILED, new GraphicsSettingsPreferences(node).load().oracleVariant());
+
+        GraphicsSettings detailedWithoutOracleAnimations =
+                detailed.withOracleAnimationsEnabled(false).withParticlesEnabled(false);
+        preferences.save(detailedWithoutOracleAnimations);
+        GraphicsSettings loaded = preferences.load();
+        Assertions.assertEquals(detailedWithoutOracleAnimations, loaded);
+        Assertions.assertEquals(OracleVariant.DETAILED, loaded.oracleVariant());
+    }
+
+    @Test
+    void fallsBackToFastForMissingOrCorruptedOracleVariant() {
+        GraphicsSettingsPreferences preferences = new GraphicsSettingsPreferences(node);
+
+        for (String corruptedValue : new String[] {"", "   ", "maybe", "1", "detailed-ish", "null"}) {
+            node.put(GraphicsSettingsPreferences.ORACLE_VARIANT_KEY, corruptedValue);
+            Assertions.assertEquals(
+                    OracleVariant.FAST,
+                    preferences.load().oracleVariant(),
+                    "вариант Оракула: '" + corruptedValue + "'"
+            );
+        }
+
+        node.put(GraphicsSettingsPreferences.ORACLE_VARIANT_KEY, " detailed ");
+        Assertions.assertEquals(OracleVariant.DETAILED, preferences.load().oracleVariant());
+
+        node.put(GraphicsSettingsPreferences.ORACLE_VARIANT_KEY, "FasT");
+        Assertions.assertEquals(OracleVariant.FAST, preferences.load().oracleVariant());
+    }
+
+    @Test
     void readsLegacyStoreWithoutNewKeysUsingDefaults() {
         node.put(GraphicsSettingsPreferences.PARTICLES_ENABLED_KEY, "false");
         node.put(GraphicsSettingsPreferences.MAGIC_BUTTONS_VISIBLE_KEY, "false");
@@ -154,6 +192,7 @@ class GraphicsSettingsPreferencesTest {
         Assertions.assertTrue(loaded.smoothScrollEnabled());
         Assertions.assertTrue(loaded.oracleAnimationsEnabled());
         Assertions.assertTrue(loaded.magicButtonFloatEnabled());
+        Assertions.assertEquals(OracleVariant.FAST, loaded.oracleVariant());
     }
 
     @Test

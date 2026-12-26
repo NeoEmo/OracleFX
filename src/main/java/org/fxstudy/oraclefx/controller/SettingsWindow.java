@@ -44,6 +44,7 @@ import org.fxstudy.oraclefx.logic.service.i18n.Messages;
 import org.fxstudy.oraclefx.logic.service.settings.GraphicsSettings;
 import org.fxstudy.oraclefx.logic.service.settings.KeyBindings;
 import org.fxstudy.oraclefx.logic.service.settings.MusicTheme;
+import org.fxstudy.oraclefx.logic.service.settings.OracleVariant;
 import org.fxstudy.oraclefx.logic.service.settings.SoundSettings;
 import org.fxstudy.oraclefx.resources.ResourcePaths;
 import org.fxstudy.oraclefx.ui.internal.AppCursors;
@@ -101,6 +102,9 @@ public final class SettingsWindow {
     public static final String MAGIC_BUTTON_FLOAT_TOGGLE_ID = "magicButtonFloatToggle";
     public static final String SMOOTH_SCROLL_TOGGLE_ID = "smoothScrollToggle";
     public static final String ANIMATIONS_SECTION_CAPTION_ID = "animationsSectionCaption";
+    public static final String ORACLE_SECTION_CAPTION_ID = "oracleSectionCaption";
+    public static final String ORACLE_VARIANT_FAST_ID = "oracleVariantFast";
+    public static final String ORACLE_VARIANT_DETAILED_ID = "oracleVariantDetailed";
     public static final String MAGIC_BUTTONS_SECTION_CAPTION_ID = "magicButtonsSectionCaption";
     public static final String MAGIC_BUTTONS_TOGGLE_ID = "magicButtonsToggle";
     public static final String MAGIC_BUTTONS_SIZE_CAPTION_ID = "magicButtonsSizeCaption";
@@ -117,6 +121,9 @@ public final class SettingsWindow {
     private static final String SFX_VOLUME_SLIDER_ID = "sfxVolumeSlider";
     private static final String LANGUAGE_CAPTION_ID = "settings-language-caption";
     private static final String ANIMATIONS_SECTION_LABEL_KEY = "settings.graphics.section.animations";
+    private static final String ORACLE_SECTION_LABEL_KEY = "settings.graphics.section.oracle";
+    private static final String ORACLE_VARIANT_FAST_LABEL_KEY = "settings.graphics.oracleVariant.fast";
+    private static final String ORACLE_VARIANT_DETAILED_LABEL_KEY = "settings.graphics.oracleVariant.detailed";
     private static final String MAGIC_BUTTONS_SECTION_LABEL_KEY = "settings.graphics.section.magicButtons";
     private static final String CARD_ANIMATIONS_LABEL_KEY = "settings.graphics.cardAnimations";
     private static final String ORACLE_ANIMATIONS_LABEL_KEY = "settings.graphics.oracleAnimations";
@@ -152,8 +159,10 @@ public final class SettingsWindow {
     private final Map<SettingsTab, Node> tabHeaderNodes = new EnumMap<>(SettingsTab.class);
     private final Map<InterfaceLanguage, RadioButton> languageButtons = new EnumMap<>(InterfaceLanguage.class);
     private final Map<MusicTheme, RadioButton> themeButtons = new EnumMap<>(MusicTheme.class);
+    private final Map<OracleVariant, RadioButton> oracleVariantButtons = new EnumMap<>(OracleVariant.class);
     private final ToggleGroup languageToggleGroup = new ToggleGroup();
     private final ToggleGroup musicThemeToggleGroup = new ToggleGroup();
+    private final ToggleGroup oracleVariantToggleGroup = new ToggleGroup();
     private final Label musicThemeCaption;
     private final Label musicVolumeCaption;
     private final Label sfxVolumeCaption;
@@ -169,6 +178,7 @@ public final class SettingsWindow {
     private final CheckBox magicButtonFloatCheckBox;
     private final CheckBox smoothScrollCheckBox;
     private final Label animationsSectionCaption;
+    private final Label oracleSectionCaption;
     private final Label magicButtonsSectionCaption;
     private final CheckBox magicButtonsCheckBox;
     private final Label magicButtonsSizeCaption;
@@ -258,6 +268,7 @@ public final class SettingsWindow {
         languageCaption.setId(LANGUAGE_CAPTION_ID);
         languageCaption.getStyleClass().add(SECTION_CAPTION_STYLE_CLASS);
         animationsSectionCaption = createSectionCaption(ANIMATIONS_SECTION_CAPTION_ID);
+        oracleSectionCaption = createSectionCaption(ORACLE_SECTION_CAPTION_ID);
         magicButtonsSectionCaption = createSectionCaption(MAGIC_BUTTONS_SECTION_CAPTION_ID);
         particlesCheckBox = new CheckBox();
         particlesCheckBox.setId(PARTICLES_TOGGLE_ID);
@@ -515,6 +526,10 @@ public final class SettingsWindow {
         magicButtonFloatCheckBox.setText(localizedText(language, MAGIC_BUTTON_FLOAT_LABEL_KEY));
         smoothScrollCheckBox.setText(localizedText(language, SMOOTH_SCROLL_LABEL_KEY));
         animationsSectionCaption.setText(localizedText(language, ANIMATIONS_SECTION_LABEL_KEY));
+        oracleSectionCaption.setText(localizedText(language, ORACLE_SECTION_LABEL_KEY));
+        for (Map.Entry<OracleVariant, RadioButton> entry : oracleVariantButtons.entrySet()) {
+            entry.getValue().setText(localizedText(language, oracleVariantLabelKey(entry.getKey())));
+        }
         magicButtonsSectionCaption.setText(localizedText(language, MAGIC_BUTTONS_SECTION_LABEL_KEY));
         magicButtonsCheckBox.setText(messages.magicButtonsLabel());
         magicButtonsSizeCaption.setText(messages.magicButtonsSizeLabel());
@@ -529,6 +544,7 @@ public final class SettingsWindow {
         refreshOracleAnimationsSelection(graphicsSettings.oracleAnimationsEnabled());
         refreshMagicButtonFloatSelection(graphicsSettings.magicButtonFloatEnabled());
         refreshSmoothScrollSelection(graphicsSettings.smoothScrollEnabled());
+        refreshOracleVariantSelection(graphicsSettings.oracleVariant());
         refreshMagicButtonsSelection(graphicsSettings.magicButtonsVisible());
         keyBindingsPanel.setSmoothScrollEnabled(graphicsSettings.smoothScrollEnabled());
         refreshVolumeValueLabels(messages, soundSettings);
@@ -587,6 +603,13 @@ public final class SettingsWindow {
 
     void refreshSmoothScrollSelection(boolean smoothScrollEnabled) {
         smoothScrollCheckBox.setSelected(smoothScrollEnabled);
+    }
+
+    void refreshOracleVariantSelection(OracleVariant oracleVariant) {
+        Objects.requireNonNull(oracleVariant, "oracleVariant");
+        for (Map.Entry<OracleVariant, RadioButton> entry : oracleVariantButtons.entrySet()) {
+            entry.getValue().setSelected(entry.getKey() == oracleVariant);
+        }
     }
 
     void setSmoothScrollEnabled(boolean smoothScrollEnabled) {
@@ -670,6 +693,8 @@ public final class SettingsWindow {
                 focusTargets.add(oracleAnimationsCheckBox);
                 focusTargets.add(magicButtonFloatCheckBox);
                 focusTargets.add(smoothScrollCheckBox);
+                focusTargets.add(oracleVariantButtons.get(OracleVariant.FAST));
+                focusTargets.add(oracleVariantButtons.get(OracleVariant.DETAILED));
                 focusTargets.add(magicButtonsCheckBox);
                 focusTargets.add(magicButtonsSizeSlider);
             }
@@ -741,6 +766,16 @@ public final class SettingsWindow {
                             smoothScrollCheckBox
                     )
             );
+        createOracleVariantButtons();
+        content
+            .getChildren()
+            .add(
+                    createGraphicsSection(
+                            oracleSectionCaption,
+                            oracleVariantButtons.get(OracleVariant.FAST),
+                            oracleVariantButtons.get(OracleVariant.DETAILED)
+                    )
+            );
         content
             .getChildren()
             .add(
@@ -750,6 +785,29 @@ public final class SettingsWindow {
                             createVolumeControl(magicButtonsSizeCaption, magicButtonsSizeSlider, magicButtonsSizeValue)
                     )
             );
+    }
+
+    private void createOracleVariantButtons() {
+        for (OracleVariant variant : OracleVariant.values()) {
+            RadioButton button = createRadioButton(oracleVariantButtonId(variant));
+            button.setToggleGroup(oracleVariantToggleGroup);
+            button.setOnAction(event -> actions.onOracleVariantSelected(variant));
+            oracleVariantButtons.put(variant, button);
+        }
+    }
+
+    private static String oracleVariantButtonId(OracleVariant variant) {
+        return switch (variant) {
+            case FAST -> ORACLE_VARIANT_FAST_ID;
+            case DETAILED -> ORACLE_VARIANT_DETAILED_ID;
+        };
+    }
+
+    private static String oracleVariantLabelKey(OracleVariant variant) {
+        return switch (variant) {
+            case FAST -> ORACLE_VARIANT_FAST_LABEL_KEY;
+            case DETAILED -> ORACLE_VARIANT_DETAILED_LABEL_KEY;
+        };
     }
 
     private void populateApplicationTab(VBox content) {

@@ -22,6 +22,8 @@ class GraphicsSettingsTest {
         Assertions.assertTrue(defaults.oracleAnimationsEnabled());
         Assertions.assertTrue(GraphicsSettings.DEFAULT_MAGIC_BUTTON_FLOAT_ENABLED);
         Assertions.assertTrue(defaults.magicButtonFloatEnabled());
+        Assertions.assertEquals(OracleVariant.FAST, GraphicsSettings.DEFAULT_ORACLE_VARIANT);
+        Assertions.assertEquals(OracleVariant.FAST, defaults.oracleVariant());
     }
 
     @Test
@@ -35,6 +37,7 @@ class GraphicsSettingsTest {
         Assertions.assertTrue(particlesOnly.smoothScrollEnabled());
         Assertions.assertTrue(particlesOnly.oracleAnimationsEnabled());
         Assertions.assertTrue(particlesOnly.magicButtonFloatEnabled());
+        Assertions.assertEquals(OracleVariant.FAST, particlesOnly.oracleVariant());
         Assertions.assertFalse(legacy.particlesEnabled());
         Assertions.assertFalse(legacy.magicButtonsVisible());
         Assertions.assertEquals(80, legacy.magicButtonsSizePercent());
@@ -46,6 +49,8 @@ class GraphicsSettingsTest {
         Assertions.assertFalse(legacyFiveArgs.smoothScrollEnabled());
         Assertions.assertTrue(legacyFiveArgs.oracleAnimationsEnabled());
         Assertions.assertTrue(legacyFiveArgs.magicButtonFloatEnabled());
+        Assertions.assertEquals(OracleVariant.FAST, legacy.oracleVariant());
+        Assertions.assertEquals(OracleVariant.FAST, legacyFiveArgs.oracleVariant());
     }
 
     @Test
@@ -158,6 +163,44 @@ class GraphicsSettingsTest {
         Assertions.assertEquals(75, oracleRestored.magicButtonsSizePercent());
         Assertions.assertFalse(oracleRestored.cardAnimationsEnabled());
         Assertions.assertFalse(oracleRestored.smoothScrollEnabled());
+    }
+
+    @Test
+    void createsImmutableCopyForOracleVariantAndPreservesItAcrossOtherToggles() {
+        GraphicsSettings original = GraphicsSettings.defaults();
+
+        GraphicsSettings detailed = original.withOracleVariant(OracleVariant.DETAILED);
+        GraphicsSettings detailedWithoutAnimations = detailed.withOracleAnimationsEnabled(false);
+        GraphicsSettings fastAgain = detailed.withOracleVariant(OracleVariant.FAST);
+
+        Assertions.assertEquals(OracleVariant.DETAILED, detailed.oracleVariant());
+        Assertions.assertEquals(OracleVariant.FAST, original.oracleVariant());
+        Assertions.assertNotSame(original, detailed);
+        Assertions.assertEquals(OracleVariant.DETAILED, detailedWithoutAnimations.oracleVariant());
+        Assertions.assertFalse(detailedWithoutAnimations.oracleAnimationsEnabled());
+        Assertions.assertTrue(detailedWithoutAnimations.particlesEnabled());
+        Assertions.assertEquals(OracleVariant.DETAILED, detailed.withParticlesEnabled(false).oracleVariant());
+        Assertions.assertEquals(OracleVariant.DETAILED, detailed.withMagicButtonsVisible(false).oracleVariant());
+        Assertions.assertEquals(OracleVariant.DETAILED, detailed.withMagicButtonsSizePercent(75).oracleVariant());
+        Assertions.assertEquals(OracleVariant.DETAILED, detailed.withCardAnimationsEnabled(false).oracleVariant());
+        Assertions.assertEquals(OracleVariant.DETAILED, detailed.withSmoothScrollEnabled(false).oracleVariant());
+        Assertions.assertEquals(OracleVariant.DETAILED, detailed.withMagicButtonFloatEnabled(false).oracleVariant());
+        Assertions.assertEquals(OracleVariant.FAST, fastAgain.oracleVariant());
+        Assertions.assertThrows(NullPointerException.class, () -> original.withOracleVariant(null));
+    }
+
+    @Test
+    void parsesOracleVariantFromStoredValueWithFastFallback() {
+        Assertions.assertEquals(OracleVariant.FAST, OracleVariant.parse("FAST"));
+        Assertions.assertEquals(OracleVariant.DETAILED, OracleVariant.parse("DETAILED"));
+        Assertions.assertEquals(OracleVariant.DETAILED, OracleVariant.parse("  detailed "));
+        Assertions.assertEquals(OracleVariant.FAST, OracleVariant.parse("fast"));
+        Assertions.assertEquals(OracleVariant.FAST, OracleVariant.parse(null));
+        for (String corrupted : new String[] {"", "   ", "maybe", "1", "detailed-ish"}) {
+            Assertions.assertEquals(OracleVariant.FAST, OracleVariant.parse(corrupted), "значение: '"
+                    + corrupted
+                    + "'");
+        }
     }
 
     @Test

@@ -2,6 +2,7 @@ package org.fxstudy.oraclefx.ui;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import java.util.Random;
 import javafx.animation.AnimationTimer;
 import javafx.scene.canvas.Canvas;
@@ -10,18 +11,21 @@ import javafx.scene.layout.Region;
 import javafx.scene.shape.FillRule;
 import javafx.scene.shape.StrokeLineCap;
 import javafx.scene.shape.StrokeLineJoin;
+import org.fxstudy.oraclefx.logic.service.settings.OracleVariant;
 import org.fxstudy.oraclefx.ui.internal.oracle.Mote;
 import org.fxstudy.oraclefx.ui.internal.oracle.OracleAnimationState;
 import org.fxstudy.oraclefx.ui.internal.oracle.OracleBackdropRenderer;
-import org.fxstudy.oraclefx.ui.internal.oracle.OracleFigureRenderer;
 import org.fxstudy.oraclefx.ui.internal.oracle.OracleMetrics;
 import org.fxstudy.oraclefx.ui.internal.oracle.OraclePose;
-import org.fxstudy.oraclefx.ui.internal.oracle.OraclePropsRenderer;
+import org.fxstudy.oraclefx.ui.internal.oracle.OracleRenderStrategy;
+import org.fxstudy.oraclefx.ui.internal.oracle.OracleStaticLayerState;
 import org.fxstudy.oraclefx.ui.internal.oracle.Star;
 
 /**
  * Анимированная сцена Оракула: шатёр, свечи, хрустальный шар и сам Оракул.
  * Рисуется на Canvas в логическом пространстве 760x900 и масштабируется под размер панели.
+ * Быстрый вариант сохраняет базовую отрисовку, детальный добавляет процедурные слои
+ * и кеширует статичный фон сцены.
  */
 public class OracleView extends Region {
     // ~40 fps
@@ -36,6 +40,9 @@ public class OracleView extends Region {
     private final Canvas starsCanvas = new Canvas(OracleMetrics.LOGICAL_WIDTH, OracleMetrics.LOGICAL_HEIGHT);
     private final Canvas oracleCanvas = new Canvas(OracleMetrics.LOGICAL_WIDTH, OracleMetrics.LOGICAL_HEIGHT);
     private final AnimationTimer animationTimer;
+    private final OracleStaticLayerState staticLayerState = new OracleStaticLayerState();
+    private OracleRenderStrategy renderStrategy = OracleRenderStrategy.forVariant(OracleVariant.FAST);
+    private OracleVariant oracleVariant = OracleVariant.FAST;
     private long animationStartNanos;
     private long lastFrameNanos;
     private long lastStarRenderNanos;
@@ -68,7 +75,7 @@ public class OracleView extends Region {
                 if (animationStartNanos == 0L) {
                     animationStartNanos = now;
                 }
-                if (!oracleAnimationsEnabled && !particlesEnabled && !staticLayerDirty && !oracleLayerDirty) {
+                if (!oracleAnimationsEnabled && !particlesEnabled && !isStaticLayerDirty() && !oracleLayerDirty) {
                     elapsedSeconds = (now - animationStartNanos) / 1_000_000_000.0;
                     return;
                 }
@@ -77,7 +84,7 @@ public class OracleView extends Region {
                 }
                 lastFrameNanos = now;
                 elapsedSeconds = (now - animationStartNanos) / 1_000_000_000.0;
-                if (staticLayerDirty) {
+                if (isStaticLayerDirty()) {
                     staticLayerDirty = false;
                     renderStatic();
                     starLayerDirty = true;
@@ -172,6 +179,34 @@ public class OracleView extends Region {
     }
 
     /**
+     * Переключает вариант отрисовки Оракула без перезапуска: сохраняет текущее
+     * состояние анимации, частиц и гадания, инвалидирует кеш статичного слоя.
+     */
+    public void setOracleVariant(OracleVariant oracleVariant) {
+        OracleVariant updatedVariant = Objects.requireNonNull(oracleVariant, "oracleVariant");
+        if (this.oracleVariant == updatedVariant) {
+            return;
+        }
+        this.oracleVariant = updatedVariant;
+        this.renderStrategy = OracleRenderStrategy.forVariant(updatedVariant);
+        invalidateStaticLayer();
+        oracleLayerDirty = true;
+        if (getWidth() > 1.0 && getHeight() > 1.0) {
+            renderStaticIfDirty();
+            oracleLayerDirty = false;
+            render();
+        }
+    }
+
+    public OracleVariant oracleVariant() {
+        return oracleVariant;
+    }
+
+    public OracleVariant getOracleVariant() {
+        return oracleVariant;
+    }
+
+    /**
      * Включает или отключает декоративные частицы: мерцающий слой звёзд и
      * фоновые моты. Оракул, свечи, хрустальный шар и их анимации остаются.
      */
@@ -187,7 +222,11 @@ public class OracleView extends Region {
             starLayerDirty = false;
             clearStars();
         }
+        if (renderStrategy.staticBackdropDependsOnParticles()) {
+            invalidateStaticLayer();
+        }
         if (getWidth() > 1.0 && getHeight() > 1.0) {
+            renderStaticIfDirty();
             render();
             if (particlesEnabled) {
                 starLayerDirty = false;
@@ -214,7 +253,7 @@ public class OracleView extends Region {
             backgroundCanvas.setHeight(height);
             starsCanvas.setWidth(width);
             starsCanvas.setHeight(height);
-            staticLayerDirty = true;
+            invalidateStaticLayer();
             starLayerDirty = true;
         }
         if (oracleCanvas.getWidth() != oracleWidth || oracleCanvas.getHeight() != height) {
@@ -224,10 +263,7 @@ public class OracleView extends Region {
         backgroundCanvas.relocate(0, 0);
         starsCanvas.relocate(0, 0);
         oracleCanvas.relocate(0, 0);
-        if (staticLayerDirty) {
-            staticLayerDirty = false;
-            renderStatic();
-        }
+        renderStaticIfDirty();
         render();
         if (particlesEnabled) {
             renderStars();
@@ -269,8 +305,37 @@ public class OracleView extends Region {
         }
     }
 
+    private boolean staticParticlesForCache() {
+        return renderStrategy.staticBackdropDependsOnParticles() && particlesEnabled;
+    }
+
+    private boolean isStaticLayerDirty() {
+        return staticLayerDirty
+                || staticLayerState.isDirty(
+                        oracleVariant,
+                        backgroundCanvas.getWidth(),
+                        backgroundCanvas.getHeight(),
+                        staticParticlesForCache()
+                );
+    }
+
+    private void invalidateStaticLayer() {
+        staticLayerState.invalidate();
+        staticLayerDirty = true;
+    }
+
+    private void renderStaticIfDirty() {
+        if (!isStaticLayerDirty()) {
+            return;
+        }
+        staticLayerDirty = false;
+        renderStatic();
+    }
+
     /**
-     * Статичный слой: фон, шатёр на всё окно и виньетка. Перерисовывается только при изменении размера.
+     * Статичный слой: фон, шатёр на всё окно и виньетка (в детальном варианте
+     * также астролябия, фонарики, ковёр и статичная пыль). Перерисовывается
+     * только при изменении размера, варианта или настроек частиц.
      */
     private void renderStatic() {
         double width = backgroundCanvas.getWidth();
@@ -283,7 +348,8 @@ public class OracleView extends Region {
         graphics.setLineCap(StrokeLineCap.ROUND);
         graphics.setLineJoin(StrokeLineJoin.ROUND);
         graphics.setGlobalAlpha(1.0);
-        OracleBackdropRenderer.renderStatic(graphics, width, height);
+        renderStrategy.renderStaticBackdrop(graphics, width, height, particlesEnabled);
+        staticLayerState.markRendered(oracleVariant, width, height, staticParticlesForCache());
     }
 
     /**
@@ -329,38 +395,7 @@ public class OracleView extends Region {
         graphics.save();
         graphics.translate(translateX, 0.0);
         graphics.scale(sceneScale, sceneScale);
-
-        graphics.save();
-        graphics.translate(pose.bodyOffsetX(), pose.bodyOffsetY());
-        OracleFigureRenderer.drawRobe(graphics, pose.visionEnvelope());
-        OracleFigureRenderer.drawNeck(graphics);
-        graphics.restore();
-
-        OracleFigureRenderer.drawHead(
-                graphics,
-                pose.headOffsetX(),
-                pose.headOffsetY(),
-                pose.headTiltDegrees(),
-                pose.blinkAmount(),
-                pose.mouthOpenAmount(),
-                pose.visionEnvelope(),
-                sceneSeconds,
-                pose.isTalking()
-        );
-
-        graphics.save();
-        graphics.translate(pose.bodyOffsetX(), pose.bodyOffsetY());
-        OracleFigureRenderer.drawNecklace(graphics);
-        OracleFigureRenderer.drawArms(graphics, sceneSeconds, pose.visionEnvelope());
-        graphics.restore();
-
-        OraclePropsRenderer.drawTable(graphics);
-        OraclePropsRenderer.drawCrystalBall(graphics, sceneSeconds, pose.visionEnvelope(), pose.visionElapsedSeconds());
-        OraclePropsRenderer.drawCandles(graphics, sceneSeconds);
-        if (particlesEnabled) {
-            OraclePropsRenderer.drawMotes(graphics, elapsedSeconds, motes);
-        }
-
+        renderStrategy.renderScene(graphics, pose, sceneSeconds, elapsedSeconds, motes, particlesEnabled);
         graphics.restore();
     }
 }
