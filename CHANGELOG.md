@@ -1,5 +1,35 @@
 # Changelog
 
+## [0.12.0](https://github.com/NeoEmo/OracleFX/compare/v0.11.0...v0.12.0) (2026-12-26)
+
+
+### Features
+
+* add card animation and smooth scroll settings ([#116](https://github.com/NeoEmo/OracleFX/issues/116)) ([0be243b](https://github.com/NeoEmo/OracleFX/commit/0be243b81e3e554cc6073c368c7e17bc67e71780))
+* add custom text cursor and read-only selection policy ([#115](https://github.com/NeoEmo/OracleFX/issues/115)) ([03b3c1d](https://github.com/NeoEmo/OracleFX/commit/03b3c1de8572072086961437d89a5f05d8fdbb22))
+* add oracle animation and magic button levitation toggles ([#120](https://github.com/NeoEmo/OracleFX/issues/120)) ([10498d3](https://github.com/NeoEmo/OracleFX/commit/10498d306386d95665fecdf3ed3cbb10806fc8d2))
+* add oracle variant setting and detailed canvas renderer ([#122](https://github.com/NeoEmo/OracleFX/issues/122)) ([ccdbe0b](https://github.com/NeoEmo/OracleFX/commit/ccdbe0b212b000aaabd8c1ac28bf7f7f9585f843))
+* add prediction copy and txt export ([#119](https://github.com/NeoEmo/OracleFX/issues/119)) ([0dbfa9c](https://github.com/NeoEmo/OracleFX/commit/0dbfa9cd5fb371f41541ae772de8ca56403aa3bb))
+* add reading history storage, window and clear action ([#118](https://github.com/NeoEmo/OracleFX/issues/118)) ([81eb8f5](https://github.com/NeoEmo/OracleFX/commit/81eb8f59254bb0c8d6d4aaec2f26969839164d4a))
+* add startup pipeline and loading splash screen ([#123](https://github.com/NeoEmo/OracleFX/issues/123)) ([e08bf4b](https://github.com/NeoEmo/OracleFX/commit/e08bf4bcb70847bbaa4003670960fdaef25f652f))
+* add typing speed setting and live typewriter interval ([#117](https://github.com/NeoEmo/OracleFX/issues/117)) ([c327492](https://github.com/NeoEmo/OracleFX/commit/c32749286dd467921e1bf10cc4d898748379327e))
+* add window modes, presets and F11 fullscreen toggle ([#121](https://github.com/NeoEmo/OracleFX/issues/121)) ([9c5a94d](https://github.com/NeoEmo/OracleFX/commit/9c5a94d37fcf3997e1364fdaf30b4d6a4b02e312))
+* merge typing speed setting ([#117](https://github.com/NeoEmo/OracleFX/issues/117)) ([2107198](https://github.com/NeoEmo/OracleFX/commit/2107198d1a002a4924058fdb7f9762f8512624ba))
+* stage 8 — history, settings, export, cursors, window modes, detailed Oracle and loading screen ([#114](https://github.com/NeoEmo/OracleFX/issues/114)) ([a3858c0](https://github.com/NeoEmo/OracleFX/commit/a3858c059a4690db54cb164c00f2361710e2ba0a))
+
+
+### Bug Fixes
+
+* apply window mode only when window setting changes ([#121](https://github.com/NeoEmo/OracleFX/issues/121)) ([9d5408e](https://github.com/NeoEmo/OracleFX/commit/9d5408ee181821879e1fd71b3e31320822050bbb))
+* refresh history selection and hide main magic buttons over history ([#118](https://github.com/NeoEmo/OracleFX/issues/118)) ([1cfa372](https://github.com/NeoEmo/OracleFX/commit/1cfa372f96114bfd7811609a8a107334e386e77d))
+* resolve SonarCloud reliability and security findings ([#114](https://github.com/NeoEmo/OracleFX/issues/114)) ([9535427](https://github.com/NeoEmo/OracleFX/commit/95354273527770946757804afd5b066f1c2fc3e2))
+* stop oracle blip speech when any typing is skipped ([#117](https://github.com/NeoEmo/OracleFX/issues/117)) ([2b619ca](https://github.com/NeoEmo/OracleFX/commit/2b619ca438fdfb40a77f4499af9dc833b5137f0d))
+
+
+### Documentation
+
+* update roadmap for stage 8 ([#114](https://github.com/NeoEmo/OracleFX/issues/114)) ([aa7c9c8](https://github.com/NeoEmo/OracleFX/commit/aa7c9c812634ad1b93f40876b0b67588d7fba413))
+
 ## [0.11.0](https://github.com/NeoEmo/OracleFX/compare/v0.10.0...v0.11.0) (2026-12-26)
 
 
