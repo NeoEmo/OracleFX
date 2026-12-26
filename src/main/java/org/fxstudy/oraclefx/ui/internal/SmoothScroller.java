@@ -91,8 +91,8 @@ public final class SmoothScroller {
         if (nodeTop >= currentOffset + margin && nodeBottom <= currentOffset + viewportHeight - margin) {
             return;
         }
-        double targetOffset = nodeTop < currentOffset + margin ? nodeTop - margin : nodeBottom - viewportHeight
-                + margin;
+        double targetOffset =
+                nodeTop < currentOffset + margin ? nodeTop - margin * 2.0 : nodeBottom - viewportHeight + margin;
         scrollTo(Math.clamp(targetOffset / scrollableHeight, 0.0, 1.0));
     }
 

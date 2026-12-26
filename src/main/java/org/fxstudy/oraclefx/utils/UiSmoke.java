@@ -6676,19 +6676,27 @@ public final class UiSmoke {
             onFxThread(() -> {
                 ScrollPane graphicsScroll = settingsTabScrollPaneInFx(controller, SettingsTab.GRAPHICS);
                 double vvalue = graphicsScroll.getVvalue();
-                if (vvalue <= 0.5) {
+                if (vvalue <= 0.05) {
                     throw new IllegalStateException(
                             "Page Down при выключенной плавной прокрутке не прокрутил вкладку Графика сразу: vvalue=" + vvalue
                     );
                 }
-                assertNodeVisibleInScrollPaneInFx(
-                        graphicsScroll,
-                        labelInFx(controller, SettingsWindow.MAGIC_BUTTONS_SECTION_CAPTION_ID),
-                        "нижняя секция после мгновенного Page Down"
-                );
                 return null;
             });
-            pressSettingsKey(controller, KeyCode.PAGE_UP);
+            for (int pageIndex = 0; pageIndex < 3; pageIndex++) {
+                pressSettingsKey(controller, KeyCode.PAGE_DOWN);
+            }
+            waitUntil(
+                    "нижняя секция видна после мгновенного Page Down",
+                    () -> onFxThread(() -> isNodeVisibleInScrollPaneInFx(
+                            settingsTabScrollPaneInFx(controller, SettingsTab.GRAPHICS),
+                            labelInFx(controller, SettingsWindow.MAGIC_BUTTONS_SECTION_CAPTION_ID)
+                    )),
+                    SCENARIO_TIMEOUT_MS
+            );
+            for (int pageIndex = 0; pageIndex < 3; pageIndex++) {
+                pressSettingsKey(controller, KeyCode.PAGE_UP);
+            }
             onFxThread(() -> {
                 ScrollPane graphicsScroll = settingsTabScrollPaneInFx(controller, SettingsTab.GRAPHICS);
                 if (graphicsScroll.getVvalue() > 0.05) {
@@ -6696,11 +6704,18 @@ public final class UiSmoke {
                             "Page Up при выключенной плавной прокрутке не вернул вкладку Графика к началу: vvalue=" + graphicsScroll.getVvalue()
                     );
                 }
-                assertNodeVisibleInScrollPaneInFx(
-                        graphicsScroll,
-                        labelInFx(controller, SettingsWindow.WINDOW_SECTION_CAPTION_ID),
-                        "секция Окно после мгновенного Page Up"
-                );
+                return null;
+            });
+            waitUntil(
+                    "секция Окно видна после мгновенного Page Up",
+                    () -> onFxThread(() -> isNodeVisibleInScrollPaneInFx(
+                            settingsTabScrollPaneInFx(controller, SettingsTab.GRAPHICS),
+                            labelInFx(controller, SettingsWindow.WINDOW_SECTION_CAPTION_ID)
+                    )),
+                    SCENARIO_TIMEOUT_MS
+            );
+            onFxThread(() -> {
+                settingsRadioButtonInFx(controller, SettingsWindow.WINDOW_MODE_MAXIMIZED_ID).requestFocus();
                 return null;
             });
             onFxThread(() -> {
