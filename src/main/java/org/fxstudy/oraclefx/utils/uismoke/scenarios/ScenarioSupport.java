@@ -989,6 +989,7 @@ public final class ScenarioSupport {
     }
 
     public static Bounds boundsInScene(Node node) {
+        Objects.requireNonNull(node, "node");
         return node.localToScene(node.getLayoutBounds());
     }
 

@@ -300,6 +300,9 @@ final class ReadingFlowCoordinator {
 
     private void updateChatForLanguage(boolean wasChatTyping) {
         String chatText = currentSpeech.isEmpty() ? "" : renderSpeech(currentSpeech);
+        if (chatText == null) {
+            chatText = "";
+        }
         speechBubble.setText(chatText);
         if (chatText.isEmpty()) {
             speechBubble.hideImmediately();
