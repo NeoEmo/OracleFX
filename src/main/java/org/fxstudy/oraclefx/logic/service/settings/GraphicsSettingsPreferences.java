@@ -10,6 +10,8 @@ import java.util.prefs.Preferences;
  */
 public final class GraphicsSettingsPreferences {
     public static final String PARTICLES_ENABLED_KEY = "graphics.particles.enabled";
+    public static final String MAGIC_BUTTONS_VISIBLE_KEY = "graphics.magicButtons.visible";
+    public static final String MAGIC_BUTTONS_SIZE_KEY = "graphics.magicButtons.sizePercent";
     private final Preferences preferences;
 
     public GraphicsSettingsPreferences(Preferences preferences) {
@@ -23,11 +25,17 @@ public final class GraphicsSettingsPreferences {
     public GraphicsSettings load() {
         GraphicsSettings defaults = GraphicsSettings.defaults();
         try {
-            return new GraphicsSettings(PreferenceValues.loadBoolean(
-                    preferences,
-                    PARTICLES_ENABLED_KEY,
-                    defaults.particlesEnabled()
-            ));
+            return new GraphicsSettings(
+                    PreferenceValues.loadBoolean(preferences, PARTICLES_ENABLED_KEY, defaults.particlesEnabled()),
+                    PreferenceValues.loadBoolean(preferences, MAGIC_BUTTONS_VISIBLE_KEY, defaults.magicButtonsVisible()),
+                    PreferenceValues.loadInt(
+                            preferences,
+                            MAGIC_BUTTONS_SIZE_KEY,
+                            defaults.magicButtonsSizePercent(),
+                            GraphicsSettings.MIN_MAGIC_BUTTONS_SIZE_PERCENT,
+                            GraphicsSettings.MAX_MAGIC_BUTTONS_SIZE_PERCENT
+                    )
+            );
         } catch (IllegalStateException | IllegalArgumentException | SecurityException _) {
             return defaults;
         }
@@ -35,10 +43,10 @@ public final class GraphicsSettingsPreferences {
 
     public void save(GraphicsSettings settings) {
         Objects.requireNonNull(settings, "settings");
-        PreferenceValues.saveSafely(() -> PreferenceValues.putBoolean(
-                preferences,
-                PARTICLES_ENABLED_KEY,
-                settings.particlesEnabled()
-        ));
+        PreferenceValues.saveSafely(() -> {
+            PreferenceValues.putBoolean(preferences, PARTICLES_ENABLED_KEY, settings.particlesEnabled());
+            PreferenceValues.putBoolean(preferences, MAGIC_BUTTONS_VISIBLE_KEY, settings.magicButtonsVisible());
+            PreferenceValues.putInt(preferences, MAGIC_BUTTONS_SIZE_KEY, settings.magicButtonsSizePercent());
+        });
     }
 }

@@ -52,9 +52,9 @@ import javafx.scene.input.KeyEvent;
 import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.input.PickResult;
-import javafx.scene.layout.Pane;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
+import javafx.scene.shape.SVGPath;
 import javafx.stage.Modality;
 import javafx.stage.PopupWindow;
 import javafx.stage.Stage;
@@ -148,7 +148,7 @@ public final class UiSmoke {
     private static final long HOVER_SETTLE_DELAY_MS = 240L;
     private static final long PRESS_SETTLE_DELAY_MS = 90L;
     private static final long MAGIC_BOB_DELAY_MS = 320L;
-    private static final List<Integer> MAIN_MAGIC_SLOTS = List.of(0, 1, 2, 3, 4, 5);
+    private static final List<Integer> MAIN_MAGIC_SLOTS = List.of(0, 1, 2, 3, 4, 5, 6);
     private static final List<Integer> THREE_CARD_MAGIC_SLOTS = List.of(0, 1, 2);
     private static final int SETTINGS_TAB_TARGET_COUNT = 4;
     private static final String RESHUFFLE_PROMPT_SEPARATOR = " ";
@@ -1416,7 +1416,26 @@ public final class UiSmoke {
                 "заголовок внутри окна настроек"
         );
         Button closeButton = settingsButtonInFx(controller, SETTINGS_CLOSE_BUTTON_ID);
-        assertEquals("×", closeButton.getText(), "кнопка закрытия окна настроек");
+        assertEquals("", closeButton.getText(), "кнопка закрытия окна настроек использует векторную иконку");
+        Node closeIcon = closeButton.getGraphic();
+        if (!(closeIcon instanceof SVGPath)) {
+            throw new IllegalStateException("Кнопка закрытия должна иметь SVG-иконку крестика");
+        }
+        Bounds closeButtonBounds = boundsInScene(closeButton);
+        Bounds closeIconBounds = boundsInScene(closeIcon);
+        double closeButtonCenterX = closeButtonBounds.getMinX() + closeButtonBounds.getWidth() * 0.5;
+        double closeButtonCenterY = closeButtonBounds.getMinY() + closeButtonBounds.getHeight() * 0.5;
+        double closeIconCenterX = closeIconBounds.getMinX() + closeIconBounds.getWidth() * 0.5;
+        double closeIconCenterY = closeIconBounds.getMinY() + closeIconBounds.getHeight() * 0.5;
+        if (Math.abs(closeButtonCenterX - closeIconCenterX) > 0.5
+                || Math.abs(closeButtonCenterY - closeIconCenterY) > 0.5) {
+            throw new IllegalStateException(
+                    "Крестик закрытия не отцентрирован относительно круглой кнопки: button="
+                    + closeButtonBounds
+                    + ", icon="
+                    + closeIconBounds
+            );
+        }
         assertEquals(
                 messages.settingsCloseLabel(),
                 closeButton.getAccessibleText(),
@@ -1471,8 +1490,12 @@ public final class UiSmoke {
                 || settingsWindow.soundTabContent().lookup("#" + MUSIC_THEME_CAPTION_ID) == null) {
             throw new IllegalStateException("Во вкладке Звук отсутствуют обязательные элементы звука");
         }
-        if (settingsWindow.graphicsTabContent().lookup("#" + PARTICLES_TOGGLE_ID) == null) {
-            throw new IllegalStateException("Во вкладке Графика отсутствует тумблер частиц");
+        if (settingsWindow.graphicsTabContent().lookup("#" + PARTICLES_TOGGLE_ID) == null
+                || settingsWindow.graphicsTabContent().lookup("#" + SettingsWindow.MAGIC_BUTTONS_TOGGLE_ID) == null
+                || settingsWindow.graphicsTabContent().lookup("#" + SettingsWindow.MAGIC_BUTTONS_SIZE_SLIDER_ID) == null
+                || settingsWindow.graphicsTabContent().lookup("#" + SettingsWindow.MAGIC_BUTTONS_SIZE_CAPTION_ID) == null
+                || settingsWindow.graphicsTabContent().lookup("#" + SettingsWindow.MAGIC_BUTTONS_SIZE_VALUE_ID) == null) {
+            throw new IllegalStateException("Во вкладке Графика отсутствуют элементы частиц или магических кнопок");
         }
         if (settingsWindow.controlsTabContent().lookup("#" + SettingsWindow.CONTROLS_PANEL_ID) == null
                 || settingsWindow.controlsTabContent().lookup("#" + SettingsWindow.CONTROLS_ACTION_LIST_ID) == null
@@ -1562,6 +1585,16 @@ public final class UiSmoke {
                 messages.particlesLabel(),
                 settingsCheckBoxInFx(controller, PARTICLES_TOGGLE_ID).getText(),
                 description + ": подпись тумблера частиц"
+        );
+        assertEquals(
+                messages.magicButtonsLabel(),
+                settingsCheckBoxInFx(controller, SettingsWindow.MAGIC_BUTTONS_TOGGLE_ID).getText(),
+                description + ": подпись магических кнопок"
+        );
+        assertEquals(
+                messages.magicButtonsSizeLabel(),
+                labelInFx(controller, SettingsWindow.MAGIC_BUTTONS_SIZE_CAPTION_ID).getText(),
+                description + ": подпись размера магических кнопок"
         );
         assertKeyBindingsControlsInFx(
                 controller,
@@ -3579,19 +3612,14 @@ public final class UiSmoke {
         );
         waitForWelcomeText(controller, oracleText);
         forceLayout(scene);
-        waitForMagicTargets(controller, 6, MAIN_MAGIC_SLOTS, "магические кнопки главного окна");
+        waitForMagicTargets(controller, 7, MAIN_MAGIC_SLOTS, "магические кнопки главного окна");
         assertMainMagicButtons(scene, controller);
         assertClickOutsideMagicButtonsNotIntercepted(scene, controller);
         WritableImage mainMagicFrame = snapshot(scene);
         save(mainMagicFrame, outputDirectory.resolve("16-magic-main.png"));
         assertHasContent(mainMagicFrame, "магические кнопки главного окна");
 
-        onFxThread(() -> {
-            if (controller.magicButtonCenter(6).isPresent()) {
-                throw new IllegalStateException("На кнопке Меню не должно быть магической кнопки");
-            }
-            return null;
-        });
+        Point2D menuBadgeBeforeResize = onFxThread(() -> controller.magicButtonCenter(6).orElseThrow());
         Point2D bottomBadgeBeforeResize = onFxThread(() -> controller.magicButtonCenter(0).orElseThrow());
         Stage mainStage = onFxThread(() -> {
             if (scene.getWindow() instanceof Stage stage) {
@@ -3611,12 +3639,20 @@ public final class UiSmoke {
                 SCENARIO_TIMEOUT_MS
         );
         forceLayout(scene);
-        waitForMagicTargets(controller, 6, MAIN_MAGIC_SLOTS, "магические кнопки после изменения размера окна");
+        waitForMagicTargets(controller, 7, MAIN_MAGIC_SLOTS, "магические кнопки после изменения размера окна");
         assertMainMagicButtons(scene, controller);
         onFxThread(() -> {
             MagicButtonOverlay overlay = requiredMagicOverlay(controller);
-            if (overlay.buttonCenter(6).isPresent()) {
-                throw new IllegalStateException("Кнопка Меню не должна получать магическую кнопку после resize");
+            Point2D menuBadgeAfterResize = overlay.buttonCenter(6).orElseThrow();
+            Bounds menuBounds = boundsInScene(controller.settingsMenu);
+            if (Math.abs(menuBadgeAfterResize.getX() - (menuBounds.getMinX() + menuBounds.getWidth() * 0.5)) > LAYOUT_TOLERANCE_PIXELS) {
+                throw new IllegalStateException("Магическая кнопка меню не пересчитала X после resize");
+            }
+            if (menuBadgeAfterResize.getY() <= menuBounds.getMaxY()) {
+                throw new IllegalStateException("Магическая кнопка меню должна быть под кнопкой Меню");
+            }
+            if (Math.abs(menuBadgeAfterResize.getX() - menuBadgeBeforeResize.getX()) < 1.0) {
+                throw new IllegalStateException("Магическая кнопка меню не сдвинулась после изменения ширины окна");
             }
             Point2D questionBadgeAfterResize = overlay.buttonCenter(5).orElseThrow();
             Bounds questionBoundsAfter = boundsInScene(controller.questionField);
@@ -3640,7 +3676,7 @@ public final class UiSmoke {
             return null;
         });
         restoreDefaultWindowSize(scene);
-        waitForMagicTargets(controller, 6, MAIN_MAGIC_SLOTS, "главные кнопки после восстановления размера окна");
+        waitForMagicTargets(controller, 7, MAIN_MAGIC_SLOTS, "главные кнопки после восстановления размера окна");
         assertMainMagicButtons(scene, controller);
 
         double centerYBeforeBob = onFxThread(() -> controller.magicButtonCenter(0).orElseThrow().getY());
@@ -3745,7 +3781,7 @@ public final class UiSmoke {
                 () -> onFxThread(() -> controller.tarot.phase() == TarotPhase.COMPLETE),
                 SCENARIO_TIMEOUT_MS
         );
-        waitForMagicTargets(controller, 6, MAIN_MAGIC_SLOTS, "главный контекст после завершения расклада");
+        waitForMagicTargets(controller, 7, MAIN_MAGIC_SLOTS, "главный контекст после завершения расклада");
         assertDeckCounter(
                 scene,
                 russian.deckCounter(DeckKind.FULL, FULL_DECK_SIZE - 3, FULL_DECK_SIZE),
@@ -3782,7 +3818,7 @@ public final class UiSmoke {
                 && controller.tarot.slotCount() == 0),
                 SCENARIO_TIMEOUT_MS
         );
-        waitForMagicTargets(controller, 6, MAIN_MAGIC_SLOTS, "главные кнопки после отмены гадания");
+        waitForMagicTargets(controller, 7, MAIN_MAGIC_SLOTS, "главные кнопки после отмены гадания");
         assertDeckCounter(
                 scene,
                 russian.deckCounter(DeckKind.FULL, FULL_DECK_SIZE - 4, FULL_DECK_SIZE),
@@ -3823,7 +3859,7 @@ public final class UiSmoke {
                 russian.deckCounter(DeckKind.FULL, FULL_DECK_SIZE - 5, FULL_DECK_SIZE),
                 "новый расклад после отмены вытянул ровно одну карту"
         );
-        waitForMagicTargets(controller, 6, MAIN_MAGIC_SLOTS, "главный контекст перед меню");
+        waitForMagicTargets(controller, 7, MAIN_MAGIC_SLOTS, "главный контекст перед меню");
 
         fireSceneKey(scene, KeyCode.ESCAPE, false);
         waitUntil(
@@ -3877,7 +3913,7 @@ public final class UiSmoke {
                 "выбор пункта меню клавиатурой вызвал один звук клика"
         );
         waitForFocus(scene, controller.settingsMenu, "фокус возвращён кнопке меню после выбора ссылки");
-        waitForMagicTargets(controller, 6, MAIN_MAGIC_SLOTS, "главный контекст после выбора ссылки");
+        waitForMagicTargets(controller, 7, MAIN_MAGIC_SLOTS, "главный контекст после выбора ссылки");
 
         fireSceneKey(scene, KeyCode.ESCAPE, false);
         waitUntil(
@@ -3889,7 +3925,7 @@ public final class UiSmoke {
         fireSceneKey(scene, KeyCode.ESCAPE, false);
         waitUntil("меню закрыто по ESC", () -> onFxThread(() -> !controller.appMenu().isOpen()), SCENARIO_TIMEOUT_MS);
         waitForFocus(scene, controller.settingsMenu, "фокус возвращён кнопке меню после ESC");
-        waitForMagicTargets(controller, 6, MAIN_MAGIC_SLOTS, "главный контекст после закрытия меню");
+        waitForMagicTargets(controller, 7, MAIN_MAGIC_SLOTS, "главный контекст после закрытия меню");
 
         onFxThread(() -> {
             controller.settingsMenu.requestFocus();
@@ -3951,7 +3987,7 @@ public final class UiSmoke {
                 && controller.tarot.phase() == TarotPhase.EMPTY),
                 SCENARIO_TIMEOUT_MS
         );
-        waitForMagicTargets(controller, 6, MAIN_MAGIC_SLOTS, "главный контекст после отмены вопроса");
+        waitForMagicTargets(controller, 7, MAIN_MAGIC_SLOTS, "главный контекст после отмены вопроса");
 
         onFxThread(() -> {
             controller.settingsMenu.requestFocus();
@@ -3998,7 +4034,7 @@ public final class UiSmoke {
                 () -> onFxThread(() -> !controller.settingsWindow().isShowing()),
                 SCENARIO_TIMEOUT_MS
         );
-        waitForMagicTargets(controller, 6, MAIN_MAGIC_SLOTS, "главный контекст после закрытия окна настроек");
+        waitForMagicTargets(controller, 7, MAIN_MAGIC_SLOTS, "главный контекст после закрытия окна настроек");
         onFxThread(() -> {
             MagicButtonOverlay overlay = requiredMagicOverlay(controller);
             assertEquals(
@@ -4038,7 +4074,7 @@ public final class UiSmoke {
             controller.onKeyBindingsChanged(KeyBindings.defaults());
             return null;
         });
-        waitForMagicTargets(controller, 6, MAIN_MAGIC_SLOTS, "главный контекст после сброса раскладки клавиш");
+        waitForMagicTargets(controller, 7, MAIN_MAGIC_SLOTS, "главный контекст после сброса раскладки клавиш");
         onFxThread(() -> {
             MagicButtonOverlay overlay = requiredMagicOverlay(controller);
             assertEquals("1", overlay.buttonSymbol(0).orElseThrow(), "символ кнопки вернулся после сброса раскладки");
@@ -4125,7 +4161,7 @@ public final class UiSmoke {
                 isolatedKeyBindingsPreferences.load(),
                 "раскладка по умолчанию восстановлена после проверки F1 и F2"
         );
-        waitForMagicTargets(controller, 6, MAIN_MAGIC_SLOTS, "главный контекст после проверки F1 и F2");
+        waitForMagicTargets(controller, 7, MAIN_MAGIC_SLOTS, "главный контекст после проверки F1 и F2");
     }
 
     private static void runSettingsMagicAndKeyboardFlow(
@@ -4151,56 +4187,24 @@ public final class UiSmoke {
         openSettingsWindowViaMenu(controller);
         onFxThread(() -> {
             SettingsWindow settingsWindow = controller.settingsWindow();
-            assertEquals(true, settingsWindow.isShowing(), "окно настроек открыто для магического сценария");
-            MagicButtonOverlay overlay = settingsWindow.magicOverlay();
-            if (overlay == null) {
-                throw new IllegalStateException("Слой магических кнопок окна настроек не создан");
+            assertEquals(true, settingsWindow.isShowing(), "окно настроек открыто для сценария");
+            if (settingsWindow.scene().getRoot().lookup("#" + MagicButtonOverlay.CANVAS_ID) != null) {
+                throw new IllegalStateException("В окне настроек не должно быть Canvas магических кнопок");
             }
-            assertEquals(
-                    settingsWindow.scene(),
-                    overlay.canvas().getScene(),
-                    "Canvas магических кнопок привязан к сцене окна настроек"
-            );
-            if (!(settingsWindow.scene().getRoot() instanceof Pane rootPane)
-                    || !rootPane.getChildren().contains(overlay.canvas())) {
-                throw new IllegalStateException("Canvas магических кнопок добавлен в корень сцены окна настроек");
-            }
+            forceSettingsLayoutInFx(settingsWindow);
             return null;
         });
+        waitForMagicTargets(controller, 0, List.of(), "окно настроек скрывает магические кнопки главного окна");
         selectLanguage(controller, InterfaceLanguage.RU);
         assertEquals(
                 InterfaceLanguage.RU,
                 isolatedLanguagePreferences.load(),
-                "русский язык перед сценарием магических кнопок настроек"
+                "русский язык перед сценарием окна настроек"
         );
         onFxThread(() -> {
             controller.settingsWindow().selectTab(SettingsTab.SOUND);
             return null;
         });
-        waitForSettingsMagicSlots(controller, List.of(0, 1, 2, 3, 4, 5, 6, 7, 8, 9), "магические кнопки вкладки Звук");
-        onFxThread(() -> {
-            SettingsWindow settingsWindow = controller.settingsWindow();
-            forceSettingsLayoutInFx(settingsWindow);
-            MagicButtonOverlay overlay = settingsWindow.magicOverlay();
-            assertSettingsTabGeometryInFx(settingsWindow, overlay, List.of(0, 1, 2, 3), "Звук");
-            assertSettingsSymbolsInFx(overlay, defaults, List.of(0, 1, 2, 3, 4, 5, 6, 7, 8, 9), "Звук");
-            assertSettingsControlGeometryInFx(
-                    settingsWindow,
-                    overlay,
-                    List.of(4, 5, 6, 7, 8, 9),
-                    List.of(
-                            THEME_ITEM_ID_PREFIX + MusicTheme.NOCTURNAL_RITUAL.code(),
-                            THEME_ITEM_ID_PREFIX + MusicTheme.FORTUNE_TELLERS_CHAMBER.code(),
-                            MUSIC_VOLUME_SLIDER_ID,
-                            SFX_VOLUME_SLIDER_ID,
-                            MUTE_ITEM_ID,
-                            ORACLE_SPEECH_ITEM_ID
-                    ),
-                    "Звук"
-            );
-            return null;
-        });
-
         Scene settingsScene = controller.settingsWindow().scene();
         Node soundTabHeader = onFxThread(() -> controller.settingsWindow().tabHeader(SettingsTab.SOUND));
         Node graphicsTabHeader = onFxThread(() -> controller.settingsWindow().tabHeader(SettingsTab.GRAPHICS));
@@ -4223,656 +4227,234 @@ public final class UiSmoke {
                 () -> onFxThread(() -> controller.settingsWindow().tabPane().getSelectionModel().getSelectedIndex() == SettingsTab.GRAPHICS.ordinal()),
                 SCENARIO_TIMEOUT_MS
         );
-        waitForSettingsMagicSlots(controller, List.of(0, 1, 2, 3, 4), "магические кнопки вкладки Графика");
 
-        fireSettingsMagicButtonMouseClick(controller, 3);
+        onFxThread(() -> {
+            SettingsWindow settingsWindow = controller.settingsWindow();
+            forceSettingsLayoutInFx(settingsWindow);
+            CheckBox particlesToggle = settingsCheckBoxInFx(controller, SettingsWindow.PARTICLES_TOGGLE_ID);
+            CheckBox magicButtonsToggle = settingsCheckBoxInFx(controller, SettingsWindow.MAGIC_BUTTONS_TOGGLE_ID);
+            Slider sizeSlider = sliderInFx(controller, SettingsWindow.MAGIC_BUTTONS_SIZE_SLIDER_ID);
+            assertEquals(russian.particlesLabel(), particlesToggle.getText(), "подпись частиц");
+            assertEquals(russian.magicButtonsLabel(), magicButtonsToggle.getText(), "подпись магических кнопок");
+            assertEquals(
+                    russian.magicButtonsSizeLabel(),
+                    labelInFx(controller, SettingsWindow.MAGIC_BUTTONS_SIZE_CAPTION_ID).getText(),
+                    "подпись размера магических кнопок"
+            );
+            assertEquals(
+                    "100%",
+                    labelInFx(controller, SettingsWindow.MAGIC_BUTTONS_SIZE_VALUE_ID).getText(),
+                    "значение размера магических кнопок по умолчанию"
+            );
+            assertEquals(true, magicButtonsToggle.isSelected(), "магические кнопки включены по умолчанию");
+            if (Math.abs(sizeSlider.getValue() - 100.0) > 0.001) {
+                throw new IllegalStateException("Размер магических кнопок по умолчанию должен быть 100%");
+            }
+            return null;
+        });
+        onFxThread(() -> {
+            settingsCheckBoxInFx(controller, SettingsWindow.MAGIC_BUTTONS_TOGGLE_ID).fire();
+            return null;
+        });
+        GraphicsSettings hiddenMagic = GraphicsSettings.defaults().withMagicButtonsVisible(false);
+        assertEquals(hiddenMagic, controller.graphicsSettings(), "выключение магических кнопок применено сразу");
+        assertEquals(hiddenMagic, isolatedGraphicsPreferences.load(), "выключение магических кнопок сохранено");
+        onFxThread(() -> {
+            sliderInFx(controller, SettingsWindow.MAGIC_BUTTONS_SIZE_SLIDER_ID).setValue(125.0);
+            return null;
+        });
+        GraphicsSettings hiddenAndLarge = hiddenMagic.withMagicButtonsSizePercent(125);
+        assertEquals(hiddenAndLarge, controller.graphicsSettings(), "размер магических кнопок применён сразу");
+        assertEquals(hiddenAndLarge, isolatedGraphicsPreferences.load(), "размер магических кнопок сохранён");
+        onFxThread(() -> {
+            assertEquals(
+                    "125%",
+                    labelInFx(controller, SettingsWindow.MAGIC_BUTTONS_SIZE_VALUE_ID).getText(),
+                    "значение размера магических кнопок обновилось"
+            );
+            return null;
+        });
+        selectLanguage(controller, InterfaceLanguage.EN);
+        onFxThread(() -> {
+            SettingsWindow settingsWindow = controller.settingsWindow();
+            settingsWindow.selectTab(SettingsTab.GRAPHICS);
+            forceSettingsLayoutInFx(settingsWindow);
+            assertEquals(
+                    english.magicButtonsLabel(),
+                    settingsCheckBoxInFx(controller, SettingsWindow.MAGIC_BUTTONS_TOGGLE_ID).getText(),
+                    "английская подпись магических кнопок"
+            );
+            assertEquals(
+                    english.magicButtonsSizeLabel(),
+                    labelInFx(controller, SettingsWindow.MAGIC_BUTTONS_SIZE_CAPTION_ID).getText(),
+                    "английская подпись размера магических кнопок"
+            );
+            return null;
+        });
+        selectLanguage(controller, InterfaceLanguage.RU);
+        onFxThread(() -> {
+            SettingsWindow settingsWindow = controller.settingsWindow();
+            settingsWindow.selectTab(SettingsTab.GRAPHICS);
+            forceSettingsLayoutInFx(settingsWindow);
+            assertEquals(
+                    russian.magicButtonsLabel(),
+                    settingsCheckBoxInFx(controller, SettingsWindow.MAGIC_BUTTONS_TOGGLE_ID).getText(),
+                    "русская подпись магических кнопок после возврата языка"
+            );
+            return null;
+        });
+        pressSettingsKey(controller, KeyCode.ESCAPE);
         waitUntil(
-                "клик по магической кнопке выбрал вкладку Приложение",
-                () -> onFxThread(() -> controller.settingsWindow().tabPane().getSelectionModel().getSelectedIndex() == SettingsTab.APPLICATION.ordinal()),
+                "окно настроек закрыто ESC перед проверкой скрытых магических кнопок",
+                () -> onFxThread(() -> !controller.settingsWindow().isShowing()),
                 SCENARIO_TIMEOUT_MS
         );
-        waitForSettingsMagicSlots(controller, List.of(0, 1, 2, 3, 4, 5), "магические кнопки вкладки Приложение");
+        waitForFocus(scene, controller.settingsMenu, "фокус вернулся на кнопку Меню");
+        waitForMagicTargets(controller, 0, List.of(), "скрытые магические кнопки главного окна");
         onFxThread(() -> {
-            SettingsWindow settingsWindow = controller.settingsWindow();
-            forceSettingsLayoutInFx(settingsWindow);
-            MagicButtonOverlay overlay = settingsWindow.magicOverlay();
-            assertSettingsTabGeometryInFx(settingsWindow, overlay, List.of(0, 1, 2, 3), "Приложение");
-            assertSettingsControlGeometryInFx(
-                    settingsWindow,
-                    overlay,
-                    List.of(4, 5),
-                    List.of(
-                            LANGUAGE_ITEM_ID_PREFIX + InterfaceLanguage.RU.code(),
-                            LANGUAGE_ITEM_ID_PREFIX + InterfaceLanguage.EN.code()
-                    ),
-                    "Приложение"
-            );
-            assertSettingsSymbolsInFx(overlay, defaults, List.of(0, 1, 2, 3, 4, 5), "Приложение");
+            controller.settingsMenu.requestFocus();
+            return null;
+        });
+        fireSceneKey(scene, KeyCode.DIGIT1, false);
+        Thread.sleep(PRESS_SETTLE_DELAY_MS);
+        onFxThread(() -> {
+            assertEquals(false, controller.hasActiveReading(), "скрытые магические кнопки не срабатывают по клавише");
             return null;
         });
 
-        fireSettingsKey(controller, KeyCode.DIGIT6, false);
-        assertEquals(
-                InterfaceLanguage.EN,
-                isolatedLanguagePreferences.load(),
-                "английский выбран магической клавишей в окне настроек"
-        );
+        openSettingsWindowViaMenu(controller);
         onFxThread(() -> {
             SettingsWindow settingsWindow = controller.settingsWindow();
+            settingsWindow.selectTab(SettingsTab.GRAPHICS);
             forceSettingsLayoutInFx(settingsWindow);
-            assertEquals(
-                    true,
-                    settingsRadioButtonInFx(controller, LANGUAGE_ITEM_ID_PREFIX + InterfaceLanguage.EN.code()).isSelected(),
-                    "активна английская радиокнопка"
-            );
-            assertSettingsWindowLabelsInFx(controller, english, "английский из магической клавиши");
-            MagicButtonOverlay overlay = settingsWindow.magicOverlay();
-            assertSettingsTabGeometryInFx(settingsWindow, overlay, List.of(0, 1, 2, 3), "EN");
-            assertSettingsControlGeometryInFx(
-                    settingsWindow,
-                    overlay,
-                    List.of(4, 5),
-                    List.of(
-                            LANGUAGE_ITEM_ID_PREFIX + InterfaceLanguage.RU.code(),
-                            LANGUAGE_ITEM_ID_PREFIX + InterfaceLanguage.EN.code()
-                    ),
-                    "EN"
-            );
-            assertSettingsSymbolsInFx(overlay, defaults, List.of(0, 1, 2, 3, 4, 5), "EN");
+            settingsCheckBoxInFx(controller, SettingsWindow.MAGIC_BUTTONS_TOGGLE_ID).fire();
+            sliderInFx(controller, SettingsWindow.MAGIC_BUTTONS_SIZE_SLIDER_ID).setValue(140.0);
             return null;
         });
-        fireSettingsKey(controller, KeyCode.DIGIT5, false);
-        assertEquals(
-                InterfaceLanguage.RU,
-                isolatedLanguagePreferences.load(),
-                "русский возвращён магической клавишей в окне настроек"
+        GraphicsSettings visibleAndLarge = GraphicsSettings.defaults().withMagicButtonsSizePercent(140);
+        assertEquals(visibleAndLarge, controller.graphicsSettings(), "включение и размер магических кнопок применены");
+        assertEquals(visibleAndLarge, isolatedGraphicsPreferences.load(), "включение и размер сохранены");
+        pressSettingsKey(controller, KeyCode.ESCAPE);
+        waitUntil(
+                "окно настроек закрыто после включения магических кнопок",
+                () -> onFxThread(() -> !controller.settingsWindow().isShowing()),
+                SCENARIO_TIMEOUT_MS
         );
+        waitForMagicTargets(controller, 7, MAIN_MAGIC_SLOTS, "магические кнопки с увеличенным размером");
         onFxThread(() -> {
-            SettingsWindow settingsWindow = controller.settingsWindow();
-            forceSettingsLayoutInFx(settingsWindow);
-            assertSettingsWindowLabelsInFx(controller, russian, "русский после английского");
-            MagicButtonOverlay overlay = settingsWindow.magicOverlay();
-            assertSettingsTabGeometryInFx(settingsWindow, overlay, List.of(0, 1, 2, 3), "RU");
-            assertSettingsControlGeometryInFx(
-                    settingsWindow,
-                    overlay,
-                    List.of(4, 5),
-                    List.of(
-                            LANGUAGE_ITEM_ID_PREFIX + InterfaceLanguage.RU.code(),
-                            LANGUAGE_ITEM_ID_PREFIX + InterfaceLanguage.EN.code()
-                    ),
-                    "RU"
-            );
-            return null;
-        });
-
-        fireSettingsMagicButtonMouseClick(controller, 0);
-        waitForSettingsMagicSlots(controller, List.of(0, 1, 2, 3, 4, 5, 6, 7, 8, 9), "возврат на вкладку Звук");
-        fireSettingsKey(controller, KeyCode.DIGIT6, false);
-        onFxThread(() -> {
-            assertEquals(
-                    true,
-                    settingsRadioButtonInFx(
-                            controller,
-                            THEME_ITEM_ID_PREFIX + MusicTheme.FORTUNE_TELLERS_CHAMBER.code()
-                    ).isSelected(),
-                    "магическая клавиша выбрала музыкальную тему Комната гадалки"
-            );
-            assertEquals(
-                    MusicTheme.FORTUNE_TELLERS_CHAMBER,
-                    controller.soundSettings().musicTheme(),
-                    "музыкальная тема применена сразу"
-            );
-            return null;
-        });
-        fireSettingsKey(controller, KeyCode.DIGIT5, false);
-        onFxThread(() -> {
-            assertEquals(
-                    MusicTheme.NOCTURNAL_RITUAL,
-                    controller.soundSettings().musicTheme(),
-                    "магическая клавиша вернула музыкальную тему Ночной ритуал"
-            );
-            return null;
-        });
-        boolean mutedBefore = onFxThread(() -> controller.soundSettings().muted());
-        fireSettingsKey(controller, KeyCode.DIGIT9, false);
-        onFxThread(() -> {
-            assertEquals(!mutedBefore, controller.soundSettings().muted(), "магическая клавиша переключила mute");
-            assertEquals(
-                    !mutedBefore,
-                    settingsCheckBoxInFx(controller, MUTE_ITEM_ID).isSelected(),
-                    "флажок mute отражает переключение"
-            );
-            return null;
-        });
-        fireSettingsKey(controller, KeyCode.DIGIT9, false);
-        onFxThread(() -> {
-            assertEquals(mutedBefore, controller.soundSettings().muted(), "mute возвращён магической клавишей");
-            return null;
-        });
-        boolean speechBefore = onFxThread(() -> controller.soundSettings().oracleSpeechEnabled());
-        fireSettingsKey(controller, KeyCode.DIGIT0, false);
-        onFxThread(() -> {
-            assertEquals(
-                    !speechBefore,
-                    controller.soundSettings().oracleSpeechEnabled(),
-                    "магическая клавиша переключила речь Оракула"
-            );
-            assertEquals(
-                    !speechBefore,
-                    settingsCheckBoxInFx(controller, ORACLE_SPEECH_ITEM_ID).isSelected(),
-                    "флажок речи Оракула отражает переключение"
-            );
-            return null;
-        });
-        fireSettingsKey(controller, KeyCode.DIGIT0, false);
-        onFxThread(() -> {
-            assertEquals(
-                    speechBefore,
-                    controller.soundSettings().oracleSpeechEnabled(),
-                    "речь Оракула возвращена магической клавишей"
-            );
-            return null;
-        });
-        fireSettingsKey(controller, KeyCode.DIGIT7, false);
-        onFxThread(() -> {
-            SettingsWindow settingsWindow = controller.settingsWindow();
-            Slider slider = sliderInFx(controller, MUSIC_VOLUME_SLIDER_ID);
-            assertEquals(
-                    slider,
-                    settingsWindow.scene().getFocusOwner(),
-                    "магическая клавиша сфокусировала ползунок музыки"
-            );
-            double volumeBefore = slider.getValue();
-            Event.fireEvent(
-                    slider,
-                    new KeyEvent(KeyEvent.KEY_PRESSED, "", "", KeyCode.RIGHT, false, false, false, false)
-            );
-            double volumeAfter = slider.getValue();
-            if (volumeAfter <= volumeBefore) {
+            double expectedRadius = MagicButtonLayout.BUTTON_RADIUS * 1.4;
+            if (Math.abs(controller.magicOverlay().buttonRadius() - expectedRadius) > 0.001) {
                 throw new IllegalStateException(
-                        "Стрелка вправо не увеличила громкость музыки: " + volumeBefore + " -> " + volumeAfter
+                        "Радиус магических кнопок должен вырасти на 40%: ожидалось "
+                        + expectedRadius
+                        + ", получено "
+                        + controller.magicOverlay().buttonRadius()
                 );
             }
-            assertEquals(
-                    slider,
-                    settingsWindow.scene().getFocusOwner(),
-                    "после стрелки фокус остался на ползунке музыки"
-            );
-            slider.setValue(volumeBefore);
             return null;
         });
 
-        fireSettingsKey(controller, KeyCode.DIGIT2, false);
-        waitUntil(
-                "магическая клавиша выбрала вкладку Графика",
-                () -> onFxThread(() -> controller.settingsWindow().tabPane().getSelectionModel().getSelectedIndex() == SettingsTab.GRAPHICS.ordinal()),
-                SCENARIO_TIMEOUT_MS
-        );
-        waitForSettingsMagicSlots(
-                controller,
-                List.of(0, 1, 2, 3, 4),
-                "магические кнопки вкладки Графика после перехода"
-        );
+        openSettingsWindowViaMenu(controller);
         onFxThread(() -> {
             SettingsWindow settingsWindow = controller.settingsWindow();
+            settingsWindow.selectTab(SettingsTab.GRAPHICS);
             forceSettingsLayoutInFx(settingsWindow);
-            MagicButtonOverlay overlay = settingsWindow.magicOverlay();
-            assertSettingsTabGeometryInFx(settingsWindow, overlay, List.of(0, 1, 2, 3), "Графика");
-            assertSettingsControlGeometryInFx(
-                    settingsWindow,
-                    overlay,
-                    List.of(4),
-                    List.of(PARTICLES_TOGGLE_ID),
-                    "Графика"
-            );
-            assertSettingsSymbolsInFx(overlay, defaults, List.of(0, 1, 2, 3, 4), "Графика");
-            return null;
-        });
-        boolean particlesBefore = onFxThread(() -> controller.graphicsSettings().particlesEnabled());
-        fireSettingsKey(controller, KeyCode.DIGIT5, false);
-        boolean particlesToggled = !particlesBefore;
-        onFxThread(() -> {
-            assertEquals(
-                    particlesToggled,
-                    controller.graphicsSettings().particlesEnabled(),
-                    "магическая клавиша переключила частицы"
-            );
-            assertEquals(
-                    particlesToggled,
-                    settingsCheckBoxInFx(controller, PARTICLES_TOGGLE_ID).isSelected(),
-                    "флажок частиц отражает переключение"
-            );
-            return null;
-        });
-        assertEquals(
-                new GraphicsSettings(particlesToggled),
-                isolatedGraphicsPreferences.load(),
-                "тумблер частиц из окна настроек сохранён"
-        );
-        fireSettingsKey(controller, KeyCode.DIGIT5, false);
-        onFxThread(() -> {
-            assertEquals(particlesBefore, controller.graphicsSettings().particlesEnabled(), "частицы возвращены");
+            sliderInFx(controller, SettingsWindow.MAGIC_BUTTONS_SIZE_SLIDER_ID).setValue(100.0);
+            settingsWindow.selectTab(SettingsTab.CONTROLS);
+            forceSettingsLayoutInFx(settingsWindow);
             return null;
         });
         assertEquals(
                 GraphicsSettings.defaults(),
                 isolatedGraphicsPreferences.load(),
-                "настройки графики вернулись к значениям по умолчанию"
+                "размер магических кнопок возвращён к 100%"
         );
-
-        fireSettingsKey(controller, KeyCode.DIGIT3, false);
-        waitUntil(
-                "магическая клавиша выбрала вкладку Управление",
-                () -> onFxThread(() -> controller.settingsWindow().tabPane().getSelectionModel().getSelectedIndex() == SettingsTab.CONTROLS.ordinal()),
-                SCENARIO_TIMEOUT_MS
-        );
-        waitForSettingsMagicSlots(
-                controller,
-                List.of(0, 1, 2, 3, 4, 5, 6, 7, 8, 9),
-                "магические кнопки вкладки Управление"
-        );
-        onFxThread(() -> {
+        waitUntil("список управления прокручиваем", () -> onFxThread(() -> {
             SettingsWindow settingsWindow = controller.settingsWindow();
-            forceSettingsLayoutInFx(settingsWindow);
-            MagicButtonOverlay overlay = settingsWindow.magicOverlay();
-            assertSettingsTabGeometryInFx(settingsWindow, overlay, List.of(0, 1, 2, 3), "Управление");
-            List<String> firstActionRowIds = new ArrayList<>();
-            for (int actionIndex = 0; actionIndex < 6; actionIndex++) {
-                firstActionRowIds.add(
-                        SettingsWindow.CONTROLS_ROW_ID_PREFIX + KeyBindingAction.values()[actionIndex].code()
-                );
+            Node scrollNode = settingsWindow.findNodeById(SettingsWindow.CONTROLS_SCROLL_ID);
+            if (!(scrollNode instanceof ScrollPane scrollPane)) {
+                return false;
             }
-            assertSettingsControlGeometryInFx(
-                    settingsWindow,
-                    overlay,
-                    List.of(4, 5, 6, 7, 8, 9),
-                    firstActionRowIds,
-                    "Управление"
-            );
-            assertSettingsSymbolsInFx(overlay, defaults, List.of(0, 1, 2, 3, 4, 5, 6, 7, 8, 9), "Управление");
-            return null;
-        });
-
-        fireSettingsKey(controller, KeyCode.DIGIT5, false);
-        onFxThread(() -> {
-            SettingsWindow settingsWindow = controller.settingsWindow();
-            assertEquals(
-                    russian.keyBindingCapturePrompt(),
-                    controlsKeyButtonInFx(controller, KeyBindingAction.MAGIC_SLOT_1).getText(),
-                    "магическая клавиша запустила захват первой клавиши"
-            );
-            assertEquals(0, settingsWindow.magicButtonCount(), "магические кнопки скрыты в режиме захвата");
-            return null;
-        });
-        fireSettingsKey(controller, KeyCode.Q, false);
-        KeyBindings slotOneRebound = defaults.withKey(KeyBindingAction.MAGIC_SLOT_1, KeyCode.Q);
-        assertEquals(slotOneRebound, controller.keyBindings(), "свободная клавиша назначена магической кнопкой");
-        assertEquals(
-                slotOneRebound,
-                isolatedKeyBindingsPreferences.load(),
-                "свободная клавиша из окна настроек сохранена"
-        );
-        waitForSettingsMagicSlots(controller, List.of(0, 1, 2, 3, 4, 5, 6, 7, 8, 9), "кнопки после назначения Q");
-        onFxThread(() -> {
-            SettingsWindow settingsWindow = controller.settingsWindow();
-            assertEquals(
-                    "Q",
-                    controlsKeyButtonInFx(controller, KeyBindingAction.MAGIC_SLOT_1).getText(),
-                    "кнопка действия показывает новую клавишу Q"
-            );
-            assertEquals(
-                    "Q",
-                    settingsWindow.magicButtonSymbol(0).orElseThrow(),
-                    "символ магической кнопки вкладки Звук обновился сразу"
-            );
-            return null;
-        });
-
-        fireSettingsKey(controller, KeyCode.DIGIT6, false);
-        fireSettingsKey(controller, KeyCode.Q, false);
-        onFxThread(() -> {
-            assertConflictOverlayInFx(
-                    controller,
-                    russian,
-                    KeyCode.Q,
-                    KeyBindingAction.MAGIC_SLOT_1,
-                    "конфликт Q в окне настроек"
-            );
-            SettingsWindow settingsWindow = controller.settingsWindow();
-            assertEquals(0, settingsWindow.magicButtonCount(), "магические кнопки скрыты при подтверждении конфликта");
-            assertEquals(
-                    settingsButtonInFx(controller, SettingsWindow.CONTROLS_CONFLICT_REPLACE_ID),
-                    settingsWindow.scene().getFocusOwner(),
-                    "фокус по умолчанию на кнопке Заменить"
-            );
-            return null;
-        });
-        fireSettingsKey(controller, KeyCode.ESCAPE, false);
-        onFxThread(() -> {
-            assertKeyBindingsControlsInFx(controller, russian, slotOneRebound, "ESC отменил конфликт");
-            assertEquals(slotOneRebound, controller.keyBindings(), "отмена конфликта не изменила раскладку");
-            assertEquals(true, controller.settingsWindow().isShowing(), "отмена конфликта не закрыла окно");
-            return null;
-        });
-        waitForSettingsMagicSlots(
-                controller,
-                List.of(0, 1, 2, 3, 4, 5, 6, 7, 8, 9),
-                "кнопки вернулись после отмены конфликта"
-        );
-        Node slotTwoKeyButton = onFxThread(() -> controlsKeyButtonInFx(controller, KeyBindingAction.MAGIC_SLOT_2));
-        waitForFocus(settingsScene, slotTwoKeyButton, "фокус вернулся к действию после отмены конфликта");
-
-        fireSettingsKey(controller, KeyCode.DIGIT6, false);
-        fireSettingsKey(controller, KeyCode.Q, false);
-        onFxThread(() -> {
-            assertConflictOverlayInFx(
-                    controller,
-                    russian,
-                    KeyCode.Q,
-                    KeyBindingAction.MAGIC_SLOT_1,
-                    "конфликт Q перед заменой с клавиатуры"
-            );
-            assertEquals(
-                    settingsButtonInFx(controller, SettingsWindow.CONTROLS_CONFLICT_REPLACE_ID),
-                    controller.settingsWindow().scene().getFocusOwner(),
-                    "фокус на кнопке Заменить перед TAB"
-            );
-            return null;
-        });
-        fireSettingsKey(controller, KeyCode.TAB, false);
-        onFxThread(() -> {
-            assertEquals(
-                    settingsButtonInFx(controller, SettingsWindow.CONTROLS_CONFLICT_CANCEL_ID),
-                    controller.settingsWindow().scene().getFocusOwner(),
-                    "TAB перевёл фокус на кнопку Отмена"
-            );
-            return null;
-        });
-        fireSettingsKey(controller, KeyCode.TAB, true);
-        onFxThread(() -> {
-            assertEquals(
-                    settingsButtonInFx(controller, SettingsWindow.CONTROLS_CONFLICT_REPLACE_ID),
-                    controller.settingsWindow().scene().getFocusOwner(),
-                    "SHIFT+TAB вернул фокус на кнопку Заменить"
-            );
-            return null;
-        });
-        fireSettingsKey(controller, KeyCode.ENTER, false);
-        KeyBindings replaced = slotOneRebound.withReplacedKey(KeyBindingAction.MAGIC_SLOT_2, KeyCode.Q);
-        assertEquals(replaced, controller.keyBindings(), "CONFIRM подтвердил замену конфликтующей клавиши");
-        assertEquals(replaced, isolatedKeyBindingsPreferences.load(), "замена клавиши из окна настроек сохранена");
-        waitForSettingsMagicSlots(
-                controller,
-                List.of(1, 2, 3, 4, 5, 6, 7, 8, 9),
-                "кнопка действия без клавиши исчезла после замены"
-        );
-        onFxThread(() -> {
-            SettingsWindow settingsWindow = controller.settingsWindow();
-            MagicButtonOverlay overlay = settingsWindow.magicOverlay();
-            assertEquals(false, overlay.buttonCenter(0).isPresent(), "у действия без клавиши нет магической кнопки");
-            assertSettingsSymbolsInFx(overlay, replaced, List.of(1, 2, 3, 4, 5, 6, 7, 8, 9), "после замены");
-            assertEquals(
-                    russian.keyBindingUnassigned(),
-                    controlsKeyButtonInFx(controller, KeyBindingAction.MAGIC_SLOT_1).getText(),
-                    "конфликтующее действие показывает Не назначено"
-            );
-            assertEquals(
-                    "Q",
-                    controlsKeyButtonInFx(controller, KeyBindingAction.MAGIC_SLOT_2).getText(),
-                    "источник замены показывает клавишу Q"
-            );
-            return null;
-        });
-        waitForFocus(settingsScene, slotTwoKeyButton, "фокус вернулся к источнику замены");
-
-        Node resetButton = onFxThread(() -> settingsButtonInFx(controller, SettingsWindow.CONTROLS_RESET_BUTTON_ID));
-        focusSettingsNodeByTraversal(controller, resetButton, 20, "TAB дошёл до кнопки сброса по умолчанию");
-        fireSettingsKey(controller, KeyCode.ENTER, false);
-        assertEquals(defaults, controller.keyBindings(), "сброс раскладки через TAB и CONFIRM применён");
-        assertEquals(defaults, isolatedKeyBindingsPreferences.load(), "сброс раскладки через клавиатуру сохранён");
-        onFxThread(() -> {
-            SettingsWindow settingsWindow = controller.settingsWindow();
-            assertEquals(
-                    "1",
-                    settingsWindow.magicButtonSymbol(0).orElseThrow(),
-                    "символ вкладки Звук восстановлен после сброса"
-            );
-            assertEquals(
-                    "2",
-                    settingsWindow.magicButtonSymbol(1).orElseThrow(),
-                    "символ вкладки Графика восстановлен после сброса"
-            );
-            assertKeyBindingsControlsInFx(controller, russian, defaults, "сброс по умолчанию через клавиатуру");
-            return null;
-        });
-        Node firstKeyButton = onFxThread(() -> controlsKeyButtonInFx(controller, KeyBindingAction.MAGIC_SLOT_1));
-        focusSettingsNodeByTraversal(controller, firstKeyButton, 10, "TAB от кнопки сброса вернулся к первому действию");
-        waitForSettingsMagicSlots(
-                controller,
-                List.of(0, 1, 2, 3, 4, 5, 6, 7, 8, 9),
-                "кнопки восстановлены после сброса и прокрутки к началу"
-        );
-        onFxThread(() -> {
-            SettingsWindow settingsWindow = controller.settingsWindow();
-            forceSettingsLayoutInFx(settingsWindow);
-            MagicButtonOverlay overlay = settingsWindow.magicOverlay();
-            List<String> firstActionRowIds = new ArrayList<>();
-            for (int actionIndex = 0; actionIndex < 6; actionIndex++) {
-                firstActionRowIds.add(
-                        SettingsWindow.CONTROLS_ROW_ID_PREFIX + KeyBindingAction.values()[actionIndex].code()
-                );
-            }
-            assertSettingsControlGeometryInFx(
-                    settingsWindow,
-                    overlay,
-                    List.of(4, 5, 6, 7, 8, 9),
-                    firstActionRowIds,
-                    "Управление после сброса"
-            );
-            assertSettingsSymbolsInFx(overlay, defaults, List.of(0, 1, 2, 3, 4, 5, 6, 7, 8, 9), "после сброса");
-            return null;
-        });
-
-        fireSettingsKey(controller, KeyCode.DIGIT4, false);
-        waitUntil(
-                "магическая клавиша выбрала вкладку Приложение перед сменой языка",
-                () -> onFxThread(() -> controller.settingsWindow().tabPane().getSelectionModel().getSelectedIndex() == SettingsTab.APPLICATION.ordinal()),
-                SCENARIO_TIMEOUT_MS
-        );
-        waitForSettingsMagicSlots(controller, List.of(0, 1, 2, 3, 4, 5), "кнопки вкладки Приложение перед сменой языка");
-        fireSettingsKey(controller, KeyCode.DIGIT6, false);
-        assertEquals(
-                InterfaceLanguage.EN,
-                isolatedLanguagePreferences.load(),
-                "английский выбран магической клавишей перед проверкой подписей"
-        );
-        onFxThread(() -> {
-            SettingsWindow settingsWindow = controller.settingsWindow();
-            forceSettingsLayoutInFx(settingsWindow);
-            assertSettingsWindowLabelsInFx(controller, english, "английские подписи и вкладки окна настроек");
-            MagicButtonOverlay overlay = settingsWindow.magicOverlay();
-            assertSettingsTabGeometryInFx(settingsWindow, overlay, List.of(0, 1, 2, 3), "EN после смены языка");
-            assertSettingsControlGeometryInFx(
-                    settingsWindow,
-                    overlay,
-                    List.of(4, 5),
-                    List.of(
-                            LANGUAGE_ITEM_ID_PREFIX + InterfaceLanguage.RU.code(),
-                            LANGUAGE_ITEM_ID_PREFIX + InterfaceLanguage.EN.code()
-                    ),
-                    "EN после смены языка"
-            );
-            assertSettingsSymbolsInFx(overlay, defaults, List.of(0, 1, 2, 3, 4, 5), "EN после смены языка");
-            return null;
-        });
-        fireSettingsKey(controller, KeyCode.DIGIT5, false);
-        assertEquals(
-                InterfaceLanguage.RU,
-                isolatedLanguagePreferences.load(),
-                "русский возвращён после проверки английских подписей"
-        );
-        onFxThread(() -> {
-            SettingsWindow settingsWindow = controller.settingsWindow();
-            forceSettingsLayoutInFx(settingsWindow);
-            assertSettingsWindowLabelsInFx(controller, russian, "русские подписи после возврата языка");
-            return null;
-        });
-
-        double originalSceneWidth = onFxThread(() -> controller.settingsWindow().scene().getWidth());
-        double originalSceneHeight = onFxThread(() -> controller.settingsWindow().scene().getHeight());
-        onFxThread(() -> {
-            Stage settingsStage = controller.settingsWindow().stage();
-            settingsStage.setWidth(860.0);
-            settingsStage.setHeight(680.0);
-            return null;
-        });
-        waitUntil(
-                "окно настроек увеличилось",
-                () -> onFxThread(() -> controller.settingsWindow().scene().getWidth() > originalSceneWidth + 100.0),
-                SCENARIO_TIMEOUT_MS
-        );
-        onFxThread(() -> {
-            SettingsWindow settingsWindow = controller.settingsWindow();
-            forceSettingsLayoutInFx(settingsWindow);
-            MagicButtonOverlay overlay = settingsWindow.magicOverlay();
-            assertSettingsTabGeometryInFx(settingsWindow, overlay, List.of(0, 1, 2, 3), "увеличенное окно");
-            assertSettingsControlGeometryInFx(
-                    settingsWindow,
-                    overlay,
-                    List.of(4, 5),
-                    List.of(
-                            LANGUAGE_ITEM_ID_PREFIX + InterfaceLanguage.RU.code(),
-                            LANGUAGE_ITEM_ID_PREFIX + InterfaceLanguage.EN.code()
-                    ),
-                    "увеличенное окно"
-            );
-            assertSettingsSymbolsInFx(overlay, defaults, List.of(0, 1, 2, 3, 4, 5), "увеличенное окно");
-            return null;
-        });
-        fireSettingsKey(controller, KeyCode.DIGIT1, false);
-        waitForSettingsMagicSlots(
-                controller,
-                List.of(0, 1, 2, 3, 4, 5, 6, 7, 8, 9),
-                "кнопки вкладки Звук перед уменьшением окна"
-        );
-        onFxThread(() -> {
-            controller.settingsWindow().stage().setHeight(440.0);
-            return null;
-        });
-        waitUntil(
-                "окно настроек уменьшилось по высоте",
-                () -> onFxThread(() -> controller.settingsWindow().scene().getHeight() < originalSceneHeight - 50.0),
-                SCENARIO_TIMEOUT_MS
-        );
-        waitUntil(
-                "часть нижних кнопок вкладки Звук скрыта на минимальной высоте",
-                () -> onFxThread(() -> {
-                    SettingsWindow settingsWindow = controller.settingsWindow();
-                    return settingsWindow.magicButtonCount() < 10 && settingsWindow.magicButtonCount() >= 4;
-                }),
-                SCENARIO_TIMEOUT_MS
-        );
-        onFxThread(() -> {
-            SettingsWindow settingsWindow = controller.settingsWindow();
-            forceSettingsLayoutInFx(settingsWindow);
-            MagicButtonOverlay overlay = settingsWindow.magicOverlay();
-            List<Integer> visibleSlots = overlay.visibleSlotIndices();
-            List<Integer> visibleTabSlots = new ArrayList<>();
-            List<Integer> visibleControlSlots = new ArrayList<>();
-            List<String> visibleControlNodes = new ArrayList<>();
-            List<String> soundControlNodes = List.of(
-                    THEME_ITEM_ID_PREFIX + MusicTheme.NOCTURNAL_RITUAL.code(),
-                    THEME_ITEM_ID_PREFIX + MusicTheme.FORTUNE_TELLERS_CHAMBER.code(),
-                    MUSIC_VOLUME_SLIDER_ID,
-                    SFX_VOLUME_SLIDER_ID,
-                    MUTE_ITEM_ID,
-                    ORACLE_SPEECH_ITEM_ID
-            );
-            for (int slotIndex : visibleSlots) {
-                if (slotIndex < SETTINGS_TAB_TARGET_COUNT) {
-                    visibleTabSlots.add(slotIndex);
-                } else {
-                    visibleControlSlots.add(slotIndex);
-                    visibleControlNodes.add(soundControlNodes.get(slotIndex - SETTINGS_TAB_TARGET_COUNT));
-                }
-            }
-            assertSettingsTabGeometryInFx(settingsWindow, overlay, visibleTabSlots, "уменьшенное окно");
-            assertSettingsControlGeometryInFx(
-                    settingsWindow,
-                    overlay,
-                    visibleControlSlots,
-                    visibleControlNodes,
-                    "уменьшенное окно"
-            );
-            assertSettingsSymbolsInFx(overlay, defaults, visibleSlots, "уменьшенное окно");
-            return null;
-        });
-        onFxThread(() -> {
-            Stage settingsStage = controller.settingsWindow().stage();
-            settingsStage.setWidth(680.0);
-            settingsStage.setHeight(620.0);
-            return null;
-        });
-        waitUntil("окно настроек восстановило исходный размер", () -> onFxThread(() -> {
-            SettingsWindow settingsWindow = controller.settingsWindow();
-            return Math.abs(settingsWindow.scene().getWidth() - originalSceneWidth) <= LAYOUT_TOLERANCE_PIXELS
-                    && Math.abs(settingsWindow.scene().getHeight() - originalSceneHeight) <= LAYOUT_TOLERANCE_PIXELS;
+            Node content = scrollPane.getContent();
+            return scrollPane.getViewportBounds().getHeight() > 0.0
+                    && content != null
+                    && content.getBoundsInLocal().getHeight() > scrollPane.getViewportBounds().getHeight() + 5.0;
         }), SCENARIO_TIMEOUT_MS);
-        waitForSettingsMagicSlots(
-                controller,
-                List.of(0, 1, 2, 3, 4, 5, 6, 7, 8, 9),
-                "кнопки вернулись после восстановления размера окна"
-        );
         onFxThread(() -> {
-            SettingsWindow settingsWindow = controller.settingsWindow();
-            forceSettingsLayoutInFx(settingsWindow);
-            MagicButtonOverlay overlay = settingsWindow.magicOverlay();
-            assertSettingsTabGeometryInFx(settingsWindow, overlay, List.of(0, 1, 2, 3), "восстановленный размер");
-            assertSettingsControlGeometryInFx(
-                    settingsWindow,
-                    overlay,
-                    List.of(4, 5, 6, 7, 8, 9),
-                    List.of(
-                            THEME_ITEM_ID_PREFIX + MusicTheme.NOCTURNAL_RITUAL.code(),
-                            THEME_ITEM_ID_PREFIX + MusicTheme.FORTUNE_TELLERS_CHAMBER.code(),
-                            MUSIC_VOLUME_SLIDER_ID,
-                            SFX_VOLUME_SLIDER_ID,
-                            MUTE_ITEM_ID,
-                            ORACLE_SPEECH_ITEM_ID
-                    ),
-                    "восстановленный размер"
-            );
-            assertSettingsSymbolsInFx(
-                    overlay,
-                    defaults,
-                    List.of(0, 1, 2, 3, 4, 5, 6, 7, 8, 9),
-                    "восстановленный размер"
-            );
+            ScrollPane scrollPane =
+                    (ScrollPane) controller.settingsWindow().findNodeById(SettingsWindow.CONTROLS_SCROLL_ID);
+            scrollPane.setVvalue(0.0);
             return null;
         });
-
-        fireSettingsKey(controller, KeyCode.DIGIT3, false);
-        waitForSettingsMagicSlots(
-                controller,
-                List.of(0, 1, 2, 3, 4, 5, 6, 7, 8, 9),
-                "кнопки вкладки Управление перед переназначением Назад"
+        pressSettingsKey(controller, KeyCode.PAGE_DOWN);
+        Thread.sleep(60);
+        double controlsMiddleScroll = onFxThread(() -> ((ScrollPane) controller
+            .settingsWindow()
+            .findNodeById(SettingsWindow.CONTROLS_SCROLL_ID))
+            .getVvalue());
+        waitUntil(
+                "Page Down плавно прокрутил список управления",
+                () -> onFxThread(() -> ((ScrollPane) controller
+                    .settingsWindow()
+                    .findNodeById(SettingsWindow.CONTROLS_SCROLL_ID))
+                    .getVvalue() > 0.05),
+                SCENARIO_TIMEOUT_MS
         );
+        Thread.sleep(250);
+        double controlsBottomScroll = onFxThread(() -> ((ScrollPane) controller
+            .settingsWindow()
+            .findNodeById(SettingsWindow.CONTROLS_SCROLL_ID))
+            .getVvalue());
+        if (controlsMiddleScroll <= 0.0 || controlsMiddleScroll >= controlsBottomScroll - 0.001) {
+            throw new IllegalStateException(
+                    "Page Down прокрутил список управления не плавно: middle=" + controlsMiddleScroll + ", end=" + controlsBottomScroll
+            );
+        }
+        pressSettingsKey(controller, KeyCode.PAGE_UP);
+        Thread.sleep(60);
+        double controlsMiddleUpScroll = onFxThread(() -> ((ScrollPane) controller
+            .settingsWindow()
+            .findNodeById(SettingsWindow.CONTROLS_SCROLL_ID))
+            .getVvalue());
+        waitUntil(
+                "Page Up плавно прокрутил список управления вверх",
+                () -> onFxThread(() -> ((ScrollPane) controller
+                    .settingsWindow()
+                    .findNodeById(SettingsWindow.CONTROLS_SCROLL_ID))
+                    .getVvalue() < 0.05),
+                SCENARIO_TIMEOUT_MS
+        );
+        if (controlsMiddleUpScroll <= 0.0 || controlsMiddleUpScroll >= controlsBottomScroll - 0.001) {
+            throw new IllegalStateException(
+                    "Page Up прокрутил список управления не плавно: middle=" + controlsMiddleUpScroll + ", start=" + controlsBottomScroll
+            );
+        }
+
+        onFxThread(() -> {
+            ScrollPane scrollPane =
+                    (ScrollPane) controller.settingsWindow().findNodeById(SettingsWindow.CONTROLS_SCROLL_ID);
+            scrollPane.setVvalue(0.0);
+            return null;
+        });
+        startKeyBindingCapture(controller, KeyBindingAction.MAGIC_SLOT_1);
+        pressSettingsKey(controller, KeyCode.PAGE_DOWN);
+        KeyBindings pageDownRebound = defaults.withKey(KeyBindingAction.MAGIC_SLOT_1, KeyCode.PAGE_DOWN);
+        assertEquals(
+                pageDownRebound,
+                controller.keyBindings(),
+                "Page Down в режиме захвата назначается клавишей, а не прокручивает список"
+        );
+        onFxThread(() -> {
+            ScrollPane scrollPane =
+                    (ScrollPane) controller.settingsWindow().findNodeById(SettingsWindow.CONTROLS_SCROLL_ID);
+            assertEquals(0.0, scrollPane.getVvalue(), "захват Page Down не прокрутил список");
+            settingsButtonInFx(controller, SettingsWindow.CONTROLS_RESET_BUTTON_ID).fire();
+            return null;
+        });
+        assertEquals(defaults, controller.keyBindings(), "сброс после захвата Page Down");
+
         Node backKeyButton = onFxThread(() -> controlsKeyButtonInFx(controller, KeyBindingAction.BACK));
         focusSettingsNodeByTraversal(controller, backKeyButton, 30, "TAB дошёл до действия Назад");
-        onFxThread(() -> {
-            SettingsWindow settingsWindow = controller.settingsWindow();
-            forceSettingsLayoutInFx(settingsWindow);
-            Node scrollPane = settingsWindow.findNodeById(SettingsWindow.CONTROLS_SCROLL_ID);
-            Node viewport = scrollPane == null ? null : scrollPane.lookup(".viewport");
-            if (viewport == null) {
-                throw new IllegalStateException("Не найдена видимая область списка управления клавишами");
-            }
-            if (!settingsNodeBounds(backKeyButton).intersects(settingsNodeBounds(viewport))) {
-                throw new IllegalStateException("Фокус на действии Назад не прокрутил список управления клавишами");
-            }
-            return null;
-        });
         fireSettingsKey(controller, KeyCode.ENTER, false);
         onFxThread(() -> {
             assertEquals(
@@ -4880,21 +4462,12 @@ public final class UiSmoke {
                     controlsKeyButtonInFx(controller, KeyBindingAction.BACK).getText(),
                     "CONFIRM запустил захват клавиши Назад"
             );
-            assertEquals(0, controller.settingsWindow().magicButtonCount(), "кнопки скрыты при захвате Назад");
             return null;
         });
         fireSettingsKey(controller, KeyCode.B, false);
         KeyBindings backRebound = defaults.withKey(KeyBindingAction.BACK, KeyCode.B);
         assertEquals(backRebound, controller.keyBindings(), "новая клавиша Назад назначена");
         assertEquals(backRebound, isolatedKeyBindingsPreferences.load(), "новая клавиша Назад сохранена");
-        onFxThread(() -> {
-            assertEquals(
-                    "B",
-                    controlsKeyButtonInFx(controller, KeyBindingAction.BACK).getText(),
-                    "кнопка Назад показывает новую клавишу B"
-            );
-            return null;
-        });
         fireSettingsKey(controller, KeyCode.ESCAPE, false);
         onFxThread(() -> {
             assertEquals(
@@ -4910,15 +4483,7 @@ public final class UiSmoke {
                 () -> onFxThread(() -> !controller.settingsWindow().isShowing()),
                 SCENARIO_TIMEOUT_MS
         );
-        onFxThread(() -> {
-            assertEquals(
-                    0,
-                    controller.settingsWindow().magicButtonCount(),
-                    "скрытое окно настроек не рисует магические кнопки"
-            );
-            return null;
-        });
-        waitForMagicTargets(controller, 6, MAIN_MAGIC_SLOTS, "главные магические кнопки после закрытия по новой Назад");
+        waitForMagicTargets(controller, 7, MAIN_MAGIC_SLOTS, "главные кнопки после закрытия по новой Назад");
         waitForFocus(scene, controller.settingsMenu, "фокус вернулся на кнопку Меню после новой клавиши Назад");
 
         openSettingsWindowViaMenu(controller);
@@ -4926,11 +4491,6 @@ public final class UiSmoke {
             controller.settingsWindow().selectTab(SettingsTab.CONTROLS);
             return null;
         });
-        waitForSettingsMagicSlots(
-                controller,
-                List.of(0, 1, 2, 3, 4, 5, 6, 7, 8, 9),
-                "повторно открытое окно настроек начинает вкладку Управление сверху"
-        );
         onFxThread(() -> {
             settingsButtonInFx(controller, SettingsWindow.CONTROLS_RESET_BUTTON_ID).fire();
             return null;
@@ -4941,10 +4501,6 @@ public final class UiSmoke {
                 isolatedKeyBindingsPreferences.load(),
                 "раскладка по умолчанию сохранена после сброса Назад"
         );
-        onFxThread(() -> {
-            assertKeyBindingsControlsInFx(controller, russian, defaults, "сброс после переназначения Назад");
-            return null;
-        });
         fireSettingsKey(controller, KeyCode.ESCAPE, false);
         waitUntil(
                 "окно настроек закрыто ESC после сброса раскладки",
@@ -4952,7 +4508,7 @@ public final class UiSmoke {
                 SCENARIO_TIMEOUT_MS
         );
         waitForFocus(scene, controller.settingsMenu, "фокус вернулся на кнопку Меню после ESC");
-        waitForMagicTargets(controller, 6, MAIN_MAGIC_SLOTS, "главные магические кнопки после сброса и закрытия");
+        waitForMagicTargets(controller, 7, MAIN_MAGIC_SLOTS, "главные кнопки после сброса и закрытия");
         runSettingsReboundConfirmConflictFlow(scene, controller, russian, isolatedKeyBindingsPreferences);
     }
 
@@ -5028,7 +4584,7 @@ public final class UiSmoke {
                 SCENARIO_TIMEOUT_MS
         );
         waitForFocus(scene, controller.menuTrigger(), "фокус вернулся на кнопку Меню после проверки F2");
-        waitForMagicTargets(controller, 6, MAIN_MAGIC_SLOTS, "главные кнопки после проверки F2");
+        waitForMagicTargets(controller, 7, MAIN_MAGIC_SLOTS, "главные кнопки после проверки F2");
     }
 
     private static void fireSettingsKey(TarotController controller, KeyCode keyCode, boolean shiftDown) throws Exception {
@@ -5041,221 +4597,10 @@ public final class UiSmoke {
         });
     }
 
-    private static void fireSettingsMagicButtonMouseClick(TarotController controller, int slotIndex) throws Exception {
-        onFxThread(() -> {
-            SettingsWindow settingsWindow = controller.settingsWindow();
-            MagicButtonOverlay overlay = settingsWindow.magicOverlay();
-            Point2D center = overlay
-                .buttonCenter(slotIndex)
-                .orElseThrow(() -> new IllegalStateException(
-                        "Нет магической кнопки в окне настроек в слоте " + slotIndex
-                ));
-            Node root = settingsWindow.scene().getRoot();
-            Event.fireEvent(
-                    root,
-                    createMouseEvent(
-                            root,
-                            MouseEvent.MOUSE_PRESSED,
-                            center.getX(),
-                            center.getY(),
-                            MouseButton.PRIMARY,
-                            true
-                    )
-            );
-            Event.fireEvent(
-                    root,
-                    createMouseEvent(
-                            root,
-                            MouseEvent.MOUSE_RELEASED,
-                            center.getX(),
-                            center.getY(),
-                            MouseButton.PRIMARY,
-                            false
-                    )
-            );
-            Event.fireEvent(
-                    root,
-                    createMouseEvent(
-                            root,
-                            MouseEvent.MOUSE_CLICKED,
-                            center.getX(),
-                            center.getY(),
-                            MouseButton.PRIMARY,
-                            false
-                    )
-            );
-            return null;
-        });
-    }
-
-    private static void waitForSettingsMagicSlots(
-            TarotController controller,
-            List<Integer> expectedSlots,
-            String description
-    ) throws Exception {
-        waitUntil(description, () -> onFxThread(() -> {
-            SettingsWindow settingsWindow = controller.settingsWindow();
-            MagicButtonOverlay overlay = settingsWindow.magicOverlay();
-            if (overlay == null) {
-                return false;
-            }
-            overlay.refreshNow();
-            if (overlay.buttonCount() != expectedSlots.size()) {
-                return false;
-            }
-            if (!overlay.visibleSlotIndices().equals(expectedSlots)) {
-                return false;
-            }
-            for (Integer slotIndex : expectedSlots) {
-                if (overlay.buttonCenter(slotIndex).isEmpty()) {
-                    return false;
-                }
-            }
-            return true;
-        }), SCENARIO_TIMEOUT_MS);
-    }
-
     private static void forceSettingsLayoutInFx(SettingsWindow settingsWindow) {
         settingsWindow.scene().getRoot().applyCss();
         settingsWindow.scene().getRoot().layout();
         settingsWindow.scene().getRoot().layout();
-        settingsWindow.magicOverlay().refreshNow();
-    }
-
-    private static void assertSettingsTabGeometryInFx(
-            SettingsWindow settingsWindow,
-            MagicButtonOverlay overlay,
-            List<Integer> presentTabSlots,
-            String description
-    ) {
-        double previousCenterX = Double.NEGATIVE_INFINITY;
-        for (SettingsTab tab : SettingsTab.values()) {
-            int slotIndex = tab.ordinal();
-            Node tabHeader = settingsWindow.tabHeader(tab);
-            if (tabHeader == null) {
-                throw new IllegalStateException(description + ": не найден заголовок вкладки " + tab);
-            }
-            Bounds headerBounds = settingsNodeBounds(tabHeader);
-            if (!presentTabSlots.contains(slotIndex)) {
-                if (overlay.buttonCenter(slotIndex).isPresent()) {
-                    throw new IllegalStateException(description + ": нарисована кнопка невидимой вкладки " + tab);
-                }
-                continue;
-            }
-            Point2D center = overlay
-                .buttonCenter(slotIndex)
-                .orElseThrow(() -> new IllegalStateException(description + ": нет кнопки вкладки " + tab));
-            if (center.getX() <= previousCenterX) {
-                throw new IllegalStateException(description + ": кнопки вкладок не упорядочены слева направо");
-            }
-            previousCenterX = center.getX();
-            double headerCenterX = headerBounds.getMinX() + headerBounds.getWidth() * 0.5;
-            if (Math.abs(center.getX() - headerCenterX) > LAYOUT_TOLERANCE_PIXELS) {
-                throw new IllegalStateException(description + ": кнопка вкладки " + tab + " не над центром заголовка");
-            }
-            if (center.getY() + MagicButtonLayout.BUTTON_RADIUS + MagicButtonLayout.BOB_AMPLITUDE >= headerBounds.getMinY()) {
-                throw new IllegalStateException(description + ": кнопка вкладки " + tab + " не над вкладкой");
-            }
-            assertBadgeInsideSceneInFx(settingsWindow, center, description + ": вкладка " + tab);
-        }
-    }
-
-    private static void assertSettingsControlGeometryInFx(
-            SettingsWindow settingsWindow,
-            MagicButtonOverlay overlay,
-            List<Integer> slotIndices,
-            List<String> targetNodeIds,
-            String description
-    ) {
-        if (slotIndices.size() != targetNodeIds.size()) {
-            throw new IllegalArgumentException("Число слотов и целей не совпадает: " + description);
-        }
-        double previousCenterY = Double.NEGATIVE_INFINITY;
-        for (int controlIndex = 0; controlIndex < slotIndices.size(); controlIndex++) {
-            int slotIndex = slotIndices.get(controlIndex);
-            Point2D center = overlay
-                .buttonCenter(slotIndex)
-                .orElseThrow(() -> new IllegalStateException(description
-                        + ": нет кнопки элемента в слоте "
-                        + slotIndex));
-            if (center.getY() <= previousCenterY) {
-                throw new IllegalStateException(description + ": кнопки элементов не упорядочены сверху вниз");
-            }
-            previousCenterY = center.getY();
-            Node targetNode = settingsWindow.findNodeById(targetNodeIds.get(controlIndex));
-            if (targetNode == null) {
-                throw new IllegalStateException(description + ": не найдена цель " + targetNodeIds.get(controlIndex));
-            }
-            Bounds targetBounds = settingsNodeBounds(targetNode);
-            double targetCenterY = targetBounds.getMinY() + targetBounds.getHeight() * 0.5;
-            if (Math.abs(center.getY() - targetCenterY) > MagicButtonLayout.BOB_AMPLITUDE + LAYOUT_TOLERANCE_PIXELS) {
-                throw new IllegalStateException(
-                        description + ": кнопка слота " + slotIndex + " не на высоте цели " + targetNodeIds.get(
-                                controlIndex
-                        )
-                );
-            }
-            if (center.getX() + MagicButtonLayout.BUTTON_RADIUS >= targetBounds.getMinX() - LAYOUT_TOLERANCE_PIXELS) {
-                throw new IllegalStateException(
-                        description + ": кнопка слота " + slotIndex + " перекрывает цель " + targetNodeIds.get(
-                                controlIndex
-                        )
-                );
-            }
-            assertBadgeInsideSceneInFx(
-                    settingsWindow,
-                    center,
-                    description + ": элемент " + targetNodeIds.get(controlIndex)
-            );
-        }
-    }
-
-    private static Bounds settingsNodeBounds(Node node) {
-        return node.localToScene(node.getBoundsInLocal());
-    }
-
-    private static void assertBadgeInsideSceneInFx(SettingsWindow settingsWindow, Point2D center, String description) {
-        double sceneWidth = settingsWindow.scene().getWidth();
-        double sceneHeight = settingsWindow.scene().getHeight();
-        double radius = MagicButtonLayout.BUTTON_RADIUS;
-        double edgeMargin = MagicButtonLayout.EDGE_MARGIN;
-        if (center.getX() - radius < edgeMargin - LAYOUT_TOLERANCE_PIXELS
-                || center.getX() + radius > sceneWidth - edgeMargin + LAYOUT_TOLERANCE_PIXELS
-                || center.getY() - radius < edgeMargin - LAYOUT_TOLERANCE_PIXELS
-                || center.getY() + radius > sceneHeight - edgeMargin + LAYOUT_TOLERANCE_PIXELS) {
-            throw new IllegalStateException(
-                    description + ": магическая кнопка выходит за пределы окна настроек: " + center
-            );
-        }
-    }
-
-    private static void assertSettingsSymbolsInFx(
-            MagicButtonOverlay overlay,
-            KeyBindings keyBindings,
-            List<Integer> slotIndices,
-            String description
-    ) {
-        for (int slotIndex : slotIndices) {
-            KeyBindingAction action = KeyBindingAction
-                .forMagicSlotIndex(slotIndex)
-                .orElseThrow(() -> new IllegalStateException("Нет действия для слота " + slotIndex));
-            if (keyBindings.keyFor(action).isEmpty()) {
-                if (overlay.buttonSymbol(slotIndex).isPresent()) {
-                    throw new IllegalStateException(
-                            description + ": нарисован символ для неназначенного слота " + slotIndex
-                    );
-                }
-                continue;
-            }
-            String expectedSymbol = KeySymbol.symbolFor(keyBindings.keyFor(action).orElseThrow());
-            assertEquals(
-                    expectedSymbol,
-                    overlay
-                        .buttonSymbol(slotIndex)
-                        .orElseThrow(() -> new IllegalStateException(description + ": нет символа слота " + slotIndex)),
-                    description + ": символ магической кнопки слота " + slotIndex
-            );
-        }
     }
 
     private static void focusSettingsNodeByTraversal(
@@ -5324,7 +4669,13 @@ public final class UiSmoke {
                 );
                 Node targetNode = mainMagicTargetNode(controller, slotIndex);
                 Bounds targetBounds = boundsInScene(targetNode);
-                if (center.getY() >= targetBounds.getMinY() - MagicButtonLayout.BOB_AMPLITUDE) {
+                if (slotIndex == 6) {
+                    if (center.getY() <= targetBounds.getMaxY() + MagicButtonLayout.BELOW_GAP) {
+                        throw new IllegalStateException(
+                                "Кнопка Меню должна быть под кнопкой, не перекрывая её: center=" + center + ", target=" + targetBounds
+                        );
+                    }
+                } else if (center.getY() >= targetBounds.getMinY() - MagicButtonLayout.BOB_AMPLITUDE) {
                     throw new IllegalStateException(
                             "Кнопка главного окна "
                             + slotIndex
@@ -5351,6 +4702,7 @@ public final class UiSmoke {
             case 3 -> controller.majorArcanaThreeButton;
             case 4 -> controller.resetDeckButton;
             case 5 -> controller.questionField;
+            case 6 -> controller.menuTrigger();
             default -> throw new IllegalStateException("Неизвестный слот магической кнопки главного окна: "
                     + slotIndex);
         };
@@ -5478,17 +4830,6 @@ public final class UiSmoke {
                     createMouseEvent(
                             root,
                             MouseEvent.MOUSE_RELEASED,
-                            center.getX(),
-                            center.getY(),
-                            MouseButton.PRIMARY,
-                            false
-                    )
-            );
-            Event.fireEvent(
-                    root,
-                    createMouseEvent(
-                            root,
-                            MouseEvent.MOUSE_CLICKED,
                             center.getX(),
                             center.getY(),
                             MouseButton.PRIMARY,

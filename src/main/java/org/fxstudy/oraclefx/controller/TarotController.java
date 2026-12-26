@@ -148,10 +148,6 @@ public class TarotController implements AppMenuActions, SettingsWindowActions, R
         return magicOverlay == null ? Optional.empty() : magicOverlay.buttonCenter(slotIndex);
     }
 
-    public int magicButtonCount() {
-        return magicOverlay == null ? 0 : magicOverlay.buttonCount();
-    }
-
     public boolean hasActiveReading() {
         return readingFlow != null && readingFlow.hasActiveReading();
     }
@@ -160,7 +156,7 @@ public class TarotController implements AppMenuActions, SettingsWindowActions, R
         if (magicOverlay != null) {
             return;
         }
-        magicOverlay = new MagicButtonOverlay(scene, magicContext, this::keyBindings);
+        magicOverlay = new MagicButtonOverlay(scene, magicContext, this::keyBindings, this::graphicsSettings);
         appMenu.setOnVisibilityChanged(this::refreshMagicOverlay);
         new KeyboardNavigationService(scene, this::keyBindings, magicOverlay::activateSlot, magicContext::focusTargets, magicContext::handleBack, magicContext::handleConfirm, event -> settingsWindow.isShowing());
         magicOverlay.refreshNow();
@@ -286,6 +282,17 @@ public class TarotController implements AppMenuActions, SettingsWindowActions, R
     }
 
     @Override
+    public void onMagicButtonsToggleRequested() {
+        dependencies.soundEffects().playUiClick();
+        changeMagicButtonsVisible(!graphicsSettings.magicButtonsVisible());
+    }
+
+    @Override
+    public void onMagicButtonsSizeChanged(double sizePercent) {
+        changeMagicButtonsSizePercent(normalizeMagicButtonsSize(sizePercent));
+    }
+
+    @Override
     public void onKeyBindingsChanged(KeyBindings updatedKeyBindings) {
         Objects.requireNonNull(updatedKeyBindings, "updatedKeyBindings");
         keyBindings = updatedKeyBindings;
@@ -376,12 +383,39 @@ public class TarotController implements AppMenuActions, SettingsWindowActions, R
 
     private void changeParticlesEnabled(boolean particlesEnabled) {
         if (particlesEnabled != graphicsSettings.particlesEnabled()) {
-            GraphicsSettings updatedSettings = graphicsSettings.withParticlesEnabled(particlesEnabled);
-            graphicsSettings = updatedSettings;
-            dependencies.graphicsPreferences().save(updatedSettings);
-            applyGraphicsSettings(updatedSettings);
+            updateGraphicsSettings(graphicsSettings.withParticlesEnabled(particlesEnabled));
         }
         settingsWindow.refreshParticlesSelection(graphicsSettings.particlesEnabled());
+    }
+
+    private void changeMagicButtonsVisible(boolean magicButtonsVisible) {
+        if (magicButtonsVisible != graphicsSettings.magicButtonsVisible()) {
+            updateGraphicsSettings(graphicsSettings.withMagicButtonsVisible(magicButtonsVisible));
+        }
+        settingsWindow.refreshMagicButtonsSelection(graphicsSettings.magicButtonsVisible());
+    }
+
+    private void changeMagicButtonsSizePercent(int sizePercent) {
+        if (sizePercent != graphicsSettings.magicButtonsSizePercent()) {
+            updateGraphicsSettings(graphicsSettings.withMagicButtonsSizePercent(sizePercent));
+        }
+        settingsWindow.refreshMagicButtonsSize(messages, graphicsSettings.magicButtonsSizePercent());
+    }
+
+    private int normalizeMagicButtonsSize(double sliderValue) {
+        int rounded = (int) Math.round(sliderValue);
+        return Math.clamp(
+                rounded,
+                GraphicsSettings.MIN_MAGIC_BUTTONS_SIZE_PERCENT,
+                GraphicsSettings.MAX_MAGIC_BUTTONS_SIZE_PERCENT
+        );
+    }
+
+    private void updateGraphicsSettings(GraphicsSettings updatedSettings) {
+        graphicsSettings = updatedSettings;
+        dependencies.graphicsPreferences().save(updatedSettings);
+        applyGraphicsSettings(updatedSettings);
+        refreshMagicOverlay();
     }
 
     private void applyGraphicsSettings(GraphicsSettings settings) {
@@ -391,6 +425,7 @@ public class TarotController implements AppMenuActions, SettingsWindowActions, R
         if (tarot != null) {
             tarot.setParticlesEnabled(settings.particlesEnabled());
         }
+        refreshMagicOverlay();
     }
 
     private int normalizeVolume(double sliderValue) {

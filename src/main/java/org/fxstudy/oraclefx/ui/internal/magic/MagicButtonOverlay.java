@@ -20,6 +20,7 @@ import javafx.scene.input.KeyCode;
 import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.Pane;
+import org.fxstudy.oraclefx.logic.service.settings.GraphicsSettings;
 import org.fxstudy.oraclefx.logic.service.settings.KeyBindingAction;
 import org.fxstudy.oraclefx.logic.service.settings.KeyBindings;
 import org.fxstudy.oraclefx.ui.internal.KeySymbol;
@@ -38,6 +39,7 @@ public final class MagicButtonOverlay {
     private final Scene scene;
     private final MagicTargetProvider targetProvider;
     private final Supplier<KeyBindings> keyBindingsSupplier;
+    private final Supplier<GraphicsSettings> graphicsSettingsSupplier;
     private final Canvas canvas = new Canvas();
     private final AnimationTimer animationTimer;
     private final EventHandler<MouseEvent> mousePressedFilter = this::handleMousePressed;
@@ -49,16 +51,19 @@ public final class MagicButtonOverlay {
     private Map<Integer, String> currentSymbols = Map.of();
     private int pressedSlotIndex = -1;
     private boolean wasBadgePress;
+    private double currentScale = MagicButtonLayout.DEFAULT_SCALE;
     private long lastFrameNanos;
 
     public MagicButtonOverlay(
             Scene scene,
             MagicTargetProvider targetProvider,
-            Supplier<KeyBindings> keyBindingsSupplier
+            Supplier<KeyBindings> keyBindingsSupplier,
+            Supplier<GraphicsSettings> graphicsSettingsSupplier
     ) {
         this.scene = Objects.requireNonNull(scene, "scene");
         this.targetProvider = Objects.requireNonNull(targetProvider, "targetProvider");
         this.keyBindingsSupplier = Objects.requireNonNull(keyBindingsSupplier, "keyBindingsSupplier");
+        this.graphicsSettingsSupplier = Objects.requireNonNull(graphicsSettingsSupplier, "graphicsSettingsSupplier");
         canvas.setId(CANVAS_ID);
         canvas.setMouseTransparent(true);
         canvas.setPickOnBounds(false);
@@ -103,11 +108,21 @@ public final class MagicButtonOverlay {
     }
 
     /**
+     * Текущий радиус отрисовываемой магической кнопки с учётом настройки размера.
+     */
+    public double buttonRadius() {
+        return MagicButtonLayout.buttonRadius(currentScale);
+    }
+
+    /**
      * Активирует видимую цель слота по позиционному индексу; используется
      * клавиатурной службой и общим действием магической кнопки.
      */
     public boolean activateSlot(int slotIndex) {
         refreshNow();
+        if (!isCurrentSettingsVisible()) {
+            return false;
+        }
         MagicTarget target = currentTargets.get(slotIndex);
         if (target == null) {
             return false;
@@ -135,6 +150,16 @@ public final class MagicButtonOverlay {
             canvas.relocate(0.0, 0.0);
         }
         bringCanvasToFront();
+        GraphicsSettings graphicsSettings = graphicsSettingsSupplier.get();
+        if (graphicsSettings == null) {
+            graphicsSettings = GraphicsSettings.defaults();
+        }
+        currentScale = graphicsSettings.magicButtonsScale();
+        if (!graphicsSettings.magicButtonsVisible()) {
+            clearPressedState();
+            renderEmpty(sceneWidth, sceneHeight);
+            return;
+        }
         KeyBindings keyBindings = keyBindingsSupplier.get();
         if (keyBindings == null) {
             renderEmpty(sceneWidth, sceneHeight);
@@ -164,22 +189,23 @@ public final class MagicButtonOverlay {
                 continue;
             }
             Bounds bounds = target.sceneBounds();
-            Point2D baseCenter = MagicButtonLayout.centerFor(bounds, target.placement(), sceneWidth, sceneHeight);
+            Point2D baseCenter =
+                    MagicButtonLayout.centerFor(bounds, target.placement(), sceneWidth, sceneHeight, currentScale);
             double bobOffset = Math.sin(
                     elapsedSeconds * FULL_TURN_RADIANS / BOB_PERIOD_SECONDS + slotIndex * BOB_PHASE_STEP
-            ) * MagicButtonLayout.BOB_AMPLITUDE;
-            Point2D center =
-                    MagicButtonLayout.clampCenter(
-                            baseCenter.getX(),
-                            baseCenter.getY() + bobOffset,
-                            sceneWidth,
-                            sceneHeight
+            ) * MagicButtonLayout.bobAmplitude(currentScale);
+            Point2D center = MagicButtonLayout.clampCenter(
+                    baseCenter.getX(),
+                    baseCenter.getY() + bobOffset,
+                    sceneWidth,
+                    sceneHeight,
+                    currentScale
             );
             String symbol = KeySymbol.symbolFor(keyCode.get());
             nextTargets.put(slotIndex, target);
             nextCenters.put(slotIndex, center);
             nextSymbols.put(slotIndex, symbol);
-            visuals.add(new MagicButtonVisual(slotIndex, center, symbol, slotIndex == pressedSlotIndex));
+            visuals.add(new MagicButtonVisual(slotIndex, center, symbol, slotIndex == pressedSlotIndex, currentScale));
         }
         currentTargets = nextTargets;
         currentCenters = nextCenters;
@@ -187,12 +213,9 @@ public final class MagicButtonOverlay {
         MagicButtonRenderer.paint(canvas.getGraphicsContext2D(), sceneWidth, sceneHeight, visuals);
     }
 
-    /**
-     * Проверяет, находится ли событие мыши внутри хитбокса магической кнопки.
-     */
-    public boolean isClickOnBadge(MouseEvent event) {
-        Objects.requireNonNull(event, "event");
-        return findHitSlot(scenePoint(event)).isPresent();
+    private boolean isCurrentSettingsVisible() {
+        GraphicsSettings graphicsSettings = graphicsSettingsSupplier.get();
+        return graphicsSettings == null || graphicsSettings.magicButtonsVisible();
     }
 
     private void renderEmpty(double sceneWidth, double sceneHeight) {
@@ -230,34 +253,31 @@ public final class MagicButtonOverlay {
             wasBadgePress = true;
             event.consume();
         } else {
-            pressedSlotIndex = -1;
-            wasBadgePress = false;
+            clearPressedState();
         }
     }
 
     private void handleMouseReleased(MouseEvent event) {
-        if (event.getButton() == MouseButton.PRIMARY && pressedSlotIndex >= 0) {
-            pressedSlotIndex = -1;
-            event.consume();
+        if (event.getButton() != MouseButton.PRIMARY || pressedSlotIndex < 0) {
+            return;
+        }
+        int pressedSlot = pressedSlotIndex;
+        pressedSlotIndex = -1;
+        refreshNow();
+        OptionalInt releaseHit = findHitSlot(scenePoint(event));
+        event.consume();
+        if (releaseHit.isPresent() && releaseHit.getAsInt() == pressedSlot) {
+            MagicTarget target = currentTargets.get(pressedSlot);
+            if (target != null) {
+                target.action().run();
+                refreshNow();
+            }
         }
     }
 
     private void handleMouseClicked(MouseEvent event) {
         if (event.getButton() != MouseButton.PRIMARY) {
-            wasBadgePress = false;
-            return;
-        }
-        refreshNow();
-        OptionalInt hitSlot = findHitSlot(scenePoint(event));
-        if (hitSlot.isPresent()) {
-            event.consume();
-            wasBadgePress = false;
-            pressedSlotIndex = -1;
-            MagicTarget target = currentTargets.get(hitSlot.getAsInt());
-            if (target != null) {
-                target.action().run();
-                refreshNow();
-            }
+            clearPressedState();
             return;
         }
         if (wasBadgePress) {
@@ -266,9 +286,14 @@ public final class MagicButtonOverlay {
         }
     }
 
+    private void clearPressedState() {
+        pressedSlotIndex = -1;
+        wasBadgePress = false;
+    }
+
     private OptionalInt findHitSlot(Point2D scenePoint) {
         for (Map.Entry<Integer, Point2D> entry : currentCenters.entrySet()) {
-            if (MagicButtonLayout.contains(entry.getValue(), scenePoint.getX(), scenePoint.getY())) {
+            if (MagicButtonLayout.contains(entry.getValue(), scenePoint.getX(), scenePoint.getY(), currentScale)) {
                 return OptionalInt.of(entry.getKey());
             }
         }

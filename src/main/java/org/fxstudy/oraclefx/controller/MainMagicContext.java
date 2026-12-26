@@ -20,6 +20,7 @@ import org.fxstudy.oraclefx.ui.internal.magic.MagicTargetProvider;
  */
 final class MainMagicContext implements MagicTargetProvider {
     private static final int QUESTION_FIELD_SLOT = 5;
+    private static final int MENU_TRIGGER_SLOT = 6;
     private final TarotController controller;
     private final AppMenu appMenu;
     private final SettingsWindow settingsWindow;
@@ -139,6 +140,7 @@ final class MainMagicContext implements MagicTargetProvider {
                 MagicPlacement.ABOVE,
                 this::focusQuestionField
         );
+        addNodeTarget(targets, MENU_TRIGGER_SLOT, controller.menuTrigger(), MagicPlacement.BELOW, appMenu::toggle);
         return targets;
     }
 

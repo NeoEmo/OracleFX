@@ -421,25 +421,31 @@
 }
 
 .settings-window-close-button {
+    -fx-alignment: center;
     -fx-background-color: transparent;
     -fx-background-radius: 50%;
     -fx-background-insets: 0;
     -fx-border-color: -app-gold-border-soft;
     -fx-border-radius: 50%;
     -fx-border-width: 1.2;
-    -fx-text-fill: -app-text-gold;
-    -fx-font-family: "PT Serif", serif;
-    -fx-font-size: 20px;
-    -fx-font-weight: bold;
-    -fx-padding: 0 0 2 0;
+    -fx-padding: 0;
     -fx-effect: null;
+}
+
+.settings-window-close-icon {
+    -fx-stroke: -app-text-gold;
+    -fx-fill: transparent;
+    -fx-stroke-width: 2.2;
 }
 
 .settings-window-close-button:hover {
     -fx-background-color: -app-close-hover-background;
     -fx-border-color: -app-danger-border;
-    -fx-text-fill: -app-cream;
     -fx-effect: dropshadow(gaussian, -app-danger-glow, 10, 0.25, 0, 0);
+}
+
+.settings-window-close-button:hover .settings-window-close-icon {
+    -fx-stroke: -app-cream;
 }
 
 .settings-window-close-button:pressed {
@@ -450,6 +456,10 @@
 .settings-window-close-button:focused {
     -fx-border-color: -app-teal-focus-border;
     -fx-effect: dropshadow(gaussian, -app-teal-focus-glow, 12, 0.25, 0, 0);
+}
+
+.settings-window-close-button:focused .settings-window-close-icon {
+    -fx-stroke: -app-cream;
 }
 
 .settings-tabs {
@@ -519,7 +529,7 @@
 
 .settings-tab-content {
     -fx-spacing: 10;
-    -fx-padding: 4 4 4 30;
+    -fx-padding: 4;
 }
 
 .settings-section-caption {

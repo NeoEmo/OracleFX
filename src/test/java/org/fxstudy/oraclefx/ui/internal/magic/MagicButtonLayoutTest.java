@@ -77,6 +77,41 @@ class MagicButtonLayoutTest {
     }
 
     @Test
+    void placesBadgeBelowTargetCenteredHorizontally() {
+        Point2D center = MagicButtonLayout.centerFor(TARGET_BOUNDS, MagicPlacement.BELOW, SCENE_WIDTH, SCENE_HEIGHT);
+
+        Assertions.assertEquals(140.0, center.getX(), 0.0001);
+        Assertions.assertEquals(
+                130.0 + MagicButtonLayout.BELOW_GAP + MagicButtonLayout.BUTTON_RADIUS,
+                center.getY(),
+                0.0001
+        );
+    }
+
+    @Test
+    void scalesButtonGeometryAndHitRadius() {
+        Point2D center =
+                MagicButtonLayout.centerFor(TARGET_BOUNDS, MagicPlacement.ABOVE, SCENE_WIDTH, SCENE_HEIGHT, 1.5);
+        Assertions.assertEquals(
+                100.0 - MagicButtonLayout.ABOVE_GAP - MagicButtonLayout.BUTTON_RADIUS * 1.5,
+                center.getY(),
+                0.0001
+        );
+        Assertions.assertTrue(MagicButtonLayout.contains(
+                new Point2D(100.0, 100.0),
+                100.0 + MagicButtonLayout.HIT_RADIUS * 1.5,
+                100.0,
+                1.5
+        ));
+        Assertions.assertFalse(MagicButtonLayout.contains(
+                new Point2D(100.0, 100.0),
+                100.0 + MagicButtonLayout.HIT_RADIUS * 1.5 + 0.1,
+                100.0,
+                1.5
+        ));
+    }
+
+    @Test
     void detectsHitsOnlyInsideButtonHitRadius() {
         Point2D center = new Point2D(100.0, 100.0);
 

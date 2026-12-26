@@ -98,6 +98,10 @@ class MessagesTest {
         Assertions.assertEquals("Settings", english.settingsWindowTitle());
         Assertions.assertEquals("Закрыть", russian.settingsCloseLabel());
         Assertions.assertEquals("Close", english.settingsCloseLabel());
+        Assertions.assertEquals("Магические кнопки", russian.magicButtonsLabel());
+        Assertions.assertEquals("Magic buttons", english.magicButtonsLabel());
+        Assertions.assertEquals("Размер магических кнопок", russian.magicButtonsSizeLabel());
+        Assertions.assertEquals("Magic button size", english.magicButtonsSizeLabel());
         Assertions.assertEquals("Звук", russian.settingsSoundTabLabel());
         Assertions.assertEquals("Sound", english.settingsSoundTabLabel());
         Assertions.assertEquals("Графика", russian.settingsGraphicsTabLabel());

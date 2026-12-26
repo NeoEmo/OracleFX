@@ -26,6 +26,7 @@ import org.fxstudy.oraclefx.logic.service.settings.KeyBindingAction;
 import org.fxstudy.oraclefx.logic.service.settings.KeyBindings;
 import org.fxstudy.oraclefx.ui.internal.AppCursors;
 import org.fxstudy.oraclefx.ui.internal.KeySymbol;
+import org.fxstudy.oraclefx.ui.internal.SmoothScroller;
 
 /**
  * Вкладка «Управление»: список всех действий с текущими клавишами, захват новой
@@ -56,6 +57,7 @@ final class KeyBindingsPanel {
     private final StackPane root;
     private final VBox actionList;
     private final ScrollPane scrollPane;
+    private final SmoothScroller smoothScroller;
     private final Label captureStatusLabel;
     private final Button resetButton;
     private final StackPane conflictOverlay;
@@ -74,7 +76,6 @@ final class KeyBindingsPanel {
     private KeyCode pendingKey;
     private KeyBindingAction pendingConflictingAction;
     private KeyCode swallowedReleaseKey;
-    private Runnable onStateChanged = () -> {};
 
     KeyBindingsPanel(KeyBindingsActions actions, Messages initialMessages, KeyBindings initialKeyBindings) {
         this.actions = Objects.requireNonNull(actions, "actions");
@@ -99,6 +100,7 @@ final class KeyBindingsPanel {
         scrollPane.setFitToWidth(true);
         scrollPane.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
         scrollPane.setVbarPolicy(ScrollPane.ScrollBarPolicy.AS_NEEDED);
+        smoothScroller = new SmoothScroller(scrollPane);
         VBox.setVgrow(scrollPane, Priority.ALWAYS);
         registerNode(scrollPane);
         captureStatusLabel = new Label();
@@ -132,28 +134,15 @@ final class KeyBindingsPanel {
         return nodesById.get(nodeId);
     }
 
-    void setOnStateChanged(Runnable listener) {
-        onStateChanged = Objects.requireNonNull(listener, "listener");
-    }
-
-    List<SettingsMagicControl> magicControls() {
-        List<SettingsMagicControl> controls = new ArrayList<>();
-        for (KeyBindingAction action : KeyBindingAction.values()) {
-            HBox row = actionRows.get(action);
-            Button keyButton = keyButtons.get(action);
-            controls.add(new SettingsMagicControl(row, keyButton::fire, keyButton));
-        }
-        controls.add(new SettingsMagicControl(resetButton, resetButton::fire, resetButton));
-        return List.copyOf(controls);
-    }
-
     List<Node> focusTargets() {
         List<Node> targets = new ArrayList<>();
-        for (SettingsMagicControl control : magicControls()) {
-            if (control.focusNode() != null) {
-                targets.add(control.focusNode());
+        for (KeyBindingAction action : KeyBindingAction.values()) {
+            Button keyButton = keyButtons.get(action);
+            if (keyButton != null) {
+                targets.add(keyButton);
             }
         }
+        targets.add(resetButton);
         return List.copyOf(targets);
     }
 
@@ -166,20 +155,11 @@ final class KeyBindingsPanel {
     }
 
     void resetScrollPosition() {
-        scrollPane.setVvalue(0.0);
+        smoothScroller.scrollToStart();
     }
 
-    Bounds visibleViewportBoundsInScene() {
-        if (scrollPane.getScene() == null) {
-            return null;
-        }
-        Node viewportNode = scrollPane.lookup(".viewport");
-        Node boundsNode = viewportNode != null ? viewportNode : scrollPane;
-        Bounds bounds = boundsNode.localToScene(boundsNode.getBoundsInLocal());
-        if (bounds == null || bounds.getWidth() <= 0.0 || bounds.getHeight() <= 0.0) {
-            return null;
-        }
-        return bounds;
+    void scrollByPage(int pageDirection) {
+        smoothScroller.scrollByPage(pageDirection);
     }
 
     void refresh(Messages updatedMessages, KeyBindings updatedKeyBindings) {
@@ -436,7 +416,6 @@ final class KeyBindingsPanel {
         }
         replaceButton.setDefaultButton(isConfirmingConflict);
         setVisibleAndManaged(conflictOverlay, isConfirmingConflict);
-        onStateChanged.run();
     }
 
     private String keyText(Optional<KeyCode> key) {

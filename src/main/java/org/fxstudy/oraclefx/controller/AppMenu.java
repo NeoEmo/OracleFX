@@ -5,10 +5,6 @@ import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
-import javafx.animation.Interpolator;
-import javafx.animation.KeyFrame;
-import javafx.animation.KeyValue;
-import javafx.animation.Timeline;
 import javafx.application.Platform;
 import javafx.css.PseudoClass;
 import javafx.event.EventHandler;
@@ -30,10 +26,10 @@ import javafx.scene.layout.Pane;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
-import javafx.util.Duration;
 import org.fxstudy.oraclefx.logic.service.i18n.Messages;
 import org.fxstudy.oraclefx.logic.service.link.ExternalLink;
 import org.fxstudy.oraclefx.ui.internal.AppCursors;
+import org.fxstudy.oraclefx.ui.internal.SmoothScroller;
 
 /**
  * Управляемое выпадающее меню приложения внутри сцены главного окна.
@@ -58,8 +54,6 @@ public final class AppMenu {
     private static final double MENU_WINDOW_MARGIN_PIXELS = 12.0;
     private static final double MENU_PANEL_VERTICAL_PADDING_PIXELS = 12.0;
     private static final double MENU_MIN_VIEWPORT_HEIGHT_PIXELS = 72.0;
-    private static final double MENU_PAGE_OVERLAP_RATIO = 0.15;
-    private static final Duration MENU_SCROLL_DURATION = Duration.millis(180.0);
     private static final PseudoClass SHOWING_PSEUDO_CLASS = PseudoClass.getPseudoClass("showing");
     private final MenuButton trigger;
     private final AppMenuActions actions;
@@ -73,7 +67,7 @@ public final class AppMenu {
     private Scene attachedScene;
     private boolean isOpen;
     private boolean isUpdatingTriggerShowing;
-    private Timeline scrollTimeline;
+    private final SmoothScroller smoothScroller;
     private Runnable onVisibilityChanged = () -> {};
     private final EventHandler<MouseEvent> outsideClickFilter = this::handleSceneMousePressed;
     private final EventHandler<KeyEvent> menuKeyFilter = this::handleSceneKeyPressed;
@@ -102,6 +96,7 @@ public final class AppMenu {
         scrollPane.setPannable(false);
         scrollPane.setFocusTraversable(false);
         panel.getChildren().add(scrollPane);
+        smoothScroller = new SmoothScroller(scrollPane);
         settingsItem = createMenuItem(SETTINGS_ITEM_ID, actions::onSettingsRequested);
         exitItem = createMenuItem(EXIT_ITEM_ID, actions::onExitRequested);
         itemButtons.add(settingsItem);
@@ -139,8 +134,7 @@ public final class AppMenu {
             return;
         }
         isOpen = true;
-        stopScrollAnimation();
-        scrollPane.setVvalue(0.0);
+        smoothScroller.scrollToStart();
         panel.setManaged(true);
         panel.setVisible(true);
         panel.setMouseTransparent(false);
@@ -162,7 +156,7 @@ public final class AppMenu {
             return;
         }
         isOpen = false;
-        stopScrollAnimation();
+        smoothScroller.stop();
         panel.setVisible(false);
         panel.setManaged(false);
         trigger.pseudoClassStateChanged(SHOWING_PSEUDO_CLASS, false);
@@ -385,43 +379,7 @@ public final class AppMenu {
     }
 
     public void scrollByPage(int pageDirection) {
-        if (pageDirection == 0) {
-            return;
-        }
-        Bounds viewportBounds = scrollPane.getViewportBounds();
-        double viewportHeight = viewportBounds == null ? 0.0 : viewportBounds.getHeight();
-        double contentHeight = content.getBoundsInLocal().getHeight();
-        double scrollableHeight = contentHeight - viewportHeight;
-        if (viewportHeight <= 0.0 || scrollableHeight <= 1.0) {
-            return;
-        }
-        double pagePixels = viewportHeight * (1.0 - MENU_PAGE_OVERLAP_RATIO);
-        double currentValue = scrollPane.getVvalue();
-        double deltaValue = Math.signum(pageDirection) * pagePixels / scrollableHeight;
-        double targetValue = Math.clamp(currentValue + deltaValue, 0.0, 1.0);
-        animateScrollTo(targetValue);
-    }
-
-    private void animateScrollTo(double targetValue) {
-        stopScrollAnimation();
-        if (Math.abs(scrollPane.getVvalue() - targetValue) < 0.0001) {
-            return;
-        }
-        scrollTimeline = new Timeline(
-                new KeyFrame(
-                        MENU_SCROLL_DURATION,
-                        new KeyValue(scrollPane.vvalueProperty(), targetValue, Interpolator.EASE_BOTH)
-                )
-        );
-        scrollTimeline.setOnFinished(event -> scrollTimeline = null);
-        scrollTimeline.play();
-    }
-
-    private void stopScrollAnimation() {
-        if (scrollTimeline != null) {
-            scrollTimeline.stop();
-            scrollTimeline = null;
-        }
+        smoothScroller.scrollByPage(pageDirection);
     }
 
     private void closeAndFocusTrigger() {

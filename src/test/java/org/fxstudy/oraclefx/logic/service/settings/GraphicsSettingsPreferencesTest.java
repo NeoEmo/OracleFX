@@ -31,13 +31,41 @@ class GraphicsSettingsPreferencesTest {
     }
 
     @Test
-    void savesAndLoadsDisabledParticles() {
-        GraphicsSettings selected = GraphicsSettings.defaults().withParticlesEnabled(false);
+    void savesAndLoadsDisabledParticlesAndMagicButtonOptions() {
+        GraphicsSettings selected = GraphicsSettings
+            .defaults()
+            .withParticlesEnabled(false)
+            .withMagicButtonsVisible(false)
+            .withMagicButtonsSizePercent(140);
         GraphicsSettingsPreferences firstLaunch = new GraphicsSettingsPreferences(node);
         firstLaunch.save(selected);
 
         GraphicsSettingsPreferences nextLaunch = new GraphicsSettingsPreferences(node);
         Assertions.assertEquals(selected, nextLaunch.load());
+    }
+
+    @Test
+    void fallsBackForCorruptedMagicButtonVisibilityAndSize() {
+        node.put(GraphicsSettingsPreferences.MAGIC_BUTTONS_VISIBLE_KEY, "maybe");
+        node.put(GraphicsSettingsPreferences.MAGIC_BUTTONS_SIZE_KEY, "not-a-number");
+        GraphicsSettings loaded = new GraphicsSettingsPreferences(node).load();
+        Assertions.assertTrue(loaded.magicButtonsVisible());
+        Assertions.assertEquals(GraphicsSettings.DEFAULT_MAGIC_BUTTONS_SIZE_PERCENT, loaded.magicButtonsSizePercent());
+
+        for (String outOfRange : new String[] {"59", "141", "0", "-1", ""}) {
+            node.put(GraphicsSettingsPreferences.MAGIC_BUTTONS_SIZE_KEY, outOfRange);
+            Assertions.assertEquals(
+                    GraphicsSettings.DEFAULT_MAGIC_BUTTONS_SIZE_PERCENT,
+                    new GraphicsSettingsPreferences(node).load().magicButtonsSizePercent(),
+                    "размер вне диапазона: '" + outOfRange + "'"
+            );
+        }
+
+        node.put(GraphicsSettingsPreferences.MAGIC_BUTTONS_SIZE_KEY, " 125 ");
+        node.put(GraphicsSettingsPreferences.MAGIC_BUTTONS_VISIBLE_KEY, " FALSE ");
+        GraphicsSettings valid = new GraphicsSettingsPreferences(node).load();
+        Assertions.assertEquals(125, valid.magicButtonsSizePercent());
+        Assertions.assertFalse(valid.magicButtonsVisible());
     }
 
     @Test
@@ -87,7 +115,11 @@ class GraphicsSettingsPreferencesTest {
         InterfaceLanguage language = InterfaceLanguage.EN;
         SoundSettings sound = new SoundSettings(72, 48, true, MusicTheme.FORTUNE_TELLERS_CHAMBER);
         KeyBindings keyBindings = KeyBindings.defaults().withKey(KeyBindingAction.MAGIC_SLOT_1, KeyCode.Q);
-        GraphicsSettings graphics = GraphicsSettings.defaults().withParticlesEnabled(false);
+        GraphicsSettings graphics = GraphicsSettings
+            .defaults()
+            .withParticlesEnabled(false)
+            .withMagicButtonsVisible(false)
+            .withMagicButtonsSizePercent(80);
 
         languagePreferences.save(language);
         soundPreferences.save(sound);

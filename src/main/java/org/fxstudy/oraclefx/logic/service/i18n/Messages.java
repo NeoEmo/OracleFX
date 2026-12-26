@@ -105,6 +105,14 @@ public final class Messages {
         return text("settings.graphics.particles");
     }
 
+    public String magicButtonsLabel() {
+        return text("settings.graphics.magicButtons");
+    }
+
+    public String magicButtonsSizeLabel() {
+        return text("settings.graphics.magicButtonSize");
+    }
+
     public String languageLabel() {
         return text("settings.language");
     }

@@ -4,19 +4,17 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.EnumMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
-import javafx.application.Platform;
-import javafx.geometry.BoundingBox;
 import javafx.geometry.Bounds;
-import javafx.geometry.Insets;
-import javafx.geometry.Point2D;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
 import javafx.scene.control.CheckBox;
+import javafx.scene.control.ContentDisplay;
 import javafx.scene.control.Label;
 import javafx.scene.control.RadioButton;
 import javafx.scene.control.Slider;
@@ -33,6 +31,9 @@ import javafx.scene.layout.Priority;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
+import javafx.scene.shape.SVGPath;
+import javafx.scene.shape.StrokeLineCap;
+import javafx.scene.shape.StrokeLineJoin;
 import javafx.stage.Modality;
 import javafx.stage.Stage;
 import javafx.stage.StageStyle;
@@ -45,14 +46,13 @@ import org.fxstudy.oraclefx.logic.service.settings.MusicTheme;
 import org.fxstudy.oraclefx.logic.service.settings.SoundSettings;
 import org.fxstudy.oraclefx.ui.internal.AppCursors;
 import org.fxstudy.oraclefx.ui.internal.magic.KeyboardNavigationService;
-import org.fxstudy.oraclefx.ui.internal.magic.MagicButtonOverlay;
 
 /**
  * Модальное окно настроек приложения с вкладками «Звук», «Графика»,
  * «Управление» и «Приложение». Содержимое вкладок строится кодом и
  * стилизуется темой главного окна; вкладки доступны для расширения
  * следующими тикетами, а подписи обновляются на лету при смене языка.
- * Окно использует общий слой магических кнопок и единую клавиатурную службу.
+ * Окно использует классическую клавиатурную навигацию без магических кнопок.
  */
 public final class SettingsWindow {
     public static final String HEADER_ID = "settings-window-title";
@@ -76,9 +76,9 @@ public final class SettingsWindow {
     private static final String HEADER_BAR_STYLE_CLASS = "settings-window-header-bar";
     private static final String HEADER_STYLE_CLASS = "settings-window-header";
     private static final String CLOSE_BUTTON_STYLE_CLASS = "settings-window-close-button";
+    private static final String CLOSE_ICON_STYLE_CLASS = "settings-window-close-icon";
     private static final String TAB_PANE_STYLE_CLASS = "settings-tabs";
     private static final String TAB_CONTENT_STYLE_CLASS = "settings-tab-content";
-    private static final String TAB_CONTENT_AREA_STYLE_CLASS = "tab-content-area";
     private static final String RADIO_STYLE_CLASS = "settings-radio";
     private static final String CHECK_STYLE_CLASS = "settings-check";
     private static final String VOLUME_CONTROL_STYLE_CLASS = "settings-volume-control";
@@ -93,6 +93,10 @@ public final class SettingsWindow {
     private static final String LANGUAGE_ITEM_ID_PREFIX = "language-";
     private static final String THEME_ITEM_ID_PREFIX = "theme-";
     public static final String PARTICLES_TOGGLE_ID = "particlesToggle";
+    public static final String MAGIC_BUTTONS_TOGGLE_ID = "magicButtonsToggle";
+    public static final String MAGIC_BUTTONS_SIZE_CAPTION_ID = "magicButtonsSizeCaption";
+    public static final String MAGIC_BUTTONS_SIZE_SLIDER_ID = "magicButtonsSizeSlider";
+    public static final String MAGIC_BUTTONS_SIZE_VALUE_ID = "magicButtonsSizeValue";
     private static final String MUTE_ITEM_ID = "mute-toggle";
     private static final String ORACLE_SPEECH_ITEM_ID = "oracleSpeechToggle";
     private static final String MUSIC_THEME_CAPTION_ID = "musicThemeCaption";
@@ -109,9 +113,13 @@ public final class SettingsWindow {
     private static final double WINDOW_HEIGHT = 620.0;
     private static final double MIN_WINDOW_WIDTH = 600.0;
     private static final double MIN_WINDOW_HEIGHT = 440.0;
-    private static final double TAB_BADGE_TOP_RESERVE = 34.0;
+    private static final double CLOSE_BUTTON_DIAMETER = 32.0;
+    private static final double CLOSE_ICON_ARM_RADIUS = 6.0;
+    private static final double CLOSE_ICON_STROKE_WIDTH = 2.2;
     private static final double VOLUME_BLOCK_INCREMENT = 5.0;
     private static final double VOLUME_MAJOR_TICK_UNIT = 25.0;
+    private static final double MAGIC_BUTTON_SIZE_BLOCK_INCREMENT = 5.0;
+    private static final double MAGIC_BUTTON_SIZE_MAJOR_TICK_UNIT = 20.0;
     private static final double VOLUME_SLIDER_PREF_WIDTH = 240.0;
     private static final double VOLUME_VALUE_MIN_WIDTH = 44.0;
     private static final double VOLUME_ROW_SPACING = 8.0;
@@ -122,6 +130,7 @@ public final class SettingsWindow {
     private final StackPane headerBar;
     private final Label headerLabel;
     private final Button closeButton;
+    private final SVGPath closeIcon;
     private final TabPane tabPane;
     private final Map<SettingsTab, Tab> tabs = new EnumMap<>(SettingsTab.class);
     private final Map<SettingsTab, VBox> tabContents = new EnumMap<>(SettingsTab.class);
@@ -140,10 +149,13 @@ public final class SettingsWindow {
     private final CheckBox muteCheckBox;
     private final CheckBox oracleSpeechCheckBox;
     private final CheckBox particlesCheckBox;
+    private final CheckBox magicButtonsCheckBox;
+    private final Label magicButtonsSizeCaption;
+    private final Label magicButtonsSizeValue;
+    private final Slider magicButtonsSizeSlider;
     private final Label languageCaption;
     private final Button exitButton;
     private final KeyBindingsPanel keyBindingsPanel;
-    private final MagicButtonOverlay magicOverlay;
     private boolean ownerInitialized;
     private boolean positionInitialized;
     private boolean isRefreshing;
@@ -171,12 +183,15 @@ public final class SettingsWindow {
         headerLabel.getStyleClass().add(HEADER_STYLE_CLASS);
         headerLabel.setMaxWidth(Double.MAX_VALUE);
         headerLabel.setAlignment(Pos.CENTER);
-        closeButton = new Button("×");
+        closeIcon = createCloseIcon();
+        closeButton = new Button();
         closeButton.setId(CLOSE_BUTTON_ID);
         closeButton.getStyleClass().add(CLOSE_BUTTON_STYLE_CLASS);
+        closeButton.setGraphic(closeIcon);
+        closeButton.setContentDisplay(ContentDisplay.GRAPHIC_ONLY);
         closeButton.setFocusTraversable(true);
-        closeButton.setMinSize(32.0, 32.0);
-        closeButton.setPrefSize(32.0, 32.0);
+        closeButton.setMinSize(CLOSE_BUTTON_DIAMETER, CLOSE_BUTTON_DIAMETER);
+        closeButton.setPrefSize(CLOSE_BUTTON_DIAMETER, CLOSE_BUTTON_DIAMETER);
         closeButton.setAccessibleText(initialMessages.settingsCloseLabel());
         closeButton.setTooltip(new Tooltip(initialMessages.settingsCloseLabel()));
         closeButton.setOnAction(event -> hide());
@@ -192,7 +207,6 @@ public final class SettingsWindow {
         tabPane.setId(TAB_PANE_ID);
         tabPane.getStyleClass().add(TAB_PANE_STYLE_CLASS);
         tabPane.setTabClosingPolicy(TabPane.TabClosingPolicy.UNAVAILABLE);
-        VBox.setMargin(tabPane, new Insets(TAB_BADGE_TOP_RESERVE, 0.0, 0.0, 0.0));
         musicThemeCaption = new Label();
         musicThemeCaption.setId(MUSIC_THEME_CAPTION_ID);
         musicThemeCaption.getStyleClass().add(SECTION_CAPTION_STYLE_CLASS);
@@ -227,6 +241,29 @@ public final class SettingsWindow {
         particlesCheckBox.setSelected(graphicsSettings.particlesEnabled());
         particlesCheckBox.setOnAction(event -> actions.onParticlesToggleRequested());
         AppCursors.applyInteractiveCursor(particlesCheckBox);
+        magicButtonsCheckBox = new CheckBox();
+        magicButtonsCheckBox.setId(MAGIC_BUTTONS_TOGGLE_ID);
+        magicButtonsCheckBox.getStyleClass().add(CHECK_STYLE_CLASS);
+        magicButtonsCheckBox.setSelected(graphicsSettings.magicButtonsVisible());
+        magicButtonsCheckBox.setOnAction(event -> actions.onMagicButtonsToggleRequested());
+        AppCursors.applyInteractiveCursor(magicButtonsCheckBox);
+        magicButtonsSizeCaption = createVolumeCaption(MAGIC_BUTTONS_SIZE_CAPTION_ID);
+        magicButtonsSizeValue = createVolumeValue(MAGIC_BUTTONS_SIZE_VALUE_ID);
+        magicButtonsSizeSlider = new Slider(
+                GraphicsSettings.MIN_MAGIC_BUTTONS_SIZE_PERCENT,
+                GraphicsSettings.MAX_MAGIC_BUTTONS_SIZE_PERCENT,
+                graphicsSettings.magicButtonsSizePercent()
+        );
+        magicButtonsSizeSlider.setId(MAGIC_BUTTONS_SIZE_SLIDER_ID);
+        magicButtonsSizeSlider.setBlockIncrement(MAGIC_BUTTON_SIZE_BLOCK_INCREMENT);
+        magicButtonsSizeSlider.setMajorTickUnit(MAGIC_BUTTON_SIZE_MAJOR_TICK_UNIT);
+        magicButtonsSizeSlider.setMinorTickCount(0);
+        magicButtonsSizeSlider.setPrefWidth(VOLUME_SLIDER_PREF_WIDTH);
+        magicButtonsSizeSlider.getStyleClass().add(SLIDER_STYLE_CLASS);
+        magicButtonsSizeSlider
+            .valueProperty()
+            .addListener((observable, oldValue, newValue) -> notifyMagicButtonsSizeChanged(newValue.doubleValue()));
+        AppCursors.applyInteractiveCursor(magicButtonsSizeSlider);
         exitButton = new Button();
         exitButton.setId(EXIT_BUTTON_ID);
         exitButton.getStyleClass().add(EXIT_BUTTON_STYLE_CLASS);
@@ -240,7 +277,6 @@ public final class SettingsWindow {
                 if (selectedTab != tabs.get(SettingsTab.CONTROLS)) {
                     keyBindingsPanel.cancelPendingInteraction();
                 }
-                scheduleMagicOverlayRefresh();
             });
         HBox footer = new HBox();
         footer.getStyleClass().add(FOOTER_STYLE_CLASS);
@@ -256,6 +292,16 @@ public final class SettingsWindow {
         scene.addEventFilter(KeyEvent.KEY_PRESSED, event -> {
             if (keyBindingsPanel.handleKeyPressed(event)) {
                 event.consume();
+                return;
+            }
+            if (!keyBindingsPanel.isConfirmingConflict() && activeTab() == SettingsTab.CONTROLS) {
+                if (event.getCode() == KeyCode.PAGE_UP) {
+                    keyBindingsPanel.scrollByPage(-1);
+                    event.consume();
+                } else if (event.getCode() == KeyCode.PAGE_DOWN) {
+                    keyBindingsPanel.scrollByPage(1);
+                    event.consume();
+                }
             }
         });
         scene.addEventFilter(KeyEvent.KEY_RELEASED, event -> {
@@ -270,23 +316,8 @@ public final class SettingsWindow {
         stage.setMinWidth(MIN_WINDOW_WIDTH);
         stage.setMinHeight(MIN_WINDOW_HEIGHT);
         stage.setOnCloseRequest(event -> hide());
-        SettingsMagicContext magicContext = new SettingsMagicContext(this, keyBindingsPanel);
-        magicOverlay = new MagicButtonOverlay(scene, magicContext, keyBindingsPanel::keyBindings);
-        keyBindingsPanel.setOnStateChanged(this::refreshMagicOverlay);
-        new KeyboardNavigationService(scene, keyBindingsPanel::keyBindings, magicOverlay::activateSlot, magicContext::focusTargets, magicContext::handleBack, magicContext::handleConfirm, event -> keyBindingsPanel.isCapturing());
-        scene
-            .widthProperty()
-            .addListener((observable, oldWidth, newWidth) -> scheduleMagicOverlayRefresh());
-        scene
-            .heightProperty()
-            .addListener((observable, oldHeight, newHeight) -> scheduleMagicOverlayRefresh());
-        stage
-            .showingProperty()
-            .addListener((observable, wasShowing, isShowing) -> {
-                if (!isShowing) {
-                    refreshMagicOverlay();
-                }
-            });
+        SettingsKeyboardContext keyboardContext = new SettingsKeyboardContext(this, keyBindingsPanel);
+        new KeyboardNavigationService(scene, keyBindingsPanel::keyBindings, slotIndex -> false, keyboardContext::focusTargets, keyboardContext::handleBack, keyboardContext::handleConfirm, event -> keyBindingsPanel.isCapturing());
     }
 
     public void show(Window owner) {
@@ -308,7 +339,6 @@ public final class SettingsWindow {
             relayoutContent();
             applyTabCursors();
             tabPane.requestFocus();
-            refreshMagicOverlay();
         }
     }
 
@@ -316,10 +346,7 @@ public final class SettingsWindow {
         keyBindingsPanel.cancelPendingInteraction();
         if (stage.isShowing()) {
             stage.hide();
-            refreshMagicOverlay();
             onHidden.run();
-        } else {
-            refreshMagicOverlay();
         }
     }
 
@@ -345,26 +372,6 @@ public final class SettingsWindow {
 
     public TabPane tabPane() {
         return tabPane;
-    }
-
-    public MagicButtonOverlay magicOverlay() {
-        return magicOverlay;
-    }
-
-    public Optional<Point2D> magicButtonCenter(int slotIndex) {
-        return magicOverlay.buttonCenter(slotIndex);
-    }
-
-    public int magicButtonCount() {
-        return magicOverlay.buttonCount();
-    }
-
-    public Optional<String> magicButtonSymbol(int slotIndex) {
-        return magicOverlay.buttonSymbol(slotIndex);
-    }
-
-    public List<Integer> magicVisibleSlots() {
-        return magicOverlay.visibleSlotIndices();
     }
 
     public VBox tabContent(SettingsTab tab) {
@@ -414,7 +421,6 @@ public final class SettingsWindow {
         if (stage.isShowing()) {
             relayoutContent();
         }
-        refreshMagicOverlay();
     }
 
     void activateTab(SettingsTab tab) {
@@ -456,6 +462,8 @@ public final class SettingsWindow {
         oracleSpeechCheckBox.setText(messages.oracleSpeechLabel());
         languageCaption.setText(messages.languageLabel());
         particlesCheckBox.setText(messages.particlesLabel());
+        magicButtonsCheckBox.setText(messages.magicButtonsLabel());
+        magicButtonsSizeCaption.setText(messages.magicButtonsSizeLabel());
         keyBindingsPanel.refresh(messages, keyBindings);
         exitButton.setText(messages.exitLabel());
         refreshLanguageSelection(language);
@@ -463,18 +471,20 @@ public final class SettingsWindow {
         refreshMuteSelection(soundSettings.muted());
         refreshOracleSpeechToggle(soundSettings.oracleSpeechEnabled());
         refreshParticlesSelection(graphicsSettings.particlesEnabled());
+        refreshMagicButtonsSelection(graphicsSettings.magicButtonsVisible());
         refreshVolumeValueLabels(messages, soundSettings);
         isRefreshing = true;
         try {
             musicVolumeSlider.setValue(soundSettings.musicVolumePercent());
             sfxVolumeSlider.setValue(soundSettings.sfxVolumePercent());
+            magicButtonsSizeSlider.setValue(graphicsSettings.magicButtonsSizePercent());
         } finally {
             isRefreshing = false;
         }
+        refreshMagicButtonsSize(messages, graphicsSettings.magicButtonsSizePercent());
         if (stage.isShowing()) {
             relayoutContent();
         }
-        refreshMagicOverlay();
     }
 
     public void refreshLanguageSelection(InterfaceLanguage language) {
@@ -502,6 +512,23 @@ public final class SettingsWindow {
 
     void refreshParticlesSelection(boolean particlesEnabled) {
         particlesCheckBox.setSelected(particlesEnabled);
+    }
+
+    void refreshMagicButtonsSelection(boolean magicButtonsVisible) {
+        magicButtonsCheckBox.setSelected(magicButtonsVisible);
+    }
+
+    void refreshMagicButtonsSize(Messages messages, int sizePercent) {
+        Objects.requireNonNull(messages, "messages");
+        magicButtonsSizeValue.setText(messages.volumePercent(sizePercent));
+        if (Math.abs(magicButtonsSizeSlider.getValue() - sizePercent) > 0.01) {
+            isRefreshing = true;
+            try {
+                magicButtonsSizeSlider.setValue(sizePercent);
+            } finally {
+                isRefreshing = false;
+            }
+        }
     }
 
     public void refreshVolumeValueLabels(Messages messages, SoundSettings soundSettings) {
@@ -546,63 +573,31 @@ public final class SettingsWindow {
         return closeButton;
     }
 
-    Bounds sceneBounds() {
-        return new BoundingBox(0.0, 0.0, scene.getWidth(), scene.getHeight());
-    }
-
-    Bounds activeTabViewportBounds() {
-        Node contentArea = root.lookup("." + TAB_CONTENT_AREA_STYLE_CLASS);
-        if (contentArea == null) {
-            return null;
-        }
-        Bounds bounds = contentArea.localToScene(contentArea.getBoundsInLocal());
-        if (bounds == null || bounds.getWidth() <= 0.0 || bounds.getHeight() <= 0.0) {
-            return null;
-        }
-        return bounds;
-    }
-
-    List<SettingsMagicControl> activeTabMagicControls() {
-        return switch (activeTab()) {
-            case SOUND -> soundMagicControls();
-            case GRAPHICS -> List.of(
-                    new SettingsMagicControl(particlesCheckBox, particlesCheckBox::fire, particlesCheckBox)
-            );
-            case CONTROLS -> keyBindingsPanel.magicControls();
-            case APPLICATION -> languageMagicControls();
-        };
-    }
-
     List<Node> activeTabFocusTargets() {
         List<Node> focusTargets = new ArrayList<>();
-        for (SettingsMagicControl control : activeTabMagicControls()) {
-            if (control.focusNode() != null) {
-                focusTargets.add(control.focusNode());
+        switch (activeTab()) {
+            case SOUND -> {
+                for (MusicTheme musicTheme : MusicTheme.values()) {
+                    focusTargets.add(themeButtons.get(musicTheme));
+                }
+                focusTargets.add(musicVolumeSlider);
+                focusTargets.add(sfxVolumeSlider);
+                focusTargets.add(muteCheckBox);
+                focusTargets.add(oracleSpeechCheckBox);
+            }
+            case GRAPHICS -> {
+                focusTargets.add(particlesCheckBox);
+                focusTargets.add(magicButtonsCheckBox);
+                focusTargets.add(magicButtonsSizeSlider);
+            }
+            case CONTROLS -> focusTargets.addAll(keyBindingsPanel.focusTargets());
+            case APPLICATION -> {
+                for (InterfaceLanguage language : InterfaceLanguage.values()) {
+                    focusTargets.add(languageButtons.get(language));
+                }
             }
         }
         return List.copyOf(focusTargets);
-    }
-
-    private List<SettingsMagicControl> soundMagicControls() {
-        List<SettingsMagicControl> controls = new ArrayList<>();
-        for (MusicTheme musicTheme : MusicTheme.values()) {
-            RadioButton button = themeButtons.get(musicTheme);
-            controls.add(new SettingsMagicControl(button, button::fire, button));
-        }
-        controls.add(new SettingsMagicControl(musicVolumeSlider, musicVolumeSlider::requestFocus, musicVolumeSlider));
-        controls.add(new SettingsMagicControl(sfxVolumeSlider, sfxVolumeSlider::requestFocus, sfxVolumeSlider));
-        controls.add(new SettingsMagicControl(muteCheckBox, muteCheckBox::fire, muteCheckBox));
-        controls.add(new SettingsMagicControl(oracleSpeechCheckBox, oracleSpeechCheckBox::fire, oracleSpeechCheckBox));
-        return List.copyOf(controls);
-    }
-
-    private List<SettingsMagicControl> languageMagicControls() {
-        List<SettingsMagicControl> controls = new ArrayList<>();
-        for (InterfaceLanguage language : InterfaceLanguage.values()) {
-            RadioButton button = languageButtons.get(language);
-            controls.add(new SettingsMagicControl(button, button::fire, button));
-        }
-        return List.copyOf(controls);
     }
 
     private void buildTabs() {
@@ -652,6 +647,10 @@ public final class SettingsWindow {
 
     private void populateGraphicsTab(VBox content) {
         content.getChildren().add(particlesCheckBox);
+        content.getChildren().add(magicButtonsCheckBox);
+        content.getChildren().add(
+                createVolumeControl(magicButtonsSizeCaption, magicButtonsSizeSlider, magicButtonsSizeValue)
+        );
     }
 
     private void populateApplicationTab(VBox content) {
@@ -718,6 +717,12 @@ public final class SettingsWindow {
     private void notifySfxVolumeChanged(double volumePercent) {
         if (!isRefreshing) {
             actions.onSfxVolumeChanged(volumePercent);
+        }
+    }
+
+    private void notifyMagicButtonsSizeChanged(double sizePercent) {
+        if (!isRefreshing) {
+            actions.onMagicButtonsSizeChanged(sizePercent);
         }
     }
 
@@ -814,15 +819,27 @@ public final class SettingsWindow {
         stage.setY(event.getScreenY() + dragOffsetY);
     }
 
-    private void scheduleMagicOverlayRefresh() {
-        refreshMagicOverlay();
-        Platform.runLater(this::refreshMagicOverlay);
-    }
-
-    private void refreshMagicOverlay() {
-        if (magicOverlay == null) {
-            return;
-        }
-        magicOverlay.refreshNow();
+    private static SVGPath createCloseIcon() {
+        double armRadius = CLOSE_ICON_ARM_RADIUS;
+        SVGPath icon = new SVGPath();
+        icon.setContent(String.format(
+                Locale.ROOT,
+                "M %.2f %.2f L %.2f %.2f M %.2f %.2f L %.2f %.2f",
+                -armRadius,
+                -armRadius,
+                armRadius,
+                armRadius,
+                armRadius,
+                -armRadius,
+                -armRadius,
+                armRadius
+        ));
+        icon.getStyleClass().add(CLOSE_ICON_STYLE_CLASS);
+        icon.setFill(Color.TRANSPARENT);
+        icon.setStrokeWidth(CLOSE_ICON_STROKE_WIDTH);
+        icon.setStrokeLineCap(StrokeLineCap.ROUND);
+        icon.setStrokeLineJoin(StrokeLineJoin.ROUND);
+        icon.setMouseTransparent(true);
+        return icon;
     }
 }

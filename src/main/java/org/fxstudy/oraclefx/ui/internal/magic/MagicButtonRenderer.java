@@ -50,12 +50,13 @@ final class MagicButtonRenderer {
     }
 
     private static void paintButton(GraphicsContext graphics, MagicButtonVisual button) {
-        double radius = MagicButtonLayout.BUTTON_RADIUS;
+        double scale = button.scale();
+        double radius = MagicButtonLayout.buttonRadius(scale);
         double centerX = button.center().getX();
-        double centerY = button.center().getY() + (button.pressed() ? PRESSED_OFFSET : 0.0);
+        double centerY = button.center().getY() + (button.pressed() ? PRESSED_OFFSET * scale : 0.0);
         paintGlow(graphics, centerX, centerY, radius);
-        paintBody(graphics, centerX, centerY, radius, button.pressed());
-        paintSymbol(graphics, button.symbol(), centerX, centerY);
+        paintBody(graphics, centerX, centerY, radius, scale, button.pressed());
+        paintSymbol(graphics, button.symbol(), centerX, centerY, scale);
     }
 
     private static void paintGlow(GraphicsContext graphics, double centerX, double centerY, double radius) {
@@ -81,6 +82,7 @@ final class MagicButtonRenderer {
             double centerX,
             double centerY,
             double radius,
+            double scale,
             boolean pressed
     ) {
         Point2D lightOffset = new Point2D(-radius * 0.28, -radius * 0.32);
@@ -102,22 +104,29 @@ final class MagicButtonRenderer {
         graphics.fillOval(centerX - radius, centerY - radius, radius * 2.0, radius * 2.0);
 
         graphics.setStroke(AppPalette.SOFT_GOLD);
-        graphics.setLineWidth(BORDER_WIDTH);
+        graphics.setLineWidth(BORDER_WIDTH * scale);
         graphics.strokeOval(centerX - radius, centerY - radius, radius * 2.0, radius * 2.0);
 
-        double innerRadius = radius - BORDER_WIDTH * 1.35;
+        double innerRadius = radius - BORDER_WIDTH * scale * 1.35;
         graphics.setStroke(INNER_HIGHLIGHT);
-        graphics.setLineWidth(HIGHLIGHT_WIDTH);
+        graphics.setLineWidth(HIGHLIGHT_WIDTH * scale);
         graphics.strokeOval(centerX - innerRadius, centerY - innerRadius, innerRadius * 2.0, innerRadius * 2.0);
     }
 
-    private static void paintSymbol(GraphicsContext graphics, String symbol, double centerX, double centerY) {
-        double fontSize = symbol.length() <= SHORT_SYMBOL_MAX_LENGTH ? SHORT_SYMBOL_FONT_SIZE : LONG_SYMBOL_FONT_SIZE;
-        Font font = Font.font(CardFonts.CARD_FONT_FAMILY, FontWeight.BOLD, fontSize);
+    private static void paintSymbol(
+            GraphicsContext graphics,
+            String symbol,
+            double centerX,
+            double centerY,
+            double scale
+    ) {
+        double baseFontSize =
+                symbol.length() <= SHORT_SYMBOL_MAX_LENGTH ? SHORT_SYMBOL_FONT_SIZE : LONG_SYMBOL_FONT_SIZE;
+        Font font = Font.font(CardFonts.CARD_FONT_FAMILY, FontWeight.BOLD, baseFontSize * scale);
         graphics.setFont(font);
         graphics.setTextAlign(TextAlignment.CENTER);
         graphics.setTextBaseline(VPos.CENTER);
         graphics.setFill(DARK_PLUM_TEXT);
-        graphics.fillText(symbol, centerX, centerY + TEXT_BASELINE_OFFSET, MAX_TEXT_WIDTH);
+        graphics.fillText(symbol, centerX, centerY + TEXT_BASELINE_OFFSET * scale, MAX_TEXT_WIDTH * scale);
     }
 }
