@@ -19,7 +19,9 @@ import javafx.scene.control.TextArea;
 import javafx.scene.control.TextField;
 import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
+import javafx.stage.Stage;
 import javafx.stage.Window;
+import org.fxstudy.oraclefx.launcher.WindowModeApplier;
 import org.fxstudy.oraclefx.logic.model.deck.DeckKind;
 import org.fxstudy.oraclefx.logic.model.prediction.QuestionText;
 import org.fxstudy.oraclefx.logic.model.prediction.SpreadSize;
@@ -35,6 +37,7 @@ import org.fxstudy.oraclefx.logic.service.settings.KeyBindings;
 import org.fxstudy.oraclefx.logic.service.settings.MusicTheme;
 import org.fxstudy.oraclefx.logic.service.settings.OracleVariant;
 import org.fxstudy.oraclefx.logic.service.settings.SoundSettings;
+import org.fxstudy.oraclefx.logic.service.settings.WindowMode;
 import org.fxstudy.oraclefx.ui.OracleView;
 import org.fxstudy.oraclefx.ui.TarotView;
 import org.fxstudy.oraclefx.ui.internal.AppCursors;
@@ -75,6 +78,8 @@ public class TarotController implements AppMenuActions, SettingsWindowActions, R
     private ReadingFlowCoordinator readingFlow;
     private MainMagicContext magicContext;
     private MagicButtonOverlay magicOverlay;
+    private WindowModeApplier windowModeApplier;
+    private boolean windowModeListenerInstalled;
     private SoundSettings soundSettings;
     private GraphicsSettings graphicsSettings;
     private ApplicationSettings applicationSettings;
@@ -185,8 +190,51 @@ public class TarotController implements AppMenuActions, SettingsWindowActions, R
         }
         magicOverlay = new MagicButtonOverlay(scene, magicContext, this::keyBindings, this::graphicsSettings);
         appMenu.setOnVisibilityChanged(this::refreshMagicOverlay);
-        new KeyboardNavigationService(scene, this::keyBindings, magicOverlay::activateSlot, magicContext::focusTargets, magicContext::handleBack, magicContext::handleConfirm, event -> settingsWindow.isShowing());
+        installWindowModeListener(scene);
+        new KeyboardNavigationService(
+                scene,
+                this::keyBindings,
+                magicOverlay::activateSlot,
+                magicContext::focusTargets,
+                magicContext::handleBack,
+                magicContext::handleConfirm,
+                event -> settingsWindow.isShowing(),
+                this::toggleFullscreen
+        );
         magicOverlay.refreshNow();
+    }
+
+    private void installWindowModeListener(Scene scene) {
+        if (windowModeListenerInstalled) {
+            return;
+        }
+        windowModeListenerInstalled = true;
+        scene
+            .windowProperty()
+            .addListener((observable, oldWindow, newWindow) -> attachWindowModeApplier(newWindow));
+        attachWindowModeApplier(scene.getWindow());
+    }
+
+    private void attachWindowModeApplier(Window window) {
+        if (!(window instanceof Stage stage)) {
+            return;
+        }
+        windowModeApplier = new WindowModeApplier(stage);
+        WindowMode savedMode = graphicsSettings == null ? WindowMode.defaultMode() : graphicsSettings.windowMode();
+        if (savedMode != WindowMode.defaultMode()) {
+            windowModeApplier.apply(savedMode);
+        }
+    }
+
+    private WindowModeApplier windowModeApplier() {
+        if (windowModeApplier == null) {
+            Scene scene = settingsMenu != null ? settingsMenu.getScene() : null;
+            Window window = scene != null ? scene.getWindow() : null;
+            if (window instanceof Stage stage) {
+                windowModeApplier = new WindowModeApplier(stage);
+            }
+        }
+        return windowModeApplier;
     }
 
     private void refreshMagicOverlay() {
@@ -363,6 +411,12 @@ public class TarotController implements AppMenuActions, SettingsWindowActions, R
     public void onOracleVariantSelected(OracleVariant selectedVariant) {
         dependencies.soundEffects().playUiClick();
         changeOracleVariant(selectedVariant);
+    }
+
+    @Override
+    public void onWindowModeSelected(WindowMode selectedMode) {
+        dependencies.soundEffects().playUiClick();
+        changeWindowMode(selectedMode);
     }
 
     @Override
@@ -548,6 +602,24 @@ public class TarotController implements AppMenuActions, SettingsWindowActions, R
         settingsWindow.refreshMagicButtonsSize(messages, graphicsSettings.magicButtonsSizePercent());
     }
 
+    private void changeWindowMode(WindowMode windowMode) {
+        Objects.requireNonNull(windowMode, "windowMode");
+        if (windowMode != graphicsSettings.windowMode()) {
+            updateGraphicsSettings(graphicsSettings.withWindowMode(windowMode));
+        }
+        settingsWindow.refreshWindowModeSelection(graphicsSettings.windowMode());
+    }
+
+    private void toggleFullscreen() {
+        WindowModeApplier applier = windowModeApplier();
+        if (applier == null) {
+            return;
+        }
+        WindowMode targetMode =
+                graphicsSettings.windowMode().isFullscreen() ? applier.previousWindowMode() : WindowMode.FULLSCREEN;
+        changeWindowMode(targetMode);
+    }
+
     private int normalizeMagicButtonsSize(double sliderValue) {
         int rounded = (int) Math.round(sliderValue);
         return Math.clamp(
@@ -596,6 +668,10 @@ public class TarotController implements AppMenuActions, SettingsWindowActions, R
         }
         if (settingsWindow != null) {
             settingsWindow.setSmoothScrollEnabled(settings.smoothScrollEnabled());
+        }
+        WindowModeApplier applier = windowModeApplier();
+        if (applier != null) {
+            applier.apply(settings.windowMode());
         }
         refreshMagicOverlay();
     }

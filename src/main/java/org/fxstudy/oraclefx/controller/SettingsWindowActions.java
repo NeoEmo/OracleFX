@@ -3,6 +3,7 @@ package org.fxstudy.oraclefx.controller;
 import org.fxstudy.oraclefx.logic.service.i18n.InterfaceLanguage;
 import org.fxstudy.oraclefx.logic.service.settings.MusicTheme;
 import org.fxstudy.oraclefx.logic.service.settings.OracleVariant;
+import org.fxstudy.oraclefx.logic.service.settings.WindowMode;
 
 /**
  * Действия, которые окно настроек сообщает контроллеру.
@@ -35,6 +36,8 @@ interface SettingsWindowActions extends KeyBindingsActions {
     void onMagicButtonFloatToggleRequested();
 
     void onOracleVariantSelected(OracleVariant selectedVariant);
+
+    void onWindowModeSelected(WindowMode selectedMode);
 
     void onTypingSpeedChanged(double frameMillis);
 

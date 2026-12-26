@@ -49,6 +49,7 @@ import org.fxstudy.oraclefx.logic.service.settings.KeyBindings;
 import org.fxstudy.oraclefx.logic.service.settings.MusicTheme;
 import org.fxstudy.oraclefx.logic.service.settings.OracleVariant;
 import org.fxstudy.oraclefx.logic.service.settings.SoundSettings;
+import org.fxstudy.oraclefx.logic.service.settings.WindowMode;
 import org.fxstudy.oraclefx.resources.ResourcePaths;
 import org.fxstudy.oraclefx.ui.internal.AppCursors;
 import org.fxstudy.oraclefx.ui.internal.magic.KeyboardNavigationService;
@@ -113,6 +114,12 @@ public final class SettingsWindow {
     public static final String MAGIC_BUTTONS_SIZE_CAPTION_ID = "magicButtonsSizeCaption";
     public static final String MAGIC_BUTTONS_SIZE_SLIDER_ID = "magicButtonsSizeSlider";
     public static final String MAGIC_BUTTONS_SIZE_VALUE_ID = "magicButtonsSizeValue";
+    public static final String WINDOW_SECTION_CAPTION_ID = "windowSectionCaption";
+    public static final String WINDOW_MODE_MAXIMIZED_ID = "windowModeMaximized";
+    public static final String WINDOW_MODE_1280X720_ID = "windowMode1280x720";
+    public static final String WINDOW_MODE_1600X900_ID = "windowMode1600x900";
+    public static final String WINDOW_MODE_1920X1080_ID = "windowMode1920x1080";
+    public static final String WINDOW_MODE_FULLSCREEN_ID = "windowModeFullscreen";
     public static final String TYPING_SPEED_CAPTION_ID = "typingSpeedCaption";
     public static final String TYPING_SPEED_SLIDER_ID = "typingSpeedSlider";
     public static final String TYPING_SPEED_VALUE_ID = "typingSpeedValue";
@@ -139,6 +146,7 @@ public final class SettingsWindow {
     private static final String ORACLE_VARIANT_FAST_LABEL_KEY = "settings.graphics.oracleVariant.fast";
     private static final String ORACLE_VARIANT_DETAILED_LABEL_KEY = "settings.graphics.oracleVariant.detailed";
     private static final String MAGIC_BUTTONS_SECTION_LABEL_KEY = "settings.graphics.section.magicButtons";
+    private static final String WINDOW_SECTION_LABEL_KEY = "settings.graphics.section.window";
     private static final String CARD_ANIMATIONS_LABEL_KEY = "settings.graphics.cardAnimations";
     private static final String ORACLE_ANIMATIONS_LABEL_KEY = "settings.graphics.oracleAnimations";
     private static final String MAGIC_BUTTON_FLOAT_LABEL_KEY = "settings.graphics.magicButtonFloat";
@@ -146,7 +154,7 @@ public final class SettingsWindow {
     private static final String TAB_HEADER_STYLE_CLASS = "tab";
     private static final String TAB_HEADER_FOCUS_PROPERTY = "oraclefx.settings.tabHeaderFocusInstalled";
     private static final double WINDOW_WIDTH = 680.0;
-    private static final double WINDOW_HEIGHT = 620.0;
+    private static final double WINDOW_HEIGHT = 680.0;
     private static final double MIN_WINDOW_WIDTH = 600.0;
     private static final double MIN_WINDOW_HEIGHT = 440.0;
     private static final double CLOSE_BUTTON_DIAMETER = 32.0;
@@ -176,9 +184,11 @@ public final class SettingsWindow {
     private final Map<InterfaceLanguage, RadioButton> languageButtons = new EnumMap<>(InterfaceLanguage.class);
     private final Map<MusicTheme, RadioButton> themeButtons = new EnumMap<>(MusicTheme.class);
     private final Map<OracleVariant, RadioButton> oracleVariantButtons = new EnumMap<>(OracleVariant.class);
+    private final Map<WindowMode, RadioButton> windowModeButtons = new EnumMap<>(WindowMode.class);
     private final ToggleGroup languageToggleGroup = new ToggleGroup();
     private final ToggleGroup musicThemeToggleGroup = new ToggleGroup();
     private final ToggleGroup oracleVariantToggleGroup = new ToggleGroup();
+    private final ToggleGroup windowModeToggleGroup = new ToggleGroup();
     private final Label musicThemeCaption;
     private final Label musicVolumeCaption;
     private final Label sfxVolumeCaption;
@@ -196,6 +206,7 @@ public final class SettingsWindow {
     private final Label animationsSectionCaption;
     private final Label oracleSectionCaption;
     private final Label magicButtonsSectionCaption;
+    private final Label windowSectionCaption;
     private final CheckBox magicButtonsCheckBox;
     private final Label magicButtonsSizeCaption;
     private final Label magicButtonsSizeValue;
@@ -299,6 +310,7 @@ public final class SettingsWindow {
         animationsSectionCaption = createSectionCaption(ANIMATIONS_SECTION_CAPTION_ID);
         oracleSectionCaption = createSectionCaption(ORACLE_SECTION_CAPTION_ID);
         magicButtonsSectionCaption = createSectionCaption(MAGIC_BUTTONS_SECTION_CAPTION_ID);
+        windowSectionCaption = createSectionCaption(WINDOW_SECTION_CAPTION_ID);
         particlesCheckBox = new CheckBox();
         particlesCheckBox.setId(PARTICLES_TOGGLE_ID);
         particlesCheckBox.getStyleClass().add(CHECK_STYLE_CLASS);
@@ -701,6 +713,10 @@ public final class SettingsWindow {
         magicButtonsSectionCaption.setText(localizedText(language, MAGIC_BUTTONS_SECTION_LABEL_KEY));
         magicButtonsCheckBox.setText(messages.magicButtonsLabel());
         magicButtonsSizeCaption.setText(messages.magicButtonsSizeLabel());
+        windowSectionCaption.setText(localizedText(language, WINDOW_SECTION_LABEL_KEY));
+        for (Map.Entry<WindowMode, RadioButton> entry : windowModeButtons.entrySet()) {
+            entry.getValue().setText(messages.windowModeLabel(entry.getKey()));
+        }
         clearHistoryButton.setText(messages.clearHistoryLabel());
         clearHistoryConfirmTitle.setText(messages.clearHistoryConfirmTitle());
         clearHistoryConfirmMessage.setText(messages.clearHistoryConfirmMessage());
@@ -718,6 +734,7 @@ public final class SettingsWindow {
         refreshMagicButtonFloatSelection(graphicsSettings.magicButtonFloatEnabled());
         refreshSmoothScrollSelection(graphicsSettings.smoothScrollEnabled());
         refreshOracleVariantSelection(graphicsSettings.oracleVariant());
+        refreshWindowModeSelection(graphicsSettings.windowMode());
         refreshMagicButtonsSelection(graphicsSettings.magicButtonsVisible());
         keyBindingsPanel.setSmoothScrollEnabled(graphicsSettings.smoothScrollEnabled());
         refreshVolumeValueLabels(messages, soundSettings);
@@ -784,6 +801,13 @@ public final class SettingsWindow {
         Objects.requireNonNull(oracleVariant, "oracleVariant");
         for (Map.Entry<OracleVariant, RadioButton> entry : oracleVariantButtons.entrySet()) {
             entry.getValue().setSelected(entry.getKey() == oracleVariant);
+        }
+    }
+
+    public void refreshWindowModeSelection(WindowMode windowMode) {
+        Objects.requireNonNull(windowMode, "windowMode");
+        for (Map.Entry<WindowMode, RadioButton> entry : windowModeButtons.entrySet()) {
+            entry.getValue().setSelected(entry.getKey() == windowMode);
         }
     }
 
@@ -885,6 +909,9 @@ public final class SettingsWindow {
                 focusTargets.add(oracleVariantButtons.get(OracleVariant.DETAILED));
                 focusTargets.add(magicButtonsCheckBox);
                 focusTargets.add(magicButtonsSizeSlider);
+                for (WindowMode windowMode : WindowMode.values()) {
+                    focusTargets.add(windowModeButtons.get(windowMode));
+                }
             }
             case CONTROLS -> focusTargets.addAll(keyBindingsPanel.focusTargets());
             case APPLICATION -> {
@@ -975,6 +1002,38 @@ public final class SettingsWindow {
                             createVolumeControl(magicButtonsSizeCaption, magicButtonsSizeSlider, magicButtonsSizeValue)
                     )
             );
+        createWindowModeButtons();
+        content
+            .getChildren()
+            .add(
+                    createGraphicsSection(
+                            windowSectionCaption,
+                            windowModeButtons.get(WindowMode.MAXIMIZED),
+                            windowModeButtons.get(WindowMode.WINDOW_1280x720),
+                            windowModeButtons.get(WindowMode.WINDOW_1600x900),
+                            windowModeButtons.get(WindowMode.WINDOW_1920x1080),
+                            windowModeButtons.get(WindowMode.FULLSCREEN)
+                    )
+            );
+    }
+
+    private void createWindowModeButtons() {
+        for (WindowMode windowMode : WindowMode.values()) {
+            RadioButton button = createRadioButton(windowModeButtonId(windowMode));
+            button.setToggleGroup(windowModeToggleGroup);
+            button.setOnAction(event -> actions.onWindowModeSelected(windowMode));
+            windowModeButtons.put(windowMode, button);
+        }
+    }
+
+    private static String windowModeButtonId(WindowMode windowMode) {
+        return switch (windowMode) {
+            case MAXIMIZED -> WINDOW_MODE_MAXIMIZED_ID;
+            case WINDOW_1280x720 -> WINDOW_MODE_1280X720_ID;
+            case WINDOW_1600x900 -> WINDOW_MODE_1600X900_ID;
+            case WINDOW_1920x1080 -> WINDOW_MODE_1920X1080_ID;
+            case FULLSCREEN -> WINDOW_MODE_FULLSCREEN_ID;
+        };
     }
 
     private void createOracleVariantButtons() {

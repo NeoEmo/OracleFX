@@ -20,6 +20,7 @@ import org.fxstudy.oraclefx.logic.service.audio.MusicEngine;
 import org.fxstudy.oraclefx.logic.service.audio.SilentMusicEngine;
 import org.fxstudy.oraclefx.logic.service.audio.SilentSoundEffects;
 import org.fxstudy.oraclefx.logic.service.audio.SoundEffects;
+import org.fxstudy.oraclefx.logic.service.settings.WindowMode;
 import org.fxstudy.oraclefx.resources.ResourcePaths;
 import org.fxstudy.oraclefx.ui.internal.AppCursors;
 
@@ -197,9 +198,14 @@ public class TarotApplication extends Application {
         stage.setMinHeight(MIN_HEIGHT);
         stage.setScene(scene);
         // Выбранный режим окна (T-121) применяется здесь до показа главного окна.
-        stage.setMaximized(true);
+        WindowMode windowMode = startupContext.graphicsSettings().windowMode();
+        WindowModeApplier windowModeApplier = new WindowModeApplier(stage);
+        windowModeApplier.apply(windowMode);
         stage.setOnCloseRequest(event -> stopAudio());
         stage.show();
+        if (windowMode.isFullscreen()) {
+            windowModeApplier.apply(windowMode);
+        }
     }
 
     private static void applyPrimaryStageIcons(Stage stage, StartupContext startupContext) {

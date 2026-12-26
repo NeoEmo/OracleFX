@@ -17,6 +17,7 @@ public final class GraphicsSettingsPreferences {
     public static final String ORACLE_ANIMATIONS_ENABLED_KEY = "graphics.oracleAnimations.enabled";
     public static final String MAGIC_BUTTON_FLOAT_ENABLED_KEY = "graphics.magicButtonFloat.enabled";
     public static final String ORACLE_VARIANT_KEY = "graphics.oracle.variant";
+    public static final String WINDOW_MODE_KEY = "graphics.window.mode";
     private final Preferences preferences;
 
     public GraphicsSettingsPreferences(Preferences preferences) {
@@ -56,7 +57,8 @@ public final class GraphicsSettingsPreferences {
                             MAGIC_BUTTON_FLOAT_ENABLED_KEY,
                             defaults.magicButtonFloatEnabled()
                     ),
-                    loadOracleVariant(preferences, defaults.oracleVariant())
+                    loadOracleVariant(preferences, defaults.oracleVariant()),
+                    loadWindowMode(preferences, defaults.windowMode())
             );
         } catch (IllegalStateException | IllegalArgumentException | SecurityException _) {
             return defaults;
@@ -74,6 +76,7 @@ public final class GraphicsSettingsPreferences {
             PreferenceValues.putBoolean(preferences, ORACLE_ANIMATIONS_ENABLED_KEY, settings.oracleAnimationsEnabled());
             PreferenceValues.putBoolean(preferences, MAGIC_BUTTON_FLOAT_ENABLED_KEY, settings.magicButtonFloatEnabled());
             preferences.put(ORACLE_VARIANT_KEY, settings.oracleVariant().storageValue());
+            preferences.put(WINDOW_MODE_KEY, settings.windowMode().storageValue());
         });
     }
 
@@ -85,5 +88,15 @@ public final class GraphicsSettingsPreferences {
             return defaultVariant;
         }
         return OracleVariant.parse(storedValue);
+    }
+
+    private static WindowMode loadWindowMode(Preferences preferences, WindowMode defaultMode) {
+        Objects.requireNonNull(preferences, "preferences");
+        Objects.requireNonNull(defaultMode, "defaultMode");
+        String storedValue = preferences.get(WINDOW_MODE_KEY, null);
+        if (storedValue == null) {
+            return defaultMode;
+        }
+        return WindowMode.parse(storedValue);
     }
 }

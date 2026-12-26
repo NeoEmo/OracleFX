@@ -22,7 +22,8 @@ public enum KeyBindingAction {
     MAGIC_SLOT_0("magic-slot-0", "keyBinding.action.magicSlot0", 9, KeyCode.DIGIT0),
     FOCUS_TRAVERSAL("focus-traversal", "keyBinding.action.focusTraversal", KeyCode.TAB),
     BACK("back", "keyBinding.action.back", KeyCode.ESCAPE),
-    CONFIRM("confirm", "keyBinding.action.confirm", KeyCode.ENTER),;
+    CONFIRM("confirm", "keyBinding.action.confirm", KeyCode.ENTER),
+    TOGGLE_FULLSCREEN("toggle-fullscreen", "keyBinding.action.toggleFullscreen", KeyCode.F11),;
     public static final int MAGIC_SLOT_COUNT = 10;
     private final String code;
     private final String messageKey;

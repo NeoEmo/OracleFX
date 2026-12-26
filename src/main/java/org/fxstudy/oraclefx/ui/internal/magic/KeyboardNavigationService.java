@@ -31,6 +31,7 @@ public final class KeyboardNavigationService {
     private final BooleanSupplier backHandler;
     private final Predicate<Node> confirmOverride;
     private final Predicate<KeyEvent> ignoredEventPredicate;
+    private final Runnable fullscreenToggleHandler;
     private final EventHandler<KeyEvent> keyPressedFilter = this::handleKeyPressed;
 
     /**
@@ -47,6 +48,24 @@ public final class KeyboardNavigationService {
             Predicate<Node> confirmOverride,
             Predicate<KeyEvent> ignoredEventPredicate
     ) {
+        this(scene, keyBindingsSupplier, magicSlotActivator, focusTargetsSupplier, backHandler, confirmOverride, ignoredEventPredicate, () -> {});
+    }
+
+    /**
+     * Создаёт службу с дополнительным обработчиком переключения полного экрана:
+     * действие {@link KeyBindingAction#TOGGLE_FULLSCREEN} срабатывает даже при
+     * фокусе в поле ввода.
+     */
+    public KeyboardNavigationService(
+            Scene scene,
+            Supplier<KeyBindings> keyBindingsSupplier,
+            MagicSlotActivator magicSlotActivator,
+            Supplier<List<Node>> focusTargetsSupplier,
+            BooleanSupplier backHandler,
+            Predicate<Node> confirmOverride,
+            Predicate<KeyEvent> ignoredEventPredicate,
+            Runnable fullscreenToggleHandler
+    ) {
         this.scene = Objects.requireNonNull(scene, "scene");
         this.keyBindingsSupplier = Objects.requireNonNull(keyBindingsSupplier, "keyBindingsSupplier");
         this.magicSlotActivator = Objects.requireNonNull(magicSlotActivator, "magicSlotActivator");
@@ -54,6 +73,7 @@ public final class KeyboardNavigationService {
         this.backHandler = Objects.requireNonNull(backHandler, "backHandler");
         this.confirmOverride = Objects.requireNonNull(confirmOverride, "confirmOverride");
         this.ignoredEventPredicate = Objects.requireNonNull(ignoredEventPredicate, "ignoredEventPredicate");
+        this.fullscreenToggleHandler = Objects.requireNonNull(fullscreenToggleHandler, "fullscreenToggleHandler");
         scene.addEventFilter(KeyEvent.KEY_PRESSED, keyPressedFilter);
     }
 
@@ -79,6 +99,11 @@ public final class KeyboardNavigationService {
             return;
         }
         KeyBindingAction action = actionOptional.get();
+        if (action == KeyBindingAction.TOGGLE_FULLSCREEN) {
+            fullscreenToggleHandler.run();
+            event.consume();
+            return;
+        }
         if (action.isMagicSlot()) {
             if (isTypingInTextInput(event)) {
                 return;

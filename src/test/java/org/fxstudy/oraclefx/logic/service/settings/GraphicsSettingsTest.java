@@ -24,6 +24,8 @@ class GraphicsSettingsTest {
         Assertions.assertTrue(defaults.magicButtonFloatEnabled());
         Assertions.assertEquals(OracleVariant.FAST, GraphicsSettings.DEFAULT_ORACLE_VARIANT);
         Assertions.assertEquals(OracleVariant.FAST, defaults.oracleVariant());
+        Assertions.assertEquals(WindowMode.MAXIMIZED, GraphicsSettings.DEFAULT_WINDOW_MODE);
+        Assertions.assertEquals(WindowMode.MAXIMIZED, defaults.windowMode());
     }
 
     @Test
@@ -51,6 +53,9 @@ class GraphicsSettingsTest {
         Assertions.assertTrue(legacyFiveArgs.magicButtonFloatEnabled());
         Assertions.assertEquals(OracleVariant.FAST, legacy.oracleVariant());
         Assertions.assertEquals(OracleVariant.FAST, legacyFiveArgs.oracleVariant());
+        Assertions.assertEquals(WindowMode.MAXIMIZED, particlesOnly.windowMode());
+        Assertions.assertEquals(WindowMode.MAXIMIZED, legacy.windowMode());
+        Assertions.assertEquals(WindowMode.MAXIMIZED, legacyFiveArgs.windowMode());
     }
 
     @Test
@@ -201,6 +206,37 @@ class GraphicsSettingsTest {
                     + corrupted
                     + "'");
         }
+    }
+
+    @Test
+    void createsImmutableCopyForWindowModeAndPreservesItAcrossOtherToggles() {
+        GraphicsSettings original = GraphicsSettings.defaults();
+
+        GraphicsSettings preset = original.withWindowMode(WindowMode.WINDOW_1600x900);
+        GraphicsSettings fullscreen = preset.withWindowMode(WindowMode.FULLSCREEN);
+        GraphicsSettings maximizedAgain = fullscreen.withWindowMode(WindowMode.MAXIMIZED);
+
+        Assertions.assertEquals(WindowMode.WINDOW_1600x900, preset.windowMode());
+        Assertions.assertEquals(WindowMode.FULLSCREEN, fullscreen.windowMode());
+        Assertions.assertEquals(WindowMode.MAXIMIZED, maximizedAgain.windowMode());
+        Assertions.assertEquals(WindowMode.MAXIMIZED, original.windowMode());
+        Assertions.assertNotSame(original, preset);
+        Assertions.assertEquals(WindowMode.WINDOW_1600x900, preset.withParticlesEnabled(false).windowMode());
+        Assertions.assertEquals(WindowMode.WINDOW_1600x900, preset.withMagicButtonsVisible(false).windowMode());
+        Assertions.assertEquals(WindowMode.WINDOW_1600x900, preset.withMagicButtonsSizePercent(75).windowMode());
+        Assertions.assertEquals(WindowMode.WINDOW_1600x900, preset.withCardAnimationsEnabled(false).windowMode());
+        Assertions.assertEquals(WindowMode.WINDOW_1600x900, preset.withSmoothScrollEnabled(false).windowMode());
+        Assertions.assertEquals(WindowMode.WINDOW_1600x900, preset.withOracleAnimationsEnabled(false).windowMode());
+        Assertions.assertEquals(WindowMode.WINDOW_1600x900, preset.withMagicButtonFloatEnabled(false).windowMode());
+        Assertions.assertEquals(
+                WindowMode.WINDOW_1600x900,
+                preset.withOracleVariant(OracleVariant.DETAILED).windowMode()
+        );
+        Assertions.assertEquals(
+                OracleVariant.DETAILED,
+                preset.withOracleVariant(OracleVariant.DETAILED).withWindowMode(WindowMode.FULLSCREEN).oracleVariant()
+        );
+        Assertions.assertThrows(NullPointerException.class, () -> original.withWindowMode(null));
     }
 
     @Test

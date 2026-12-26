@@ -9,6 +9,7 @@ import org.fxstudy.oraclefx.logic.model.prediction.SpreadSize;
 import org.fxstudy.oraclefx.logic.service.link.ExternalLink;
 import org.fxstudy.oraclefx.logic.service.settings.KeyBindingAction;
 import org.fxstudy.oraclefx.logic.service.settings.MusicTheme;
+import org.fxstudy.oraclefx.logic.service.settings.WindowMode;
 import org.fxstudy.oraclefx.resources.ResourcePaths;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
@@ -132,6 +133,25 @@ class MessagesTest {
 
         Assertions.assertEquals("Частицы", russian.particlesLabel());
         Assertions.assertEquals("Particles", english.particlesLabel());
+    }
+
+    @Test
+    void exposesLocalizedWindowModeStrings() {
+        Messages russian = new Messages(InterfaceLanguage.RU);
+        Messages english = new Messages(InterfaceLanguage.EN);
+
+        Assertions.assertEquals("Максимизировано", russian.windowModeLabel(WindowMode.MAXIMIZED));
+        Assertions.assertEquals("1280×720", russian.windowModeLabel(WindowMode.WINDOW_1280x720));
+        Assertions.assertEquals("1600×900", russian.windowModeLabel(WindowMode.WINDOW_1600x900));
+        Assertions.assertEquals("1920×1080", russian.windowModeLabel(WindowMode.WINDOW_1920x1080));
+        Assertions.assertEquals("Полный экран", russian.windowModeLabel(WindowMode.FULLSCREEN));
+        Assertions.assertEquals("Maximized", english.windowModeLabel(WindowMode.MAXIMIZED));
+        Assertions.assertEquals("1280×720", english.windowModeLabel(WindowMode.WINDOW_1280x720));
+        Assertions.assertEquals("1600×900", english.windowModeLabel(WindowMode.WINDOW_1600x900));
+        Assertions.assertEquals("1920×1080", english.windowModeLabel(WindowMode.WINDOW_1920x1080));
+        Assertions.assertEquals("Full screen", english.windowModeLabel(WindowMode.FULLSCREEN));
+        Assertions.assertEquals("Полный экран", russian.keyBindingActionLabel(KeyBindingAction.TOGGLE_FULLSCREEN));
+        Assertions.assertEquals("Full screen", english.keyBindingActionLabel(KeyBindingAction.TOGGLE_FULLSCREEN));
     }
 
     @Test
@@ -280,6 +300,12 @@ class MessagesTest {
                 Assertions.assertFalse(
                         messages.musicThemeName(theme).isBlank(),
                         "musicThemeName " + theme + ": " + language
+                );
+            }
+            for (WindowMode windowMode : WindowMode.values()) {
+                Assertions.assertFalse(
+                        messages.windowModeLabel(windowMode).isBlank(),
+                        "windowModeLabel " + windowMode + ": " + language
                 );
             }
             for (KeyBindingAction action : KeyBindingAction.values()) {

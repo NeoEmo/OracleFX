@@ -178,6 +178,63 @@ class GraphicsSettingsPreferencesTest {
     }
 
     @Test
+    void savesAndLoadsEveryWindowModeAndDefaultsToMaximized() {
+        GraphicsSettingsPreferences preferences = new GraphicsSettingsPreferences(node);
+        Assertions.assertEquals(WindowMode.MAXIMIZED, preferences.load().windowMode());
+
+        for (WindowMode mode : WindowMode.values()) {
+            GraphicsSettings selected = GraphicsSettings.defaults().withWindowMode(mode);
+            preferences.save(selected);
+            Assertions.assertEquals(selected, preferences.load(), "режим окна: " + mode);
+            Assertions.assertEquals(
+                    mode,
+                    new GraphicsSettingsPreferences(node).load().windowMode(),
+                    "режим окна: " + mode
+            );
+            Assertions.assertEquals(
+                    mode.storageValue(),
+                    node.get(GraphicsSettingsPreferences.WINDOW_MODE_KEY, null),
+                    "сохранённый код режима: " + mode
+            );
+        }
+    }
+
+    @Test
+    void fallsBackToMaximizedForMissingOrCorruptedWindowMode() {
+        GraphicsSettingsPreferences preferences = new GraphicsSettingsPreferences(node);
+
+        for (String corruptedValue : new String[] {"", "   ", "maybe", "1", "window-800x600", "null"}) {
+            node.put(GraphicsSettingsPreferences.WINDOW_MODE_KEY, corruptedValue);
+            Assertions.assertEquals(
+                    WindowMode.MAXIMIZED,
+                    preferences.load().windowMode(),
+                    "режим окна: '" + corruptedValue + "'"
+            );
+        }
+
+        node.put(GraphicsSettingsPreferences.WINDOW_MODE_KEY, " window-1600x900 ");
+        Assertions.assertEquals(WindowMode.WINDOW_1600x900, preferences.load().windowMode());
+
+        node.put(GraphicsSettingsPreferences.WINDOW_MODE_KEY, "FULLSCREEN");
+        Assertions.assertEquals(WindowMode.FULLSCREEN, preferences.load().windowMode());
+    }
+
+    @Test
+    void keepsWindowModeIndependentFromOtherGraphicsSettings() {
+        GraphicsSettingsPreferences preferences = new GraphicsSettingsPreferences(node);
+        GraphicsSettings selected =
+                GraphicsSettings.defaults().withParticlesEnabled(false).withWindowMode(WindowMode.WINDOW_1280x720);
+
+        preferences.save(selected);
+        GraphicsSettings loaded = preferences.load();
+
+        Assertions.assertEquals(WindowMode.WINDOW_1280x720, loaded.windowMode());
+        Assertions.assertFalse(loaded.particlesEnabled());
+        Assertions.assertTrue(loaded.cardAnimationsEnabled());
+        Assertions.assertEquals(OracleVariant.FAST, loaded.oracleVariant());
+    }
+
+    @Test
     void readsLegacyStoreWithoutNewKeysUsingDefaults() {
         node.put(GraphicsSettingsPreferences.PARTICLES_ENABLED_KEY, "false");
         node.put(GraphicsSettingsPreferences.MAGIC_BUTTONS_VISIBLE_KEY, "false");
@@ -193,6 +250,7 @@ class GraphicsSettingsPreferencesTest {
         Assertions.assertTrue(loaded.oracleAnimationsEnabled());
         Assertions.assertTrue(loaded.magicButtonFloatEnabled());
         Assertions.assertEquals(OracleVariant.FAST, loaded.oracleVariant());
+        Assertions.assertEquals(WindowMode.MAXIMIZED, loaded.windowMode());
     }
 
     @Test

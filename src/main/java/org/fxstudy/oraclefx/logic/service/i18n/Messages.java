@@ -8,6 +8,7 @@ import org.fxstudy.oraclefx.logic.model.prediction.SpreadSize;
 import org.fxstudy.oraclefx.logic.service.link.ExternalLink;
 import org.fxstudy.oraclefx.logic.service.settings.KeyBindingAction;
 import org.fxstudy.oraclefx.logic.service.settings.MusicTheme;
+import org.fxstudy.oraclefx.logic.service.settings.WindowMode;
 import org.fxstudy.oraclefx.resources.ResourcePaths;
 
 /**
@@ -167,6 +168,19 @@ public final class Messages {
 
     public String particlesLabel() {
         return text("settings.graphics.particles");
+    }
+
+    public String windowModeLabel(WindowMode mode) {
+        Objects.requireNonNull(mode, "mode");
+        return text(
+                switch (mode) {
+                    case MAXIMIZED -> "settings.graphics.windowMode.maximized";
+                    case WINDOW_1280x720 -> "settings.graphics.windowMode.window1280x720";
+                    case WINDOW_1600x900 -> "settings.graphics.windowMode.window1600x900";
+                    case WINDOW_1920x1080 -> "settings.graphics.windowMode.window1920x1080";
+                    case FULLSCREEN -> "settings.graphics.windowMode.fullscreen";
+                }
+        );
     }
 
     public String magicButtonsLabel() {
