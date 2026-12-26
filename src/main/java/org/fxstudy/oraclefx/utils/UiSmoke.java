@@ -5711,6 +5711,12 @@ public final class UiSmoke {
                 flowStage.setMinWidth(TarotApplication.MIN_WIDTH);
                 flowStage.setMinHeight(TarotApplication.MIN_HEIGHT);
                 flowStage.show();
+                for (Window window : List.copyOf(Window.getWindows())) {
+                    if (window instanceof Stage otherStage && otherStage != flowStage) {
+                        otherStage.setScene(null);
+                        otherStage.close();
+                    }
+                }
                 sceneReference.set(scene);
                 controllerReference.set(controller);
                 return flowStage;
