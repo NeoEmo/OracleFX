@@ -1,5 +1,37 @@
 # Changelog
 
+## [0.11.0](https://github.com/NeoEmo/OracleFX/compare/v0.10.0...v0.11.0) (2026-12-26)
+
+
+### Features
+
+* add configurable key bindings and controls tab ([#105](https://github.com/NeoEmo/OracleFX/issues/105)) ([848a2dc](https://github.com/NeoEmo/OracleFX/commit/848a2dc654d8fbb8c313ecced76f361885276a83))
+* add magic buttons and keyboard navigation in main window and menu ([#106](https://github.com/NeoEmo/OracleFX/issues/106)) ([3ed6c61](https://github.com/NeoEmo/OracleFX/commit/3ed6c618fd4588559da98037e4a71a3efcf05abe))
+* add magic buttons and keyboard navigation in settings window ([#107](https://github.com/NeoEmo/OracleFX/issues/107)) ([72f7783](https://github.com/NeoEmo/OracleFX/commit/72f7783e9726789d1183234ab2293c9358c37b00))
+* add menu and modal settings window shell ([#104](https://github.com/NeoEmo/OracleFX/issues/104)) ([1732de6](https://github.com/NeoEmo/OracleFX/commit/1732de6dcc6ede8bc7306464a584effc9f1448dc))
+* add oracle speech toggle ([#108](https://github.com/NeoEmo/OracleFX/issues/108)) ([fbfdbac](https://github.com/NeoEmo/OracleFX/commit/fbfdbac139b768796f5d5108d123438bdecaa823))
+* add particles toggle ([#109](https://github.com/NeoEmo/OracleFX/issues/109)) ([f27916a](https://github.com/NeoEmo/OracleFX/commit/f27916a50e391cffe83f4fd7e2dc2d9df308f05a))
+* settings window, magic buttons and keyboard navigation ([#103](https://github.com/NeoEmo/OracleFX/issues/103)) ([d9df897](https://github.com/NeoEmo/OracleFX/commit/d9df897e3ce1e3d17706cc7a06bbbc62643810c6))
+
+
+### Bug Fixes
+
+* address settings and magic buttons review findings ([#110](https://github.com/NeoEmo/OracleFX/issues/110)) ([7272730](https://github.com/NeoEmo/OracleFX/commit/72727301017f9dee2fc204a58db7cdb43d3acefa))
+* polish menu navigation and settings window chrome ([#110](https://github.com/NeoEmo/OracleFX/issues/110)) ([b7b93fe](https://github.com/NeoEmo/OracleFX/commit/b7b93fe12604081ff617be56245ac948cfc3e540))
+* refine magic buttons and settings window after manual review ([#110](https://github.com/NeoEmo/OracleFX/issues/110)) ([ab4ef7e](https://github.com/NeoEmo/OracleFX/commit/ab4ef7e2f774c9d2fe8fb12f27ac42a454dd05b4))
+* unused import ([4cfe6b3](https://github.com/NeoEmo/OracleFX/commit/4cfe6b3e5dc76e3b44e847280b92870608be38c6))
+* use scene coordinates for magic button mouse hit-testing ([#110](https://github.com/NeoEmo/OracleFX/issues/110)) ([c2aef26](https://github.com/NeoEmo/OracleFX/commit/c2aef26a2342d623c285817b30a9cf2f592ccd92))
+
+
+### Documentation
+
+* clean up roadmap stage 3 and future ideas ([#97](https://github.com/NeoEmo/OracleFX/issues/97)) ([974d76a](https://github.com/NeoEmo/OracleFX/commit/974d76ac3bdc78bde5f0fff8147dcdc31a38ebb1))
+* document settings, keyboard and particles features and verify e2e ([#110](https://github.com/NeoEmo/OracleFX/issues/110)) ([0850092](https://github.com/NeoEmo/OracleFX/commit/08500921729d4ecca189e75a47a362e832e32967))
+* reflect menu navigation and settings window chrome in roadmap ([#110](https://github.com/NeoEmo/OracleFX/issues/110)) ([064b7ea](https://github.com/NeoEmo/OracleFX/commit/064b7ea1099edc6f10a43e505664cef3d22b7d87))
+* update ROADMAP ([d8d1a05](https://github.com/NeoEmo/OracleFX/commit/d8d1a05a71e4accf9082a462d3f065a59cff5cea))
+* update roadmap for final settings and magic buttons refinements ([#110](https://github.com/NeoEmo/OracleFX/issues/110)) ([ba50403](https://github.com/NeoEmo/OracleFX/commit/ba5040325b8b06137e9cd406bb6383b2c588bfce))
+* update roadmap for settings and keyboard stage ([#110](https://github.com/NeoEmo/OracleFX/issues/110)) ([a3db28f](https://github.com/NeoEmo/OracleFX/commit/a3db28f8f222b190ccc30b9f0caf8f9644255973))
+
 ## [0.10.0](https://github.com/NeoEmo/OracleFX/compare/v0.9.0...v0.10.0) (2026-12-25)
 
 
