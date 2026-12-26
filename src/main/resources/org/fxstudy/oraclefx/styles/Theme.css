@@ -170,15 +170,9 @@
     -fx-background-color: transparent;
 }
 
-.oracle-speech-bubble.oracle-speech-bubble-detailed .oracle-speech-bubble-body {
-    -fx-border-color: -app-gold-border-strong;
-    -fx-effect: dropshadow(gaussian, rgba(4, 2, 14, 0.68), 18, 0.2, 0, 4),
-                dropshadow(gaussian, -app-gold-button-glow, 16, 0.22, 0, 0);
-}
-
-.oracle-speech-bubble.oracle-speech-bubble-detailed .oracle-speech-tail {
-    -fx-fill: rgba(13, 8, 32, 0.94);
-    -fx-stroke: -app-gold-border-strong;
+.oracle-speech-bubble.oracle-speech-bubble-detailed .oracle-speech-text {
+    -fx-text-fill: #f7f0ff;
+    -fx-effect: dropshadow(gaussian, rgba(4, 2, 14, 0.75), 4, 0.25, 0, 1);
 }
 
 /* ---- Действия с текущим предсказанием ---- */

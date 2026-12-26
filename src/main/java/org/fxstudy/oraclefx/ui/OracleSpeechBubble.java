@@ -1,10 +1,13 @@
 package org.fxstudy.oraclefx.ui;
 
 import java.util.Objects;
+import javafx.animation.AnimationTimer;
 import javafx.animation.FadeTransition;
 import javafx.animation.PauseTransition;
 import javafx.geometry.Pos;
 import javafx.scene.Scene;
+import javafx.scene.canvas.Canvas;
+import javafx.scene.canvas.GraphicsContext;
 import javafx.scene.control.ContentDisplay;
 import javafx.scene.control.Label;
 import javafx.scene.layout.Region;
@@ -13,6 +16,7 @@ import javafx.scene.text.TextAlignment;
 import javafx.util.Duration;
 import org.fxstudy.oraclefx.logic.service.settings.OracleVariant;
 import org.fxstudy.oraclefx.ui.internal.Typewriter;
+import org.fxstudy.oraclefx.ui.internal.speech.DetailedSpeechBubbleRenderer;
 import org.fxstudy.oraclefx.ui.internal.speech.SpeechBubbleVisibility;
 
 /**
@@ -23,6 +27,7 @@ import org.fxstudy.oraclefx.ui.internal.speech.SpeechBubbleVisibility;
  */
 public final class OracleSpeechBubble extends Region implements Typewriter.TextTarget {
     public static final String ID = "oracleSpeechBubble";
+    public static final String DETAILED_CANVAS_ID = "oracleSpeechDetailedCanvas";
     public static final long DEFAULT_HIDE_DELAY_MILLIS = SpeechBubbleVisibility.DEFAULT_HIDE_DELAY_MILLIS;
     private static final double ADAPTIVE_WIDTH_RATIO = 0.25;
     private static final double MIN_PREF_WIDTH = 240.0;
@@ -41,10 +46,14 @@ public final class OracleSpeechBubble extends Region implements Typewriter.TextT
     private final Region body = new Region();
     private final Label textLabel = new Label();
     private final Polygon tail = new Polygon();
+    private final Canvas detailedCanvas = new Canvas();
     private final SpeechBubbleVisibility visibility;
     private OracleVariant styleVariant = OracleVariant.FAST;
     private FadeTransition activeFade;
     private boolean fadeTargetVisible;
+    private boolean particlesEnabled = true;
+    private AnimationTimer twinkleTimer;
+    private long twinkleStartNanos;
 
     public OracleSpeechBubble() {
         setMinWidth(0.0);
@@ -66,7 +75,12 @@ public final class OracleSpeechBubble extends Region implements Typewriter.TextT
         textLabel.setMinHeight(USE_PREF_SIZE);
         tail.getStyleClass().add("oracle-speech-tail");
         tail.setMouseTransparent(true);
-        getChildren().addAll(body, textLabel, tail);
+        detailedCanvas.setId(DETAILED_CANVAS_ID);
+        detailedCanvas.getStyleClass().add("oracle-speech-detailed-canvas");
+        detailedCanvas.setMouseTransparent(true);
+        detailedCanvas.setFocusTraversable(false);
+        detailedCanvas.setVisible(false);
+        getChildren().addAll(detailedCanvas, body, textLabel, tail);
         setVisible(false);
         setOpacity(1.0);
         visibility = new SpeechBubbleVisibility(
@@ -74,6 +88,7 @@ public final class OracleSpeechBubble extends Region implements Typewriter.TextT
                 DEFAULT_HIDE_DELAY_MILLIS,
                 this::applyVisibility
         );
+        applyStyleVariant();
         sceneProperty().addListener((observable, oldScene, newScene) -> {
             if (newScene != null) {
                 newScene
@@ -81,6 +96,7 @@ public final class OracleSpeechBubble extends Region implements Typewriter.TextT
                     .addListener((widthObservable, oldWidth, newWidth) -> updateAdaptiveWidth());
                 updateAdaptiveWidth();
             }
+            updateTwinkleAnimation();
         });
     }
 
@@ -124,10 +140,58 @@ public final class OracleSpeechBubble extends Region implements Typewriter.TextT
                 setOpacity(1.0);
             }
         }
+        updateTwinkleAnimation();
     }
 
     public boolean isAnimationsEnabled() {
         return visibility.isAnimationsEnabled();
+    }
+
+    /**
+     * Включает/выключает декоративные искры детального облака. Фон, орнамент
+     * и хвост остаются, а при выключенных частицах мерцание не запускается.
+     */
+    public void setParticlesEnabled(boolean enabled) {
+        if (particlesEnabled == enabled) {
+            return;
+        }
+        particlesEnabled = enabled;
+        redrawDetailedLayer();
+        updateTwinkleAnimation();
+    }
+
+    public boolean isParticlesEnabled() {
+        return particlesEnabled;
+    }
+
+    /**
+     * Количество декоративных искр, которые сейчас рисует детальный слой
+     * (0 для быстрого варианта и при выключенных частицах).
+     */
+    public int activeSparkCount() {
+        if (styleVariant != OracleVariant.DETAILED || !particlesEnabled) {
+            return 0;
+        }
+        return DetailedSpeechBubbleRenderer.sparkCount(true);
+    }
+
+    public boolean isDetailedLayerActive() {
+        return styleVariant == OracleVariant.DETAILED && detailedCanvas.isVisible();
+    }
+
+    public boolean isFastLayerActive() {
+        return styleVariant == OracleVariant.FAST
+                && body.isVisible()
+                && tail.isVisible()
+                && !detailedCanvas.isVisible();
+    }
+
+    /**
+     * Запущено ли мерцание звёздных искр (только DETAILED, видимое облако,
+     * включённые частицы и анимация Оракула).
+     */
+    public boolean isTwinkleAnimationRunning() {
+        return twinkleTimer != null;
     }
 
     public void setStyleVariant(OracleVariant variant) {
@@ -202,11 +266,89 @@ public final class OracleSpeechBubble extends Region implements Typewriter.TextT
         double tailX = Math.max(0.0, width - TAIL_RIGHT_INSET - TAIL_WIDTH);
         double baseY = Math.min(height, bodyHeight + 1.0);
         tail.getPoints().setAll(tailX, baseY, tailX + TAIL_WIDTH, baseY, tailX + TAIL_APEX_INSET, height);
+        if (detailedCanvas.getWidth() != width || detailedCanvas.getHeight() != height) {
+            detailedCanvas.setWidth(width);
+            detailedCanvas.setHeight(height);
+        }
+        redrawDetailedLayer();
     }
 
     private void applyStyleVariant() {
+        boolean detailed = styleVariant == OracleVariant.DETAILED;
         getStyleClass().removeAll(STYLE_FAST, STYLE_DETAILED);
-        getStyleClass().add(styleVariant == OracleVariant.DETAILED ? STYLE_DETAILED : STYLE_FAST);
+        getStyleClass().add(detailed ? STYLE_DETAILED : STYLE_FAST);
+        body.setVisible(!detailed);
+        tail.setVisible(!detailed);
+        detailedCanvas.setVisible(detailed);
+        requestLayout();
+        redrawDetailedLayer();
+        updateTwinkleAnimation();
+    }
+
+    private void redrawDetailedLayer() {
+        double width = detailedCanvas.getWidth();
+        double height = detailedCanvas.getHeight();
+        GraphicsContext graphics = detailedCanvas.getGraphicsContext2D();
+        graphics.clearRect(0.0, 0.0, width, height);
+        if (styleVariant != OracleVariant.DETAILED || width <= 0.0 || height <= 0.0) {
+            return;
+        }
+        double bodyHeight = Math.max(0.0, height - TAIL_HEIGHT);
+        double tailX = Math.max(0.0, width - TAIL_RIGHT_INSET - TAIL_WIDTH);
+        boolean animate = twinkleTimer != null && visibility.isAnimationsEnabled();
+        double elapsedSeconds = animate ? (System.nanoTime() - twinkleStartNanos) / 1_000_000_000.0 : 0.0;
+        DetailedSpeechBubbleRenderer.draw(
+                graphics,
+                width,
+                height,
+                bodyHeight,
+                tailX,
+                TAIL_WIDTH,
+                TAIL_APEX_INSET,
+                particlesEnabled,
+                elapsedSeconds
+        );
+    }
+
+    private void updateTwinkleAnimation() {
+        if (shouldAnimateTwinkle()) {
+            if (twinkleTimer == null) {
+                twinkleStartNanos = System.nanoTime();
+                twinkleTimer = new AnimationTimer() {
+                    @Override
+                    public void handle(long now) {
+                        if (!shouldAnimateTwinkle()) {
+                            stopTwinkleTimer();
+                            redrawDetailedLayer();
+                            return;
+                        }
+                        redrawDetailedLayer();
+                    }
+                };
+                twinkleTimer.start();
+            }
+            return;
+        }
+        boolean hadTimer = twinkleTimer != null;
+        stopTwinkleTimer();
+        if (hadTimer) {
+            redrawDetailedLayer();
+        }
+    }
+
+    private boolean shouldAnimateTwinkle() {
+        return styleVariant == OracleVariant.DETAILED
+                && isVisible()
+                && particlesEnabled
+                && visibility.isAnimationsEnabled()
+                && getScene() != null;
+    }
+
+    private void stopTwinkleTimer() {
+        if (twinkleTimer != null) {
+            twinkleTimer.stop();
+            twinkleTimer = null;
+        }
     }
 
     private void updateAdaptiveWidth() {
@@ -231,6 +373,7 @@ public final class OracleSpeechBubble extends Region implements Typewriter.TextT
         if (!animated) {
             setVisible(visible);
             setOpacity(1.0);
+            updateTwinkleAnimation();
             return;
         }
         if (visible) {
@@ -239,6 +382,7 @@ public final class OracleSpeechBubble extends Region implements Typewriter.TextT
                 setOpacity(0.0);
             }
             if (getOpacity() >= 1.0) {
+                updateTwinkleAnimation();
                 return;
             }
             FadeTransition fade = new FadeTransition(FADE_DURATION, this);
@@ -247,10 +391,12 @@ public final class OracleSpeechBubble extends Region implements Typewriter.TextT
             fade.setOnFinished(event -> finishFade(fade, true));
             activeFade = fade;
             fade.play();
+            updateTwinkleAnimation();
             return;
         }
         if (!isVisible()) {
             setOpacity(1.0);
+            updateTwinkleAnimation();
             return;
         }
         FadeTransition fade = new FadeTransition(FADE_DURATION, this);
@@ -259,6 +405,7 @@ public final class OracleSpeechBubble extends Region implements Typewriter.TextT
         fade.setOnFinished(event -> finishFade(fade, false));
         activeFade = fade;
         fade.play();
+        updateTwinkleAnimation();
     }
 
     private void finishFade(FadeTransition fade, boolean shown) {
@@ -272,6 +419,7 @@ public final class OracleSpeechBubble extends Region implements Typewriter.TextT
             setVisible(false);
             setOpacity(1.0);
         }
+        updateTwinkleAnimation();
     }
 
     private static SpeechBubbleVisibility.TimerHandle scheduleHide(long delayMillis, Runnable action) {

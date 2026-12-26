@@ -682,6 +682,7 @@ public class TarotController implements AppMenuActions, SettingsWindowActions, R
         }
         if (chat != null) {
             chat.setAnimationsEnabled(settings.oracleAnimationsEnabled());
+            chat.setParticlesEnabled(settings.particlesEnabled());
             chat.setStyleVariant(settings.oracleVariant());
         }
         if (tarot != null) {
