@@ -52,6 +52,7 @@ import org.fxstudy.oraclefx.utils.uismoke.scenarios.GraphicsParticlesScenario;
 import org.fxstudy.oraclefx.utils.uismoke.scenarios.MagicKeyboardScenario;
 import org.fxstudy.oraclefx.utils.uismoke.scenarios.ScenarioFixture;
 import org.fxstudy.oraclefx.utils.uismoke.scenarios.ScenarioSupport;
+import org.fxstudy.oraclefx.utils.uismoke.scenarios.SpeechBubbleScenario;
 import org.fxstudy.oraclefx.utils.uismoke.scenarios.Stage8IntegrationScenario;
 import org.fxstudy.oraclefx.utils.uismoke.scenarios.StartupMenuSettingsScenario;
 import org.fxstudy.oraclefx.utils.uismoke.scenarios.TypingShuffleScenario;
@@ -194,7 +195,7 @@ public final class UiSmokeRunner {
                 ScenarioSupport.preferenceValues(realPreferences, realKeyBindingPreferenceKeys);
 
         FxDriver.waitUntil(
-                "приветствие в chat",
+                "приветствие в облаке Оракула",
                 () -> oracleText.welcome().contains(FxDriver.onFxThread(() -> controller.chat.getText())),
                 FxDriver.STARTUP_TIMEOUT_MS
         );
@@ -281,6 +282,7 @@ public final class UiSmokeRunner {
         MagicKeyboardScenario.runSettingsMagicAndKeyboard(fixture);
         TypingShuffleScenario.runOracleSpeechToggle(fixture);
         Stage8IntegrationScenario.run(fixture);
+        SpeechBubbleScenario.run(fixture);
         ScenarioSupport.LOGGER.log(
                 System.Logger.Level.INFO,
                 "UI smoke OK; кадры сохранены в {0}",
@@ -468,7 +470,18 @@ public final class UiSmokeRunner {
                     "курсор кнопки Выход в окне настроек"
             );
             assertTextCursorValueInFx(controller.questionField.getCursor(), "курсор выделения поля вопроса");
-            assertReadOnlyTextAreaPolicyInFx(controller.chat, "read-only область чата");
+            UiSmokeAssert.assertEquals(null, scene.lookup("#chat"), "старый TextArea chat удалён из сцены");
+            UiSmokeAssert.assertEquals(
+                    controller.chat,
+                    scene.lookup("#oracleSpeechBubble"),
+                    "речевое облако Оракула встроено в сцену"
+            );
+            UiSmokeAssert.assertEquals(
+                    true,
+                    controller.chat.isMouseTransparent(),
+                    "облако Оракула не перехватывает клики"
+            );
+            UiSmokeAssert.assertEquals(false, controller.chat.isFocusTraversable(), "облако Оракула не получает фокус");
             assertReadOnlyTextAreaPolicyInFx(controller.card, "read-only область карт");
             assertReadOnlyTextAreaPolicyInFx(controller.prediction, "read-only область предсказания");
             assertDistinctDefaultAndInteractiveCursorsInFx("глобальные курсоры приложения");

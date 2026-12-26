@@ -8,9 +8,10 @@ import javafx.scene.control.TextArea;
 import javafx.util.Duration;
 
 /**
- * Независимая печать текста в одной {@link TextArea}: поддерживает замену текста,
- * дописывание в конец, смену интервала на лету, отмену и мгновенное завершение
- * с единственным вызовом завершения.
+ * Независимая печать текста в одной {@link TextArea} или другой текстовой цели
+ * ({@link TextTarget}): поддерживает замену текста, дописывание в конец, смену
+ * интервала на лету, отмену и мгновенное завершение с единственным вызовом
+ * завершения.
  */
 public final class Typewriter {
     private static final long DEFAULT_FRAME_MILLIS = 50L;
@@ -37,6 +38,14 @@ public final class Typewriter {
                 frameMillis,
                 JAVAFX_TIMELINE_SCHEDULER
         );
+    }
+
+    public Typewriter(TextTarget target, Runnable onTypingTick) {
+        this(target, onTypingTick, DEFAULT_FRAME_MILLIS);
+    }
+
+    public Typewriter(TextTarget target, Runnable onTypingTick, long frameMillis) {
+        this(target, onTypingTick, frameMillis, JAVAFX_TIMELINE_SCHEDULER);
     }
 
     Typewriter(TextTarget target, Runnable onTypingTick, long frameMillis, FrameScheduler frameScheduler) {
@@ -218,7 +227,7 @@ public final class Typewriter {
         }
     }
 
-    interface TextTarget {
+    public interface TextTarget {
         String getText();
 
         void setText(String text);

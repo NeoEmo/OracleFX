@@ -207,12 +207,14 @@ public final class WindowMinimumScenario {
         Bounds topBounds = ScenarioSupport.boundsInScene(requiredNode(scene.lookup(".top-panel"), "верхняя панель"));
         Bounds bottomBounds =
                 ScenarioSupport.boundsInScene(requiredNode(controller.questionField.getParent(), "нижняя панель"));
-        Bounds rightBounds = ScenarioSupport.boundsInScene(requiredNode(controller.chat.getParent(), "правая панель"));
+        Bounds rightBounds = ScenarioSupport.boundsInScene(requiredNode(controller.card.getParent(), "правая панель"));
+        Bounds bubbleBounds = ScenarioSupport.boundsInScene(requiredNode(controller.chat, "речевое облако Оракула"));
         Bounds tarotBounds = ScenarioSupport.boundsInScene(controller.tarot);
         Bounds canvasBounds = ScenarioSupport.boundsInScene(FxDriver.canvasNodeInFx(scene));
         assertWithin(topBounds, sceneBounds, "верхняя панель внутри окна");
         assertWithin(bottomBounds, sceneBounds, "нижняя панель внутри окна");
         assertWithin(rightBounds, sceneBounds, "правая панель внутри окна");
+        assertWithin(bubbleBounds, sceneBounds, "речевое облако Оракула внутри окна");
         assertWithin(tarotBounds, sceneBounds, "сцена карт внутри окна");
         assertWithin(canvasBounds, tarotBounds, "полотно карт внутри сцены карт");
         assertNoOverlap(topBounds, bottomBounds, "верхняя и нижняя панели");
@@ -221,6 +223,9 @@ public final class WindowMinimumScenario {
         assertNoOverlap(bottomBounds, rightBounds, "нижняя и правая панели");
         assertNoOverlap(bottomBounds, tarotBounds, "нижняя панель и сцена карт");
         assertNoOverlap(rightBounds, tarotBounds, "правая панель и сцена карт");
+        assertNoOverlap(bubbleBounds, topBounds, "речевое облако и верхняя панель");
+        assertNoOverlap(bubbleBounds, rightBounds, "речевое облако и правая панель");
+        assertNoOverlap(bubbleBounds, bottomBounds, "речевое облако и нижняя панель");
     }
 
     private static void assertTopPanelContents(Scene scene, TarotController controller) {
@@ -238,9 +243,9 @@ public final class WindowMinimumScenario {
     }
 
     private static void assertRightPanelContents(TarotController controller) {
-        Bounds rightBounds = ScenarioSupport.boundsInScene(requiredNode(controller.chat.getParent(), "правая панель"));
-        Node[] rightChildren = {controller.chat, controller.card, controller.prediction};
-        String[] rightNames = {"чат", "область карт", "предсказание"};
+        Bounds rightBounds = ScenarioSupport.boundsInScene(requiredNode(controller.card.getParent(), "правая панель"));
+        Node[] rightChildren = {controller.card, controller.prediction};
+        String[] rightNames = {"область карт", "предсказание"};
         for (int childIndex = 0; childIndex < rightChildren.length; childIndex++) {
             assertWithin(
                     ScenarioSupport.boundsInScene(rightChildren[childIndex]),
@@ -254,6 +259,9 @@ public final class WindowMinimumScenario {
                         "соседние области правой панели: " + rightNames[childIndex - 1] + " и " + rightNames[childIndex]
                 );
             }
+        }
+        if (controller.chat.getParent() == controller.card.getParent()) {
+            throw new IllegalStateException("Речевое облако Оракула не должно находиться в правой панели");
         }
     }
 

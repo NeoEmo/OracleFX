@@ -279,13 +279,12 @@ public final class TypingShuffleScenario {
                     ScenarioSupport.findButton(scene, ScenarioSupport.FULL_DECK_ONE_BUTTON_SELECTOR),
                     ScenarioSupport.findButton(scene, ScenarioSupport.RESET_DECK_BUTTON_SELECTOR),
                     controller.questionField,
-                    controller.chat,
                     controller.card,
                     controller.prediction,
                     controller.settingsMenu,
             };
             String[] excludedDescriptions =
-                    {"кнопка", "кнопка сброса", "поле вопроса", "чат", "область карт", "предсказание", "меню настроек"};
+                    {"кнопка", "кнопка сброса", "поле вопроса", "область карт", "предсказание", "меню настроек"};
             for (int targetIndex = 0; targetIndex < excludedTargets.length; targetIndex++) {
                 Node target = excludedTargets[targetIndex];
                 double centerX = target.getLayoutBounds().getWidth() * 0.5;
