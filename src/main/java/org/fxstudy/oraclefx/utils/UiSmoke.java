@@ -1,12 +1,22 @@
 package org.fxstudy.oraclefx.utils;
 
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Clock;
+import java.time.Instant;
+import java.time.ZoneId;
+import java.time.ZoneOffset;
+import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
+import java.util.Locale;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.Random;
+import java.util.ResourceBundle;
 import java.util.UUID;
 import java.util.concurrent.Callable;
 import java.util.concurrent.CountDownLatch;
@@ -26,6 +36,7 @@ import javafx.geometry.BoundingBox;
 import javafx.geometry.Bounds;
 import javafx.geometry.Orientation;
 import javafx.geometry.Point2D;
+import javafx.geometry.Rectangle2D;
 import javafx.scene.Cursor;
 import javafx.scene.ImageCursor;
 import javafx.scene.Node;
@@ -57,15 +68,21 @@ import javafx.scene.layout.VBox;
 import javafx.scene.shape.SVGPath;
 import javafx.stage.Modality;
 import javafx.stage.PopupWindow;
+import javafx.stage.Screen;
 import javafx.stage.Stage;
 import javafx.stage.StageStyle;
 import javafx.stage.Window;
 import javafx.stage.WindowEvent;
+import org.fxstudy.oraclefx.controller.HistoryWindow;
 import org.fxstudy.oraclefx.controller.SettingsTab;
 import org.fxstudy.oraclefx.controller.SettingsWindow;
 import org.fxstudy.oraclefx.controller.TarotController;
 import org.fxstudy.oraclefx.controller.TarotControllerDependencies;
+import org.fxstudy.oraclefx.launcher.StartupProgress;
+import org.fxstudy.oraclefx.launcher.StartupSplashPolicy;
+import org.fxstudy.oraclefx.launcher.StartupStage;
 import org.fxstudy.oraclefx.launcher.TarotApplication;
+import org.fxstudy.oraclefx.launcher.WindowModeApplier;
 import org.fxstudy.oraclefx.logic.model.card.Card;
 import org.fxstudy.oraclefx.logic.model.deck.DeckKind;
 import org.fxstudy.oraclefx.logic.model.prediction.MajorPredictionVariant;
@@ -79,9 +96,14 @@ import org.fxstudy.oraclefx.logic.service.audio.SilentSoundEffects;
 import org.fxstudy.oraclefx.logic.service.content.OracleTextService;
 import org.fxstudy.oraclefx.logic.service.content.TarotCatalog;
 import org.fxstudy.oraclefx.logic.service.game.TarotService;
+import org.fxstudy.oraclefx.logic.service.history.ReadingHistoryEntry;
+import org.fxstudy.oraclefx.logic.service.history.ReadingHistoryService;
+import org.fxstudy.oraclefx.logic.service.history.ReadingKind;
 import org.fxstudy.oraclefx.logic.service.i18n.InterfaceLanguage;
 import org.fxstudy.oraclefx.logic.service.i18n.Messages;
 import org.fxstudy.oraclefx.logic.service.link.ExternalLink;
+import org.fxstudy.oraclefx.logic.service.settings.ApplicationSettings;
+import org.fxstudy.oraclefx.logic.service.settings.ApplicationSettingsPreferences;
 import org.fxstudy.oraclefx.logic.service.settings.GraphicsSettings;
 import org.fxstudy.oraclefx.logic.service.settings.GraphicsSettingsPreferences;
 import org.fxstudy.oraclefx.logic.service.settings.InterfaceLanguagePreferences;
@@ -89,8 +111,10 @@ import org.fxstudy.oraclefx.logic.service.settings.KeyBindingAction;
 import org.fxstudy.oraclefx.logic.service.settings.KeyBindings;
 import org.fxstudy.oraclefx.logic.service.settings.KeyBindingsPreferences;
 import org.fxstudy.oraclefx.logic.service.settings.MusicTheme;
+import org.fxstudy.oraclefx.logic.service.settings.OracleVariant;
 import org.fxstudy.oraclefx.logic.service.settings.SoundSettings;
 import org.fxstudy.oraclefx.logic.service.settings.SoundSettingsPreferences;
+import org.fxstudy.oraclefx.logic.service.settings.WindowMode;
 import org.fxstudy.oraclefx.resources.ResourcePaths;
 import org.fxstudy.oraclefx.ui.TarotView;
 import org.fxstudy.oraclefx.ui.internal.AppCursors;
@@ -159,6 +183,7 @@ public final class UiSmoke {
     private static final String RESET_DECK_BUTTON_SELECTOR = "#resetDeckButton";
     private static final String APP_MENU_PANEL_ID = "app-menu-panel";
     private static final String MENU_SETTINGS_ITEM_ID = "menu-settings";
+    private static final String MENU_HISTORY_ITEM_ID = "menu-history";
     private static final String MENU_EXIT_ITEM_ID = "menu-exit";
     private static final String MENU_SEPARATOR_ID = "menu-separator";
     private static final String LANGUAGE_ITEM_ID_PREFIX = "language-";
@@ -179,7 +204,7 @@ public final class UiSmoke {
     private static final String SETTINGS_CLOSE_BUTTON_ID = "settings-close-button";
     private static final String LANGUAGE_CAPTION_ID = "settings-language-caption";
     private static final String PARTICLES_TOGGLE_ID = "particlesToggle";
-    private static final int APP_MENU_ENTRY_COUNT = 6;
+    private static final int APP_MENU_ENTRY_COUNT = 7;
     private static final TarotCatalog RUSSIAN_CATALOG = TarotCatalog.standard(InterfaceLanguage.RU);
     private static final TarotCatalog ENGLISH_CATALOG = TarotCatalog.standard(InterfaceLanguage.EN);
 
@@ -206,42 +231,56 @@ public final class UiSmoke {
         RecordingSoundEffects soundEffects = new RecordingSoundEffects();
         RecordingMusicEngine musicEngine = new RecordingMusicEngine();
         AtomicInteger exitRequests = new AtomicInteger();
-        startFxRuntime(
-                sceneReference,
-                controllerReference,
-                languagePreferences,
-                soundPreferences,
-                keyBindingsPreferences,
-                graphicsPreferences,
-                linkOpenerRecorder,
-                soundEffects,
-                musicEngine,
-                exitRequests,
-                failure,
-                startupCompleted
-        );
-        startupCompleted.await();
-        Exception scenarioFailure = collectScenarioFailure(
-                outputDirectory,
-                sceneReference,
-                controllerReference,
-                languagePreferences,
-                soundPreferences,
-                keyBindingsPreferences,
-                graphicsPreferences,
-                linkOpenerRecorder,
-                soundEffects,
-                exitRequests,
-                failure,
-                isolatedPreferencesNode
-        );
-        if (scenarioFailure == null) {
-            try {
-                assertSoundEventsRecorded(soundEffects);
-                assertMusicEventsRecorded(musicEngine);
-            } catch (Exception exception) {
-                scenarioFailure = exception;
+        String previousHistoryFile = System.getProperty(ReadingHistoryService.FILE_OVERRIDE_PROPERTY);
+        Path isolatedHistoryDirectory = Files.createTempDirectory("oraclefx-ui-smoke-history-");
+        Path isolatedHistoryFile = isolatedHistoryDirectory.resolve("history.json");
+        System.setProperty(ReadingHistoryService.FILE_OVERRIDE_PROPERTY, isolatedHistoryFile.toString());
+        Exception scenarioFailure = null;
+        try {
+            startFxRuntime(
+                    sceneReference,
+                    controllerReference,
+                    languagePreferences,
+                    soundPreferences,
+                    keyBindingsPreferences,
+                    graphicsPreferences,
+                    linkOpenerRecorder,
+                    soundEffects,
+                    musicEngine,
+                    exitRequests,
+                    failure,
+                    startupCompleted
+            );
+            startupCompleted.await();
+            scenarioFailure = collectScenarioFailure(
+                    outputDirectory,
+                    sceneReference,
+                    controllerReference,
+                    languagePreferences,
+                    soundPreferences,
+                    keyBindingsPreferences,
+                    graphicsPreferences,
+                    linkOpenerRecorder,
+                    soundEffects,
+                    exitRequests,
+                    failure,
+                    isolatedPreferencesNode
+            );
+            if (scenarioFailure == null) {
+                try {
+                    assertSoundEventsRecorded(soundEffects);
+                    assertMusicEventsRecorded(musicEngine);
+                } catch (Exception exception) {
+                    scenarioFailure = exception;
+                }
             }
+        } finally {
+            if (previousHistoryFile == null) {
+                System.clearProperty(ReadingHistoryService.FILE_OVERRIDE_PROPERTY);
+            } else {
+                System.setProperty(ReadingHistoryService.FILE_OVERRIDE_PROPERTY, previousHistoryFile);
+            }
+            deleteRecursively(isolatedHistoryDirectory);
         }
         Platform.exit();
         if (scenarioFailure != null) {
@@ -548,6 +587,7 @@ public final class UiSmoke {
                 isolatedGraphicsPreferences
         );
         runOracleSpeechToggleFlow(linkOpenerRecorder);
+        runStage8IntegrationFlow();
         LOGGER.log(System.Logger.Level.INFO, "UI smoke OK; кадры сохранены в {0}", outputDirectory.toAbsolutePath());
     }
 
@@ -682,14 +722,23 @@ public final class UiSmoke {
             return null;
         });
         Node settingsMenuItem = onFxThread(() -> appMenuButtonInFx(controller, MENU_SETTINGS_ITEM_ID));
+        Node historyMenuItem = onFxThread(() -> appMenuButtonInFx(controller, MENU_HISTORY_ITEM_ID));
         Node exitMenuItem = onFxThread(() -> appMenuButtonInFx(controller, MENU_EXIT_ITEM_ID));
         waitForFocus(scene, settingsMenuItem, "фокус на первом пункте открытого меню");
         fireSceneKey(scene, KeyCode.DOWN, false);
-        waitForFocus(scene, exitMenuItem, "стрелка вниз перевела фокус на пункт Выход");
+        waitForFocus(scene, historyMenuItem, "стрелка вниз перевела фокус на пункт История");
+        fireSceneKey(scene, KeyCode.DOWN, false);
+        waitForFocus(scene, exitMenuItem, "вторая стрелка вниз перевела фокус на пункт Выход");
+        fireSceneKey(scene, KeyCode.UP, false);
+        waitForFocus(scene, historyMenuItem, "стрелка вверх перевела фокус на пункт История");
         fireSceneKey(scene, KeyCode.UP, false);
         waitForFocus(scene, settingsMenuItem, "стрелка вверх вернула фокус на пункт Настройки");
         fireSceneKey(scene, KeyCode.TAB, false);
+        waitForFocus(scene, historyMenuItem, "TAB перевёл фокус на пункт История");
+        fireSceneKey(scene, KeyCode.TAB, false);
         waitForFocus(scene, exitMenuItem, "TAB перевёл фокус на пункт Выход");
+        fireSceneKey(scene, KeyCode.TAB, true);
+        waitForFocus(scene, historyMenuItem, "SHIFT+TAB вернул фокус на пункт История");
         fireSceneKey(scene, KeyCode.TAB, true);
         waitForFocus(scene, settingsMenuItem, "SHIFT+TAB вернул фокус на пункт Настройки");
         fireSceneKey(scene, KeyCode.ESCAPE, false);
@@ -703,7 +752,7 @@ public final class UiSmoke {
         );
         waitForFocus(scene, settingsMenuItem, "фокус на первом пункте меню после открытия с клавиатуры");
         fireSceneKey(scene, KeyCode.DOWN, false);
-        waitForFocus(scene, exitMenuItem, "стрелка вниз в меню работает и после открытия с клавиатуры");
+        waitForFocus(scene, historyMenuItem, "стрелка вниз в меню работает и после открытия с клавиатуры");
         fireSceneKey(scene, KeyCode.UP, false);
         waitForFocus(scene, settingsMenuItem, "стрелка вверх вернула фокус на первый пункт меню");
         onFxThread(() -> {
@@ -1255,6 +1304,7 @@ public final class UiSmoke {
                 () -> onFxThread(() -> !controller.settingsWindow().isShowing()),
                 SCENARIO_TIMEOUT_MS
         );
+        restoreDefaultWindowSize(scene);
     }
 
     private static void startKeyBindingCapture(TarotController controller, KeyBindingAction action) throws Exception {
@@ -1312,6 +1362,7 @@ public final class UiSmoke {
             KeyBindings keyBindings,
             String description
     ) {
+        assertEquals(14, KeyBindingAction.values().length, description + ": число переназначаемых действий");
         for (KeyBindingAction action : KeyBindingAction.values()) {
             String actionLabelId = SettingsWindow.CONTROLS_ACTION_LABEL_ID_PREFIX + action.code();
             assertEquals(
@@ -1376,16 +1427,18 @@ public final class UiSmoke {
         assertEquals(APP_MENU_ENTRY_COUNT, entryCount, "состав панели меню");
         Node settingsEntry = menuContent.getChildrenUnmodifiable().get(0);
         assertMenuItemInFx(settingsEntry, MENU_SETTINGS_ITEM_ID, messages.menuSettingsLabel(), "Настройки");
-        Node exitEntry = menuContent.getChildrenUnmodifiable().get(1);
+        Node historyEntry = menuContent.getChildrenUnmodifiable().get(1);
+        assertMenuItemInFx(historyEntry, MENU_HISTORY_ITEM_ID, messages.menuHistoryLabel(), "История");
+        Node exitEntry = menuContent.getChildrenUnmodifiable().get(2);
         assertMenuItemInFx(exitEntry, MENU_EXIT_ITEM_ID, messages.exitLabel(), "Выход");
-        Node separatorEntry = menuContent.getChildrenUnmodifiable().get(2);
+        Node separatorEntry = menuContent.getChildrenUnmodifiable().get(3);
         if (!(separatorEntry instanceof Separator separator) || !MENU_SEPARATOR_ID.equals(separator.getId())) {
-            throw new IllegalStateException("Третий элемент меню должен быть разделителем #" + MENU_SEPARATOR_ID);
+            throw new IllegalStateException("Четвёртый элемент меню должен быть разделителем #" + MENU_SEPARATOR_ID);
         }
         ExternalLink[] links = ExternalLink.values();
         for (int linkIndex = 0; linkIndex < links.length; linkIndex++) {
             ExternalLink link = links[linkIndex];
-            Node linkEntry = menuContent.getChildrenUnmodifiable().get(3 + linkIndex);
+            Node linkEntry = menuContent.getChildrenUnmodifiable().get(4 + linkIndex);
             assertMenuItemInFx(linkEntry, LINK_ITEM_ID_PREFIX + link.code(), messages.linkLabel(link), link.code());
         }
     }
@@ -1410,6 +1463,12 @@ public final class UiSmoke {
                 "владелец окна настроек — главное окно"
         );
         assertEquals(messages.settingsWindowTitle(), settingsStage.getTitle(), "заголовок окна настроек");
+        if (settingsStage.getWidth() < 680.0 - LAYOUT_TOLERANCE_PIXELS
+                || settingsStage.getHeight() < 680.0 - LAYOUT_TOLERANCE_PIXELS) {
+            throw new IllegalStateException(
+                    "Окно настроек меньше ожидаемого размера 680x680: " + settingsStage.getWidth() + "x" + settingsStage.getHeight()
+            );
+        }
         assertEquals(
                 messages.settingsWindowTitle(),
                 labelInFx(controller, SETTINGS_WINDOW_TITLE_ID).getText(),
@@ -1497,6 +1556,26 @@ public final class UiSmoke {
                 || settingsWindow.graphicsTabContent().lookup("#" + SettingsWindow.MAGIC_BUTTONS_SIZE_VALUE_ID) == null) {
             throw new IllegalStateException("Во вкладке Графика отсутствуют элементы частиц или магических кнопок");
         }
+        List<String> graphicsElementIds = List.of(
+                SettingsWindow.ANIMATIONS_SECTION_CAPTION_ID,
+                SettingsWindow.CARD_ANIMATIONS_TOGGLE_ID,
+                SettingsWindow.ORACLE_ANIMATIONS_TOGGLE_ID,
+                SettingsWindow.MAGIC_BUTTON_FLOAT_TOGGLE_ID,
+                SettingsWindow.SMOOTH_SCROLL_TOGGLE_ID,
+                SettingsWindow.ORACLE_SECTION_CAPTION_ID,
+                SettingsWindow.ORACLE_VARIANT_FAST_ID,
+                SettingsWindow.ORACLE_VARIANT_DETAILED_ID,
+                SettingsWindow.MAGIC_BUTTONS_SECTION_CAPTION_ID,
+                SettingsWindow.WINDOW_SECTION_CAPTION_ID,
+                SettingsWindow.WINDOW_MODE_MAXIMIZED_ID,
+                SettingsWindow.WINDOW_MODE_1280X720_ID,
+                SettingsWindow.WINDOW_MODE_1600X900_ID,
+                SettingsWindow.WINDOW_MODE_1920X1080_ID,
+                SettingsWindow.WINDOW_MODE_FULLSCREEN_ID
+        );
+        for (String elementId : graphicsElementIds) {
+            settingsNodeInFx(controller, elementId);
+        }
         if (settingsWindow.controlsTabContent().lookup("#" + SettingsWindow.CONTROLS_PANEL_ID) == null
                 || settingsWindow.controlsTabContent().lookup("#" + SettingsWindow.CONTROLS_ACTION_LIST_ID) == null
                 || settingsWindow.controlsTabContent().lookup("#" + SettingsWindow.CONTROLS_RESET_BUTTON_ID) == null) {
@@ -1516,6 +1595,20 @@ public final class UiSmoke {
                 || settingsWindow.applicationTabContent().lookup("#" + LANGUAGE_ITEM_ID_PREFIX + "ru") == null
                 || settingsWindow.applicationTabContent().lookup("#" + LANGUAGE_ITEM_ID_PREFIX + "en") == null) {
             throw new IllegalStateException("Во вкладке Приложение отсутствует выбор языка");
+        }
+        for (String elementId :
+                List.of(
+                        SettingsWindow.TYPING_SPEED_CAPTION_ID,
+                        SettingsWindow.TYPING_SPEED_SLIDER_ID,
+                        SettingsWindow.TYPING_SPEED_VALUE_ID,
+                        SettingsWindow.CLEAR_HISTORY_BUTTON_ID,
+                        SettingsWindow.CLEAR_HISTORY_CONFIRM_OVERLAY_ID,
+                        SettingsWindow.CLEAR_HISTORY_CONFIRM_TITLE_ID,
+                        SettingsWindow.CLEAR_HISTORY_CONFIRM_MESSAGE_ID,
+                        SettingsWindow.CLEAR_HISTORY_CONFIRM_BUTTON_ID,
+                        SettingsWindow.CLEAR_HISTORY_CANCEL_BUTTON_ID
+        )) {
+            settingsNodeInFx(controller, elementId);
         }
         assertEquals(
                 controller.settingsMenu.getScene().getStylesheets(),
@@ -1595,6 +1688,85 @@ public final class UiSmoke {
                 messages.magicButtonsSizeLabel(),
                 labelInFx(controller, SettingsWindow.MAGIC_BUTTONS_SIZE_CAPTION_ID).getText(),
                 description + ": подпись размера магических кнопок"
+        );
+        assertEquals(
+                resourceText(messages.language(), "settings.graphics.section.animations"),
+                labelInFx(controller, SettingsWindow.ANIMATIONS_SECTION_CAPTION_ID).getText(),
+                description + ": заголовок раздела анимаций"
+        );
+        assertEquals(
+                resourceText(messages.language(), "settings.graphics.cardAnimations"),
+                settingsCheckBoxInFx(controller, SettingsWindow.CARD_ANIMATIONS_TOGGLE_ID).getText(),
+                description + ": подпись анимаций карт"
+        );
+        assertEquals(
+                resourceText(messages.language(), "settings.graphics.oracleAnimations"),
+                settingsCheckBoxInFx(controller, SettingsWindow.ORACLE_ANIMATIONS_TOGGLE_ID).getText(),
+                description + ": подпись анимации Оракула"
+        );
+        assertEquals(
+                resourceText(messages.language(), "settings.graphics.magicButtonFloat"),
+                settingsCheckBoxInFx(controller, SettingsWindow.MAGIC_BUTTON_FLOAT_TOGGLE_ID).getText(),
+                description + ": подпись левитации магических кнопок"
+        );
+        assertEquals(
+                resourceText(messages.language(), "settings.graphics.smoothScroll"),
+                settingsCheckBoxInFx(controller, SettingsWindow.SMOOTH_SCROLL_TOGGLE_ID).getText(),
+                description + ": подпись плавной прокрутки"
+        );
+        assertEquals(
+                resourceText(messages.language(), "settings.graphics.oracleVariant.fast"),
+                settingsRadioButtonInFx(controller, SettingsWindow.ORACLE_VARIANT_FAST_ID).getText(),
+                description + ": вариант Оракула Быстрая"
+        );
+        assertEquals(
+                resourceText(messages.language(), "settings.graphics.oracleVariant.detailed"),
+                settingsRadioButtonInFx(controller, SettingsWindow.ORACLE_VARIANT_DETAILED_ID).getText(),
+                description + ": вариант Оракула Детальная"
+        );
+        for (WindowMode windowMode : WindowMode.values()) {
+            String radioId = switch (windowMode) {
+                case MAXIMIZED -> SettingsWindow.WINDOW_MODE_MAXIMIZED_ID;
+                case WINDOW_1280x720 -> SettingsWindow.WINDOW_MODE_1280X720_ID;
+                case WINDOW_1600x900 -> SettingsWindow.WINDOW_MODE_1600X900_ID;
+                case WINDOW_1920x1080 -> SettingsWindow.WINDOW_MODE_1920X1080_ID;
+                case FULLSCREEN -> SettingsWindow.WINDOW_MODE_FULLSCREEN_ID;
+            };
+            assertEquals(
+                    messages.windowModeLabel(windowMode),
+                    settingsRadioButtonInFx(controller, radioId).getText(),
+                    description + ": режим окна " + windowMode
+            );
+        }
+        assertEquals(
+                messages.typingSpeedLabel(),
+                labelInFx(controller, SettingsWindow.TYPING_SPEED_CAPTION_ID).getText(),
+                description + ": подпись скорости печати"
+        );
+        assertEquals(
+                messages.clearHistoryLabel(),
+                settingsButtonInFx(controller, SettingsWindow.CLEAR_HISTORY_BUTTON_ID).getText(),
+                description + ": кнопка очистки истории"
+        );
+        assertEquals(
+                messages.clearHistoryConfirmTitle(),
+                labelInFx(controller, SettingsWindow.CLEAR_HISTORY_CONFIRM_TITLE_ID).getText(),
+                description + ": заголовок подтверждения очистки истории"
+        );
+        assertEquals(
+                messages.clearHistoryConfirmMessage(),
+                labelInFx(controller, SettingsWindow.CLEAR_HISTORY_CONFIRM_MESSAGE_ID).getText(),
+                description + ": текст подтверждения очистки истории"
+        );
+        assertEquals(
+                messages.clearHistoryConfirmAcceptLabel(),
+                settingsButtonInFx(controller, SettingsWindow.CLEAR_HISTORY_CONFIRM_BUTTON_ID).getText(),
+                description + ": кнопка подтверждения очистки истории"
+        );
+        assertEquals(
+                messages.clearHistoryConfirmCancelLabel(),
+                settingsButtonInFx(controller, SettingsWindow.CLEAR_HISTORY_CANCEL_BUTTON_ID).getText(),
+                description + ": кнопка отмены очистки истории"
         );
         assertKeyBindingsControlsInFx(
                 controller,
@@ -3879,13 +4051,13 @@ public final class UiSmoke {
         List<Button> itemButtons = onFxThread(() -> controller.appMenu().itemButtons());
         waitForFocus(scene, itemButtons.get(0), "фокус на первом пункте открытого меню");
         fireSceneKey(scene, KeyCode.DOWN, false);
-        waitForFocus(scene, itemButtons.get(1), "стрелка вниз перевела фокус на пункт Выход");
+        waitForFocus(scene, itemButtons.get(1), "стрелка вниз перевела фокус на пункт История");
         fireSceneKey(scene, KeyCode.UP, false);
         waitForFocus(scene, itemButtons.get(0), "стрелка вверх вернула фокус на пункт Настройки");
-        for (int step = 0; step < 4; step++) {
+        for (int step = 0; step < 5; step++) {
             fireSceneKey(scene, KeyCode.DOWN, false);
         }
-        waitForFocus(scene, itemButtons.get(4), "стрелки вниз дошли до пункта Email");
+        waitForFocus(scene, itemButtons.get(5), "стрелки вниз дошли до пункта Email");
         WritableImage classicMenuFrame = snapshot(scene);
         save(classicMenuFrame, outputDirectory.resolve("16-menu-classic.png"));
         assertHasContent(classicMenuFrame, "классическое меню без магических кнопок");
@@ -4636,6 +4808,7 @@ public final class UiSmoke {
             throw new IllegalStateException("Сцена UI smoke не привязана к окну");
         });
         onFxThread(() -> {
+            stage.setMaximized(false);
             stage.setWidth(SCENE_WIDTH);
             stage.setHeight(SCENE_HEIGHT);
             return null;
@@ -5470,6 +5643,1252 @@ public final class UiSmoke {
             } catch (BackingStoreException ignored) {
                 // Изолированный узел мог не успеть создаться.
             }
+        }
+    }
+
+    private static void runStage8IntegrationFlow() throws Exception {
+        assertStartupModelSafe();
+        Messages russian = new Messages(InterfaceLanguage.RU);
+        Messages english = new Messages(InterfaceLanguage.EN);
+        OracleTextService oracleService = deterministicOracleService();
+        OracleTextVariants russianOracle = oracleService.variants(InterfaceLanguage.RU);
+        Path stageDirectory = Files.createTempDirectory("oraclefx-ui-smoke-stage8-");
+        Path historyFile = stageDirectory.resolve("history.json");
+        Path exportDirectory = Files.createDirectories(stageDirectory.resolve("export"));
+        Preferences node = Preferences.userRoot().node("oraclefx-ui-smoke-stage8-" + UUID.randomUUID());
+        InterfaceLanguagePreferences languagePreferences = new InterfaceLanguagePreferences(node);
+        SoundSettingsPreferences soundPreferences = new SoundSettingsPreferences(node);
+        KeyBindingsPreferences keyBindingsPreferences = new KeyBindingsPreferences(node);
+        GraphicsSettingsPreferences graphicsPreferences = new GraphicsSettingsPreferences(node);
+        ApplicationSettingsPreferences applicationPreferences = new ApplicationSettingsPreferences(node);
+        ClipboardWriterRecorder clipboardWriter = new ClipboardWriterRecorder();
+        ExportChooserRecorder exportChooser = new ExportChooserRecorder();
+        Instant exportTimestamp = Instant.parse("2026-12-26T10:15:30Z");
+        ZoneId exportZone = ZoneOffset.UTC;
+        Clock clock = Clock.fixed(exportTimestamp, exportZone);
+        LinkOpenerRecorder linkOpenerRecorder = new LinkOpenerRecorder();
+        AtomicReference<Scene> sceneReference = new AtomicReference<>();
+        AtomicReference<TarotController> controllerReference = new AtomicReference<>();
+        String previousHistoryFile = System.getProperty(ReadingHistoryService.FILE_OVERRIDE_PROPERTY);
+        Stage stage;
+        try {
+            System.setProperty(ReadingHistoryService.FILE_OVERRIDE_PROPERTY, historyFile.toString());
+            stage = onFxThread(() -> {
+                FXMLLoader loader = new FXMLLoader(UiSmoke.class.getResource(ResourcePaths.FXML_VIEW));
+                loader.setControllerFactory(controllerType -> {
+                    if (controllerType == TarotController.class) {
+                        TarotControllerDependencies dependencies = new TarotControllerDependencies(
+                                languagePreferences,
+                                soundPreferences,
+                                keyBindingsPreferences,
+                                graphicsPreferences,
+                                new TarotService(new Random(RANDOM_SEED)),
+                                oracleService,
+                                ApplicationSettings.DEFAULT_TYPING_FRAME_MILLIS,
+                                linkOpenerRecorder,
+                                linkOpenerRecorder,
+                                SilentSoundEffects.INSTANCE,
+                                SilentMusicEngine.INSTANCE,
+                                    () -> {},
+                                applicationPreferences,
+                                clipboardWriter,
+                                exportChooser,
+                                clock
+                        );
+                        return new TarotController(dependencies);
+                    }
+                    throw new IllegalStateException("Неожиданный контроллер FXML: " + controllerType.getName());
+                });
+                Parent root = loader.load();
+                TarotController controller = loader.getController();
+                Scene scene = new Scene(root, SCENE_WIDTH, SCENE_HEIGHT);
+                scene.getStylesheets().add(UiSmoke.class.getResource(ResourcePaths.STYLES_CSS).toExternalForm());
+                scene.getStylesheets().add(UiSmoke.class.getResource(ResourcePaths.THEME_CSS).toExternalForm());
+                AppCursors.applyDefaultCursor(scene);
+                Stage flowStage = new Stage();
+                flowStage.setTitle("OracleFX UI smoke — этап 8");
+                flowStage.setScene(scene);
+                flowStage.setMinWidth(TarotApplication.MIN_WIDTH);
+                flowStage.setMinHeight(TarotApplication.MIN_HEIGHT);
+                flowStage.show();
+                sceneReference.set(scene);
+                controllerReference.set(controller);
+                return flowStage;
+            });
+        } finally {
+            restoreHistoryFileProperty(previousHistoryFile);
+        }
+        try {
+            Scene scene = sceneReference.get();
+            TarotController controller = controllerReference.get();
+            assertEquals(
+                    ApplicationSettings.defaults(),
+                    applicationPreferences.load(),
+                    "настройки приложения по умолчанию"
+            );
+            assertEquals(GraphicsSettings.defaults(), graphicsPreferences.load(), "настройки графики по умолчанию");
+            assertEquals(InterfaceLanguage.RU, languagePreferences.load(), "язык этапа 8 по умолчанию");
+            assertEquals(KeyBindings.defaults(), keyBindingsPreferences.load(), "управление этапа 8 по умолчанию");
+            assertEquals(
+                    historyFile.toAbsolutePath().normalize(),
+                    onFxThread(() -> controller.historyService().filePath().toAbsolutePath().normalize()),
+                    "история этапа 8 использует изолированный файл"
+            );
+            assertEquals(0, onFxThread(() -> controller.historyService().size()), "изолированная история пуста");
+            onFxThread(() -> {
+                assertEquals(
+                        russian.predictionCopyLabel(),
+                        controller.copyPredictionButton.getText(),
+                        "подпись копирования"
+                );
+                assertEquals(
+                        russian.predictionExportLabel(),
+                        controller.exportPredictionButton.getText(),
+                        "подпись экспорта"
+                );
+                assertEquals(true, controller.copyPredictionButton.isDisabled(), "копирование недоступно до гадания");
+                assertEquals(true, controller.exportPredictionButton.isDisabled(), "экспорт недоступен до гадания");
+                return null;
+            });
+
+            waitUntil("приветствие этапа 8 печатается", () -> {
+                String chatText = onFxThread(() -> controller.chat.getText());
+                return isPartialOracleVariant(chatText, russianOracle.welcome());
+            }, SCENARIO_TIMEOUT_MS);
+            openSettingsWindowViaMenu(controller);
+            onFxThread(() -> {
+                SettingsWindow settingsWindow = controller.settingsWindow();
+                settingsWindow.selectTab(SettingsTab.APPLICATION);
+                forceSettingsLayoutInFx(settingsWindow);
+                assertEquals(
+                        russian.typingSpeedLabel(),
+                        labelInFx(controller, SettingsWindow.TYPING_SPEED_CAPTION_ID).getText(),
+                        "подпись скорости печати"
+                );
+                assertEquals(
+                        (double) ApplicationSettings.DEFAULT_TYPING_FRAME_MILLIS,
+                        sliderInFx(controller, SettingsWindow.TYPING_SPEED_SLIDER_ID).getValue(),
+                        "скорость печати по умолчанию"
+                );
+                assertEquals(
+                        russian.typingSpeedValue(ApplicationSettings.DEFAULT_TYPING_FRAME_MILLIS),
+                        labelInFx(controller, SettingsWindow.TYPING_SPEED_VALUE_ID).getText(),
+                        "значение скорости печати по умолчанию"
+                );
+                assertEquals(
+                        russian.clearHistoryLabel(),
+                        settingsButtonInFx(controller, SettingsWindow.CLEAR_HISTORY_BUTTON_ID).getText(),
+                        "подпись очистки истории"
+                );
+                return null;
+            });
+            String chatBeforeSpeedChange = onFxThread(() -> controller.chat.getText());
+            onFxThread(() -> {
+                sliderInFx(controller, SettingsWindow.TYPING_SPEED_SLIDER_ID).setValue(
+                        ApplicationSettings.MIN_TYPING_FRAME_MILLIS
+                );
+                String chatAfterChange = controller.chat.getText();
+                if (!chatAfterChange.startsWith(chatBeforeSpeedChange)) {
+                    throw new IllegalStateException("Смена скорости печати сбросила идущую печать: "
+                            + chatAfterChange);
+                }
+                return null;
+            });
+            ApplicationSettings fasterTyping =
+                    ApplicationSettings.defaults().withTypingFrameMillis(ApplicationSettings.MIN_TYPING_FRAME_MILLIS);
+            assertEquals(fasterTyping, onFxThread(controller::applicationSettings), "скорость печати применена сразу");
+            assertEquals(
+                    fasterTyping,
+                    applicationPreferences.load(),
+                    "скорость печати сохранена в изолированном хранилище"
+            );
+            onFxThread(() -> {
+                assertEquals(
+                        russian.typingSpeedValue(ApplicationSettings.MIN_TYPING_FRAME_MILLIS),
+                        labelInFx(controller, SettingsWindow.TYPING_SPEED_VALUE_ID).getText(),
+                        "значение скорости печати обновилось"
+                );
+                return null;
+            });
+            pressSettingsKey(controller, KeyCode.ESCAPE);
+            waitUntil(
+                    "окно настроек закрыто после настройки скорости печати",
+                    () -> onFxThread(() -> !controller.settingsWindow().isShowing()),
+                    SCENARIO_TIMEOUT_MS
+            );
+            waitForWelcomeText(controller, russianOracle);
+
+            openHistoryWindowViaMenu(controller);
+            onFxThread(() -> {
+                assertHistoryEmptyInFx(controller, russian, "пустая история в начале этапа 8");
+                return null;
+            });
+            fireSceneKey(controller.historyWindow().scene(), KeyCode.ESCAPE, false);
+            waitUntil(
+                    "окно истории закрыто по ESC",
+                    () -> onFxThread(() -> !controller.historyWindow().isShowing()),
+                    SCENARIO_TIMEOUT_MS
+            );
+            waitForFocus(scene, controller.settingsMenu, "фокус вернулся на кнопку Меню после ESC окна истории");
+            openHistoryWindowViaMenu(controller);
+            onFxThread(() -> {
+                assertHistoryEmptyInFx(controller, russian, "пустая история перед закрытием кнопкой");
+                historyButtonInFx(controller, HistoryWindow.CLOSE_BUTTON_ID).fire();
+                return null;
+            });
+            waitUntil(
+                    "окно истории закрыто кнопкой",
+                    () -> onFxThread(() -> !controller.historyWindow().isShowing()),
+                    SCENARIO_TIMEOUT_MS
+            );
+            waitForFocus(scene, controller.settingsMenu, "фокус вернулся на кнопку Меню после кнопки закрытия истории");
+
+            onFxThread(() -> {
+                controller.questionField.setText(QUESTION);
+                controller.handleQuestion(new ActionEvent());
+                return null;
+            });
+            waitForAwaitingCovered(controller, ONE_CARD_COUNT);
+            fireSlotClick(scene, controller, 0);
+            waitForCompletedSpread(controller, russianOracle, "");
+            String questionCardRu = onFxThread(() -> controller.card.getText());
+            String questionPredictionRu = onFxThread(() -> controller.prediction.getText());
+            String questionChatRu = onFxThread(() -> controller.chat.getText());
+            String questionDeckCounterRu = onFxThread(() -> controller.deckCounter.getText());
+            assertNonBlank(questionCardRu, "карта ответа на вопрос");
+            assertNonBlank(questionPredictionRu, "предсказание ответа на вопрос");
+            onFxThread(() -> {
+                assertEquals(false, controller.copyPredictionButton.isDisabled(), "копирование доступно после вопроса");
+                assertEquals(false, controller.exportPredictionButton.isDisabled(), "экспорт доступен после вопроса");
+                return null;
+            });
+            int questionCardId = cardIdByName(RUSSIAN_CATALOG, questionCardRu);
+            int questionVariant =
+                    questionVariantIndex(RUSSIAN_CATALOG, russian, QUESTION, questionCardId, questionPredictionRu);
+            assertEquals(
+                    1,
+                    onFxThread(() -> controller.historyService().size()),
+                    "завершённый вопрос добавил одну запись истории"
+            );
+            if (!Files.isRegularFile(historyFile)) {
+                throw new IllegalStateException("Файл истории не создан: " + historyFile);
+            }
+            ReadingHistoryEntry questionEntry = onFxThread(() -> controller.historyService().entries().getFirst());
+            assertEquals(ReadingKind.QUESTION, questionEntry.kind(), "вид записи вопроса");
+            assertEquals(Optional.of(QUESTION), questionEntry.question(), "вопрос в записи истории");
+            assertEquals(InterfaceLanguage.RU, questionEntry.snapshotLanguage(), "язык снимка записи вопроса");
+
+            String expectedRu =
+                    expectedExportText(
+                            russian,
+                            exportTimestamp,
+                            exportZone,
+                            QUESTION,
+                            questionCardRu,
+                            questionPredictionRu
+            );
+            onFxThread(() -> {
+                controller.copyPredictionButton.fire();
+                return null;
+            });
+            assertEquals(1, clipboardWriter.texts().size(), "копирование записало один текст");
+            assertEquals(expectedRu, clipboardWriter.texts().getFirst(), "текст копирования по шаблону");
+            onFxThread(() -> {
+                assertPredictionStatusInFx(controller, russian.predictionCopySuccess(), false, "успешное копирование");
+                return null;
+            });
+            clipboardWriter.setShouldFail(true);
+            onFxThread(() -> {
+                controller.copyPredictionButton.fire();
+                return null;
+            });
+            onFxThread(() -> {
+                assertPredictionStatusInFx(controller, russian.predictionCopyError(), true, "ошибка копирования");
+                return null;
+            });
+            clipboardWriter.setShouldFail(false);
+            assertReadingPreserved(
+                    controller,
+                    questionCardRu,
+                    questionPredictionRu,
+                    questionChatRu,
+                    TarotPhase.COMPLETE,
+                    ONE_CARD_COUNT,
+                    questionDeckCounterRu,
+                    "ошибка копирования не сломала гадание"
+            );
+
+            exportChooser.setCancel();
+            onFxThread(() -> {
+                controller.exportPredictionButton.fire();
+                return null;
+            });
+            ExportChooserRecorder.Request exportRequest = exportChooser.lastRequest();
+            assertEquals(russian.predictionExportDialogTitle(), exportRequest.title(), "заголовок диалога экспорта");
+            assertEquals(
+                    "oraclefx-reading-2026-12-26-1015.txt",
+                    exportRequest.suggestedFileName(),
+                    "имя файла экспорта по умолчанию"
+            );
+            assertEquals(
+                    russian.predictionExportFilterLabel(),
+                    exportRequest.filterDescription(),
+                    "фильтр диалога экспорта"
+            );
+            assertEquals(stage, exportRequest.owner(), "владелец диалога экспорта — главное окно");
+            Path savedExport = exportDirectory.resolve("saved-reading.txt");
+            if (Files.exists(savedExport)) {
+                throw new IllegalStateException("Отмена диалога экспорта не должна создавать файл");
+            }
+            exportChooser.setTarget(exportDirectory.resolve("saved-reading"));
+            onFxThread(() -> {
+                controller.exportPredictionButton.fire();
+                return null;
+            });
+            if (!Files.isRegularFile(savedExport)) {
+                throw new IllegalStateException("Экспорт не добавил расширение .txt и не создал файл: " + savedExport);
+            }
+            assertEquals(
+                    expectedRu,
+                    Files.readString(savedExport, StandardCharsets.UTF_8),
+                    "содержимое экспортированного файла"
+            );
+            onFxThread(() -> {
+                assertPredictionStatusInFx(controller, russian.predictionExportSuccess(), false, "успешный экспорт");
+                return null;
+            });
+            Path blocker = exportDirectory.resolve("blocker");
+            Files.writeString(blocker, "blocker", StandardCharsets.UTF_8);
+            exportChooser.setTarget(blocker.resolve("nested").resolve("reading.txt"));
+            onFxThread(() -> {
+                controller.exportPredictionButton.fire();
+                return null;
+            });
+            onFxThread(() -> {
+                assertPredictionStatusInFx(controller, russian.predictionExportError(), true, "ошибка записи экспорта");
+                return null;
+            });
+            assertReadingPreserved(
+                    controller,
+                    questionCardRu,
+                    questionPredictionRu,
+                    questionChatRu,
+                    TarotPhase.COMPLETE,
+                    ONE_CARD_COUNT,
+                    questionDeckCounterRu,
+                    "ошибка экспорта не сломала гадание"
+            );
+
+            openHistoryWindowViaMenu(controller);
+            onFxThread(() -> {
+                assertHistoryWindowChromeInFx(controller, russian, "история с вопросом");
+                assertEquals(1, controller.historyWindow().entryButtons().size(), "в истории одна запись вопроса");
+                assertHistoryDetailsInFx(
+                        controller,
+                        questionEntry,
+                        questionCardRu,
+                        questionPredictionRu,
+                        "детали вопроса"
+                );
+                return null;
+            });
+            fireSceneKey(controller.historyWindow().scene(), KeyCode.ESCAPE, false);
+            waitUntil(
+                    "окно истории с вопросом закрыто по ESC",
+                    () -> onFxThread(() -> !controller.historyWindow().isShowing()),
+                    SCENARIO_TIMEOUT_MS
+            );
+            assertReadingPreserved(
+                    controller,
+                    questionCardRu,
+                    questionPredictionRu,
+                    questionChatRu,
+                    TarotPhase.COMPLETE,
+                    ONE_CARD_COUNT,
+                    questionDeckCounterRu,
+                    "открытие истории не прервало завершённое гадание"
+            );
+
+            openSettingsWindowViaMenu(controller);
+            selectLanguage(controller, InterfaceLanguage.EN);
+            pressSettingsKey(controller, KeyCode.ESCAPE);
+            waitUntil(
+                    "окно настроек закрыто перед английской историей",
+                    () -> onFxThread(() -> !controller.settingsWindow().isShowing()),
+                    SCENARIO_TIMEOUT_MS
+            );
+            String questionCardEn = ENGLISH_CATALOG.cardName(questionCardId);
+            String questionPredictionEn = english.questionAnswer(
+                    QUESTION,
+                    ENGLISH_CATALOG.userPredictionVariants(questionCardId).get(questionVariant)
+            );
+            assertEquals(
+                    questionCardEn,
+                    onFxThread(() -> controller.card.getText()),
+                    "карта вопроса переведена на английский"
+            );
+            assertEquals(
+                    questionPredictionEn,
+                    onFxThread(() -> controller.prediction.getText()),
+                    "предсказание вопроса переведено"
+            );
+            assertEquals(
+                    1,
+                    onFxThread(() -> controller.historyService().size()),
+                    "смена языка не создала дубль истории"
+            );
+            String expectedEn =
+                    expectedExportText(
+                            english,
+                            exportTimestamp,
+                            exportZone,
+                            QUESTION,
+                            questionCardEn,
+                            questionPredictionEn
+            );
+            onFxThread(() -> {
+                controller.copyPredictionButton.fire();
+                return null;
+            });
+            assertEquals(expectedEn, clipboardWriter.texts().getLast(), "текст копирования на английском");
+            openHistoryWindowViaMenu(controller);
+            onFxThread(() -> {
+                assertHistoryWindowChromeInFx(controller, english, "английская история");
+                assertHistoryDetailsInFx(
+                        controller,
+                        questionEntry,
+                        questionCardEn,
+                        questionPredictionEn,
+                        "детали вопроса на английском"
+                );
+                historyButtonInFx(controller, HistoryWindow.CLOSE_BUTTON_ID).fire();
+                return null;
+            });
+            waitUntil(
+                    "английское окно истории закрыто кнопкой",
+                    () -> onFxThread(() -> !controller.historyWindow().isShowing()),
+                    SCENARIO_TIMEOUT_MS
+            );
+            openSettingsWindowViaMenu(controller);
+            selectLanguage(controller, InterfaceLanguage.RU);
+            pressSettingsKey(controller, KeyCode.ESCAPE);
+            waitUntil(
+                    "окно настроек закрыто после возврата русского",
+                    () -> onFxThread(() -> !controller.settingsWindow().isShowing()),
+                    SCENARIO_TIMEOUT_MS
+            );
+            assertEquals(
+                    questionCardRu,
+                    onFxThread(() -> controller.card.getText()),
+                    "карта вопроса возвращена на русский"
+            );
+            assertEquals(
+                    questionPredictionRu,
+                    onFxThread(() -> controller.prediction.getText()),
+                    "предсказание вопроса возвращено"
+            );
+
+            onFxThread(() -> {
+                findButton(scene, FULL_DECK_THREE_BUTTON_SELECTOR).fire();
+                return null;
+            });
+            waitForAwaitingCovered(controller, THREE_CARD_COUNT);
+            String activeDeckCounter = onFxThread(() -> controller.deckCounter.getText());
+            onFxThread(() -> {
+                assertEquals(
+                        true,
+                        controller.copyPredictionButton.isDisabled(),
+                        "копирование недоступно при активном раскладе"
+                );
+                assertEquals(
+                        true,
+                        controller.exportPredictionButton.isDisabled(),
+                        "экспорт недоступен при активном раскладе"
+                );
+                return null;
+            });
+            openHistoryWindowViaMenu(controller);
+            onFxThread(() -> {
+                assertEquals(true, controller.hasActiveReading(), "история не отменила активный расклад");
+                assertEquals(TarotPhase.AWAITING_CHOICE, controller.tarot.phase(), "фаза активного расклада сохранена");
+                assertEquals(THREE_CARD_COUNT, controller.tarot.slotCount(), "три обложки сохранены");
+                assertHistoryWindowChromeInFx(controller, russian, "история при активном раскладе");
+                assertEquals(1, controller.historyWindow().entryButtons().size(), "в истории только завершённый вопрос");
+                return null;
+            });
+            fireSceneKey(controller.historyWindow().scene(), KeyCode.ESCAPE, false);
+            waitUntil(
+                    "окно истории при активном раскладе закрыто",
+                    () -> onFxThread(() -> !controller.historyWindow().isShowing()),
+                    SCENARIO_TIMEOUT_MS
+            );
+            onFxThread(() -> {
+                assertEquals(true, controller.hasActiveReading(), "закрытие истории сохранило активный расклад");
+                assertEquals(TarotPhase.AWAITING_CHOICE, controller.tarot.phase(), "выбор обложек продолжается");
+                assertEquals(THREE_CARD_COUNT, controller.tarot.slotCount(), "число обложек не изменилось");
+                assertEquals(activeDeckCounter, controller.deckCounter.getText(), "счётчик колоды не изменился");
+                return null;
+            });
+            fireSceneKey(scene, KeyCode.ESCAPE, false);
+            waitUntil(
+                    "активное гадание отменено по ESC",
+                    () -> onFxThread(() -> !controller.hasActiveReading()
+                    && controller.tarot.phase() == TarotPhase.EMPTY),
+                    SCENARIO_TIMEOUT_MS
+            );
+            assertEquals(
+                    1,
+                    onFxThread(() -> controller.historyService().size()),
+                    "отмена гадания не создала запись истории"
+            );
+            assertReadingExportUnavailable(controller, "после отмены активного гадания");
+
+            onFxThread(() -> {
+                findButton(scene, FULL_DECK_THREE_BUTTON_SELECTOR).fire();
+                return null;
+            });
+            waitForAwaitingCovered(controller, THREE_CARD_COUNT);
+            onFxThread(() -> {
+                findButton(scene, RESET_DECK_BUTTON_SELECTOR).fire();
+                return null;
+            });
+            waitUntil(
+                    "сброс колоды во время выбора",
+                    () -> onFxThread(() -> !controller.hasActiveReading()
+                    && controller.tarot.phase() == TarotPhase.EMPTY),
+                    SCENARIO_TIMEOUT_MS
+            );
+            assertEquals(
+                    1,
+                    onFxThread(() -> controller.historyService().size()),
+                    "сброс колоды не создал запись истории"
+            );
+            assertReadingExportUnavailable(controller, "после сброса колоды");
+
+            onFxThread(() -> {
+                findButton(scene, FULL_DECK_THREE_BUTTON_SELECTOR).fire();
+                return null;
+            });
+            waitForAwaitingCovered(controller, THREE_CARD_COUNT);
+            for (int slotIndex = 0; slotIndex < THREE_CARD_COUNT; slotIndex++) {
+                fireSlotClick(scene, controller, slotIndex);
+                if (slotIndex < THREE_CARD_COUNT - 1) {
+                    waitForRevealedAndAwaiting(controller, slotIndex);
+                }
+            }
+            waitForCompletedSpread(controller, russianOracle, "");
+            String spreadCardRu = onFxThread(() -> controller.card.getText());
+            String spreadPredictionRu = onFxThread(() -> controller.prediction.getText());
+            String spreadChatRu = onFxThread(() -> controller.chat.getText());
+            String spreadDeckCounterRu = onFxThread(() -> controller.deckCounter.getText());
+            onFxThread(() -> {
+                assertEquals(false, controller.copyPredictionButton.isDisabled(), "копирование доступно после расклада");
+                assertEquals(false, controller.exportPredictionButton.isDisabled(), "экспорт доступен после расклада");
+                return null;
+            });
+            assertEquals(
+                    2,
+                    onFxThread(() -> controller.historyService().size()),
+                    "завершённый расклад добавил вторую запись"
+            );
+            ReadingHistoryEntry spreadEntry = onFxThread(() -> controller.historyService().entries().getFirst());
+            assertEquals(ReadingKind.SPREAD, spreadEntry.kind(), "вид записи расклада");
+            assertEquals(SpreadSize.THREE, spreadEntry.spreadSize(), "размер расклада в записи");
+            assertEquals(THREE_CARD_COUNT, spreadEntry.cardIds().size(), "три карты в записи расклада");
+            assertEquals(Optional.empty(), spreadEntry.question(), "у расклада нет вопроса");
+            assertEquals(
+                    questionEntry,
+                    onFxThread(() -> controller.historyService().entries().get(1)),
+                    "старая запись вопроса сохранена"
+            );
+
+            openHistoryWindowViaMenu(controller);
+            onFxThread(() -> {
+                HistoryWindow historyWindow = controller.historyWindow();
+                assertHistoryWindowChromeInFx(controller, russian, "история с двумя записями");
+                assertEquals(2, historyWindow.entryButtons().size(), "две записи в истории");
+                assertEquals(spreadEntry, historyWindow.selectedEntry(), "по умолчанию выбрана новая запись");
+                assertHistoryDetailsInFx(
+                        controller,
+                        spreadEntry,
+                        spreadCardRu,
+                        spreadPredictionRu,
+                        "детали нового расклада"
+                );
+                historyWindow.entryButtons().get(1).fire();
+                assertEquals(questionEntry, historyWindow.selectedEntry(), "клик выбрал старую запись");
+                assertHistoryDetailsInFx(
+                        controller,
+                        questionEntry,
+                        questionCardRu,
+                        questionPredictionRu,
+                        "детали старой записи"
+                );
+                historyWindow.entryButtons().get(0).requestFocus();
+                return null;
+            });
+            waitForFocus(
+                    controller.historyWindow().scene(),
+                    controller.historyWindow().entryButtons().get(0),
+                    "фокус на новой записи истории"
+            );
+            fireSceneKey(controller.historyWindow().scene(), KeyCode.TAB, false);
+            waitForFocus(
+                    controller.historyWindow().scene(),
+                    controller.historyWindow().entryButtons().get(1),
+                    "TAB перевёл фокус на старую запись истории"
+            );
+            onFxThread(() -> {
+                assertEquals(questionEntry, controller.historyWindow().selectedEntry(), "фокус выбрал старую запись");
+                return null;
+            });
+            fireSceneKey(controller.historyWindow().scene(), KeyCode.ESCAPE, false);
+            waitUntil(
+                    "окно истории с двумя записями закрыто",
+                    () -> onFxThread(() -> !controller.historyWindow().isShowing()),
+                    SCENARIO_TIMEOUT_MS
+            );
+
+            openSettingsWindowViaMenu(controller);
+            onFxThread(() -> {
+                controller.settingsWindow().selectTab(SettingsTab.APPLICATION);
+                forceSettingsLayoutInFx(controller.settingsWindow());
+                settingsButtonInFx(controller, SettingsWindow.CLEAR_HISTORY_BUTTON_ID).fire();
+                assertClearHistoryConfirmationInFx(controller, russian, true);
+                return null;
+            });
+            pressSettingsKey(controller, KeyCode.ESCAPE);
+            onFxThread(() -> {
+                assertEquals(
+                        true,
+                        controller.settingsWindow().isShowing(),
+                        "ESC отменил подтверждение, не закрыв настройки"
+                );
+                assertClearHistoryConfirmationInFx(controller, russian, false);
+                assertEquals(2, controller.historyService().size(), "отмена подтверждения сохранила историю");
+                settingsButtonInFx(controller, SettingsWindow.CLEAR_HISTORY_BUTTON_ID).fire();
+                settingsButtonInFx(controller, SettingsWindow.CLEAR_HISTORY_CANCEL_BUTTON_ID).fire();
+                assertClearHistoryConfirmationInFx(controller, russian, false);
+                assertEquals(2, controller.historyService().size(), "кнопка отмены сохранила историю");
+                settingsButtonInFx(controller, SettingsWindow.CLEAR_HISTORY_BUTTON_ID).fire();
+                settingsButtonInFx(controller, SettingsWindow.CLEAR_HISTORY_CONFIRM_BUTTON_ID).fire();
+                assertClearHistoryConfirmationInFx(controller, russian, false);
+                assertEquals(
+                        true,
+                        controller.settingsWindow().isShowing(),
+                        "окно настроек осталось открытым после очистки"
+                );
+                assertEquals(0, controller.historyService().size(), "подтверждение очистило историю");
+                return null;
+            });
+            assertReadingPreserved(
+                    controller,
+                    spreadCardRu,
+                    spreadPredictionRu,
+                    spreadChatRu,
+                    TarotPhase.COMPLETE,
+                    THREE_CARD_COUNT,
+                    spreadDeckCounterRu,
+                    "очистка истории не сбросила текущее гадание"
+            );
+            pressSettingsKey(controller, KeyCode.ESCAPE);
+            waitUntil(
+                    "окно настроек закрыто после очистки истории",
+                    () -> onFxThread(() -> !controller.settingsWindow().isShowing()),
+                    SCENARIO_TIMEOUT_MS
+            );
+            openHistoryWindowViaMenu(controller);
+            onFxThread(() -> {
+                assertHistoryEmptyInFx(controller, russian, "история пуста после очистки");
+                return null;
+            });
+            fireSceneKey(controller.historyWindow().scene(), KeyCode.ESCAPE, false);
+            waitUntil(
+                    "пустое окно истории закрыто",
+                    () -> onFxThread(() -> !controller.historyWindow().isShowing()),
+                    SCENARIO_TIMEOUT_MS
+            );
+
+            openSettingsWindowViaMenu(controller);
+            onFxThread(() -> {
+                SettingsWindow settingsWindow = controller.settingsWindow();
+                settingsWindow.selectTab(SettingsTab.GRAPHICS);
+                forceSettingsLayoutInFx(settingsWindow);
+                assertGraphicsFocusTargetsInFx(controller);
+                return null;
+            });
+            onFxThread(() -> {
+                settingsCheckBoxInFx(controller, SettingsWindow.CARD_ANIMATIONS_TOGGLE_ID).fire();
+                return null;
+            });
+            GraphicsSettings noCardAnimations = GraphicsSettings.defaults().withCardAnimationsEnabled(false);
+            assertEquals(noCardAnimations, controller.graphicsSettings(), "анимации карт выключены сразу");
+            assertEquals(noCardAnimations, graphicsPreferences.load(), "анимации карт сохранены");
+            onFxThread(() -> {
+                assertEquals(false, controller.tarot.isCardAnimationsEnabled(), "флаг анимаций карт применён");
+                return null;
+            });
+            assertReadingPreserved(
+                    controller,
+                    spreadCardRu,
+                    spreadPredictionRu,
+                    spreadChatRu,
+                    TarotPhase.COMPLETE,
+                    THREE_CARD_COUNT,
+                    spreadDeckCounterRu,
+                    "выключение анимаций карт не сбросило гадание"
+            );
+            onFxThread(() -> {
+                settingsCheckBoxInFx(controller, SettingsWindow.ORACLE_ANIMATIONS_TOGGLE_ID).fire();
+                return null;
+            });
+            GraphicsSettings noOracleAnimations = noCardAnimations.withOracleAnimationsEnabled(false);
+            assertEquals(noOracleAnimations, controller.graphicsSettings(), "анимация Оракула выключена сразу");
+            assertEquals(noOracleAnimations, graphicsPreferences.load(), "анимация Оракула сохранена");
+            onFxThread(() -> {
+                assertEquals(false, controller.oracle.isOracleAnimationsEnabled(), "флаг анимации Оракула применён");
+                return null;
+            });
+            assertReadingPreserved(
+                    controller,
+                    spreadCardRu,
+                    spreadPredictionRu,
+                    spreadChatRu,
+                    TarotPhase.COMPLETE,
+                    THREE_CARD_COUNT,
+                    spreadDeckCounterRu,
+                    "выключение анимации Оракула не сбросило гадание"
+            );
+            onFxThread(() -> {
+                settingsCheckBoxInFx(controller, SettingsWindow.MAGIC_BUTTON_FLOAT_TOGGLE_ID).fire();
+                return null;
+            });
+            GraphicsSettings noMagicFloat = noOracleAnimations.withMagicButtonFloatEnabled(false);
+            assertEquals(noMagicFloat, controller.graphicsSettings(), "левитация магических кнопок выключена сразу");
+            assertEquals(noMagicFloat, graphicsPreferences.load(), "левитация магических кнопок сохранена");
+            assertReadingPreserved(
+                    controller,
+                    spreadCardRu,
+                    spreadPredictionRu,
+                    spreadChatRu,
+                    TarotPhase.COMPLETE,
+                    THREE_CARD_COUNT,
+                    spreadDeckCounterRu,
+                    "выключение левитации не сбросило гадание"
+            );
+            onFxThread(() -> {
+                settingsCheckBoxInFx(controller, SettingsWindow.SMOOTH_SCROLL_TOGGLE_ID).fire();
+                return null;
+            });
+            GraphicsSettings noSmoothScroll = noMagicFloat.withSmoothScrollEnabled(false);
+            assertEquals(noSmoothScroll, controller.graphicsSettings(), "плавная прокрутка выключена сразу");
+            assertEquals(noSmoothScroll, graphicsPreferences.load(), "плавная прокрутка сохранена");
+            onFxThread(() -> {
+                assertEquals(false, controller.appMenu().isSmoothScrollEnabled(), "плавная прокрутка меню выключена");
+                return null;
+            });
+            assertReadingPreserved(
+                    controller,
+                    spreadCardRu,
+                    spreadPredictionRu,
+                    spreadChatRu,
+                    TarotPhase.COMPLETE,
+                    THREE_CARD_COUNT,
+                    spreadDeckCounterRu,
+                    "выключение плавной прокрутки не сбросило гадание"
+            );
+            onFxThread(() -> {
+                settingsRadioButtonInFx(controller, SettingsWindow.ORACLE_VARIANT_DETAILED_ID).fire();
+                return null;
+            });
+            GraphicsSettings detailedOracle = noSmoothScroll.withOracleVariant(OracleVariant.DETAILED);
+            assertEquals(detailedOracle, controller.graphicsSettings(), "детальный Оракул выбран сразу");
+            assertEquals(detailedOracle, graphicsPreferences.load(), "вариант Оракула сохранён");
+            onFxThread(() -> {
+                assertEquals(
+                        OracleVariant.DETAILED,
+                        controller.oracle.oracleVariant(),
+                        "Оракул переключён на детальный"
+                );
+                assertEquals(
+                        true,
+                        settingsRadioButtonInFx(controller, SettingsWindow.ORACLE_VARIANT_DETAILED_ID).isSelected(),
+                        "радиокнопка детального выбрана"
+                );
+                return null;
+            });
+            assertReadingPreserved(
+                    controller,
+                    spreadCardRu,
+                    spreadPredictionRu,
+                    spreadChatRu,
+                    TarotPhase.COMPLETE,
+                    THREE_CARD_COUNT,
+                    spreadDeckCounterRu,
+                    "переключение варианта Оракула не сбросило гадание"
+            );
+            selectLanguage(controller, InterfaceLanguage.EN);
+            onFxThread(() -> {
+                controller.settingsWindow().selectTab(SettingsTab.GRAPHICS);
+                forceSettingsLayoutInFx(controller.settingsWindow());
+                assertEquals(
+                        resourceText(InterfaceLanguage.EN, "settings.graphics.section.animations"),
+                        labelInFx(controller, SettingsWindow.ANIMATIONS_SECTION_CAPTION_ID).getText(),
+                        "английский заголовок раздела анимаций"
+                );
+                assertEquals(
+                        resourceText(InterfaceLanguage.EN, "settings.graphics.cardAnimations"),
+                        settingsCheckBoxInFx(controller, SettingsWindow.CARD_ANIMATIONS_TOGGLE_ID).getText(),
+                        "английская подпись анимаций карт"
+                );
+                assertEquals(
+                        false,
+                        settingsCheckBoxInFx(controller, SettingsWindow.CARD_ANIMATIONS_TOGGLE_ID).isSelected(),
+                        "выбор анимаций сохранён при смене языка"
+                );
+                assertEquals(
+                        true,
+                        settingsRadioButtonInFx(controller, SettingsWindow.ORACLE_VARIANT_DETAILED_ID).isSelected(),
+                        "вариант Оракула сохранён при смене языка"
+                );
+                return null;
+            });
+            selectLanguage(controller, InterfaceLanguage.RU);
+            onFxThread(() -> {
+                controller.settingsWindow().selectTab(SettingsTab.GRAPHICS);
+                forceSettingsLayoutInFx(controller.settingsWindow());
+                assertEquals(
+                        resourceText(InterfaceLanguage.RU, "settings.graphics.section.animations"),
+                        labelInFx(controller, SettingsWindow.ANIMATIONS_SECTION_CAPTION_ID).getText(),
+                        "русский заголовок раздела анимаций"
+                );
+                return null;
+            });
+            pressSettingsKey(controller, KeyCode.ESCAPE);
+            waitUntil(
+                    "окно настроек закрыто после тумблеров",
+                    () -> onFxThread(() -> !controller.settingsWindow().isShowing()),
+                    SCENARIO_TIMEOUT_MS
+            );
+            waitUntil(
+                    "магические кнопки главного окна видны после настроек",
+                    () -> onFxThread(() -> controller.magicButtonCenter(0).isPresent()),
+                    SCENARIO_TIMEOUT_MS
+            );
+            Thread.sleep(INITIAL_ANIMATION_DELAY_MS);
+            Point2D magicBeforeWait = onFxThread(() -> controller.magicButtonCenter(0).orElseThrow());
+            Thread.sleep(MAGIC_BOB_DELAY_MS);
+            Point2D magicAfterWait = onFxThread(() -> controller.magicButtonCenter(0).orElseThrow());
+            if (magicBeforeWait.distance(magicAfterWait) > 0.05) {
+                throw new IllegalStateException(
+                        "Выключенная левитация магических кнопок не удержала позицию: " + magicBeforeWait + " -> " + magicAfterWait
+                );
+            }
+
+            openSettingsWindowViaMenu(controller);
+            onFxThread(() -> {
+                SettingsWindow settingsWindow = controller.settingsWindow();
+                settingsWindow.selectTab(SettingsTab.GRAPHICS);
+                forceSettingsLayoutInFx(settingsWindow);
+                settingsRadioButtonInFx(controller, SettingsWindow.WINDOW_MODE_1280X720_ID).fire();
+                return null;
+            });
+            GraphicsSettings windowed = detailedOracle.withWindowMode(WindowMode.WINDOW_1280x720);
+            assertEquals(windowed, controller.graphicsSettings(), "режим окна 1280x720 выбран сразу");
+            assertEquals(windowed, graphicsPreferences.load(), "режим окна сохранён");
+            Rectangle2D visualBounds = Screen.getPrimary().getVisualBounds();
+            WindowModeApplier.WindowBounds expectedBounds = WindowModeApplier.computeWindowBounds(
+                    WindowMode.WINDOW_1280x720.width(),
+                    WindowMode.WINDOW_1280x720.height(),
+                    stage.getMinWidth(),
+                    stage.getMinHeight(),
+                    visualBounds.getMinX(),
+                    visualBounds.getMinY(),
+                    visualBounds.getWidth(),
+                    visualBounds.getHeight()
+            );
+            waitUntil(
+                    "применён оконный режим 1280x720",
+                    () -> onFxThread(() -> !stage.isMaximized()
+                    && Math.abs(stage.getWidth() - expectedBounds.width()) <= LAYOUT_TOLERANCE_PIXELS
+                    && Math.abs(stage.getHeight() - expectedBounds.height()) <= LAYOUT_TOLERANCE_PIXELS),
+                    SCENARIO_TIMEOUT_MS
+            );
+            assertReadingPreserved(
+                    controller,
+                    spreadCardRu,
+                    spreadPredictionRu,
+                    spreadChatRu,
+                    TarotPhase.COMPLETE,
+                    THREE_CARD_COUNT,
+                    spreadDeckCounterRu,
+                    "смена режима окна не сбросила гадание"
+            );
+            pressSettingsKey(controller, KeyCode.ESCAPE);
+            waitUntil(
+                    "окно настроек закрыто после режима окна",
+                    () -> onFxThread(() -> !controller.settingsWindow().isShowing()),
+                    SCENARIO_TIMEOUT_MS
+            );
+        } finally {
+            onFxThread(() -> {
+                stage.setScene(null);
+                stage.close();
+                return null;
+            });
+            try {
+                node.removeNode();
+            } catch (BackingStoreException ignored) {
+                // Изолированный узел настроек мог не успеть создаться.
+            }
+            deleteRecursively(stageDirectory);
+        }
+    }
+
+    private static void assertStartupModelSafe() {
+        List<StartupStage> expectedStages = List.of(
+                StartupStage.SETTINGS_AND_LANGUAGE,
+                StartupStage.CONTENT_CATALOGS,
+                StartupStage.READING_HISTORY,
+                StartupStage.FONTS_AND_CURSORS,
+                StartupStage.CARD_CACHES,
+                StartupStage.ORACLE_STATIC_LAYERS
+        );
+        assertEquals(expectedStages, StartupStage.orderedStages(), "этапы загрузочного экрана");
+        assertEquals(
+                0.0,
+                new StartupProgress(0, expectedStages.size(), StartupStage.SETTINGS_AND_LANGUAGE).fraction(),
+                "начальный прогресс загрузки"
+        );
+        StartupSplashPolicy fastPolicy = new StartupSplashPolicy(0L);
+        assertEquals(
+                false,
+                fastPolicy.shouldShowNow(StartupSplashPolicy.DEFAULT_THRESHOLD_NANOS),
+                "splash не показывается на пороге 300 мс"
+        );
+        assertEquals(false, fastPolicy.isShown(), "быстрый запуск не показал splash");
+        StartupSplashPolicy slowPolicy = new StartupSplashPolicy(0L);
+        assertEquals(
+                true,
+                slowPolicy.shouldShowNow(StartupSplashPolicy.DEFAULT_THRESHOLD_NANOS + 1L),
+                "splash показывается после 300 мс"
+        );
+        slowPolicy.markFinished(StartupSplashPolicy.DEFAULT_THRESHOLD_NANOS + 2L);
+        assertEquals(true, slowPolicy.isFinished(), "загрузочный экран помечен завершённым");
+    }
+
+    private static void restoreHistoryFileProperty(String previousHistoryFile) {
+        if (previousHistoryFile == null) {
+            System.clearProperty(ReadingHistoryService.FILE_OVERRIDE_PROPERTY);
+        } else {
+            System.setProperty(ReadingHistoryService.FILE_OVERRIDE_PROPERTY, previousHistoryFile);
+        }
+    }
+
+    private static String resourceText(InterfaceLanguage language, String key) {
+        Locale locale = language == InterfaceLanguage.EN ? Locale.ENGLISH : Locale.ROOT;
+        return ResourceBundle.getBundle(ResourcePaths.MESSAGES_BUNDLE, locale).getString(key);
+    }
+
+    private static void deleteRecursively(Path root) {
+        if (root == null || !Files.exists(root)) {
+            return;
+        }
+        try (var paths = Files.walk(root)) {
+            paths
+                .sorted(Comparator.reverseOrder())
+                .forEach(path -> {
+                    try {
+                        Files.deleteIfExists(path);
+                    } catch (IOException ignored) {
+                        // Временный каталог smoke мог не удалиться на Windows из-за занятого файла.
+                    }
+                });
+        } catch (IOException ignored) {
+            // Очистка временного каталога не должна влиять на результат smoke.
+        }
+    }
+
+    private static void openHistoryWindowViaMenu(TarotController controller) throws Exception {
+        openAppMenu(controller);
+        onFxThread(() -> {
+            appMenuButtonInFx(controller, MENU_HISTORY_ITEM_ID).fire();
+            return null;
+        });
+        waitUntil(
+                "окно истории открыто",
+                () -> onFxThread(() -> controller.historyWindow().isShowing()),
+                SCENARIO_TIMEOUT_MS
+        );
+        waitUntil(
+                "меню закрыто перед окном истории",
+                () -> onFxThread(() -> !controller.appMenu().isOpen()),
+                SCENARIO_TIMEOUT_MS
+        );
+    }
+
+    private static void assertHistoryWindowChromeInFx(TarotController controller, Messages messages, String description) {
+        HistoryWindow historyWindow = controller.historyWindow();
+        Stage historyStage = historyWindow.stage();
+        assertEquals(Modality.WINDOW_MODAL, historyStage.getModality(), description + ": модальность");
+        assertEquals(StageStyle.TRANSPARENT, historyStage.getStyle(), description + ": стиль окна");
+        assertEquals(
+                controller.settingsMenu.getScene().getWindow(),
+                historyStage.getOwner(),
+                description + ": владелец — главное окно"
+        );
+        assertEquals(messages.historyWindowTitle(), historyStage.getTitle(), description + ": заголовок");
+        Node header = historyWindow.findNodeById(HistoryWindow.HEADER_ID);
+        if (!(header instanceof Label headerLabel)) {
+            throw new IllegalStateException(description + ": не найден заголовок окна истории");
+        }
+        assertEquals(messages.historyWindowTitle(), headerLabel.getText(), description + ": заголовок внутри окна");
+        Node closeNode = historyWindow.findNodeById(HistoryWindow.CLOSE_BUTTON_ID);
+        if (!(closeNode instanceof Button closeButton)) {
+            throw new IllegalStateException(description + ": не найдена кнопка закрытия истории");
+        }
+        assertEquals(
+                messages.historyCloseLabel(),
+                closeButton.getAccessibleText(),
+                description + ": подпись кнопки закрытия"
+        );
+        if (!(closeButton.getGraphic() instanceof SVGPath)) {
+            throw new IllegalStateException(description + ": кнопка закрытия истории без SVG-крестика");
+        }
+        if (historyWindow.scene().getRoot().lookup("#" + MagicButtonOverlay.CANVAS_ID) != null) {
+            throw new IllegalStateException(description + ": в окне истории не должно быть Canvas магических кнопок");
+        }
+        assertNoShowingPopupWindowInFx(description + ": окно истории");
+    }
+
+    private static void assertHistoryEmptyInFx(TarotController controller, Messages messages, String description) {
+        assertHistoryWindowChromeInFx(controller, messages, description);
+        HistoryWindow historyWindow = controller.historyWindow();
+        Node empty = historyWindow.findNodeById(HistoryWindow.EMPTY_ID);
+        if (empty == null || !empty.isVisible()) {
+            throw new IllegalStateException(description + ": пустое состояние истории не видно");
+        }
+        Node emptyLabelNode = historyWindow.findNodeById(HistoryWindow.EMPTY_LABEL_ID);
+        if (!(emptyLabelNode instanceof Label emptyLabel)) {
+            throw new IllegalStateException(description + ": не найдена подпись пустого состояния истории");
+        }
+        assertEquals(messages.historyEmptyLabel(), emptyLabel.getText(), description + ": текст пустого состояния");
+        assertEquals(0, historyWindow.entryButtons().size(), description + ": записей истории нет");
+        assertEquals(null, historyWindow.selectedEntry(), description + ": выбранная запись отсутствует");
+    }
+
+    private static void assertHistoryDetailsInFx(
+            TarotController controller,
+            ReadingHistoryEntry entry,
+            String expectedCards,
+            String expectedPrediction,
+            String description
+    ) {
+        HistoryWindow historyWindow = controller.historyWindow();
+        assertEquals(entry, historyWindow.selectedEntry(), description + ": выбранная запись");
+        Node dateNode = historyWindow.findNodeById(HistoryWindow.DETAILS_DATE_ID);
+        if (!(dateNode instanceof Label dateLabel)) {
+            throw new IllegalStateException(description + ": не найдена дата записи истории");
+        }
+        assertNonBlank(dateLabel.getText(), description + ": дата");
+        Node questionNode = historyWindow.findNodeById(HistoryWindow.DETAILS_QUESTION_ID);
+        if (!(questionNode instanceof Label questionLabel)) {
+            throw new IllegalStateException(description + ": не найден вопрос записи истории");
+        }
+        boolean hasQuestion = entry.question().isPresent();
+        if (questionLabel.getParent() != null && questionLabel.getParent().isVisible() != hasQuestion) {
+            throw new IllegalStateException(description + ": видимость блока вопроса не соответствует записи");
+        }
+        assertEquals(entry.question().orElse(""), questionLabel.getText(), description + ": текст вопроса");
+        Node cardsNode = historyWindow.findNodeById(HistoryWindow.DETAILS_CARDS_ID);
+        if (!(cardsNode instanceof Label cardsLabel)) {
+            throw new IllegalStateException(description + ": не найдены карты записи истории");
+        }
+        assertEquals(expectedCards, cardsLabel.getText(), description + ": карты");
+        Node predictionNode = historyWindow.findNodeById(HistoryWindow.DETAILS_PREDICTION_ID);
+        if (!(predictionNode instanceof Label predictionLabel)) {
+            throw new IllegalStateException(description + ": не найдено предсказание записи истории");
+        }
+        assertEquals(expectedPrediction, predictionLabel.getText(), description + ": предсказание");
+    }
+
+    private static void assertClearHistoryConfirmationInFx(
+            TarotController controller,
+            Messages messages,
+            boolean expectedVisible
+    ) {
+        Node overlay = settingsNodeInFx(controller, SettingsWindow.CLEAR_HISTORY_CONFIRM_OVERLAY_ID);
+        assertEquals(expectedVisible, overlay.isVisible(), "видимость подтверждения очистки истории");
+        if (!expectedVisible) {
+            return;
+        }
+        assertEquals(true, overlay.isManaged(), "подтверждение очистки участвует в раскладке");
+        assertEquals(
+                messages.clearHistoryConfirmTitle(),
+                labelInFx(controller, SettingsWindow.CLEAR_HISTORY_CONFIRM_TITLE_ID).getText(),
+                "заголовок подтверждения очистки"
+        );
+        assertEquals(
+                messages.clearHistoryConfirmMessage(),
+                labelInFx(controller, SettingsWindow.CLEAR_HISTORY_CONFIRM_MESSAGE_ID).getText(),
+                "сообщение подтверждения очистки"
+        );
+        assertEquals(
+                messages.clearHistoryConfirmAcceptLabel(),
+                settingsButtonInFx(controller, SettingsWindow.CLEAR_HISTORY_CONFIRM_BUTTON_ID).getText(),
+                "кнопка подтверждения очистки"
+        );
+        assertEquals(
+                messages.clearHistoryConfirmCancelLabel(),
+                settingsButtonInFx(controller, SettingsWindow.CLEAR_HISTORY_CANCEL_BUTTON_ID).getText(),
+                "кнопка отмены очистки"
+        );
+    }
+
+    private static void assertGraphicsFocusTargetsInFx(TarotController controller) {
+        SettingsWindow settingsWindow = controller.settingsWindow();
+        List<Node> expectedTargets = List.of(
+                settingsCheckBoxInFx(controller, SettingsWindow.PARTICLES_TOGGLE_ID),
+                settingsCheckBoxInFx(controller, SettingsWindow.CARD_ANIMATIONS_TOGGLE_ID),
+                settingsCheckBoxInFx(controller, SettingsWindow.ORACLE_ANIMATIONS_TOGGLE_ID),
+                settingsCheckBoxInFx(controller, SettingsWindow.MAGIC_BUTTON_FLOAT_TOGGLE_ID),
+                settingsCheckBoxInFx(controller, SettingsWindow.SMOOTH_SCROLL_TOGGLE_ID),
+                settingsRadioButtonInFx(controller, SettingsWindow.ORACLE_VARIANT_FAST_ID),
+                settingsRadioButtonInFx(controller, SettingsWindow.ORACLE_VARIANT_DETAILED_ID),
+                settingsCheckBoxInFx(controller, SettingsWindow.MAGIC_BUTTONS_TOGGLE_ID),
+                sliderInFx(controller, SettingsWindow.MAGIC_BUTTONS_SIZE_SLIDER_ID),
+                settingsRadioButtonInFx(controller, SettingsWindow.WINDOW_MODE_MAXIMIZED_ID),
+                settingsRadioButtonInFx(controller, SettingsWindow.WINDOW_MODE_1280X720_ID),
+                settingsRadioButtonInFx(controller, SettingsWindow.WINDOW_MODE_1600X900_ID),
+                settingsRadioButtonInFx(controller, SettingsWindow.WINDOW_MODE_1920X1080_ID),
+                settingsRadioButtonInFx(controller, SettingsWindow.WINDOW_MODE_FULLSCREEN_ID)
+        );
+        settingsWindow.tabPane().requestFocus();
+        List<Node> visited = new ArrayList<>();
+        for (int step = 0; step < 40 && !visited.containsAll(expectedTargets); step++) {
+            Event.fireEvent(
+                    settingsWindow.scene().getRoot(),
+                    new KeyEvent(KeyEvent.KEY_PRESSED, "", "", KeyCode.TAB, false, false, false, false)
+            );
+            Node focusOwner = settingsWindow.scene().getFocusOwner();
+            if (focusOwner != null) {
+                visited.add(focusOwner);
+            }
+        }
+        for (Node target : expectedTargets) {
+            if (!visited.contains(target)) {
+                throw new IllegalStateException("Элемент вкладки Графика недоступен классическим TAB: " + target);
+            }
+        }
+    }
+
+    private static void assertPredictionStatusInFx(
+            TarotController controller,
+            String expectedText,
+            boolean expectedError,
+            String description
+    ) {
+        assertEquals(expectedText, controller.predictionExportStatus.getText(), description + ": текст статуса");
+        assertEquals(true, controller.predictionExportStatus.isVisible(), description + ": статус видим");
+        assertEquals(
+                expectedError,
+                controller.predictionExportStatus.getStyleClass().contains("prediction-status-error"),
+                description + ": стиль ошибки"
+        );
+    }
+
+    private static void assertReadingExportUnavailable(TarotController controller, String description) throws Exception {
+        onFxThread(() -> {
+            assertEquals(true, controller.copyPredictionButton.isDisabled(), description + ": копирование недоступно");
+            assertEquals(true, controller.exportPredictionButton.isDisabled(), description + ": экспорт недоступен");
+            assertEquals(false, controller.predictionExportStatus.isVisible(), description + ": статус скрыт");
+            assertEquals(
+                    false,
+                    controller.predictionExportStatus.isManaged(),
+                    description + ": статус не занимает место"
+            );
+            return null;
+        });
+    }
+
+    private static String expectedExportText(
+            Messages messages,
+            Instant timestamp,
+            ZoneId zone,
+            String question,
+            String cardsText,
+            String prediction
+    ) {
+        String formattedTimestamp =
+                DateTimeFormatter.ofPattern("dd.MM.yyyy HH:mm", Locale.ROOT).withZone(zone).format(timestamp);
+        StringBuilder text = new StringBuilder("OracleFX — ").append(formattedTimestamp);
+        if (question != null && !question.isBlank()) {
+            text.append('\n').append(messages.exportQuestionLabel()).append(": ").append(question.strip());
+        }
+        String cards = cardsText.strip().replaceAll("\\R+", ", ");
+        text.append('\n').append(messages.exportCardsLabel()).append(": ").append(cards);
+        text.append('\n').append(messages.exportPredictionLabel()).append(":\n").append(prediction);
+        return text.toString();
+    }
+
+    private static final class ClipboardWriterRecorder implements Consumer<String> {
+        private final List<String> texts = new ArrayList<>();
+        private boolean shouldFail;
+
+        @Override
+        public void accept(String text) {
+            if (shouldFail) {
+                throw new IllegalStateException("Записывающий буфер обмена недоступен");
+            }
+            texts.add(Objects.requireNonNull(text, "text"));
+        }
+
+        void setShouldFail(boolean shouldFail) {
+            this.shouldFail = shouldFail;
+        }
+
+        List<String> texts() {
+            return List.copyOf(texts);
+        }
+    }
+
+    private static final class ExportChooserRecorder implements TarotControllerDependencies.ExportFileChooser {
+        private final List<Request> requests = new ArrayList<>();
+        private Optional<Path> response = Optional.empty();
+
+        record Request(Window owner, String title, String suggestedFileName, String filterDescription) {
+            Request {
+                Objects.requireNonNull(owner, "owner");
+                Objects.requireNonNull(title, "title");
+                Objects.requireNonNull(suggestedFileName, "suggestedFileName");
+                Objects.requireNonNull(filterDescription, "filterDescription");
+            }
+        }
+
+        @Override
+        public Optional<Path> chooseSaveTarget(
+                Window owner,
+                String title,
+                String suggestedFileName,
+                String filterDescription
+        ) {
+            requests.add(new Request(owner, title, suggestedFileName, filterDescription));
+            return response;
+        }
+
+        void setCancel() {
+            response = Optional.empty();
+        }
+
+        void setTarget(Path target) {
+            response = Optional.of(Objects.requireNonNull(target, "target"));
+        }
+
+        Request lastRequest() {
+            if (requests.isEmpty()) {
+                throw new IllegalStateException("Диалог экспорта не вызывался");
+            }
+            return requests.getLast();
         }
     }
 
@@ -6667,6 +8086,14 @@ public final class UiSmoke {
             }
         }
         throw new IllegalStateException("Не найден элемент окна настроек: #" + nodeId);
+    }
+
+    private static Button historyButtonInFx(TarotController controller, String buttonId) {
+        Node node = controller.historyWindow().findNodeById(buttonId);
+        if (!(node instanceof Button button)) {
+            throw new IllegalStateException("Не найдена кнопка окна истории: #" + buttonId);
+        }
+        return button;
     }
 
     private static Button settingsButtonInFx(TarotController controller, String buttonId) {
