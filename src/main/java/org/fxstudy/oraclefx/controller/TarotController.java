@@ -161,7 +161,6 @@ public class TarotController implements AppMenuActions, SettingsWindowActions, R
             return;
         }
         magicOverlay = new MagicButtonOverlay(scene, magicContext, this::keyBindings);
-        appMenu.setMagicButtonClickTester(magicOverlay::isClickOnBadge);
         appMenu.setOnVisibilityChanged(this::refreshMagicOverlay);
         new KeyboardNavigationService(scene, this::keyBindings, magicOverlay::activateSlot, magicContext::focusTargets, magicContext::handleBack, magicContext::handleConfirm, event -> settingsWindow.isShowing());
         magicOverlay.refreshNow();
@@ -178,8 +177,7 @@ public class TarotController implements AppMenuActions, SettingsWindowActions, R
     }
 
     /**
-     * Кнопка «Меню» верхней панели: триггер выпадающего меню, цель фокуса и
-     * магической кнопки главного окна.
+     * Кнопка «Меню» верхней панели: триггер выпадающего меню и цель фокуса.
      */
     public MenuButton menuTrigger() {
         return settingsMenu;

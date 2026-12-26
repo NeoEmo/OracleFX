@@ -96,6 +96,8 @@ class MessagesTest {
         Assertions.assertEquals("Exit", english.exitLabel());
         Assertions.assertEquals("Настройки", russian.settingsWindowTitle());
         Assertions.assertEquals("Settings", english.settingsWindowTitle());
+        Assertions.assertEquals("Закрыть", russian.settingsCloseLabel());
+        Assertions.assertEquals("Close", english.settingsCloseLabel());
         Assertions.assertEquals("Звук", russian.settingsSoundTabLabel());
         Assertions.assertEquals("Sound", english.settingsSoundTabLabel());
         Assertions.assertEquals("Графика", russian.settingsGraphicsTabLabel());
@@ -178,6 +180,7 @@ class MessagesTest {
             Assertions.assertFalse(messages.menuSettingsLabel().isBlank(), "menuSettingsLabel: " + language);
             Assertions.assertFalse(messages.exitLabel().isBlank(), "exitLabel: " + language);
             Assertions.assertFalse(messages.settingsWindowTitle().isBlank(), "settingsWindowTitle: " + language);
+            Assertions.assertFalse(messages.settingsCloseLabel().isBlank(), "settingsCloseLabel: " + language);
             Assertions.assertFalse(messages.settingsSoundTabLabel().isBlank(), "settingsSoundTabLabel: " + language);
             Assertions.assertFalse(
                     messages.settingsGraphicsTabLabel().isBlank(),

@@ -68,6 +68,7 @@ final class SettingsMagicContext implements MagicTargetProvider {
         }
         focusTargets.addAll(settingsWindow.activeTabFocusTargets());
         focusTargets.add(settingsWindow.exitButtonNode());
+        focusTargets.add(settingsWindow.closeButtonNode());
         return List.copyOf(focusTargets);
     }
 

@@ -81,6 +81,10 @@ public final class Messages {
         return text("settings.window.title");
     }
 
+    public String settingsCloseLabel() {
+        return text("settings.close");
+    }
+
     public String settingsSoundTabLabel() {
         return text("settings.tab.sound");
     }

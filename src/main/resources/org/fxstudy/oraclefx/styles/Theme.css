@@ -68,7 +68,18 @@
     -app-button-hover-bottom: #321865;
     -app-selection-top: rgba(80, 48, 143, 0.94);
     -app-selection-bottom: rgba(50, 24, 101, 0.96);
-    -fx-background-color: linear-gradient(to bottom right, #120b2b 0%, #0a0618 55%, #100928 100%);
+    -app-danger-top: #c84646;
+    -app-danger-bottom: #8f2020;
+    -app-danger-hover-top: #dd5a5a;
+    -app-danger-hover-bottom: #a62929;
+    -app-danger-pressed: #6f1717;
+    -app-danger-border: #e98a8a;
+    -app-danger-glow: rgba(230, 80, 80, 0.35);
+    -app-close-hover-background: rgba(200, 70, 70, 0.35);
+    -app-window-background-start: #120b2b;
+    -app-window-background-mid: #0a0618;
+    -app-window-background-end: #100928;
+    -fx-background-color: linear-gradient(to bottom right, -app-window-background-start 0%, -app-window-background-mid 55%, -app-window-background-end 100%);
     -fx-font-family: "PT Serif", serif;
     -fx-font-size: 14px;
 }
@@ -358,11 +369,47 @@
     -fx-padding: 4 0 4 0;
 }
 
+.app-menu-scroll {
+    -fx-background-color: transparent;
+    -fx-background: transparent;
+    -fx-border-color: transparent;
+    -fx-padding: 0;
+}
+
+.app-menu-scroll > .viewport {
+    -fx-background-color: transparent;
+}
+
+.app-menu-scroll .scroll-bar:vertical,
+.app-menu-scroll .scroll-bar:horizontal {
+    -fx-opacity: 0;
+    -fx-pref-width: 0;
+    -fx-pref-height: 0;
+    -fx-max-width: 0;
+    -fx-max-height: 0;
+    -fx-padding: 0;
+}
+
+.app-menu-content {
+    -fx-background-color: transparent;
+    -fx-fill-width: true;
+}
+
 /* ---- Окно настроек ---- */
 
 .settings-window-root {
+    -fx-background-color: linear-gradient(to bottom right, -app-window-background-start 0%, -app-window-background-mid 55%, -app-window-background-end 100%);
+    -fx-background-radius: 18;
+    -fx-border-color: -app-gold-border-soft;
+    -fx-border-radius: 18;
+    -fx-border-width: 1;
     -fx-padding: 18 24 18 24;
     -fx-spacing: 14;
+}
+
+.settings-window-header-bar {
+    -fx-alignment: center;
+    -fx-min-height: 34;
 }
 
 .settings-window-header {
@@ -373,9 +420,41 @@
     -fx-effect: dropshadow(gaussian, -app-gold-label-glow, 10, 0.25, 0, 1);
 }
 
+.settings-window-close-button {
+    -fx-background-color: transparent;
+    -fx-background-radius: 50%;
+    -fx-background-insets: 0;
+    -fx-border-color: -app-gold-border-soft;
+    -fx-border-radius: 50%;
+    -fx-border-width: 1.2;
+    -fx-text-fill: -app-text-gold;
+    -fx-font-family: "PT Serif", serif;
+    -fx-font-size: 20px;
+    -fx-font-weight: bold;
+    -fx-padding: 0 0 2 0;
+    -fx-effect: null;
+}
+
+.settings-window-close-button:hover {
+    -fx-background-color: -app-close-hover-background;
+    -fx-border-color: -app-danger-border;
+    -fx-text-fill: -app-cream;
+    -fx-effect: dropshadow(gaussian, -app-danger-glow, 10, 0.25, 0, 0);
+}
+
+.settings-window-close-button:pressed {
+    -fx-background-color: -app-danger-pressed;
+    -fx-translate-y: 1;
+}
+
+.settings-window-close-button:focused {
+    -fx-border-color: -app-teal-focus-border;
+    -fx-effect: dropshadow(gaussian, -app-teal-focus-glow, 12, 0.25, 0, 0);
+}
+
 .settings-tabs {
     -fx-background-color: transparent;
-    -fx-tab-min-width: 120;
+    -fx-tab-min-width: 100;
     -fx-tab-min-height: 34;
 }
 
@@ -387,6 +466,16 @@
     -fx-background-color: transparent;
 }
 
+.settings-tabs .control-buttons-tab,
+.settings-tabs .tab-down-button {
+    -fx-opacity: 0;
+    -fx-pref-width: 0;
+    -fx-pref-height: 0;
+    -fx-max-width: 0;
+    -fx-max-height: 0;
+    -fx-padding: 0;
+}
+
 .settings-tabs .tab {
     -fx-background-color: linear-gradient(to bottom, rgba(58, 30, 110, 0.72), rgba(36, 17, 71, 0.82));
     -fx-background-radius: 12 12 0 0;
@@ -394,7 +483,7 @@
     -fx-border-color: -app-gold-border-soft;
     -fx-border-radius: 12 12 0 0;
     -fx-border-width: 1 1 0 1;
-    -fx-padding: 8 16 8 16;
+    -fx-padding: 8 10 8 10;
 }
 
 .settings-tabs .tab:selected {
@@ -496,7 +585,40 @@
 }
 
 .settings-window-footer {
+    -fx-alignment: center;
     -fx-padding: 2 0 0 0;
+}
+
+.settings-exit-button {
+    -fx-background-color: linear-gradient(to bottom, -app-danger-top, -app-danger-bottom);
+    -fx-background-radius: 16;
+    -fx-border-color: -app-danger-border;
+    -fx-border-radius: 16;
+    -fx-border-width: 1.4;
+    -fx-text-fill: -app-cream;
+    -fx-font-family: "PT Serif", serif;
+    -fx-font-size: 15px;
+    -fx-font-weight: bold;
+    -fx-padding: 10 20 10 20;
+    -fx-effect: dropshadow(gaussian, -app-danger-glow, 12, 0.25, 0, 2);
+}
+
+.settings-exit-button:hover {
+    -fx-background-color: linear-gradient(to bottom, -app-danger-hover-top, -app-danger-hover-bottom);
+    -fx-border-color: -app-cream;
+    -fx-text-fill: -app-cream;
+    -fx-effect: dropshadow(gaussian, -app-danger-glow, 16, 0.3, 0, 0);
+}
+
+.settings-exit-button:pressed {
+    -fx-background-color: -app-danger-pressed;
+    -fx-effect: innershadow(gaussian, rgba(0, 0, 0, 0.65), 8, 0.2, 0, 2);
+    -fx-translate-y: 1;
+}
+
+.settings-exit-button:focused {
+    -fx-border-color: -app-teal;
+    -fx-effect: dropshadow(gaussian, -app-teal-focus-glow, 14, 0.25, 0, 0);
 }
 
 .settings-volume-control {

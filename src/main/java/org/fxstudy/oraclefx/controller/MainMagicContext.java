@@ -5,7 +5,6 @@ import java.util.List;
 import java.util.Objects;
 import javafx.geometry.Bounds;
 import javafx.scene.Node;
-import javafx.scene.control.Button;
 import javafx.scene.control.TextField;
 import org.fxstudy.oraclefx.ui.TarotView;
 import org.fxstudy.oraclefx.ui.internal.SlotRevealState;
@@ -15,12 +14,12 @@ import org.fxstudy.oraclefx.ui.internal.magic.MagicTarget;
 import org.fxstudy.oraclefx.ui.internal.magic.MagicTargetProvider;
 
 /**
- * Цели главного окна и меню для магических кнопок, порядок фокуса и
- * иерархия клавиши «назад» в главной сцене.
+ * Цели главного окна для магических кнопок, порядок фокуса и иерархия
+ * клавиши «назад» в главной сцене. Открытое меню не имеет магических кнопок:
+ * по нему перемещаются классической клавиатурной навигацией.
  */
 final class MainMagicContext implements MagicTargetProvider {
     private static final int QUESTION_FIELD_SLOT = 5;
-    private static final int MENU_TRIGGER_SLOT = 6;
     private final TarotController controller;
     private final AppMenu appMenu;
     private final SettingsWindow settingsWindow;
@@ -47,7 +46,7 @@ final class MainMagicContext implements MagicTargetProvider {
             return List.of();
         }
         if (appMenu.isOpen()) {
-            return menuTargets();
+            return List.of();
         }
         if (readingFlow.hasActiveReading()) {
             return cardTargets();
@@ -140,7 +139,6 @@ final class MainMagicContext implements MagicTargetProvider {
                 MagicPlacement.ABOVE,
                 this::focusQuestionField
         );
-        addNodeTarget(targets, MENU_TRIGGER_SLOT, controller.menuTrigger(), MagicPlacement.ABOVE, appMenu::toggle);
         return targets;
     }
 
@@ -170,16 +168,6 @@ final class MainMagicContext implements MagicTargetProvider {
                             null
                     )
             );
-        }
-        return targets;
-    }
-
-    private List<MagicTarget> menuTargets() {
-        List<Button> items = appMenu.itemButtons();
-        List<MagicTarget> targets = new ArrayList<>();
-        for (int itemIndex = 0; itemIndex < items.size(); itemIndex++) {
-            Button item = items.get(itemIndex);
-            addNodeTarget(targets, itemIndex, item, MagicPlacement.LEFT, item::fire);
         }
         return targets;
     }

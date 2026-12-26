@@ -23,14 +23,19 @@ import javafx.scene.control.Slider;
 import javafx.scene.control.Tab;
 import javafx.scene.control.TabPane;
 import javafx.scene.control.ToggleGroup;
+import javafx.scene.control.Tooltip;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
+import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
+import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
+import javafx.scene.paint.Color;
 import javafx.stage.Modality;
 import javafx.stage.Stage;
+import javafx.stage.StageStyle;
 import javafx.stage.Window;
 import org.fxstudy.oraclefx.logic.service.i18n.InterfaceLanguage;
 import org.fxstudy.oraclefx.logic.service.i18n.Messages;
@@ -51,6 +56,7 @@ import org.fxstudy.oraclefx.ui.internal.magic.MagicButtonOverlay;
  */
 public final class SettingsWindow {
     public static final String HEADER_ID = "settings-window-title";
+    public static final String CLOSE_BUTTON_ID = "settings-close-button";
     public static final String TAB_PANE_ID = "settings-tabs";
     public static final String EXIT_BUTTON_ID = "settings-exit-button";
     public static final String CONTROLS_PANEL_ID = "controls-panel";
@@ -67,7 +73,9 @@ public final class SettingsWindow {
     public static final String CONTROLS_CONFLICT_REPLACE_ID = "controls-conflict-replace";
     public static final String CONTROLS_CONFLICT_CANCEL_ID = "controls-conflict-cancel";
     private static final String WINDOW_STYLE_CLASS = "settings-window-root";
+    private static final String HEADER_BAR_STYLE_CLASS = "settings-window-header-bar";
     private static final String HEADER_STYLE_CLASS = "settings-window-header";
+    private static final String CLOSE_BUTTON_STYLE_CLASS = "settings-window-close-button";
     private static final String TAB_PANE_STYLE_CLASS = "settings-tabs";
     private static final String TAB_CONTENT_STYLE_CLASS = "settings-tab-content";
     private static final String TAB_CONTENT_AREA_STYLE_CLASS = "tab-content-area";
@@ -111,7 +119,9 @@ public final class SettingsWindow {
     private final Stage stage;
     private final Scene scene;
     private final VBox root;
+    private final StackPane headerBar;
     private final Label headerLabel;
+    private final Button closeButton;
     private final TabPane tabPane;
     private final Map<SettingsTab, Tab> tabs = new EnumMap<>(SettingsTab.class);
     private final Map<SettingsTab, VBox> tabContents = new EnumMap<>(SettingsTab.class);
@@ -135,7 +145,10 @@ public final class SettingsWindow {
     private final KeyBindingsPanel keyBindingsPanel;
     private final MagicButtonOverlay magicOverlay;
     private boolean ownerInitialized;
+    private boolean positionInitialized;
     private boolean isRefreshing;
+    private double dragOffsetX;
+    private double dragOffsetY;
     private Runnable onHidden = () -> {};
 
     SettingsWindow(
@@ -158,6 +171,23 @@ public final class SettingsWindow {
         headerLabel.getStyleClass().add(HEADER_STYLE_CLASS);
         headerLabel.setMaxWidth(Double.MAX_VALUE);
         headerLabel.setAlignment(Pos.CENTER);
+        closeButton = new Button("×");
+        closeButton.setId(CLOSE_BUTTON_ID);
+        closeButton.getStyleClass().add(CLOSE_BUTTON_STYLE_CLASS);
+        closeButton.setFocusTraversable(true);
+        closeButton.setMinSize(32.0, 32.0);
+        closeButton.setPrefSize(32.0, 32.0);
+        closeButton.setAccessibleText(initialMessages.settingsCloseLabel());
+        closeButton.setTooltip(new Tooltip(initialMessages.settingsCloseLabel()));
+        closeButton.setOnAction(event -> hide());
+        AppCursors.applyInteractiveCursor(closeButton);
+        headerBar = new StackPane(headerLabel, closeButton);
+        headerBar.getStyleClass().add(HEADER_BAR_STYLE_CLASS);
+        headerBar.setAlignment(Pos.CENTER);
+        StackPane.setAlignment(headerLabel, Pos.CENTER);
+        StackPane.setAlignment(closeButton, Pos.TOP_RIGHT);
+        headerBar.setOnMousePressed(this::handleHeaderMousePressed);
+        headerBar.setOnMouseDragged(this::handleHeaderMouseDragged);
         tabPane = new TabPane();
         tabPane.setId(TAB_PANE_ID);
         tabPane.getStyleClass().add(TAB_PANE_STYLE_CLASS);
@@ -214,11 +244,14 @@ public final class SettingsWindow {
             });
         HBox footer = new HBox();
         footer.getStyleClass().add(FOOTER_STYLE_CLASS);
-        footer.setAlignment(Pos.CENTER_RIGHT);
+        footer.setAlignment(Pos.CENTER);
+        exitButton.setMaxWidth(Double.MAX_VALUE);
+        HBox.setHgrow(exitButton, Priority.ALWAYS);
         footer.getChildren().add(exitButton);
         VBox.setVgrow(tabPane, Priority.ALWAYS);
-        root.getChildren().addAll(headerLabel, tabPane, footer);
+        root.getChildren().addAll(headerBar, tabPane, footer);
         scene = new Scene(root);
+        scene.setFill(Color.TRANSPARENT);
         AppCursors.applyDefaultCursor(scene);
         scene.addEventFilter(KeyEvent.KEY_PRESSED, event -> {
             if (keyBindingsPanel.handleKeyPressed(event)) {
@@ -230,7 +263,7 @@ public final class SettingsWindow {
                 event.consume();
             }
         });
-        stage = new Stage();
+        stage = new Stage(StageStyle.TRANSPARENT);
         stage.setScene(scene);
         stage.setWidth(WINDOW_WIDTH);
         stage.setHeight(WINDOW_HEIGHT);
@@ -266,6 +299,10 @@ public final class SettingsWindow {
         copyOwnerStylesheets(owner);
         if (!stage.isShowing()) {
             keyBindingsPanel.resetScrollPosition();
+            if (!positionInitialized) {
+                centerOnOwner(owner);
+                positionInitialized = true;
+            }
             stage.show();
             stage.toFront();
             relayoutContent();
@@ -403,6 +440,8 @@ public final class SettingsWindow {
         Objects.requireNonNull(keyBindings, "keyBindings");
         stage.setTitle(messages.settingsWindowTitle());
         headerLabel.setText(messages.settingsWindowTitle());
+        closeButton.setAccessibleText(messages.settingsCloseLabel());
+        closeButton.setTooltip(new Tooltip(messages.settingsCloseLabel()));
         tabs.get(SettingsTab.SOUND).setText(messages.settingsSoundTabLabel());
         tabs.get(SettingsTab.GRAPHICS).setText(messages.settingsGraphicsTabLabel());
         tabs.get(SettingsTab.CONTROLS).setText(messages.settingsControlsTabLabel());
@@ -501,6 +540,10 @@ public final class SettingsWindow {
 
     Node exitButtonNode() {
         return exitButton;
+    }
+
+    Node closeButtonNode() {
+        return closeButton;
     }
 
     Bounds sceneBounds() {
@@ -740,6 +783,35 @@ public final class SettingsWindow {
             tabForHeaderNode(header).ifPresent(this::selectTab);
             event.consume();
         });
+    }
+
+    private void centerOnOwner(Window owner) {
+        double ownerX = owner.getX();
+        double ownerY = owner.getY();
+        double ownerWidth = owner.getWidth();
+        double ownerHeight = owner.getHeight();
+        if (ownerWidth <= 0.0 || ownerHeight <= 0.0) {
+            stage.centerOnScreen();
+            return;
+        }
+        stage.setX(ownerX + (ownerWidth - stage.getWidth()) * 0.5);
+        stage.setY(ownerY + (ownerHeight - stage.getHeight()) * 0.5);
+    }
+
+    private void handleHeaderMousePressed(MouseEvent event) {
+        if (event.getButton() != MouseButton.PRIMARY || event.getTarget() == closeButton) {
+            return;
+        }
+        dragOffsetX = stage.getX() - event.getScreenX();
+        dragOffsetY = stage.getY() - event.getScreenY();
+    }
+
+    private void handleHeaderMouseDragged(MouseEvent event) {
+        if (event.getButton() != MouseButton.PRIMARY || !stage.isShowing()) {
+            return;
+        }
+        stage.setX(event.getScreenX() + dragOffsetX);
+        stage.setY(event.getScreenY() + dragOffsetY);
     }
 
     private void scheduleMagicOverlayRefresh() {
