@@ -119,6 +119,50 @@ public final class Messages {
         return text("history.prediction");
     }
 
+    public String exportQuestionLabel() {
+        return text("export.question");
+    }
+
+    public String exportCardsLabel() {
+        return text("export.cards");
+    }
+
+    public String exportPredictionLabel() {
+        return text("export.prediction");
+    }
+
+    public String predictionCopyLabel() {
+        return text("prediction.copy");
+    }
+
+    public String predictionExportLabel() {
+        return text("prediction.export");
+    }
+
+    public String predictionCopySuccess() {
+        return text("prediction.copy.success");
+    }
+
+    public String predictionCopyError() {
+        return text("prediction.copy.error");
+    }
+
+    public String predictionExportDialogTitle() {
+        return text("prediction.export.title");
+    }
+
+    public String predictionExportFilterLabel() {
+        return text("prediction.export.filter");
+    }
+
+    public String predictionExportSuccess() {
+        return text("prediction.export.success");
+    }
+
+    public String predictionExportError() {
+        return text("prediction.export.error");
+    }
+
     public String spreadSizeLabel(SpreadSize size) {
         Objects.requireNonNull(size, "size");
         return text(size == SpreadSize.THREE ? "history.spread.three" : "history.spread.one");

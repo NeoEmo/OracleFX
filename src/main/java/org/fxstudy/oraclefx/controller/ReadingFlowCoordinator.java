@@ -5,6 +5,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.stream.Collectors;
 import javafx.scene.control.TextArea;
 import org.fxstudy.oraclefx.logic.model.card.Card;
@@ -142,11 +143,13 @@ final class ReadingFlowCoordinator {
         updatePredictionForLanguage();
         updatePositionLabelsForLanguage();
         blipSpeaker.reset();
+        actions.refreshReadingExportAvailability();
     }
 
     void welcome() {
         chatArea.setEditable(false);
         startOracleSpeech(List.of(pickSpeechPart(SpeechKind.WELCOME, null)));
+        actions.refreshReadingExportAvailability();
     }
 
     void launchSpread(DeckKind deckKind, SpreadSize spreadSize) {
@@ -187,6 +190,34 @@ final class ReadingFlowCoordinator {
     }
 
     /**
+     * Есть ли текущее завершённое гадание, готовое к копированию и экспорту.
+     */
+    public boolean hasCompletedReading() {
+        return currentSession != null && currentSession.hasCompletedReading();
+    }
+
+    /**
+     * Предсказание текущего завершённого гадания; пусто, пока гадание не завершено.
+     */
+    public Optional<Reading> currentReading() {
+        if (!hasCompletedReading()) {
+            return Optional.empty();
+        }
+        return Optional.of(currentSession.complete());
+    }
+
+    /**
+     * Вопрос текущего завершённого гадания; пусто для расклада без вопроса и
+     * пока гадание не завершено.
+     */
+    public Optional<String> currentQuestion() {
+        if (!hasCompletedReading()) {
+            return Optional.empty();
+        }
+        return currentSession.question();
+    }
+
+    /**
      * Отменяет текущее незавершённое гадание без сброса колод: останавливает
      * печать, анимации и звук перемешивания, очищает сцену и тексты, возвращает
      * приветствие Оракула и сохраняет активную колоду и израсходованные карты.
@@ -214,6 +245,7 @@ final class ReadingFlowCoordinator {
         clearTypewriters();
         actions.clearQuestionInput();
         actions.refreshQuestionPrompt();
+        actions.refreshReadingExportAvailability();
     }
 
     private void finishResetToWelcome() {
@@ -421,6 +453,7 @@ final class ReadingFlowCoordinator {
         blipSpeaker.reset();
         cardTypewriter.clear();
         predictionTypewriter.clear();
+        actions.refreshReadingExportAvailability();
     }
 
     private void completeReveal(SpreadSession session, long sessionGeneration, int slotIndex, int positionIndex) {
@@ -453,6 +486,7 @@ final class ReadingFlowCoordinator {
         soundEffects.playPredictionReveal();
         startOracleSpeech(List.of(pickSpeechPart(SpeechKind.INTRO, null)));
         predictionTypewriter.type(reading.prediction(), null);
+        actions.refreshReadingExportAvailability();
     }
 
     private void recordCompletedReading(SpreadSession session, Reading reading) {

@@ -1,7 +1,12 @@
 package org.fxstudy.oraclefx.controller;
 
+import java.io.IOException;
+import java.nio.file.Path;
+import java.time.Clock;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.function.Consumer;
@@ -24,8 +29,11 @@ import javafx.stage.Window;
 import org.fxstudy.oraclefx.launcher.WindowModeApplier;
 import org.fxstudy.oraclefx.logic.model.deck.DeckKind;
 import org.fxstudy.oraclefx.logic.model.prediction.QuestionText;
+import org.fxstudy.oraclefx.logic.model.prediction.Reading;
 import org.fxstudy.oraclefx.logic.model.prediction.SpreadSize;
 import org.fxstudy.oraclefx.logic.service.content.OracleTextService;
+import org.fxstudy.oraclefx.logic.service.export.ReadingExportWriter;
+import org.fxstudy.oraclefx.logic.service.export.ReadingTextFormatter;
 import org.fxstudy.oraclefx.logic.service.history.ReadingHistoryService;
 import org.fxstudy.oraclefx.logic.service.i18n.InterfaceLanguage;
 import org.fxstudy.oraclefx.logic.service.i18n.Messages;
@@ -46,10 +54,17 @@ import org.fxstudy.oraclefx.ui.internal.magic.KeyboardNavigationService;
 import org.fxstudy.oraclefx.ui.internal.magic.MagicButtonOverlay;
 
 public class TarotController implements AppMenuActions, SettingsWindowActions, ReadingFlowActions {
+    private static final String PREDICTION_STATUS_ERROR_STYLE_CLASS = "prediction-status-error";
     public TextArea chat;
     public TextArea prediction;
     public TextArea card;
     public TextField questionField;
+    @FXML
+    public Button copyPredictionButton;
+    @FXML
+    public Button exportPredictionButton;
+    @FXML
+    public Label predictionExportStatus;
     @FXML
     public Button fullDeckOneButton;
     @FXML
@@ -296,6 +311,8 @@ public class TarotController implements AppMenuActions, SettingsWindowActions, R
         AppCursors.applyInteractiveCursor(fullDeckThreeButton);
         AppCursors.applyInteractiveCursor(majorArcanaThreeButton);
         AppCursors.applyInteractiveCursor(resetDeckButton);
+        AppCursors.applyInteractiveCursor(copyPredictionButton);
+        AppCursors.applyInteractiveCursor(exportPredictionButton);
         AppCursors.applyInteractiveCursor(settingsMenu);
         AppCursors.applyTextCursor(questionField);
         AppCursors.applyTextCursor(chat);
@@ -694,6 +711,14 @@ public class TarotController implements AppMenuActions, SettingsWindowActions, R
         fullDeckThreeButton.setText(messages.fullDeckThreeLabel());
         majorArcanaThreeButton.setText(messages.majorArcanaThreeLabel());
         resetDeckButton.setText(messages.resetDeckLabel());
+        if (copyPredictionButton != null) {
+            copyPredictionButton.setText(messages.predictionCopyLabel());
+        }
+        if (exportPredictionButton != null) {
+            exportPredictionButton.setText(messages.predictionExportLabel());
+        }
+        clearPredictionStatus();
+        refreshReadingExportAvailability();
         appMenu.refresh(messages);
         refreshDeckCounter();
         settingsWindow.refresh(messages, language, soundSettings, graphicsSettings, applicationSettings, keyBindings);
@@ -732,6 +757,128 @@ public class TarotController implements AppMenuActions, SettingsWindowActions, R
         questionField.setPromptText(
                 readingFlow.questionPromptAccepted() ? messages.questionPrompt() : messages.questionPlaceholder()
         );
+    }
+
+    @Override
+    public void refreshReadingExportAvailability() {
+        boolean available = readingFlow != null && readingFlow.hasCompletedReading();
+        if (copyPredictionButton != null) {
+            copyPredictionButton.setDisable(!available);
+        }
+        if (exportPredictionButton != null) {
+            exportPredictionButton.setDisable(!available);
+        }
+        if (!available) {
+            clearPredictionStatus();
+        }
+    }
+
+    @FXML
+    public void copyPrediction() {
+        dependencies.soundEffects().playUiClick();
+        Optional<String> text = formattedCurrentReading(Instant.now(dependencies.clock()));
+        if (text.isEmpty()) {
+            return;
+        }
+        try {
+            dependencies.clipboardWriter().accept(text.get());
+            showPredictionStatus(messages.predictionCopySuccess(), false);
+        } catch (RuntimeException exception) {
+            showPredictionStatus(messages.predictionCopyError(), true);
+        }
+    }
+
+    @FXML
+    public void exportPrediction() {
+        dependencies.soundEffects().playUiClick();
+        Clock clock = dependencies.clock();
+        Instant timestamp = Instant.now(clock);
+        Optional<String> text = formattedCurrentReading(timestamp);
+        if (text.isEmpty()) {
+            return;
+        }
+        String suggestedFileName = ReadingExportWriter.defaultFileName(timestamp, clock.getZone());
+        Optional<Path> selectedTarget;
+        try {
+            selectedTarget = dependencies
+                .exportFileChooser()
+                .chooseSaveTarget(
+                        predictionOwnerWindow(),
+                        messages.predictionExportDialogTitle(),
+                        suggestedFileName,
+                        messages.predictionExportFilterLabel()
+                );
+        } catch (RuntimeException exception) {
+            showPredictionStatus(messages.predictionExportError(), true);
+            return;
+        }
+        if (selectedTarget == null || selectedTarget.isEmpty()) {
+            return;
+        }
+        Path target = ensureTxtExtension(selectedTarget.get());
+        try {
+            new ReadingExportWriter().write(target, text.get());
+            showPredictionStatus(messages.predictionExportSuccess(), false);
+        } catch (IOException | RuntimeException exception) {
+            showPredictionStatus(messages.predictionExportError(), true);
+        }
+    }
+
+    private Optional<String> formattedCurrentReading(Instant timestamp) {
+        if (readingFlow == null) {
+            return Optional.empty();
+        }
+        Optional<Reading> reading = readingFlow.currentReading();
+        if (reading.isEmpty()) {
+            return Optional.empty();
+        }
+        ReadingTextFormatter formatter = new ReadingTextFormatter(dependencies.clock().getZone());
+        return Optional.of(formatter.format(reading.get(), readingFlow.currentQuestion(), timestamp, messages));
+    }
+
+    private Window predictionOwnerWindow() {
+        if (prediction != null && prediction.getScene() != null) {
+            return prediction.getScene().getWindow();
+        }
+        if (settingsMenu != null && settingsMenu.getScene() != null) {
+            return settingsMenu.getScene().getWindow();
+        }
+        return null;
+    }
+
+    private static Path ensureTxtExtension(Path target) {
+        Path fileNamePath = target.getFileName();
+        if (fileNamePath == null) {
+            return target;
+        }
+        String fileName = fileNamePath.toString();
+        if (fileName.toLowerCase(Locale.ROOT).endsWith(ReadingExportWriter.DEFAULT_FILE_EXTENSION)) {
+            return target;
+        }
+        return target.resolveSibling(fileName + ReadingExportWriter.DEFAULT_FILE_EXTENSION);
+    }
+
+    private void showPredictionStatus(String message, boolean error) {
+        if (predictionExportStatus == null) {
+            return;
+        }
+        predictionExportStatus.setText(message);
+        predictionExportStatus.setVisible(true);
+        predictionExportStatus.setManaged(true);
+        predictionExportStatus.getStyleClass().remove(PREDICTION_STATUS_ERROR_STYLE_CLASS);
+        if (error) {
+            predictionExportStatus.getStyleClass().add(PREDICTION_STATUS_ERROR_STYLE_CLASS);
+        }
+    }
+
+    private void clearPredictionStatus() {
+        if (predictionExportStatus == null) {
+            return;
+        }
+        predictionExportStatus.setText("");
+        predictionExportStatus.setVisible(false);
+        predictionExportStatus.setManaged(false);
+        predictionExportStatus.getStyleClass().remove(PREDICTION_STATUS_ERROR_STYLE_CLASS);
     }
 
     @FXML

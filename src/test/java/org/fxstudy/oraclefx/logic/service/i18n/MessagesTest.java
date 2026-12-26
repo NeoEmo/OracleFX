@@ -197,6 +197,43 @@ class MessagesTest {
     }
 
     @Test
+    void exposesLocalizedPredictionExportAndCopyStrings() {
+        Messages russian = new Messages(InterfaceLanguage.RU);
+        Messages english = new Messages(InterfaceLanguage.EN);
+
+        Assertions.assertEquals("Вопрос", russian.exportQuestionLabel());
+        Assertions.assertEquals("Карты", russian.exportCardsLabel());
+        Assertions.assertEquals("Предсказание", russian.exportPredictionLabel());
+        Assertions.assertEquals("Question", english.exportQuestionLabel());
+        Assertions.assertEquals("Cards", english.exportCardsLabel());
+        Assertions.assertEquals("Prediction", english.exportPredictionLabel());
+
+        Assertions.assertEquals("Копировать", russian.predictionCopyLabel());
+        Assertions.assertEquals("Экспорт…", russian.predictionExportLabel());
+        Assertions.assertEquals("Copy", english.predictionCopyLabel());
+        Assertions.assertEquals("Export…", english.predictionExportLabel());
+
+        Assertions.assertEquals("Предсказание скопировано", russian.predictionCopySuccess());
+        Assertions.assertEquals("Prediction copied", english.predictionCopySuccess());
+        Assertions.assertEquals("Не удалось скопировать предсказание в буфер обмена.", russian.predictionCopyError());
+        Assertions.assertEquals("Could not copy the prediction to the clipboard.", english.predictionCopyError());
+        Assertions.assertEquals("Экспорт предсказания", russian.predictionExportDialogTitle());
+        Assertions.assertEquals("Export prediction", english.predictionExportDialogTitle());
+        Assertions.assertEquals("Текстовые файлы (*.txt)", russian.predictionExportFilterLabel());
+        Assertions.assertEquals("Text files (*.txt)", english.predictionExportFilterLabel());
+        Assertions.assertEquals("Файл сохранён", russian.predictionExportSuccess());
+        Assertions.assertEquals("File saved", english.predictionExportSuccess());
+        Assertions.assertEquals(
+                "Не удалось сохранить файл. Проверьте папку и права доступа.",
+                russian.predictionExportError()
+        );
+        Assertions.assertEquals(
+                "Could not save the file. Check the folder and permissions.",
+                english.predictionExportError()
+        );
+    }
+
+    @Test
     void exposesLocalizedKeyBindingControlsStrings() {
         Messages russian = new Messages(InterfaceLanguage.RU);
         Messages english = new Messages(InterfaceLanguage.EN);
@@ -338,6 +375,24 @@ class MessagesTest {
             Assertions.assertFalse(messages.historyQuestionLabel().isBlank(), "historyQuestionLabel: " + language);
             Assertions.assertFalse(messages.historyCardsLabel().isBlank(), "historyCardsLabel: " + language);
             Assertions.assertFalse(messages.historyPredictionLabel().isBlank(), "historyPredictionLabel: " + language);
+            Assertions.assertFalse(messages.exportQuestionLabel().isBlank(), "exportQuestionLabel: " + language);
+            Assertions.assertFalse(messages.exportCardsLabel().isBlank(), "exportCardsLabel: " + language);
+            Assertions.assertFalse(messages.exportPredictionLabel().isBlank(), "exportPredictionLabel: " + language);
+            Assertions.assertFalse(messages.predictionCopyLabel().isBlank(), "predictionCopyLabel: " + language);
+            Assertions.assertFalse(messages.predictionExportLabel().isBlank(), "predictionExportLabel: " + language);
+            Assertions.assertFalse(messages.predictionCopySuccess().isBlank(), "predictionCopySuccess: " + language);
+            Assertions.assertFalse(messages.predictionCopyError().isBlank(), "predictionCopyError: " + language);
+            Assertions.assertFalse(
+                    messages.predictionExportDialogTitle().isBlank(),
+                    "predictionExportDialogTitle: " + language
+            );
+            Assertions.assertFalse(
+                    messages.predictionExportFilterLabel().isBlank(),
+                    "predictionExportFilterLabel: " + language
+            );
+            Assertions.assertFalse(messages.predictionExportSuccess().isBlank(), "predictionExportSuccess: "
+                    + language);
+            Assertions.assertFalse(messages.predictionExportError().isBlank(), "predictionExportError: " + language);
             for (SpreadSize spreadSize : SpreadSize.values()) {
                 Assertions.assertFalse(
                         messages.spreadSizeLabel(spreadSize).isBlank(),

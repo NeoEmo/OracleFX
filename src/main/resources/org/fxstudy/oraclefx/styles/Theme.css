@@ -143,6 +143,44 @@
     -fx-font-size: 15px;
 }
 
+/* ---- Действия с текущим предсказанием ---- */
+
+.prediction-actions {
+    -fx-alignment: center;
+    -fx-spacing: 10;
+}
+
+.prediction-action-button {
+    -fx-background-radius: 16;
+    -fx-border-radius: 16;
+    -fx-font-size: 13px;
+    -fx-padding: 6 18 6 18;
+}
+
+.prediction-action-button:disabled {
+    -fx-opacity: 0.45;
+    -fx-effect: null;
+}
+
+.prediction-action-button:disabled:hover {
+    -fx-background-color: linear-gradient(to bottom, #3a1e6e, #241147);
+    -fx-border-color: -app-gold-border-strong;
+    -fx-text-fill: -app-text-gold;
+    -fx-effect: none;
+}
+
+.prediction-status {
+    -fx-font-family: "PT Serif", serif;
+    -fx-font-size: 12.5px;
+    -fx-text-fill: -app-teal;
+    -fx-text-alignment: center;
+    -fx-alignment: center;
+}
+
+.prediction-status.prediction-status-error {
+    -fx-text-fill: #ffb3b3;
+}
+
 /* ---- Скроллбары ---- */
 
 .scroll-bar:vertical,
