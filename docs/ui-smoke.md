@@ -335,7 +335,8 @@
 - `03-one-card-face-down.png`, `03-one-card.png`, `03b-one-card-english.png` —
   одна карта до и после раскрытия, английский интерфейс и контент.
 - `03a-one-card-hover.png`, `03b-one-card-press.png`,
-  `03c-one-card-hover-exit.png` — наведение, нажатие и снятие наведения.
+  `03c-one-card-hover-exit.png`, `03d-one-card-flip.png` — наведение, нажатие,
+  снятие наведения и промежуточный кадр переворота карты.
 - `04-three-face-down.png`, `04a-three-after-first.png`,
   `04a-three-after-first-english.png`, `05-three-cards.png`,
   `05a-three-cards-english.png` — три карты: раздача, первая подпись и
@@ -351,9 +352,10 @@
 - `10-skip-complete-spread.png`, `11-skip-chain-complete.png` — пропуск печати
   и цепочки печати.
 - `12-auto-shuffle-start.png`, `12-auto-shuffle-mid.png`,
-  `12-auto-shuffle-face-down.png`, `12-auto-shuffle-complete.png`,
-  `12-manual-reset-after-shuffle.png` — автоматическое перемешивание и ручной
-  сброс без анимации.
+  `12-auto-shuffle-late.png`, `12-auto-shuffle-face-down.png`,
+  `12-auto-shuffle-complete.png`, `12-manual-reset-after-shuffle.png` —
+  автоматическое перемешивание (начало, середина, поздняя фаза) и ручной сброс
+  без анимации.
 - `13-reset-during-shuffle.png`, `13-cancel-shuffle-new-spread.png` — сброс и
   новый расклад во время перемешивания.
 - `14-min-window-three-cards.png` — расклад на три карты на минимальном
@@ -364,6 +366,44 @@
 - `16-magic-main.png`, `16-magic-cards.png`, `16-menu-classic.png` —
   магические кнопки главного окна, над обложками карт и открытое меню с
   классической навигацией без магических кнопок.
+- `17-settings-menu.png` — открытое окно настроек (меню настроек) с вкладками,
+  звуковыми контролями и русскими подписями.
+
+### Структура сценариев UI-smoke
+
+- `UiSmoke` — тонкая точка входа: CLI-контракт (каталог кадров первым
+  аргументом), exit code и мост к `PngWriter`.
+- `UiSmokeRunner` (`utils/uismoke`) — оркестратор: поднимает JavaFX runtime и
+  `UiSmokeContext`, создаёт `ScenarioFixture`, вызывает группы сценариев в
+  прежнем порядке и выполняет финальные проверки записанных звуковых и
+  музыкальных событий.
+- `utils/uismoke/scenarios` — группы сценариев без наследования, получающие
+  общий `ScenarioFixture` (сцена, контроллер, каталог кадров, сообщения RU/EN,
+  `OracleTextService` и изолированный `UiSmokeContext`):
+  - `StartupMenuSettingsScenario` — старт, меню, окно настроек, звук и язык;
+  - `GraphicsParticlesScenario` — частицы и настройки графики;
+  - `GameFlowScenario` — расклады на одну/три карты, старший аркан, вопрос,
+    отмена незавершённого расклада и сброс колоды;
+  - `TypingShuffleScenario` — пропуск печати и цепочка, язык во время печати,
+    тумблер речи Оракула, автоматическое перемешивание и его отмена;
+  - `WindowMinimumScenario` — минимальный размер окна и закрытие настроек без
+    потери расклада;
+  - `MagicKeyboardScenario` — магические кнопки, клавиатурная навигация и
+    переназначение клавиш;
+  - `Stage8IntegrationScenario` — история, копирование/экспорт, загрузочный
+    экран, скорость печати, вариант Оракула и режим окна.
+- `ScenarioSupport` — общие константы, ассерты и утилиты, используемые
+  несколькими группами и оркестратором, без дублирования.
+
+### UI-smoke в CI
+
+Решение: полный `ui-smoke` **не запускается** в CI на этом этапе. Он требует
+JavaFX-графического runtime и дисплея, зависит от таймингов анимаций и
+снимков сцены и может быть нестабилен на headless-раннерах; в CI остаются
+`test-compile`, модульные тесты, Spotless и `distribution-check` (упакованный
+smoke-запуск на Linux при наличии `xvfb-run`). Полный `ui-smoke` выполняется
+локально/вручную перед мержем и на стендах с дисплеем; решение пересмотреть,
+если появится стабильный headless-стенд с воспроизводимым рендерингом.
 
 ## Ручной чек-лист отображения
 

@@ -11,12 +11,12 @@ import org.fxstudy.oraclefx.controller.TarotControllerDependencies;
 /**
  * Recorder диалога экспорта для UI-smoke: записывает запросы и возвращает заранее заданный ответ.
  */
-final class ExportChooserRecorder implements TarotControllerDependencies.ExportFileChooser {
+public final class ExportChooserRecorder implements TarotControllerDependencies.ExportFileChooser {
     private final List<Request> requests = new ArrayList<>();
     private Optional<Path> response = Optional.empty();
 
-    record Request(Window owner, String title, String suggestedFileName, String filterDescription) {
-        Request {
+    public record Request(Window owner, String title, String suggestedFileName, String filterDescription) {
+        public Request {
             Objects.requireNonNull(owner, "owner");
             Objects.requireNonNull(title, "title");
             Objects.requireNonNull(suggestedFileName, "suggestedFileName");
@@ -35,15 +35,15 @@ final class ExportChooserRecorder implements TarotControllerDependencies.ExportF
         return response;
     }
 
-    void setCancel() {
+    public void setCancel() {
         response = Optional.empty();
     }
 
-    void setTarget(Path target) {
+    public void setTarget(Path target) {
         response = Optional.of(Objects.requireNonNull(target, "target"));
     }
 
-    Request lastRequest() {
+    public Request lastRequest() {
         if (requests.isEmpty()) {
             throw new IllegalStateException("Диалог экспорта не вызывался");
         }

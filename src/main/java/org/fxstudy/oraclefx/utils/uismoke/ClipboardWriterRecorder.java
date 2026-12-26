@@ -8,7 +8,7 @@ import java.util.function.Consumer;
 /**
  * Recorder буфера обмена для UI-smoke: сохраняет скопированный текст и умеет имитировать сбой.
  */
-final class ClipboardWriterRecorder implements Consumer<String> {
+public final class ClipboardWriterRecorder implements Consumer<String> {
     private final List<String> texts = new ArrayList<>();
     private boolean shouldFail;
 
@@ -20,11 +20,11 @@ final class ClipboardWriterRecorder implements Consumer<String> {
         texts.add(Objects.requireNonNull(text, "text"));
     }
 
-    void setShouldFail(boolean shouldFail) {
+    public void setShouldFail(boolean shouldFail) {
         this.shouldFail = shouldFail;
     }
 
-    List<String> texts() {
+    public List<String> texts() {
         return List.copyOf(texts);
     }
 }
