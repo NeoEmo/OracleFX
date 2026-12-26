@@ -257,13 +257,18 @@ final class ReadingFlowCoordinator {
     }
 
     void skipActiveTypewriters() {
+        boolean hasSkippedAny = false;
         boolean hasSkippedRun;
         do {
             boolean hasSkippedChat = skipIfTyping(chatTypewriter);
             boolean hasSkippedCard = skipIfTyping(cardTypewriter);
             boolean hasSkippedPrediction = skipIfTyping(predictionTypewriter);
             hasSkippedRun = hasSkippedChat || hasSkippedCard || hasSkippedPrediction;
+            hasSkippedAny = hasSkippedAny || hasSkippedRun;
         } while (hasSkippedRun);
+        if (hasSkippedAny) {
+            blipSpeaker.reset();
+        }
     }
 
     DeckKind activeDeck() {
@@ -360,9 +365,6 @@ final class ReadingFlowCoordinator {
             return false;
         }
         typewriter.skip();
-        if (typewriter == chatTypewriter) {
-            blipSpeaker.reset();
-        }
         return true;
     }
 
