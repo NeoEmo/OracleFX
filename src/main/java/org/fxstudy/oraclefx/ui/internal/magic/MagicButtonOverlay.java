@@ -13,7 +13,6 @@ import javafx.application.Platform;
 import javafx.event.EventHandler;
 import javafx.geometry.Bounds;
 import javafx.geometry.Point2D;
-import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.canvas.Canvas;
 import javafx.scene.input.KeyCode;
@@ -301,12 +300,6 @@ public final class MagicButtonOverlay {
     }
 
     private Point2D scenePoint(MouseEvent event) {
-        if (event.getTarget() instanceof Node targetNode && targetNode.getScene() == scene) {
-            Point2D converted = targetNode.localToScene(event.getX(), event.getY());
-            if (converted != null) {
-                return converted;
-            }
-        }
         return new Point2D(event.getSceneX(), event.getSceneY());
     }
 }

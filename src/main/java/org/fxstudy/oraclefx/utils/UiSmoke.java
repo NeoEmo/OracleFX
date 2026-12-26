@@ -4813,11 +4813,11 @@ public final class UiSmoke {
             Point2D center = overlay
                 .buttonCenter(slotIndex)
                 .orElseThrow(() -> new IllegalStateException("Нет магической кнопки в слоте " + slotIndex));
-            Node root = scene.getRoot();
+            Node eventTarget = controller.fullDeckOneButton;
             Event.fireEvent(
-                    root,
+                    eventTarget,
                     createMouseEvent(
-                            root,
+                            eventTarget,
                             MouseEvent.MOUSE_PRESSED,
                             center.getX(),
                             center.getY(),
@@ -4826,9 +4826,9 @@ public final class UiSmoke {
                     )
             );
             Event.fireEvent(
-                    root,
+                    eventTarget,
                     createMouseEvent(
-                            root,
+                            eventTarget,
                             MouseEvent.MOUSE_RELEASED,
                             center.getX(),
                             center.getY(),
