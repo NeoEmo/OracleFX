@@ -245,6 +245,7 @@ public final class HistoryWindow {
             ownerInitialized = true;
         }
         copyOwnerStylesheets(owner);
+        selectedEntry = null;
         refresh(messages);
         if (!stage.isShowing()) {
             if (!positionInitialized) {
@@ -362,7 +363,7 @@ public final class HistoryWindow {
             item
                 .focusedProperty()
                 .addListener((observable, wasFocused, isFocused) -> {
-                    if (isFocused && stage.isShowing()) {
+                    if (isFocused && stage.isShowing() && entryButtons.contains(item)) {
                         selectEntry(entry, item);
                     }
                 });
@@ -450,8 +451,11 @@ public final class HistoryWindow {
         Button targetButton = entryButtons.get(targetIndex);
         targetButton.requestFocus();
         Platform.runLater(() -> {
-            if (stage.isShowing() && scene.getFocusOwner() == null && entryButtons.contains(targetButton)) {
+            if (stage.isShowing() && entryButtons.contains(targetButton)) {
                 targetButton.requestFocus();
+                if (targetButton.getUserData() instanceof ReadingHistoryEntry entry) {
+                    selectEntry(entry, targetButton);
+                }
             }
         });
     }
