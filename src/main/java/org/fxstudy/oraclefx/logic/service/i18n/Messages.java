@@ -181,6 +181,14 @@ public final class Messages {
         return text("settings.language");
     }
 
+    public String typingSpeedLabel() {
+        return text("settings.typingSpeed");
+    }
+
+    public String typingSpeedValue(int frameMillis) {
+        return String.format(bundle.getString("settings.typingSpeed.value"), frameMillis);
+    }
+
     public String keyBindingActionLabel(KeyBindingAction action) {
         Objects.requireNonNull(action, "action");
         return text(action.messageKey());

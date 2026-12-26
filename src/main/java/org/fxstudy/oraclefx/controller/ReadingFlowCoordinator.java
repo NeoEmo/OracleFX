@@ -68,6 +68,34 @@ final class ReadingFlowCoordinator {
             OracleTextService oracleTextService,
             ReadingHistoryService historyService
     ) {
+        this(
+                dependencies,
+                actions,
+                oracle,
+                tarot,
+                chat,
+                card,
+                prediction,
+                messages,
+                oracleTextService,
+                historyService,
+                dependencies.typingFrameMillis()
+        );
+    }
+
+    ReadingFlowCoordinator(
+            TarotControllerDependencies dependencies,
+            ReadingFlowActions actions,
+            OracleView oracle,
+            TarotView tarot,
+            TextArea chat,
+            TextArea card,
+            TextArea prediction,
+            Messages messages,
+            OracleTextService oracleTextService,
+            ReadingHistoryService historyService,
+            long typingFrameMillis
+    ) {
         Objects.requireNonNull(dependencies, "dependencies");
         this.tarotService = dependencies.tarotService();
         this.soundEffects = dependencies.soundEffects();
@@ -82,9 +110,9 @@ final class ReadingFlowCoordinator {
         this.historyService = Objects.requireNonNull(historyService, "historyService");
         this.blipSpeaker = new OracleBlipSpeaker(soundEffects);
         Runnable typingTick = oracle == null ? null : oracle::speak;
-        this.chatTypewriter = new Typewriter(chat, this::onChatTypingTick, dependencies.typingFrameMillis());
-        this.cardTypewriter = new Typewriter(card, typingTick, dependencies.typingFrameMillis());
-        this.predictionTypewriter = new Typewriter(prediction, typingTick, dependencies.typingFrameMillis());
+        this.chatTypewriter = new Typewriter(chat, this::onChatTypingTick, typingFrameMillis);
+        this.cardTypewriter = new Typewriter(card, typingTick, typingFrameMillis);
+        this.predictionTypewriter = new Typewriter(prediction, typingTick, typingFrameMillis);
         if (tarot != null) {
             tarot.setOnCardClicked(this::handleCardClicked);
             tarot.setOnCardDealt(slotIndex -> soundEffects.playCardDrop());
@@ -220,6 +248,16 @@ final class ReadingFlowCoordinator {
      */
     void setOracleSpeechEnabled(boolean enabled) {
         blipSpeaker.setEnabled(enabled);
+    }
+
+    /**
+     * Применяет новый интервал печати ко всем трём печатным машинам, включая
+     * активные: идущая печать продолжается с новым темпом без сброса прогресса.
+     */
+    void setTypingFrameMillis(long frameMillis) {
+        chatTypewriter.setFrameMillis(frameMillis);
+        cardTypewriter.setFrameMillis(frameMillis);
+        predictionTypewriter.setFrameMillis(frameMillis);
     }
 
     private void updateChatForLanguage() {

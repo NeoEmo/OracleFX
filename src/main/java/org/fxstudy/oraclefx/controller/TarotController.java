@@ -29,6 +29,7 @@ import org.fxstudy.oraclefx.logic.service.i18n.InterfaceLanguage;
 import org.fxstudy.oraclefx.logic.service.i18n.Messages;
 import org.fxstudy.oraclefx.logic.service.link.ExternalLink;
 import org.fxstudy.oraclefx.logic.service.link.ResilientLinkOpener;
+import org.fxstudy.oraclefx.logic.service.settings.ApplicationSettings;
 import org.fxstudy.oraclefx.logic.service.settings.GraphicsSettings;
 import org.fxstudy.oraclefx.logic.service.settings.KeyBindings;
 import org.fxstudy.oraclefx.logic.service.settings.MusicTheme;
@@ -76,6 +77,7 @@ public class TarotController implements AppMenuActions, SettingsWindowActions, R
     private MagicButtonOverlay magicOverlay;
     private SoundSettings soundSettings;
     private GraphicsSettings graphicsSettings;
+    private ApplicationSettings applicationSettings;
     private KeyBindings keyBindings;
     private InterfaceLanguage language;
     private Messages messages;
@@ -94,6 +96,7 @@ public class TarotController implements AppMenuActions, SettingsWindowActions, R
         soundSettings = dependencies.soundPreferences().load();
         keyBindings = dependencies.keyBindingsPreferences().load();
         graphicsSettings = dependencies.graphicsPreferences().load();
+        applicationSettings = dependencies.applicationPreferences().load();
         dependencies.soundEffects().applySettings(soundSettings);
         dependencies.musicEngine().start(soundSettings);
         messages = new Messages(language);
@@ -106,7 +109,14 @@ public class TarotController implements AppMenuActions, SettingsWindowActions, R
         applyCursorPolicy();
         appMenu = new AppMenu(settingsMenu, this);
         appMenu.setSmoothScrollEnabled(graphicsSettings.smoothScrollEnabled());
-        settingsWindow = new SettingsWindow(this, soundSettings, graphicsSettings, keyBindings, language);
+        settingsWindow = new SettingsWindow(
+                this,
+                soundSettings,
+                graphicsSettings,
+                applicationSettings,
+                keyBindings,
+                language
+        );
         settingsWindow.setOnHidden(() -> {
             appMenu.focusTrigger();
             refreshMagicOverlay();
@@ -136,7 +146,8 @@ public class TarotController implements AppMenuActions, SettingsWindowActions, R
                 prediction,
                 messages,
                 oracleTextService,
-                historyService
+                historyService,
+                dependencies.initialTypingFrameMillis(applicationSettings)
         );
         readingFlow.setOracleSpeechEnabled(soundSettings.oracleSpeechEnabled());
         magicContext = new MainMagicContext(this, appMenu, settingsWindow, readingFlow, this::refreshMagicOverlay);
@@ -217,6 +228,10 @@ public class TarotController implements AppMenuActions, SettingsWindowActions, R
 
     public GraphicsSettings graphicsSettings() {
         return graphicsSettings;
+    }
+
+    public ApplicationSettings applicationSettings() {
+        return applicationSettings;
     }
 
     public void addKeyBindingsListener(Consumer<KeyBindings> listener) {
@@ -368,6 +383,15 @@ public class TarotController implements AppMenuActions, SettingsWindowActions, R
     }
 
     @Override
+    public void onTypingSpeedChanged(double frameMillis) {
+        int normalizedFrameMillis = normalizeTypingFrameMillis(frameMillis);
+        if (normalizedFrameMillis != applicationSettings.typingFrameMillis()) {
+            updateApplicationSettings(applicationSettings.withTypingFrameMillis(normalizedFrameMillis));
+        }
+        settingsWindow.refreshTypingSpeed(messages, applicationSettings.typingFrameMillis());
+    }
+
+    @Override
     public void onKeyBindingsChanged(KeyBindings updatedKeyBindings) {
         Objects.requireNonNull(updatedKeyBindings, "updatedKeyBindings");
         keyBindings = updatedKeyBindings;
@@ -390,7 +414,7 @@ public class TarotController implements AppMenuActions, SettingsWindowActions, R
         if (owner == null) {
             return;
         }
-        settingsWindow.refresh(messages, language, soundSettings, graphicsSettings, keyBindings);
+        settingsWindow.refresh(messages, language, soundSettings, graphicsSettings, applicationSettings, keyBindings);
         settingsWindow.selectTab(SettingsTab.SOUND);
         settingsWindow.show(owner);
         refreshMagicOverlay();
@@ -533,6 +557,23 @@ public class TarotController implements AppMenuActions, SettingsWindowActions, R
         );
     }
 
+    private int normalizeTypingFrameMillis(double sliderValue) {
+        int rounded = (int) Math.round(sliderValue);
+        return Math.clamp(
+                rounded,
+                ApplicationSettings.MIN_TYPING_FRAME_MILLIS,
+                ApplicationSettings.MAX_TYPING_FRAME_MILLIS
+        );
+    }
+
+    private void updateApplicationSettings(ApplicationSettings updatedSettings) {
+        applicationSettings = updatedSettings;
+        dependencies.applicationPreferences().save(updatedSettings);
+        if (readingFlow != null) {
+            readingFlow.setTypingFrameMillis(updatedSettings.typingFrameMillis());
+        }
+    }
+
     private void updateGraphicsSettings(GraphicsSettings updatedSettings) {
         graphicsSettings = updatedSettings;
         dependencies.graphicsPreferences().save(updatedSettings);
@@ -579,7 +620,7 @@ public class TarotController implements AppMenuActions, SettingsWindowActions, R
         resetDeckButton.setText(messages.resetDeckLabel());
         appMenu.refresh(messages);
         refreshDeckCounter();
-        settingsWindow.refresh(messages, language, soundSettings, graphicsSettings, keyBindings);
+        settingsWindow.refresh(messages, language, soundSettings, graphicsSettings, applicationSettings, keyBindings);
         if (historyWindow != null) {
             historyWindow.refresh(messages);
         }

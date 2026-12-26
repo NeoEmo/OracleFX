@@ -113,6 +113,14 @@ class MessagesTest {
         Assertions.assertEquals("Application", english.settingsApplicationTabLabel());
         Assertions.assertEquals("Язык интерфейса", russian.languageLabel());
         Assertions.assertEquals("Interface language", english.languageLabel());
+        Assertions.assertEquals("Скорость печати", russian.typingSpeedLabel());
+        Assertions.assertEquals("Typing speed", english.typingSpeedLabel());
+        Assertions.assertEquals("50 мс", russian.typingSpeedValue(50));
+        Assertions.assertEquals("10 мс", russian.typingSpeedValue(10));
+        Assertions.assertEquals("100 мс", russian.typingSpeedValue(100));
+        Assertions.assertEquals("50 ms", english.typingSpeedValue(50));
+        Assertions.assertEquals("10 ms", english.typingSpeedValue(10));
+        Assertions.assertEquals("100 ms", english.typingSpeedValue(100));
         Assertions.assertEquals("Речь Оракула", russian.oracleSpeechLabel());
         Assertions.assertEquals("Oracle speech", english.oracleSpeechLabel());
     }
@@ -257,6 +265,8 @@ class MessagesTest {
                     "keyBindingResetDefaultsLabel: " + language
             );
             Assertions.assertFalse(messages.languageLabel().isBlank(), "languageLabel: " + language);
+            Assertions.assertFalse(messages.typingSpeedLabel().isBlank(), "typingSpeedLabel: " + language);
+            Assertions.assertFalse(messages.typingSpeedValue(50).isBlank(), "typingSpeedValue: " + language);
             Assertions.assertFalse(messages.musicThemeLabel().isBlank(), "musicThemeLabel: " + language);
             Assertions.assertFalse(messages.musicVolumeLabel().isBlank(), "musicVolumeLabel: " + language);
             Assertions.assertFalse(messages.sfxVolumeLabel().isBlank(), "sfxVolumeLabel: " + language);

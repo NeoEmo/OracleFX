@@ -43,6 +43,7 @@ import javafx.stage.StageStyle;
 import javafx.stage.Window;
 import org.fxstudy.oraclefx.logic.service.i18n.InterfaceLanguage;
 import org.fxstudy.oraclefx.logic.service.i18n.Messages;
+import org.fxstudy.oraclefx.logic.service.settings.ApplicationSettings;
 import org.fxstudy.oraclefx.logic.service.settings.GraphicsSettings;
 import org.fxstudy.oraclefx.logic.service.settings.KeyBindings;
 import org.fxstudy.oraclefx.logic.service.settings.MusicTheme;
@@ -112,6 +113,9 @@ public final class SettingsWindow {
     public static final String MAGIC_BUTTONS_SIZE_CAPTION_ID = "magicButtonsSizeCaption";
     public static final String MAGIC_BUTTONS_SIZE_SLIDER_ID = "magicButtonsSizeSlider";
     public static final String MAGIC_BUTTONS_SIZE_VALUE_ID = "magicButtonsSizeValue";
+    public static final String TYPING_SPEED_CAPTION_ID = "typingSpeedCaption";
+    public static final String TYPING_SPEED_SLIDER_ID = "typingSpeedSlider";
+    public static final String TYPING_SPEED_VALUE_ID = "typingSpeedValue";
     public static final String CLEAR_HISTORY_BUTTON_ID = "settings-clear-history-button";
     public static final String CLEAR_HISTORY_CONFIRM_OVERLAY_ID = "settings-clear-history-confirm-overlay";
     public static final String CLEAR_HISTORY_CONFIRM_TITLE_ID = "settings-clear-history-confirm-title";
@@ -152,6 +156,8 @@ public final class SettingsWindow {
     private static final double VOLUME_MAJOR_TICK_UNIT = 25.0;
     private static final double MAGIC_BUTTON_SIZE_BLOCK_INCREMENT = 5.0;
     private static final double MAGIC_BUTTON_SIZE_MAJOR_TICK_UNIT = 20.0;
+    private static final double TYPING_SPEED_BLOCK_INCREMENT = 5.0;
+    private static final double TYPING_SPEED_MAJOR_TICK_UNIT = 20.0;
     private static final double VOLUME_SLIDER_PREF_WIDTH = 240.0;
     private static final double VOLUME_VALUE_MIN_WIDTH = 44.0;
     private static final double VOLUME_ROW_SPACING = 8.0;
@@ -195,6 +201,9 @@ public final class SettingsWindow {
     private final Label magicButtonsSizeValue;
     private final Slider magicButtonsSizeSlider;
     private final Label languageCaption;
+    private final Label typingSpeedCaption;
+    private final Label typingSpeedValue;
+    private final Slider typingSpeedSlider;
     private final Button clearHistoryButton;
     private final StackPane clearHistoryConfirmOverlay;
     private final Label clearHistoryConfirmTitle;
@@ -215,11 +224,14 @@ public final class SettingsWindow {
             SettingsWindowActions actions,
             SoundSettings initialSettings,
             GraphicsSettings initialGraphicsSettings,
+            ApplicationSettings initialApplicationSettings,
             KeyBindings initialKeyBindings,
             InterfaceLanguage initialLanguage
     ) {
         this.actions = Objects.requireNonNull(actions, "actions");
         GraphicsSettings graphicsSettings = Objects.requireNonNull(initialGraphicsSettings, "initialGraphicsSettings");
+        ApplicationSettings applicationSettings =
+                Objects.requireNonNull(initialApplicationSettings, "initialApplicationSettings");
         Messages initialMessages = new Messages(Objects.requireNonNull(initialLanguage, "initialLanguage"));
         KeyBindingsActions panelActions = actions::onKeyBindingsChanged;
         this.keyBindingsPanel = new KeyBindingsPanel(panelActions, initialMessages, initialKeyBindings);
@@ -340,6 +352,23 @@ public final class SettingsWindow {
             .valueProperty()
             .addListener((observable, oldValue, newValue) -> notifyMagicButtonsSizeChanged(newValue.doubleValue()));
         AppCursors.applyInteractiveCursor(magicButtonsSizeSlider);
+        typingSpeedCaption = createVolumeCaption(TYPING_SPEED_CAPTION_ID);
+        typingSpeedValue = createVolumeValue(TYPING_SPEED_VALUE_ID);
+        typingSpeedSlider = new Slider(
+                ApplicationSettings.MIN_TYPING_FRAME_MILLIS,
+                ApplicationSettings.MAX_TYPING_FRAME_MILLIS,
+                applicationSettings.typingFrameMillis()
+        );
+        typingSpeedSlider.setId(TYPING_SPEED_SLIDER_ID);
+        typingSpeedSlider.setBlockIncrement(TYPING_SPEED_BLOCK_INCREMENT);
+        typingSpeedSlider.setMajorTickUnit(TYPING_SPEED_MAJOR_TICK_UNIT);
+        typingSpeedSlider.setMinorTickCount(0);
+        typingSpeedSlider.setPrefWidth(VOLUME_SLIDER_PREF_WIDTH);
+        typingSpeedSlider.getStyleClass().add(SLIDER_STYLE_CLASS);
+        typingSpeedSlider
+            .valueProperty()
+            .addListener((observable, oldValue, newValue) -> notifyTypingSpeedChanged(newValue.doubleValue()));
+        AppCursors.applyInteractiveCursor(typingSpeedSlider);
         clearHistoryButton = new Button();
         clearHistoryButton.setId(CLEAR_HISTORY_BUTTON_ID);
         clearHistoryButton.getStyleClass().add("settings-clear-history-button");
@@ -632,12 +661,14 @@ public final class SettingsWindow {
             InterfaceLanguage language,
             SoundSettings soundSettings,
             GraphicsSettings graphicsSettings,
+            ApplicationSettings applicationSettings,
             KeyBindings keyBindings
     ) {
         Objects.requireNonNull(messages, "messages");
         Objects.requireNonNull(language, "language");
         Objects.requireNonNull(soundSettings, "soundSettings");
         Objects.requireNonNull(graphicsSettings, "graphicsSettings");
+        Objects.requireNonNull(applicationSettings, "applicationSettings");
         Objects.requireNonNull(keyBindings, "keyBindings");
         stage.setTitle(messages.settingsWindowTitle());
         headerLabel.setText(messages.settingsWindowTitle());
@@ -656,6 +687,7 @@ public final class SettingsWindow {
         muteCheckBox.setText(messages.muteLabel());
         oracleSpeechCheckBox.setText(messages.oracleSpeechLabel());
         languageCaption.setText(messages.languageLabel());
+        typingSpeedCaption.setText(messages.typingSpeedLabel());
         particlesCheckBox.setText(messages.particlesLabel());
         cardAnimationsCheckBox.setText(localizedText(language, CARD_ANIMATIONS_LABEL_KEY));
         oracleAnimationsCheckBox.setText(localizedText(language, ORACLE_ANIMATIONS_LABEL_KEY));
@@ -694,10 +726,12 @@ public final class SettingsWindow {
             musicVolumeSlider.setValue(soundSettings.musicVolumePercent());
             sfxVolumeSlider.setValue(soundSettings.sfxVolumePercent());
             magicButtonsSizeSlider.setValue(graphicsSettings.magicButtonsSizePercent());
+            typingSpeedSlider.setValue(applicationSettings.typingFrameMillis());
         } finally {
             isRefreshing = false;
         }
         refreshMagicButtonsSize(messages, graphicsSettings.magicButtonsSizePercent());
+        refreshTypingSpeed(messages, applicationSettings.typingFrameMillis());
         if (stage.isShowing()) {
             relayoutContent();
         }
@@ -774,6 +808,19 @@ public final class SettingsWindow {
         }
     }
 
+    void refreshTypingSpeed(Messages messages, int frameMillis) {
+        Objects.requireNonNull(messages, "messages");
+        typingSpeedValue.setText(messages.typingSpeedValue(frameMillis));
+        if (Math.abs(typingSpeedSlider.getValue() - frameMillis) > 0.01) {
+            isRefreshing = true;
+            try {
+                typingSpeedSlider.setValue(frameMillis);
+            } finally {
+                isRefreshing = false;
+            }
+        }
+    }
+
     public void refreshVolumeValueLabels(Messages messages, SoundSettings soundSettings) {
         Objects.requireNonNull(messages, "messages");
         Objects.requireNonNull(soundSettings, "soundSettings");
@@ -844,6 +891,7 @@ public final class SettingsWindow {
                 for (InterfaceLanguage language : InterfaceLanguage.values()) {
                     focusTargets.add(languageButtons.get(language));
                 }
+                focusTargets.add(typingSpeedSlider);
                 focusTargets.add(clearHistoryButton);
             }
         }
@@ -961,6 +1009,7 @@ public final class SettingsWindow {
             languageButtons.put(language, button);
             content.getChildren().add(button);
         }
+        content.getChildren().add(createVolumeControl(typingSpeedCaption, typingSpeedSlider, typingSpeedValue));
         content.getChildren().add(clearHistoryButton);
     }
 
@@ -1038,6 +1087,12 @@ public final class SettingsWindow {
     private void notifyMagicButtonsSizeChanged(double sizePercent) {
         if (!isRefreshing) {
             actions.onMagicButtonsSizeChanged(sizePercent);
+        }
+    }
+
+    private void notifyTypingSpeedChanged(double frameMillis) {
+        if (!isRefreshing) {
+            actions.onTypingSpeedChanged(frameMillis);
         }
     }
 
