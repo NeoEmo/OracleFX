@@ -14,6 +14,25 @@ class GraphicsSettingsTest {
         Assertions.assertTrue(defaults.magicButtonsVisible());
         Assertions.assertEquals(GraphicsSettings.DEFAULT_MAGIC_BUTTONS_SIZE_PERCENT, defaults.magicButtonsSizePercent());
         Assertions.assertEquals(1.0, defaults.magicButtonsScale(), 1.0e-9);
+        Assertions.assertTrue(GraphicsSettings.DEFAULT_CARD_ANIMATIONS_ENABLED);
+        Assertions.assertTrue(defaults.cardAnimationsEnabled());
+        Assertions.assertTrue(GraphicsSettings.DEFAULT_SMOOTH_SCROLL_ENABLED);
+        Assertions.assertTrue(defaults.smoothScrollEnabled());
+    }
+
+    @Test
+    void legacyConstructorsEnableNewAnimationFlagsByDefault() {
+        GraphicsSettings particlesOnly = new GraphicsSettings(false);
+        GraphicsSettings legacy = new GraphicsSettings(false, false, 80);
+
+        Assertions.assertFalse(particlesOnly.particlesEnabled());
+        Assertions.assertTrue(particlesOnly.cardAnimationsEnabled());
+        Assertions.assertTrue(particlesOnly.smoothScrollEnabled());
+        Assertions.assertFalse(legacy.particlesEnabled());
+        Assertions.assertFalse(legacy.magicButtonsVisible());
+        Assertions.assertEquals(80, legacy.magicButtonsSizePercent());
+        Assertions.assertTrue(legacy.cardAnimationsEnabled());
+        Assertions.assertTrue(legacy.smoothScrollEnabled());
     }
 
     @Test
@@ -54,6 +73,44 @@ class GraphicsSettingsTest {
         Assertions.assertEquals(125, enlarged.magicButtonsSizePercent());
         Assertions.assertEquals(1.25, enlarged.magicButtonsScale(), 1.0e-9);
         Assertions.assertEquals(100, original.magicButtonsSizePercent());
+    }
+
+    @Test
+    void createsImmutableCopiesForCardAnimationsAndSmoothScroll() {
+        GraphicsSettings original = GraphicsSettings.defaults();
+
+        GraphicsSettings withoutCardAnimations = original.withCardAnimationsEnabled(false);
+        GraphicsSettings withoutSmoothScroll = original.withSmoothScrollEnabled(false);
+        GraphicsSettings none = withoutCardAnimations.withSmoothScrollEnabled(false);
+
+        Assertions.assertFalse(withoutCardAnimations.cardAnimationsEnabled());
+        Assertions.assertTrue(withoutCardAnimations.smoothScrollEnabled());
+        Assertions.assertTrue(withoutSmoothScroll.cardAnimationsEnabled());
+        Assertions.assertFalse(withoutSmoothScroll.smoothScrollEnabled());
+        Assertions.assertFalse(none.cardAnimationsEnabled());
+        Assertions.assertFalse(none.smoothScrollEnabled());
+        Assertions.assertTrue(original.cardAnimationsEnabled());
+        Assertions.assertTrue(original.smoothScrollEnabled());
+    }
+
+    @Test
+    void keepsAllOtherFlagsWhenOneSettingChanges() {
+        GraphicsSettings custom = GraphicsSettings
+            .defaults()
+            .withParticlesEnabled(false)
+            .withMagicButtonsVisible(false)
+            .withMagicButtonsSizePercent(75)
+            .withCardAnimationsEnabled(false)
+            .withSmoothScrollEnabled(false);
+
+        GraphicsSettings particlesRestored = custom.withParticlesEnabled(true);
+
+        Assertions.assertTrue(particlesRestored.particlesEnabled());
+        Assertions.assertFalse(particlesRestored.magicButtonsVisible());
+        Assertions.assertEquals(75, particlesRestored.magicButtonsSizePercent());
+        Assertions.assertFalse(particlesRestored.cardAnimationsEnabled());
+        Assertions.assertFalse(particlesRestored.smoothScrollEnabled());
+        Assertions.assertFalse(custom.particlesEnabled());
     }
 
     @Test

@@ -8,6 +8,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.ResourceBundle;
 import javafx.geometry.Bounds;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
@@ -44,6 +45,7 @@ import org.fxstudy.oraclefx.logic.service.settings.GraphicsSettings;
 import org.fxstudy.oraclefx.logic.service.settings.KeyBindings;
 import org.fxstudy.oraclefx.logic.service.settings.MusicTheme;
 import org.fxstudy.oraclefx.logic.service.settings.SoundSettings;
+import org.fxstudy.oraclefx.resources.ResourcePaths;
 import org.fxstudy.oraclefx.ui.internal.AppCursors;
 import org.fxstudy.oraclefx.ui.internal.magic.KeyboardNavigationService;
 
@@ -86,6 +88,7 @@ public final class SettingsWindow {
     private static final String VOLUME_VALUE_STYLE_CLASS = "settings-volume-value";
     private static final String SLIDER_STYLE_CLASS = "settings-slider";
     private static final String SECTION_CAPTION_STYLE_CLASS = "settings-section-caption";
+    private static final String GRAPHICS_SECTION_STYLE_CLASS = "settings-section";
     private static final String FOOTER_STYLE_CLASS = "settings-window-footer";
     private static final String EXIT_BUTTON_STYLE_CLASS = "settings-exit-button";
     private static final String TAB_ID_PREFIX = "settings-tab-";
@@ -93,6 +96,10 @@ public final class SettingsWindow {
     private static final String LANGUAGE_ITEM_ID_PREFIX = "language-";
     private static final String THEME_ITEM_ID_PREFIX = "theme-";
     public static final String PARTICLES_TOGGLE_ID = "particlesToggle";
+    public static final String CARD_ANIMATIONS_TOGGLE_ID = "cardAnimationsToggle";
+    public static final String SMOOTH_SCROLL_TOGGLE_ID = "smoothScrollToggle";
+    public static final String ANIMATIONS_SECTION_CAPTION_ID = "animationsSectionCaption";
+    public static final String MAGIC_BUTTONS_SECTION_CAPTION_ID = "magicButtonsSectionCaption";
     public static final String MAGIC_BUTTONS_TOGGLE_ID = "magicButtonsToggle";
     public static final String MAGIC_BUTTONS_SIZE_CAPTION_ID = "magicButtonsSizeCaption";
     public static final String MAGIC_BUTTONS_SIZE_SLIDER_ID = "magicButtonsSizeSlider";
@@ -107,6 +114,10 @@ public final class SettingsWindow {
     private static final String MUSIC_VOLUME_SLIDER_ID = "musicVolumeSlider";
     private static final String SFX_VOLUME_SLIDER_ID = "sfxVolumeSlider";
     private static final String LANGUAGE_CAPTION_ID = "settings-language-caption";
+    private static final String ANIMATIONS_SECTION_LABEL_KEY = "settings.graphics.section.animations";
+    private static final String MAGIC_BUTTONS_SECTION_LABEL_KEY = "settings.graphics.section.magicButtons";
+    private static final String CARD_ANIMATIONS_LABEL_KEY = "settings.graphics.cardAnimations";
+    private static final String SMOOTH_SCROLL_LABEL_KEY = "settings.graphics.smoothScroll";
     private static final String TAB_HEADER_STYLE_CLASS = "tab";
     private static final String TAB_HEADER_FOCUS_PROPERTY = "oraclefx.settings.tabHeaderFocusInstalled";
     private static final double WINDOW_WIDTH = 680.0;
@@ -149,6 +160,10 @@ public final class SettingsWindow {
     private final CheckBox muteCheckBox;
     private final CheckBox oracleSpeechCheckBox;
     private final CheckBox particlesCheckBox;
+    private final CheckBox cardAnimationsCheckBox;
+    private final CheckBox smoothScrollCheckBox;
+    private final Label animationsSectionCaption;
+    private final Label magicButtonsSectionCaption;
     private final CheckBox magicButtonsCheckBox;
     private final Label magicButtonsSizeCaption;
     private final Label magicButtonsSizeValue;
@@ -175,6 +190,7 @@ public final class SettingsWindow {
         Messages initialMessages = new Messages(Objects.requireNonNull(initialLanguage, "initialLanguage"));
         KeyBindingsActions panelActions = actions::onKeyBindingsChanged;
         this.keyBindingsPanel = new KeyBindingsPanel(panelActions, initialMessages, initialKeyBindings);
+        this.keyBindingsPanel.setSmoothScrollEnabled(graphicsSettings.smoothScrollEnabled());
         SoundSettings soundSettings = Objects.requireNonNull(initialSettings, "initialSettings");
         root = new VBox();
         root.getStyleClass().add(WINDOW_STYLE_CLASS);
@@ -235,12 +251,26 @@ public final class SettingsWindow {
         languageCaption = new Label();
         languageCaption.setId(LANGUAGE_CAPTION_ID);
         languageCaption.getStyleClass().add(SECTION_CAPTION_STYLE_CLASS);
+        animationsSectionCaption = createSectionCaption(ANIMATIONS_SECTION_CAPTION_ID);
+        magicButtonsSectionCaption = createSectionCaption(MAGIC_BUTTONS_SECTION_CAPTION_ID);
         particlesCheckBox = new CheckBox();
         particlesCheckBox.setId(PARTICLES_TOGGLE_ID);
         particlesCheckBox.getStyleClass().add(CHECK_STYLE_CLASS);
         particlesCheckBox.setSelected(graphicsSettings.particlesEnabled());
         particlesCheckBox.setOnAction(event -> actions.onParticlesToggleRequested());
         AppCursors.applyInteractiveCursor(particlesCheckBox);
+        cardAnimationsCheckBox = new CheckBox();
+        cardAnimationsCheckBox.setId(CARD_ANIMATIONS_TOGGLE_ID);
+        cardAnimationsCheckBox.getStyleClass().add(CHECK_STYLE_CLASS);
+        cardAnimationsCheckBox.setSelected(graphicsSettings.cardAnimationsEnabled());
+        cardAnimationsCheckBox.setOnAction(event -> actions.onCardAnimationsToggleRequested());
+        AppCursors.applyInteractiveCursor(cardAnimationsCheckBox);
+        smoothScrollCheckBox = new CheckBox();
+        smoothScrollCheckBox.setId(SMOOTH_SCROLL_TOGGLE_ID);
+        smoothScrollCheckBox.getStyleClass().add(CHECK_STYLE_CLASS);
+        smoothScrollCheckBox.setSelected(graphicsSettings.smoothScrollEnabled());
+        smoothScrollCheckBox.setOnAction(event -> actions.onSmoothScrollToggleRequested());
+        AppCursors.applyInteractiveCursor(smoothScrollCheckBox);
         magicButtonsCheckBox = new CheckBox();
         magicButtonsCheckBox.setId(MAGIC_BUTTONS_TOGGLE_ID);
         magicButtonsCheckBox.getStyleClass().add(CHECK_STYLE_CLASS);
@@ -462,6 +492,10 @@ public final class SettingsWindow {
         oracleSpeechCheckBox.setText(messages.oracleSpeechLabel());
         languageCaption.setText(messages.languageLabel());
         particlesCheckBox.setText(messages.particlesLabel());
+        cardAnimationsCheckBox.setText(localizedText(language, CARD_ANIMATIONS_LABEL_KEY));
+        smoothScrollCheckBox.setText(localizedText(language, SMOOTH_SCROLL_LABEL_KEY));
+        animationsSectionCaption.setText(localizedText(language, ANIMATIONS_SECTION_LABEL_KEY));
+        magicButtonsSectionCaption.setText(localizedText(language, MAGIC_BUTTONS_SECTION_LABEL_KEY));
         magicButtonsCheckBox.setText(messages.magicButtonsLabel());
         magicButtonsSizeCaption.setText(messages.magicButtonsSizeLabel());
         keyBindingsPanel.refresh(messages, keyBindings);
@@ -471,7 +505,10 @@ public final class SettingsWindow {
         refreshMuteSelection(soundSettings.muted());
         refreshOracleSpeechToggle(soundSettings.oracleSpeechEnabled());
         refreshParticlesSelection(graphicsSettings.particlesEnabled());
+        refreshCardAnimationsSelection(graphicsSettings.cardAnimationsEnabled());
+        refreshSmoothScrollSelection(graphicsSettings.smoothScrollEnabled());
         refreshMagicButtonsSelection(graphicsSettings.magicButtonsVisible());
+        keyBindingsPanel.setSmoothScrollEnabled(graphicsSettings.smoothScrollEnabled());
         refreshVolumeValueLabels(messages, soundSettings);
         isRefreshing = true;
         try {
@@ -512,6 +549,18 @@ public final class SettingsWindow {
 
     void refreshParticlesSelection(boolean particlesEnabled) {
         particlesCheckBox.setSelected(particlesEnabled);
+    }
+
+    void refreshCardAnimationsSelection(boolean cardAnimationsEnabled) {
+        cardAnimationsCheckBox.setSelected(cardAnimationsEnabled);
+    }
+
+    void refreshSmoothScrollSelection(boolean smoothScrollEnabled) {
+        smoothScrollCheckBox.setSelected(smoothScrollEnabled);
+    }
+
+    void setSmoothScrollEnabled(boolean smoothScrollEnabled) {
+        keyBindingsPanel.setSmoothScrollEnabled(smoothScrollEnabled);
     }
 
     void refreshMagicButtonsSelection(boolean magicButtonsVisible) {
@@ -587,6 +636,8 @@ public final class SettingsWindow {
             }
             case GRAPHICS -> {
                 focusTargets.add(particlesCheckBox);
+                focusTargets.add(cardAnimationsCheckBox);
+                focusTargets.add(smoothScrollCheckBox);
                 focusTargets.add(magicButtonsCheckBox);
                 focusTargets.add(magicButtonsSizeSlider);
             }
@@ -646,11 +697,25 @@ public final class SettingsWindow {
     }
 
     private void populateGraphicsTab(VBox content) {
-        content.getChildren().add(particlesCheckBox);
-        content.getChildren().add(magicButtonsCheckBox);
-        content.getChildren().add(
-                createVolumeControl(magicButtonsSizeCaption, magicButtonsSizeSlider, magicButtonsSizeValue)
-        );
+        content
+            .getChildren()
+            .add(
+                    createGraphicsSection(
+                            animationsSectionCaption,
+                            particlesCheckBox,
+                            cardAnimationsCheckBox,
+                            smoothScrollCheckBox
+                    )
+            );
+        content
+            .getChildren()
+            .add(
+                    createGraphicsSection(
+                            magicButtonsSectionCaption,
+                            magicButtonsCheckBox,
+                            createVolumeControl(magicButtonsSizeCaption, magicButtonsSizeSlider, magicButtonsSizeValue)
+                    )
+            );
     }
 
     private void populateApplicationTab(VBox content) {
@@ -670,6 +735,21 @@ public final class SettingsWindow {
         button.getStyleClass().add(RADIO_STYLE_CLASS);
         AppCursors.applyInteractiveCursor(button);
         return button;
+    }
+
+    private Label createSectionCaption(String captionId) {
+        Label caption = new Label();
+        caption.setId(captionId);
+        caption.getStyleClass().add(SECTION_CAPTION_STYLE_CLASS);
+        return caption;
+    }
+
+    private VBox createGraphicsSection(Label caption, Node... controls) {
+        VBox section = new VBox();
+        section.getStyleClass().add(GRAPHICS_SECTION_STYLE_CLASS);
+        section.getChildren().add(caption);
+        section.getChildren().addAll(controls);
+        return section;
     }
 
     private Label createVolumeCaption(String captionId) {
@@ -817,6 +897,11 @@ public final class SettingsWindow {
         }
         stage.setX(event.getScreenX() + dragOffsetX);
         stage.setY(event.getScreenY() + dragOffsetY);
+    }
+
+    private static String localizedText(InterfaceLanguage language, String key) {
+        Locale locale = language == InterfaceLanguage.EN ? Locale.ENGLISH : Locale.ROOT;
+        return ResourceBundle.getBundle(ResourcePaths.MESSAGES_BUNDLE, locale).getString(key);
     }
 
     private static SVGPath createCloseIcon() {

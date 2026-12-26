@@ -65,6 +65,7 @@ public class TarotView extends Region {
     private boolean isFlipCallbackNotified = true;
     private boolean isRunning;
     private boolean particlesEnabled = true;
+    private boolean cardAnimationsEnabled = true;
 
     public TarotView() {
         setMinSize(0, 0);
@@ -115,6 +116,10 @@ public class TarotView extends Region {
     }
 
     private void handleDealingFrame(long now) {
+        if (!cardAnimationsEnabled) {
+            finishDealImmediately();
+            return;
+        }
         if (dealStartNanos == 0L) {
             dealStartNanos = now;
         }
@@ -189,6 +194,32 @@ public class TarotView extends Region {
 
     public boolean isParticlesEnabled() {
         return particlesEnabled;
+    }
+
+    /**
+     * Включает или отключает анимации раздачи, перемешивания и переворота
+     * карт. При отключении эти фазы сразу переходят в конечное состояние,
+     * сохраняя колбэки, фазы и звуковое сопровождение.
+     */
+    public void setCardAnimationsEnabled(boolean cardAnimationsEnabled) {
+        if (this.cardAnimationsEnabled == cardAnimationsEnabled) {
+            return;
+        }
+        this.cardAnimationsEnabled = cardAnimationsEnabled;
+        if (cardAnimationsEnabled) {
+            paintFrame();
+            return;
+        }
+        switch (phase) {
+            case SHUFFLING -> finishShuffleImmediately();
+            case DEALING -> finishDealImmediately();
+            case REVEALING -> finishRevealFlipImmediately();
+            default -> paintFrame();
+        }
+    }
+
+    public boolean isCardAnimationsEnabled() {
+        return cardAnimationsEnabled;
     }
 
     /**
@@ -302,7 +333,6 @@ public class TarotView extends Region {
         clearPositionLabels();
         slots.clear();
         ensureImages();
-        phase = TarotPhase.SHUFFLING;
         shuffleStartNanos = 0L;
         shuffleElapsedSeconds = 0.0;
         revealStartNanos = 0L;
@@ -315,6 +345,11 @@ public class TarotView extends Region {
         flipCompletion = null;
         isFlipCallbackNotified = true;
         shuffleCompletion = onShuffleFinished;
+        if (!cardAnimationsEnabled) {
+            finishShuffleImmediately();
+            return;
+        }
+        phase = TarotPhase.SHUFFLING;
         paintFrame();
         updateTimer();
     }
@@ -352,6 +387,10 @@ public class TarotView extends Region {
         shuffleCompletion = null;
         isFlipCallbackNotified = true;
 
+        if (!cardAnimationsEnabled) {
+            finishDealImmediately();
+            return;
+        }
         paintFrame();
         updateTimer();
     }
@@ -371,6 +410,10 @@ public class TarotView extends Region {
         revealElapsedSeconds = 0.0;
         flipCompletion = onFlipFinished;
         isFlipCallbackNotified = false;
+        if (!cardAnimationsEnabled) {
+            finishRevealFlipImmediately();
+            return;
+        }
         paintFrame();
         updateTimer();
     }
@@ -488,25 +531,67 @@ public class TarotView extends Region {
         }
         shuffleElapsedSeconds = (now - shuffleStartNanos) / 1_000_000_000.0;
         lastPaintNanos = now;
-        if (shuffleElapsedSeconds >= motion.shuffleDurationSeconds()) {
-            Runnable completion = shuffleCompletion;
-            shuffleCompletion = null;
-            shuffleStartNanos = 0L;
-            shuffleElapsedSeconds = 0.0;
-            phase = TarotPhase.EMPTY;
-            pointerInteraction.reset();
-            paintFrame();
-            if (completion != null) {
-                completion.run();
-            }
-            updateTimer();
+        if (!cardAnimationsEnabled || shuffleElapsedSeconds >= motion.shuffleDurationSeconds()) {
+            finishShuffleImmediately();
             return;
         }
         paintFrame();
     }
 
+    private void finishShuffleImmediately() {
+        Runnable completion = shuffleCompletion;
+        shuffleCompletion = null;
+        shuffleStartNanos = 0L;
+        shuffleElapsedSeconds = 0.0;
+        phase = TarotPhase.EMPTY;
+        pointerInteraction.reset();
+        paintFrame();
+        if (completion != null) {
+            completion.run();
+        }
+        updateTimer();
+    }
+
+    private void finishDealImmediately() {
+        dealElapsedSeconds = dealEndSeconds;
+        notifyDealtSlots();
+        phase = TarotPhase.AWAITING_CHOICE;
+        dealElapsedSeconds = 0.0;
+        pointerInteraction.updatePointerTarget(phase, slots);
+        paintFrame();
+        updateTimer();
+    }
+
+    private void finishRevealFlipImmediately() {
+        if (revealingSlotIndex < 0) {
+            return;
+        }
+        revealElapsedSeconds = motion.revealDurationSeconds();
+        notifyFlipCompletionIfNeeded();
+        paintFrame();
+        updateTimer();
+    }
+
+    private void notifyFlipCompletionIfNeeded() {
+        if (isFlipCallbackNotified) {
+            return;
+        }
+        isFlipCallbackNotified = true;
+        Runnable callback = flipCompletion;
+        flipCompletion = null;
+        if (callback != null) {
+            callback.run();
+        }
+    }
+
     private void handleRevealingFrame(long now, boolean isFeedbackChanged) {
         if (revealingSlotIndex < 0) {
+            return;
+        }
+        if (!cardAnimationsEnabled) {
+            revealElapsedSeconds = motion.revealDurationSeconds();
+            notifyFlipCompletionIfNeeded();
+            paintWhenDue(now, isFeedbackChanged);
             return;
         }
         if (revealStartNanos == 0L) {
@@ -525,12 +610,7 @@ public class TarotView extends Region {
             paintFrame();
         }
         if (revealElapsedSeconds >= motion.revealDurationSeconds() && !isFlipCallbackNotified) {
-            isFlipCallbackNotified = true;
-            Runnable callback = flipCompletion;
-            flipCompletion = null;
-            if (callback != null) {
-                callback.run();
-            }
+            notifyFlipCompletionIfNeeded();
         }
     }
 

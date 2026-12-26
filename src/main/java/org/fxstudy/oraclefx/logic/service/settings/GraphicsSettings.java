@@ -2,14 +2,23 @@ package org.fxstudy.oraclefx.logic.service.settings;
 
 /**
  * Неизменяемые настройки графики: декоративные частицы, видимость магических
- * кнопок и их размер в процентах от базового.
+ * кнопок и их размер в процентах от базового, анимации карт и плавная
+ * постраничная прокрутка.
  */
-public record GraphicsSettings(boolean particlesEnabled, boolean magicButtonsVisible, int magicButtonsSizePercent) {
+public record GraphicsSettings(
+        boolean particlesEnabled,
+        boolean magicButtonsVisible,
+        int magicButtonsSizePercent,
+        boolean cardAnimationsEnabled,
+        boolean smoothScrollEnabled
+) {
     public static final boolean DEFAULT_PARTICLES_ENABLED = true;
     public static final boolean DEFAULT_MAGIC_BUTTONS_VISIBLE = true;
     public static final int MIN_MAGIC_BUTTONS_SIZE_PERCENT = 60;
     public static final int MAX_MAGIC_BUTTONS_SIZE_PERCENT = 140;
     public static final int DEFAULT_MAGIC_BUTTONS_SIZE_PERCENT = 100;
+    public static final boolean DEFAULT_CARD_ANIMATIONS_ENABLED = true;
+    public static final boolean DEFAULT_SMOOTH_SCROLL_ENABLED = true;
 
     public GraphicsSettings {
         if (magicButtonsSizePercent < MIN_MAGIC_BUTTONS_SIZE_PERCENT
@@ -23,6 +32,16 @@ public record GraphicsSettings(boolean particlesEnabled, boolean magicButtonsVis
         }
     }
 
+    public GraphicsSettings(boolean particlesEnabled, boolean magicButtonsVisible, int magicButtonsSizePercent) {
+        this(
+                particlesEnabled,
+                magicButtonsVisible,
+                magicButtonsSizePercent,
+                DEFAULT_CARD_ANIMATIONS_ENABLED,
+                DEFAULT_SMOOTH_SCROLL_ENABLED
+        );
+    }
+
     public GraphicsSettings(boolean particlesEnabled) {
         this(particlesEnabled, DEFAULT_MAGIC_BUTTONS_VISIBLE, DEFAULT_MAGIC_BUTTONS_SIZE_PERCENT);
     }
@@ -31,7 +50,9 @@ public record GraphicsSettings(boolean particlesEnabled, boolean magicButtonsVis
         return new GraphicsSettings(
                 DEFAULT_PARTICLES_ENABLED,
                 DEFAULT_MAGIC_BUTTONS_VISIBLE,
-                DEFAULT_MAGIC_BUTTONS_SIZE_PERCENT
+                DEFAULT_MAGIC_BUTTONS_SIZE_PERCENT,
+                DEFAULT_CARD_ANIMATIONS_ENABLED,
+                DEFAULT_SMOOTH_SCROLL_ENABLED
         );
     }
 
@@ -39,21 +60,65 @@ public record GraphicsSettings(boolean particlesEnabled, boolean magicButtonsVis
      * Возвращает копию с другим состоянием декоративных частиц.
      */
     public GraphicsSettings withParticlesEnabled(boolean updatedParticlesEnabled) {
-        return new GraphicsSettings(updatedParticlesEnabled, magicButtonsVisible, magicButtonsSizePercent);
+        return new GraphicsSettings(
+                updatedParticlesEnabled,
+                magicButtonsVisible,
+                magicButtonsSizePercent,
+                cardAnimationsEnabled,
+                smoothScrollEnabled
+        );
     }
 
     /**
      * Возвращает копию с другим состоянием видимости магических кнопок.
      */
     public GraphicsSettings withMagicButtonsVisible(boolean updatedMagicButtonsVisible) {
-        return new GraphicsSettings(particlesEnabled, updatedMagicButtonsVisible, magicButtonsSizePercent);
+        return new GraphicsSettings(
+                particlesEnabled,
+                updatedMagicButtonsVisible,
+                magicButtonsSizePercent,
+                cardAnimationsEnabled,
+                smoothScrollEnabled
+        );
     }
 
     /**
      * Возвращает копию с другим размером магических кнопок в процентах.
      */
     public GraphicsSettings withMagicButtonsSizePercent(int updatedMagicButtonsSizePercent) {
-        return new GraphicsSettings(particlesEnabled, magicButtonsVisible, updatedMagicButtonsSizePercent);
+        return new GraphicsSettings(
+                particlesEnabled,
+                magicButtonsVisible,
+                updatedMagicButtonsSizePercent,
+                cardAnimationsEnabled,
+                smoothScrollEnabled
+        );
+    }
+
+    /**
+     * Возвращает копию с другим состоянием анимаций карт.
+     */
+    public GraphicsSettings withCardAnimationsEnabled(boolean updatedCardAnimationsEnabled) {
+        return new GraphicsSettings(
+                particlesEnabled,
+                magicButtonsVisible,
+                magicButtonsSizePercent,
+                updatedCardAnimationsEnabled,
+                smoothScrollEnabled
+        );
+    }
+
+    /**
+     * Возвращает копию с другим состоянием плавной постраничной прокрутки.
+     */
+    public GraphicsSettings withSmoothScrollEnabled(boolean updatedSmoothScrollEnabled) {
+        return new GraphicsSettings(
+                particlesEnabled,
+                magicButtonsVisible,
+                magicButtonsSizePercent,
+                cardAnimationsEnabled,
+                updatedSmoothScrollEnabled
+        );
     }
 
     /**

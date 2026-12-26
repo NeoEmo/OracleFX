@@ -382,6 +382,14 @@ public final class AppMenu {
         smoothScroller.scrollByPage(pageDirection);
     }
 
+    public void setSmoothScrollEnabled(boolean smoothScrollEnabled) {
+        smoothScroller.setSmoothScrollEnabled(smoothScrollEnabled);
+    }
+
+    public boolean isSmoothScrollEnabled() {
+        return smoothScroller.isSmoothScrollEnabled();
+    }
+
     private void closeAndFocusTrigger() {
         hide();
         focusTrigger();

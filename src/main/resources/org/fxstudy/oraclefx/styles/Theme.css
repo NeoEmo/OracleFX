@@ -532,6 +532,11 @@
     -fx-padding: 4;
 }
 
+.settings-section {
+    -fx-spacing: 6;
+    -fx-padding: 0 0 4 0;
+}
+
 .settings-section-caption {
     -fx-text-fill: -app-text-gold;
     -fx-font-family: "PT Serif", serif;

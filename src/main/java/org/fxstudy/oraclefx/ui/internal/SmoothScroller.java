@@ -10,9 +10,10 @@ import javafx.scene.control.ScrollPane;
 import javafx.util.Duration;
 
 /**
- * Плавная постраничная прокрутка {@link ScrollPane} по клавишам
- * {@code Page Up}/{@code Page Down}: шаг почти равен высоте видимой области,
- * а движение анимируется с easing и не меняет выбранный элемент.
+ * Постраничная прокрутка {@link ScrollPane} по клавишам {@code Page Up}/
+ * {@code Page Down}: шаг почти равен высоте видимой области, а движение
+ * анимируется с easing или выполняется мгновенно, если плавная прокрутка
+ * отключена в настройках. Выбранный элемент при этом не меняется.
  */
 public final class SmoothScroller {
     private static final double PAGE_OVERLAP_RATIO = 0.15;
@@ -21,9 +22,29 @@ public final class SmoothScroller {
     private static final double TARGET_EPSILON = 0.0001;
     private final ScrollPane scrollPane;
     private Timeline timeline;
+    private boolean smoothScrollEnabled;
 
     public SmoothScroller(ScrollPane scrollPane) {
+        this(scrollPane, true);
+    }
+
+    public SmoothScroller(ScrollPane scrollPane, boolean smoothScrollEnabled) {
         this.scrollPane = Objects.requireNonNull(scrollPane, "scrollPane");
+        this.smoothScrollEnabled = smoothScrollEnabled;
+    }
+
+    public void setSmoothScrollEnabled(boolean smoothScrollEnabled) {
+        if (this.smoothScrollEnabled == smoothScrollEnabled) {
+            return;
+        }
+        this.smoothScrollEnabled = smoothScrollEnabled;
+        if (!smoothScrollEnabled) {
+            stop();
+        }
+    }
+
+    public boolean isSmoothScrollEnabled() {
+        return smoothScrollEnabled;
     }
 
     public void scrollByPage(int pageDirection) {
@@ -42,7 +63,7 @@ public final class SmoothScroller {
         double currentValue = scrollPane.getVvalue();
         double deltaValue = Math.signum(pageDirection) * pagePixels / scrollableHeight;
         double targetValue = Math.clamp(currentValue + deltaValue, 0.0, 1.0);
-        animateTo(targetValue);
+        scrollTo(targetValue);
     }
 
     public void stop() {
@@ -57,9 +78,13 @@ public final class SmoothScroller {
         scrollPane.setVvalue(0.0);
     }
 
-    private void animateTo(double targetValue) {
+    private void scrollTo(double targetValue) {
         stop();
         if (Math.abs(scrollPane.getVvalue() - targetValue) < TARGET_EPSILON) {
+            return;
+        }
+        if (!smoothScrollEnabled) {
+            scrollPane.setVvalue(targetValue);
             return;
         }
         timeline = new Timeline(

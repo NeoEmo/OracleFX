@@ -12,6 +12,8 @@ public final class GraphicsSettingsPreferences {
     public static final String PARTICLES_ENABLED_KEY = "graphics.particles.enabled";
     public static final String MAGIC_BUTTONS_VISIBLE_KEY = "graphics.magicButtons.visible";
     public static final String MAGIC_BUTTONS_SIZE_KEY = "graphics.magicButtons.sizePercent";
+    public static final String CARD_ANIMATIONS_ENABLED_KEY = "graphics.cardAnimations.enabled";
+    public static final String SMOOTH_SCROLL_ENABLED_KEY = "graphics.smoothScroll.enabled";
     private final Preferences preferences;
 
     public GraphicsSettingsPreferences(Preferences preferences) {
@@ -34,7 +36,13 @@ public final class GraphicsSettingsPreferences {
                             defaults.magicButtonsSizePercent(),
                             GraphicsSettings.MIN_MAGIC_BUTTONS_SIZE_PERCENT,
                             GraphicsSettings.MAX_MAGIC_BUTTONS_SIZE_PERCENT
-                    )
+                    ),
+                    PreferenceValues.loadBoolean(
+                            preferences,
+                            CARD_ANIMATIONS_ENABLED_KEY,
+                            defaults.cardAnimationsEnabled()
+                    ),
+                    PreferenceValues.loadBoolean(preferences, SMOOTH_SCROLL_ENABLED_KEY, defaults.smoothScrollEnabled())
             );
         } catch (IllegalStateException | IllegalArgumentException | SecurityException _) {
             return defaults;
@@ -47,6 +55,8 @@ public final class GraphicsSettingsPreferences {
             PreferenceValues.putBoolean(preferences, PARTICLES_ENABLED_KEY, settings.particlesEnabled());
             PreferenceValues.putBoolean(preferences, MAGIC_BUTTONS_VISIBLE_KEY, settings.magicButtonsVisible());
             PreferenceValues.putInt(preferences, MAGIC_BUTTONS_SIZE_KEY, settings.magicButtonsSizePercent());
+            PreferenceValues.putBoolean(preferences, CARD_ANIMATIONS_ENABLED_KEY, settings.cardAnimationsEnabled());
+            PreferenceValues.putBoolean(preferences, SMOOTH_SCROLL_ENABLED_KEY, settings.smoothScrollEnabled());
         });
     }
 }

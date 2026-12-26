@@ -69,12 +69,73 @@ class GraphicsSettingsPreferencesTest {
     }
 
     @Test
+    void savesAndLoadsCardAnimationsAndSmoothScrollIndependently() {
+        GraphicsSettingsPreferences preferences = new GraphicsSettingsPreferences(node);
+        GraphicsSettings withoutCardAnimations = GraphicsSettings.defaults().withCardAnimationsEnabled(false);
+        preferences.save(withoutCardAnimations);
+        Assertions.assertEquals(withoutCardAnimations, preferences.load());
+
+        GraphicsSettings withoutSmoothScroll = GraphicsSettings.defaults().withSmoothScrollEnabled(false);
+        preferences.save(withoutSmoothScroll);
+        Assertions.assertEquals(withoutSmoothScroll, preferences.load());
+
+        GraphicsSettings allDisabled = GraphicsSettings
+            .defaults()
+            .withParticlesEnabled(false)
+            .withCardAnimationsEnabled(false)
+            .withSmoothScrollEnabled(false);
+        preferences.save(allDisabled);
+        GraphicsSettings loaded = preferences.load();
+        Assertions.assertFalse(loaded.particlesEnabled());
+        Assertions.assertTrue(loaded.magicButtonsVisible());
+        Assertions.assertEquals(GraphicsSettings.DEFAULT_MAGIC_BUTTONS_SIZE_PERCENT, loaded.magicButtonsSizePercent());
+        Assertions.assertFalse(loaded.cardAnimationsEnabled());
+        Assertions.assertFalse(loaded.smoothScrollEnabled());
+    }
+
+    @Test
+    void fallsBackToEnabledForMissingOrCorruptedAnimationFlags() {
+        GraphicsSettingsPreferences preferences = new GraphicsSettingsPreferences(node);
+        Assertions.assertTrue(preferences.load().cardAnimationsEnabled());
+        Assertions.assertTrue(preferences.load().smoothScrollEnabled());
+
+        for (String corruptedValue : new String[] {"", "   ", "maybe", "1", "yes", "null"}) {
+            node.put(GraphicsSettingsPreferences.CARD_ANIMATIONS_ENABLED_KEY, corruptedValue);
+            node.put(GraphicsSettingsPreferences.SMOOTH_SCROLL_ENABLED_KEY, corruptedValue);
+            GraphicsSettings loaded = preferences.load();
+            Assertions.assertTrue(loaded.cardAnimationsEnabled(), "анимации карт: '" + corruptedValue + "'");
+            Assertions.assertTrue(loaded.smoothScrollEnabled(), "плавная прокрутка: '" + corruptedValue + "'");
+        }
+    }
+
+    @Test
+    void readsLegacyStoreWithoutNewKeysUsingDefaults() {
+        node.put(GraphicsSettingsPreferences.PARTICLES_ENABLED_KEY, "false");
+        node.put(GraphicsSettingsPreferences.MAGIC_BUTTONS_VISIBLE_KEY, "false");
+        node.put(GraphicsSettingsPreferences.MAGIC_BUTTONS_SIZE_KEY, "80");
+
+        GraphicsSettings loaded = new GraphicsSettingsPreferences(node).load();
+
+        Assertions.assertFalse(loaded.particlesEnabled());
+        Assertions.assertFalse(loaded.magicButtonsVisible());
+        Assertions.assertEquals(80, loaded.magicButtonsSizePercent());
+        Assertions.assertTrue(loaded.cardAnimationsEnabled());
+        Assertions.assertTrue(loaded.smoothScrollEnabled());
+    }
+
+    @Test
     void acceptsTrimmedAndCaseInsensitiveStoredBooleans() {
         node.put(GraphicsSettingsPreferences.PARTICLES_ENABLED_KEY, "  FALSE ");
         Assertions.assertFalse(new GraphicsSettingsPreferences(node).load().particlesEnabled());
 
         node.put(GraphicsSettingsPreferences.PARTICLES_ENABLED_KEY, "TrUe");
         Assertions.assertTrue(new GraphicsSettingsPreferences(node).load().particlesEnabled());
+
+        node.put(GraphicsSettingsPreferences.CARD_ANIMATIONS_ENABLED_KEY, " False ");
+        node.put(GraphicsSettingsPreferences.SMOOTH_SCROLL_ENABLED_KEY, "FALSE");
+        GraphicsSettings animations = new GraphicsSettingsPreferences(node).load();
+        Assertions.assertFalse(animations.cardAnimationsEnabled());
+        Assertions.assertFalse(animations.smoothScrollEnabled());
     }
 
     @Test

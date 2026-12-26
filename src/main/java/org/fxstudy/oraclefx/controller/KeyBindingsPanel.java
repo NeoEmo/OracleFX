@@ -162,6 +162,14 @@ final class KeyBindingsPanel {
         smoothScroller.scrollByPage(pageDirection);
     }
 
+    void setSmoothScrollEnabled(boolean smoothScrollEnabled) {
+        smoothScroller.setSmoothScrollEnabled(smoothScrollEnabled);
+    }
+
+    boolean isSmoothScrollEnabled() {
+        return smoothScroller.isSmoothScrollEnabled();
+    }
+
     void refresh(Messages updatedMessages, KeyBindings updatedKeyBindings) {
         messages = Objects.requireNonNull(updatedMessages, "updatedMessages");
         keyBindings = Objects.requireNonNull(updatedKeyBindings, "updatedKeyBindings");

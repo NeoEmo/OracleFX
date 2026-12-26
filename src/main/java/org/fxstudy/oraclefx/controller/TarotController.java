@@ -101,6 +101,7 @@ public class TarotController implements AppMenuActions, SettingsWindowActions, R
         OracleTextService oracleTextService = dependencies.oracleTextService();
         applyCursorPolicy();
         appMenu = new AppMenu(settingsMenu, this);
+        appMenu.setSmoothScrollEnabled(graphicsSettings.smoothScrollEnabled());
         settingsWindow = new SettingsWindow(this, soundSettings, graphicsSettings, keyBindings, language);
         settingsWindow.setOnHidden(() -> {
             appMenu.focusTrigger();
@@ -282,6 +283,18 @@ public class TarotController implements AppMenuActions, SettingsWindowActions, R
     }
 
     @Override
+    public void onCardAnimationsToggleRequested() {
+        dependencies.soundEffects().playUiClick();
+        changeCardAnimationsEnabled(!graphicsSettings.cardAnimationsEnabled());
+    }
+
+    @Override
+    public void onSmoothScrollToggleRequested() {
+        dependencies.soundEffects().playUiClick();
+        changeSmoothScrollEnabled(!graphicsSettings.smoothScrollEnabled());
+    }
+
+    @Override
     public void onMagicButtonsToggleRequested() {
         dependencies.soundEffects().playUiClick();
         changeMagicButtonsVisible(!graphicsSettings.magicButtonsVisible());
@@ -388,6 +401,20 @@ public class TarotController implements AppMenuActions, SettingsWindowActions, R
         settingsWindow.refreshParticlesSelection(graphicsSettings.particlesEnabled());
     }
 
+    private void changeCardAnimationsEnabled(boolean cardAnimationsEnabled) {
+        if (cardAnimationsEnabled != graphicsSettings.cardAnimationsEnabled()) {
+            updateGraphicsSettings(graphicsSettings.withCardAnimationsEnabled(cardAnimationsEnabled));
+        }
+        settingsWindow.refreshCardAnimationsSelection(graphicsSettings.cardAnimationsEnabled());
+    }
+
+    private void changeSmoothScrollEnabled(boolean smoothScrollEnabled) {
+        if (smoothScrollEnabled != graphicsSettings.smoothScrollEnabled()) {
+            updateGraphicsSettings(graphicsSettings.withSmoothScrollEnabled(smoothScrollEnabled));
+        }
+        settingsWindow.refreshSmoothScrollSelection(graphicsSettings.smoothScrollEnabled());
+    }
+
     private void changeMagicButtonsVisible(boolean magicButtonsVisible) {
         if (magicButtonsVisible != graphicsSettings.magicButtonsVisible()) {
             updateGraphicsSettings(graphicsSettings.withMagicButtonsVisible(magicButtonsVisible));
@@ -424,6 +451,13 @@ public class TarotController implements AppMenuActions, SettingsWindowActions, R
         }
         if (tarot != null) {
             tarot.setParticlesEnabled(settings.particlesEnabled());
+            tarot.setCardAnimationsEnabled(settings.cardAnimationsEnabled());
+        }
+        if (appMenu != null) {
+            appMenu.setSmoothScrollEnabled(settings.smoothScrollEnabled());
+        }
+        if (settingsWindow != null) {
+            settingsWindow.setSmoothScrollEnabled(settings.smoothScrollEnabled());
         }
         refreshMagicOverlay();
     }

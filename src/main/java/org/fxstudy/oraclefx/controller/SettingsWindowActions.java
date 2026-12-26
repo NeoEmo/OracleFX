@@ -21,6 +21,10 @@ interface SettingsWindowActions extends KeyBindingsActions {
 
     void onParticlesToggleRequested();
 
+    void onCardAnimationsToggleRequested();
+
+    void onSmoothScrollToggleRequested();
+
     void onMagicButtonsToggleRequested();
 
     void onMagicButtonsSizeChanged(double sizePercent);
