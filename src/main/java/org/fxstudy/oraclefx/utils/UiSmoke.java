@@ -173,6 +173,7 @@ public final class UiSmoke {
     private static final long PRESS_SETTLE_DELAY_MS = 90L;
     private static final long MAGIC_BOB_DELAY_MS = 320L;
     private static final List<Integer> MAIN_MAGIC_SLOTS = List.of(0, 1, 2, 3, 4, 5, 6);
+    private static final List<Integer> COMPLETED_READING_MAGIC_SLOTS = List.of(0, 1, 2, 3, 4, 5, 6, 7, 8);
     private static final List<Integer> THREE_CARD_MAGIC_SLOTS = List.of(0, 1, 2);
     private static final int SETTINGS_TAB_TARGET_COUNT = 4;
     private static final String RESHUFFLE_PROMPT_SEPARATOR = " ";
@@ -1526,6 +1527,14 @@ public final class UiSmoke {
                 throw new IllegalStateException("Заголовок вкладки настроек обрезан: " + tab);
             }
         }
+        Node tabHeaderArea = settingsWindow.scene().getRoot().lookup(".tab-header-area");
+        Node tabContentArea = settingsWindow.scene().getRoot().lookup(".tab-content-area");
+        if (tabHeaderArea != null && tabContentArea != null) {
+            double gap = boundsInScene(tabContentArea).getMinY() - boundsInScene(tabHeaderArea).getMaxY();
+            if (gap > 1.5) {
+                throw new IllegalStateException("Между вкладками и панелью контента остался зазор: " + gap + "px");
+            }
+        }
         TabPane tabPane = settingsWindow.tabPane();
         assertEquals(SETTINGS_TABS_ID, tabPane.getId(), "идентификатор вкладок настроек");
         List<String> tabTexts = new ArrayList<>();
@@ -1577,6 +1586,27 @@ public final class UiSmoke {
         for (String elementId : graphicsElementIds) {
             settingsNodeInFx(controller, elementId);
         }
+        assertGraphicsSectionOrderInFx(controller);
+        assertSettingsTabScrollPaneInFx(
+                settingsWindow.tabScrollPane(SettingsTab.SOUND),
+                settingsWindow.soundTabContent(),
+                "Звук"
+        );
+        assertSettingsTabScrollPaneInFx(
+                settingsWindow.tabScrollPane(SettingsTab.GRAPHICS),
+                settingsWindow.graphicsTabContent(),
+                "Графика"
+        );
+        assertSettingsTabScrollPaneInFx(
+                settingsWindow.tabScrollPane(SettingsTab.APPLICATION),
+                settingsWindow.applicationTabContent(),
+                "Приложение"
+        );
+        assertEquals(
+                null,
+                settingsWindow.tabScrollPane(SettingsTab.CONTROLS),
+                "вкладка Управление сохраняет собственный список прокрутки"
+        );
         if (settingsWindow.controlsTabContent().lookup("#" + SettingsWindow.CONTROLS_PANEL_ID) == null
                 || settingsWindow.controlsTabContent().lookup("#" + SettingsWindow.CONTROLS_ACTION_LIST_ID) == null
                 || settingsWindow.controlsTabContent().lookup("#" + SettingsWindow.CONTROLS_RESET_BUTTON_ID) == null) {
@@ -3784,6 +3814,20 @@ public final class UiSmoke {
                 SCENARIO_TIMEOUT_MS
         );
         waitForWelcomeText(controller, oracleText);
+        onFxThread(() -> {
+            controller.questionField.requestFocus();
+            return null;
+        });
+        waitForFocus(scene, controller.questionField, "фокус в поле вопроса до проверки недоступных экспортных кнопок");
+        fireSceneKey(scene, KeyCode.TAB, false);
+        waitForFocus(scene, controller.settingsMenu, "TAB пропускает недоступные кнопки Копировать и Экспорт");
+        fireSceneKey(scene, KeyCode.TAB, true);
+        waitForFocus(scene, controller.questionField, "SHIFT+TAB пропускает недоступные кнопки Копировать и Экспорт");
+        onFxThread(() -> {
+            controller.menuTrigger().requestFocus();
+            return null;
+        });
+        waitForFocus(scene, controller.menuTrigger(), "фокус вернулся на кнопку Меню перед проверкой магических кнопок");
         forceLayout(scene);
         waitForMagicTargets(controller, 7, MAIN_MAGIC_SLOTS, "магические кнопки главного окна");
         assertMainMagicButtons(scene, controller);
@@ -3954,7 +3998,11 @@ public final class UiSmoke {
                 () -> onFxThread(() -> controller.tarot.phase() == TarotPhase.COMPLETE),
                 SCENARIO_TIMEOUT_MS
         );
-        waitForMagicTargets(controller, 7, MAIN_MAGIC_SLOTS, "главный контекст после завершения расклада");
+        waitForMagicTargets(controller, 9, COMPLETED_READING_MAGIC_SLOTS, "главный контекст после завершения расклада");
+        onFxThread(() -> {
+            assertExportMagicSlotsInFx(controller);
+            return null;
+        });
         assertDeckCounter(
                 scene,
                 russian.deckCounter(DeckKind.FULL, FULL_DECK_SIZE - 3, FULL_DECK_SIZE),
@@ -4032,7 +4080,7 @@ public final class UiSmoke {
                 russian.deckCounter(DeckKind.FULL, FULL_DECK_SIZE - 5, FULL_DECK_SIZE),
                 "новый расклад после отмены вытянул ровно одну карту"
         );
-        waitForMagicTargets(controller, 7, MAIN_MAGIC_SLOTS, "главный контекст перед меню");
+        waitForMagicTargets(controller, 9, COMPLETED_READING_MAGIC_SLOTS, "главный контекст перед меню");
 
         fireSceneKey(scene, KeyCode.ESCAPE, false);
         waitUntil(
@@ -4086,7 +4134,7 @@ public final class UiSmoke {
                 "выбор пункта меню клавиатурой вызвал один звук клика"
         );
         waitForFocus(scene, controller.settingsMenu, "фокус возвращён кнопке меню после выбора ссылки");
-        waitForMagicTargets(controller, 7, MAIN_MAGIC_SLOTS, "главный контекст после выбора ссылки");
+        waitForMagicTargets(controller, 9, COMPLETED_READING_MAGIC_SLOTS, "главный контекст после выбора ссылки");
 
         fireSceneKey(scene, KeyCode.ESCAPE, false);
         waitUntil(
@@ -4098,7 +4146,7 @@ public final class UiSmoke {
         fireSceneKey(scene, KeyCode.ESCAPE, false);
         waitUntil("меню закрыто по ESC", () -> onFxThread(() -> !controller.appMenu().isOpen()), SCENARIO_TIMEOUT_MS);
         waitForFocus(scene, controller.settingsMenu, "фокус возвращён кнопке меню после ESC");
-        waitForMagicTargets(controller, 7, MAIN_MAGIC_SLOTS, "главный контекст после закрытия меню");
+        waitForMagicTargets(controller, 9, COMPLETED_READING_MAGIC_SLOTS, "главный контекст после закрытия меню");
 
         onFxThread(() -> {
             controller.settingsMenu.requestFocus();
@@ -4116,7 +4164,15 @@ public final class UiSmoke {
         fireSceneKey(scene, KeyCode.TAB, false);
         waitForFocus(scene, controller.questionField, "TAB перевёл фокус в поле вопроса");
         fireSceneKey(scene, KeyCode.TAB, false);
+        waitForFocus(scene, controller.copyPredictionButton, "TAB перевёл фокус на кнопку Копировать");
+        fireSceneKey(scene, KeyCode.TAB, false);
+        waitForFocus(scene, controller.exportPredictionButton, "TAB перевёл фокус на кнопку Экспорт");
+        fireSceneKey(scene, KeyCode.TAB, false);
         waitForFocus(scene, controller.settingsMenu, "TAB циклически вернул фокус на кнопку меню");
+        fireSceneKey(scene, KeyCode.TAB, true);
+        waitForFocus(scene, controller.exportPredictionButton, "SHIFT+TAB вернул фокус на кнопку Экспорт");
+        fireSceneKey(scene, KeyCode.TAB, true);
+        waitForFocus(scene, controller.copyPredictionButton, "SHIFT+TAB вернул фокус на кнопку Копировать");
         fireSceneKey(scene, KeyCode.TAB, true);
         waitForFocus(scene, controller.questionField, "SHIFT+TAB циклически вернул фокус в поле вопроса");
 
@@ -4388,6 +4444,15 @@ public final class UiSmoke {
         fireSettingsKey(controller, KeyCode.TAB, false);
         waitForFocus(settingsScene, soundTabHeader, "TAB перевёл фокус на вкладку Звук");
         assertEquals(true, onFxThread(soundTabHeader::isFocused), "вкладка Звук показывает видимый фокус");
+        onFxThread(() -> {
+            Node focusIndicator = soundTabHeader.lookup(".focus-indicator");
+            if (focusIndicator != null && focusIndicator.getOpacity() > 0.01) {
+                throw new IllegalStateException(
+                        "У активной вкладки остался стандартный внутренний focus-indicator: opacity=" + focusIndicator.getOpacity()
+                );
+            }
+            return null;
+        });
         fireSettingsKey(controller, KeyCode.TAB, false);
         waitForFocus(settingsScene, graphicsTabHeader, "TAB перевёл фокус на вкладку Графика");
         fireSettingsKey(controller, KeyCode.TAB, true);
@@ -4400,6 +4465,125 @@ public final class UiSmoke {
                 () -> onFxThread(() -> controller.settingsWindow().tabPane().getSelectionModel().getSelectedIndex() == SettingsTab.GRAPHICS.ordinal()),
                 SCENARIO_TIMEOUT_MS
         );
+        onFxThread(() -> {
+            SettingsWindow settingsWindow = controller.settingsWindow();
+            forceSettingsLayoutInFx(settingsWindow);
+            assertGraphicsSectionOrderInFx(controller);
+            assertGraphicsSectionsVerticalOrderInFx(controller);
+            ScrollPane graphicsScroll = settingsTabScrollPaneInFx(controller, SettingsTab.GRAPHICS);
+            assertEquals(0.0, graphicsScroll.getVvalue(), "вкладка Графика открыта с начала секции Окно");
+            assertNodeVisibleInScrollPaneInFx(
+                    graphicsScroll,
+                    labelInFx(controller, SettingsWindow.WINDOW_SECTION_CAPTION_ID),
+                    "секция Окно при открытии вкладки Графика"
+            );
+            assertNodeVisibleInScrollPaneInFx(
+                    graphicsScroll,
+                    settingsRadioButtonInFx(controller, SettingsWindow.WINDOW_MODE_MAXIMIZED_ID),
+                    "переключатель Максимизировано при открытии вкладки Графика"
+            );
+            return null;
+        });
+        setSettingsStageHeight(controller, 480.0);
+        onFxThread(() -> {
+            ScrollPane graphicsScroll = settingsTabScrollPaneInFx(controller, SettingsTab.GRAPHICS);
+            graphicsScroll.setVvalue(0.0);
+            return null;
+        });
+        waitUntil(
+                "содержимое вкладки Графика прокручивается",
+                () -> onFxThread(() -> isScrollableInFx(settingsTabScrollPaneInFx(controller, SettingsTab.GRAPHICS))),
+                SCENARIO_TIMEOUT_MS
+        );
+        pressSettingsKey(controller, KeyCode.PAGE_DOWN);
+        Thread.sleep(60);
+        double graphicsMiddleScroll =
+                onFxThread(() -> settingsTabScrollPaneInFx(controller, SettingsTab.GRAPHICS).getVvalue());
+        waitUntil(
+                "Page Down плавно прокрутил вкладку Графика",
+                () -> onFxThread(() -> settingsTabScrollPaneInFx(controller, SettingsTab.GRAPHICS).getVvalue() > 0.05),
+                SCENARIO_TIMEOUT_MS
+        );
+        Thread.sleep(250);
+        double graphicsBottomScroll =
+                onFxThread(() -> settingsTabScrollPaneInFx(controller, SettingsTab.GRAPHICS).getVvalue());
+        if (graphicsMiddleScroll <= 0.0 || graphicsMiddleScroll >= graphicsBottomScroll - 0.001) {
+            throw new IllegalStateException(
+                    "Page Down прокрутил вкладку Графика не плавно: middle=" + graphicsMiddleScroll + ", end=" + graphicsBottomScroll
+            );
+        }
+        pressSettingsKey(controller, KeyCode.PAGE_UP);
+        Thread.sleep(60);
+        double graphicsMiddleUpScroll =
+                onFxThread(() -> settingsTabScrollPaneInFx(controller, SettingsTab.GRAPHICS).getVvalue());
+        waitUntil(
+                "Page Up плавно прокрутил вкладку Графика вверх",
+                () -> onFxThread(() -> settingsTabScrollPaneInFx(controller, SettingsTab.GRAPHICS).getVvalue() < 0.05),
+                SCENARIO_TIMEOUT_MS
+        );
+        if (graphicsMiddleUpScroll <= 0.0 || graphicsMiddleUpScroll >= graphicsBottomScroll - 0.001) {
+            throw new IllegalStateException(
+                    "Page Up прокрутил вкладку Графика не плавно: middle=" + graphicsMiddleUpScroll + ", start=" + graphicsBottomScroll
+            );
+        }
+        onFxThread(() -> {
+            settingsTabScrollPaneInFx(controller, SettingsTab.GRAPHICS).setVvalue(0.0);
+            return null;
+        });
+        focusSettingsNodeByTraversal(
+                controller,
+                sliderInFx(controller, SettingsWindow.MAGIC_BUTTONS_SIZE_SLIDER_ID),
+                30,
+                "TAB дошёл до размера магических кнопок в прокручиваемой вкладке Графика"
+        );
+        waitUntil(
+                "фокус на нижнем контроле прокрутил вкладку Графика к нему",
+                () -> onFxThread(() -> {
+                    ScrollPane graphicsScroll = settingsTabScrollPaneInFx(controller, SettingsTab.GRAPHICS);
+                    Node focusOwner = controller.settingsWindow().scene().getFocusOwner();
+                    return graphicsScroll.getVvalue() > 0.05
+                    && isNodeVisibleInScrollPaneInFx(graphicsScroll, focusOwner);
+                }),
+                SCENARIO_TIMEOUT_MS
+        );
+        onFxThread(() -> {
+            settingsRadioButtonInFx(controller, SettingsWindow.WINDOW_MODE_MAXIMIZED_ID).requestFocus();
+            return null;
+        });
+        waitUntil(
+                "программный фокус вернул прокрутку вкладки Графика к секции Окно",
+                () -> onFxThread(() -> {
+                    ScrollPane graphicsScroll = settingsTabScrollPaneInFx(controller, SettingsTab.GRAPHICS);
+                    return graphicsScroll.getVvalue() < 0.05
+                    && isNodeVisibleInScrollPaneInFx(
+                            graphicsScroll,
+                            labelInFx(controller, SettingsWindow.WINDOW_SECTION_CAPTION_ID)
+                    );
+                }),
+                SCENARIO_TIMEOUT_MS
+        );
+        onFxThread(() -> {
+            ScrollPane graphicsScroll = settingsTabScrollPaneInFx(controller, SettingsTab.GRAPHICS);
+            graphicsScroll.setVvalue(1.0);
+            controller.settingsWindow().selectTab(SettingsTab.SOUND);
+            controller.settingsWindow().selectTab(SettingsTab.GRAPHICS);
+            return null;
+        });
+        onFxThread(() -> {
+            ScrollPane graphicsScroll = settingsTabScrollPaneInFx(controller, SettingsTab.GRAPHICS);
+            assertEquals(
+                    0.0,
+                    graphicsScroll.getVvalue(),
+                    "переключение вкладок сбрасывает прокрутку Графики к секции Окно"
+            );
+            assertNodeVisibleInScrollPaneInFx(
+                    graphicsScroll,
+                    labelInFx(controller, SettingsWindow.WINDOW_SECTION_CAPTION_ID),
+                    "секция Окно после возврата на вкладку Графика"
+            );
+            return null;
+        });
+        setSettingsStageHeight(controller, 680.0);
 
         onFxThread(() -> {
             SettingsWindow settingsWindow = controller.settingsWindow();
@@ -5986,6 +6170,89 @@ public final class UiSmoke {
                     "ошибка экспорта не сломала гадание"
             );
 
+            onFxThread(() -> {
+                controller.questionField.requestFocus();
+                return null;
+            });
+            waitForFocus(scene, controller.questionField, "фокус в поле вопроса перед клавиатурным копированием");
+            fireSceneKey(scene, KeyCode.TAB, false);
+            waitForFocus(scene, controller.copyPredictionButton, "TAB перевёл фокус на кнопку Копировать после гадания");
+            int clipboardCountBeforeKeyboard = clipboardWriter.texts().size();
+            fireSceneKey(scene, KeyCode.ENTER, false);
+            assertEquals(
+                    clipboardCountBeforeKeyboard + 1,
+                    clipboardWriter.texts().size(),
+                    "ENTER на кнопке Копировать записал предсказание"
+            );
+            assertEquals(expectedRu, clipboardWriter.texts().getLast(), "текст копирования по ENTER");
+            onFxThread(() -> {
+                assertPredictionStatusInFx(controller, russian.predictionCopySuccess(), false, "копирование по ENTER");
+                return null;
+            });
+            fireSceneKey(scene, KeyCode.TAB, false);
+            waitForFocus(scene, controller.exportPredictionButton, "TAB перевёл фокус на кнопку Экспорт после гадания");
+            exportChooser.setTarget(exportDirectory.resolve("saved-keyboard"));
+            fireSceneKey(scene, KeyCode.ENTER, false);
+            Path savedKeyboardExport = exportDirectory.resolve("saved-keyboard.txt");
+            if (!Files.isRegularFile(savedKeyboardExport)) {
+                throw new IllegalStateException("Экспорт по ENTER не создал файл: " + savedKeyboardExport);
+            }
+            assertEquals(
+                    expectedRu,
+                    Files.readString(savedKeyboardExport, StandardCharsets.UTF_8),
+                    "содержимое файла, экспортированного по ENTER"
+            );
+            onFxThread(() -> {
+                assertPredictionStatusInFx(controller, russian.predictionExportSuccess(), false, "экспорт по ENTER");
+                return null;
+            });
+            fireSceneKey(scene, KeyCode.TAB, true);
+            waitForFocus(scene, controller.copyPredictionButton, "SHIFT+TAB вернул фокус на кнопку Копировать");
+            fireSceneKey(scene, KeyCode.TAB, true);
+            waitForFocus(scene, controller.questionField, "SHIFT+TAB вернул фокус в поле вопроса");
+
+            onFxThread(() -> {
+                controller.menuTrigger().requestFocus();
+                return null;
+            });
+            waitForFocus(scene, controller.settingsMenu, "фокус на кнопке Меню перед магическими кнопками экспорта");
+            waitForMagicTargets(
+                    controller,
+                    9,
+                    COMPLETED_READING_MAGIC_SLOTS,
+                    "магические кнопки копирования и экспорта после завершения гадания"
+            );
+            onFxThread(() -> {
+                assertExportMagicSlotsInFx(controller);
+                return null;
+            });
+            int clipboardBeforeMagicCopy = clipboardWriter.texts().size();
+            fireSceneKey(scene, KeyCode.DIGIT8, false);
+            assertEquals(
+                    clipboardBeforeMagicCopy + 1,
+                    clipboardWriter.texts().size(),
+                    "магическая клавиша слота 8 скопировала предсказание"
+            );
+            assertEquals(expectedRu, clipboardWriter.texts().getLast(), "текст копирования магической клавишей слота 8");
+            exportChooser.setTarget(exportDirectory.resolve("saved-magic"));
+            fireSceneKey(scene, KeyCode.DIGIT9, false);
+            Path savedMagicExport = exportDirectory.resolve("saved-magic.txt");
+            if (!Files.isRegularFile(savedMagicExport)) {
+                throw new IllegalStateException(
+                        "Магическая клавиша слота 9 не создала файл экспорта: " + savedMagicExport
+                );
+            }
+            assertEquals(
+                    expectedRu,
+                    Files.readString(savedMagicExport, StandardCharsets.UTF_8),
+                    "содержимое файла, экспортированного магической клавишей слота 9"
+            );
+            waitForFocus(
+                    scene,
+                    controller.settingsMenu,
+                    "фокус остался на кнопке Меню после магических кнопок копирования и экспорта"
+            );
+
             openHistoryWindowViaMenu(controller);
             onFxThread(() -> {
                 assertHistoryWindowChromeInFx(controller, russian, "история с вопросом");
@@ -6394,6 +6661,81 @@ public final class UiSmoke {
                 assertEquals(false, controller.appMenu().isSmoothScrollEnabled(), "плавная прокрутка меню выключена");
                 return null;
             });
+            setSettingsStageHeight(controller, 480.0);
+            onFxThread(() -> {
+                controller.settingsWindow().selectTab(SettingsTab.GRAPHICS);
+                settingsTabScrollPaneInFx(controller, SettingsTab.GRAPHICS).setVvalue(0.0);
+                return null;
+            });
+            waitUntil(
+                    "содержимое вкладки Графика прокручивается при выключенной плавной прокрутке",
+                    () -> onFxThread(() -> isScrollableInFx(settingsTabScrollPaneInFx(controller, SettingsTab.GRAPHICS))),
+                    SCENARIO_TIMEOUT_MS
+            );
+            pressSettingsKey(controller, KeyCode.PAGE_DOWN);
+            onFxThread(() -> {
+                ScrollPane graphicsScroll = settingsTabScrollPaneInFx(controller, SettingsTab.GRAPHICS);
+                double vvalue = graphicsScroll.getVvalue();
+                if (vvalue <= 0.5) {
+                    throw new IllegalStateException(
+                            "Page Down при выключенной плавной прокрутке не прокрутил вкладку Графика сразу: vvalue=" + vvalue
+                    );
+                }
+                assertNodeVisibleInScrollPaneInFx(
+                        graphicsScroll,
+                        labelInFx(controller, SettingsWindow.MAGIC_BUTTONS_SECTION_CAPTION_ID),
+                        "нижняя секция после мгновенного Page Down"
+                );
+                return null;
+            });
+            pressSettingsKey(controller, KeyCode.PAGE_UP);
+            onFxThread(() -> {
+                ScrollPane graphicsScroll = settingsTabScrollPaneInFx(controller, SettingsTab.GRAPHICS);
+                if (graphicsScroll.getVvalue() > 0.05) {
+                    throw new IllegalStateException(
+                            "Page Up при выключенной плавной прокрутке не вернул вкладку Графика к началу: vvalue=" + graphicsScroll.getVvalue()
+                    );
+                }
+                assertNodeVisibleInScrollPaneInFx(
+                        graphicsScroll,
+                        labelInFx(controller, SettingsWindow.WINDOW_SECTION_CAPTION_ID),
+                        "секция Окно после мгновенного Page Up"
+                );
+                return null;
+            });
+            onFxThread(() -> {
+                sliderInFx(controller, SettingsWindow.MAGIC_BUTTONS_SIZE_SLIDER_ID).requestFocus();
+                return null;
+            });
+            waitUntil(
+                    "программный фокус на нижнем контроле сразу прокрутил вкладку Графика без анимации",
+                    () -> onFxThread(() -> {
+                        ScrollPane graphicsScroll = settingsTabScrollPaneInFx(controller, SettingsTab.GRAPHICS);
+                        return graphicsScroll.getVvalue() > 0.5
+                        && isNodeVisibleInScrollPaneInFx(
+                                graphicsScroll,
+                                sliderInFx(controller, SettingsWindow.MAGIC_BUTTONS_SIZE_SLIDER_ID)
+                        );
+                    }),
+                    SCENARIO_TIMEOUT_MS
+            );
+            onFxThread(() -> {
+                settingsRadioButtonInFx(controller, SettingsWindow.WINDOW_MODE_MAXIMIZED_ID).requestFocus();
+                return null;
+            });
+            waitUntil(
+                    "программный фокус вернул вкладку Графика к секции Окно без анимации",
+                    () -> onFxThread(() -> {
+                        ScrollPane graphicsScroll = settingsTabScrollPaneInFx(controller, SettingsTab.GRAPHICS);
+                        return graphicsScroll.getVvalue() <= 0.05
+                        && isNodeVisibleInScrollPaneInFx(
+                                graphicsScroll,
+                                labelInFx(controller, SettingsWindow.WINDOW_SECTION_CAPTION_ID)
+                        );
+                    }),
+                    SCENARIO_TIMEOUT_MS
+            );
+            setSettingsStageHeight(controller, 680.0);
             assertReadingPreserved(
                     controller,
                     spreadCardRu,
@@ -6755,6 +7097,11 @@ public final class UiSmoke {
     private static void assertGraphicsFocusTargetsInFx(TarotController controller) {
         SettingsWindow settingsWindow = controller.settingsWindow();
         List<Node> expectedTargets = List.of(
+                settingsRadioButtonInFx(controller, SettingsWindow.WINDOW_MODE_MAXIMIZED_ID),
+                settingsRadioButtonInFx(controller, SettingsWindow.WINDOW_MODE_1280X720_ID),
+                settingsRadioButtonInFx(controller, SettingsWindow.WINDOW_MODE_1600X900_ID),
+                settingsRadioButtonInFx(controller, SettingsWindow.WINDOW_MODE_1920X1080_ID),
+                settingsRadioButtonInFx(controller, SettingsWindow.WINDOW_MODE_FULLSCREEN_ID),
                 settingsCheckBoxInFx(controller, SettingsWindow.PARTICLES_TOGGLE_ID),
                 settingsCheckBoxInFx(controller, SettingsWindow.CARD_ANIMATIONS_TOGGLE_ID),
                 settingsCheckBoxInFx(controller, SettingsWindow.ORACLE_ANIMATIONS_TOGGLE_ID),
@@ -6763,12 +7110,7 @@ public final class UiSmoke {
                 settingsRadioButtonInFx(controller, SettingsWindow.ORACLE_VARIANT_FAST_ID),
                 settingsRadioButtonInFx(controller, SettingsWindow.ORACLE_VARIANT_DETAILED_ID),
                 settingsCheckBoxInFx(controller, SettingsWindow.MAGIC_BUTTONS_TOGGLE_ID),
-                sliderInFx(controller, SettingsWindow.MAGIC_BUTTONS_SIZE_SLIDER_ID),
-                settingsRadioButtonInFx(controller, SettingsWindow.WINDOW_MODE_MAXIMIZED_ID),
-                settingsRadioButtonInFx(controller, SettingsWindow.WINDOW_MODE_1280X720_ID),
-                settingsRadioButtonInFx(controller, SettingsWindow.WINDOW_MODE_1600X900_ID),
-                settingsRadioButtonInFx(controller, SettingsWindow.WINDOW_MODE_1920X1080_ID),
-                settingsRadioButtonInFx(controller, SettingsWindow.WINDOW_MODE_FULLSCREEN_ID)
+                sliderInFx(controller, SettingsWindow.MAGIC_BUTTONS_SIZE_SLIDER_ID)
         );
         settingsWindow.tabPane().requestFocus();
         List<Node> visited = new ArrayList<>();
@@ -6786,6 +7128,192 @@ public final class UiSmoke {
             if (!visited.contains(target)) {
                 throw new IllegalStateException("Элемент вкладки Графика недоступен классическим TAB: " + target);
             }
+        }
+    }
+
+    private static ScrollPane settingsTabScrollPaneInFx(TarotController controller, SettingsTab tab) {
+        Node node = controller.settingsWindow().findNodeById(SettingsWindow.TAB_SCROLL_ID_PREFIX + tab.code());
+        if (!(node instanceof ScrollPane scrollPane)) {
+            throw new IllegalStateException("Не найден ScrollPane вкладки настроек: " + tab);
+        }
+        return scrollPane;
+    }
+
+    private static void assertSettingsTabScrollPaneInFx(ScrollPane scrollPane, VBox expectedContent, String description) {
+        if (scrollPane == null) {
+            throw new IllegalStateException(description + ": отсутствует ScrollPane вкладки");
+        }
+        assertEquals(expectedContent, scrollPane.getContent(), description + ": содержимое ScrollPane вкладки");
+        assertEquals(true, scrollPane.isFitToWidth(), description + ": ScrollPane вкладки растянут по ширине");
+        assertEquals(
+                ScrollBarPolicy.NEVER,
+                scrollPane.getHbarPolicy(),
+                description + ": горизонтальная прокрутка скрыта"
+        );
+        assertEquals(
+                ScrollBarPolicy.AS_NEEDED,
+                scrollPane.getVbarPolicy(),
+                description + ": вертикальная прокрутка по необходимости"
+        );
+        if (!scrollPane.getStyleClass().contains("settings-tab-scroll")) {
+            throw new IllegalStateException(
+                    description + ": у ScrollPane вкладки нет стилевого класса settings-tab-scroll"
+            );
+        }
+    }
+
+    private static void assertGraphicsSectionOrderInFx(TarotController controller) {
+        VBox content = controller.settingsWindow().graphicsTabContent();
+        List<Node> sections = content.getChildrenUnmodifiable();
+        assertEquals(4, sections.size(), "число секций вкладки Графика");
+        assertSectionCaption(sections.get(0), SettingsWindow.WINDOW_SECTION_CAPTION_ID, "первая секция Графика");
+        assertSectionCaption(sections.get(1), SettingsWindow.ANIMATIONS_SECTION_CAPTION_ID, "вторая секция Графика");
+        assertSectionCaption(sections.get(2), SettingsWindow.ORACLE_SECTION_CAPTION_ID, "третья секция Графика");
+        assertSectionCaption(
+                sections.get(3),
+                SettingsWindow.MAGIC_BUTTONS_SECTION_CAPTION_ID,
+                "четвёртая секция Графика"
+        );
+        List<String> windowSectionIds = new ArrayList<>();
+        for (Node child : ((VBox) sections.get(0)).getChildrenUnmodifiable()) {
+            windowSectionIds.add(child.getId());
+        }
+        assertEquals(
+                List.of(
+                        SettingsWindow.WINDOW_SECTION_CAPTION_ID,
+                        SettingsWindow.WINDOW_MODE_MAXIMIZED_ID,
+                        SettingsWindow.WINDOW_MODE_1280X720_ID,
+                        SettingsWindow.WINDOW_MODE_1600X900_ID,
+                        SettingsWindow.WINDOW_MODE_1920X1080_ID,
+                        SettingsWindow.WINDOW_MODE_FULLSCREEN_ID
+                ),
+                windowSectionIds,
+                "состав секции Окно: пресеты, затем Полный экран"
+        );
+    }
+
+    private static void assertSectionCaption(Node section, String expectedCaptionId, String description) {
+        if (!(section instanceof VBox sectionBox) || sectionBox.getChildrenUnmodifiable().isEmpty()) {
+            throw new IllegalStateException(description + ": секция должна быть непустым VBox");
+        }
+        assertEquals(
+                expectedCaptionId,
+                sectionBox.getChildrenUnmodifiable().getFirst().getId(),
+                description + ": заголовок секции"
+        );
+    }
+
+    private static void assertGraphicsSectionsVerticalOrderInFx(TarotController controller) {
+        List<String> captionIds = List.of(
+                SettingsWindow.WINDOW_SECTION_CAPTION_ID,
+                SettingsWindow.ANIMATIONS_SECTION_CAPTION_ID,
+                SettingsWindow.ORACLE_SECTION_CAPTION_ID,
+                SettingsWindow.MAGIC_BUTTONS_SECTION_CAPTION_ID
+        );
+        double previousBottom = Double.NEGATIVE_INFINITY;
+        for (String captionId : captionIds) {
+            Bounds captionBounds = boundsInScene(labelInFx(controller, captionId));
+            if (captionBounds.getMinY() < previousBottom - LAYOUT_TOLERANCE_PIXELS) {
+                throw new IllegalStateException(
+                        "Секции вкладки Графика идут не в порядке Окно → Анимации → Оракул → Магические кнопки: "
+                        + captionId
+                        + " ("
+                        + captionBounds
+                        + ")"
+                );
+            }
+            previousBottom = captionBounds.getMaxY();
+        }
+    }
+
+    private static boolean isScrollableInFx(ScrollPane scrollPane) {
+        Node content = scrollPane.getContent();
+        return content != null
+                && scrollPane.getViewportBounds().getHeight() > 0.0
+                && content.getBoundsInLocal().getHeight() > scrollPane.getViewportBounds().getHeight() + 5.0;
+    }
+
+    private static boolean isNodeVisibleInScrollPaneInFx(ScrollPane scrollPane, Node node) {
+        if (node == null) {
+            return false;
+        }
+        Node viewport = scrollPane.lookup(".viewport");
+        if (viewport == null) {
+            return false;
+        }
+        Bounds viewportBounds = boundsInScene(viewport);
+        if (viewportBounds.getWidth() <= 0.0 || viewportBounds.getHeight() <= 0.0) {
+            return false;
+        }
+        Bounds nodeBounds = boundsInScene(node);
+        return nodeBounds.getMinY() >= viewportBounds.getMinY() - LAYOUT_TOLERANCE_PIXELS
+                && nodeBounds.getMaxY() <= viewportBounds.getMaxY() + LAYOUT_TOLERANCE_PIXELS
+                && nodeBounds.getMinX() >= viewportBounds.getMinX() - LAYOUT_TOLERANCE_PIXELS
+                && nodeBounds.getMaxX() <= viewportBounds.getMaxX() + LAYOUT_TOLERANCE_PIXELS;
+    }
+
+    private static void assertNodeVisibleInScrollPaneInFx(ScrollPane scrollPane, Node node, String description) {
+        if (!isNodeVisibleInScrollPaneInFx(scrollPane, node)) {
+            throw new IllegalStateException(
+                    description
+                    + ": элемент не виден в прокручиваемой области, bounds="
+                    + boundsInScene(node)
+                    + ", viewport="
+                    + boundsInScene(scrollPane.lookup(".viewport"))
+            );
+        }
+    }
+
+    private static void setSettingsStageHeight(TarotController controller, double height) throws Exception {
+        onFxThread(() -> {
+            controller.settingsWindow().stage().setHeight(height);
+            return null;
+        });
+        waitUntil(
+                "окно настроек приняло высоту " + height,
+                () -> onFxThread(() -> Math.abs(controller.settingsWindow().scene().getHeight() - height) <= 24.0),
+                SCENARIO_TIMEOUT_MS
+        );
+        onFxThread(() -> {
+            forceSettingsLayoutInFx(controller.settingsWindow());
+            return null;
+        });
+    }
+
+    private static void assertExportMagicSlotsInFx(TarotController controller) {
+        MagicButtonOverlay overlay = requiredMagicOverlay(controller);
+        assertEquals(9, overlay.buttonCount(), "число магических кнопок после завершения гадания");
+        assertEquals(
+                COMPLETED_READING_MAGIC_SLOTS,
+                overlay.visibleSlotIndices(),
+                "слоты магических кнопок после завершения гадания"
+        );
+        Node copyButton = controller.copyPredictionButton;
+        Node exportButton = controller.exportPredictionButton;
+        assertEquals(false, copyButton.isDisabled(), "кнопка Копировать активна после гадания");
+        assertEquals(false, exportButton.isDisabled(), "кнопка Экспорт активна после гадания");
+        double radius = overlay.buttonRadius();
+        Bounds copyBounds = boundsInScene(copyButton);
+        Bounds exportBounds = boundsInScene(exportButton);
+        Point2D copyCenter = overlay.buttonCenter(7).orElseThrow();
+        Point2D exportCenter = overlay.buttonCenter(8).orElseThrow();
+        if (copyCenter.getX() + radius > copyBounds.getMinX() + LAYOUT_TOLERANCE_PIXELS) {
+            throw new IllegalStateException(
+                    "Магическая кнопка копирования (слот 7) перекрывает кнопку Копировать: center="
+                    + copyCenter
+                    + ", target="
+                    + copyBounds
+            );
+        }
+        if (exportCenter.getY() + radius > exportBounds.getMinY() + LAYOUT_TOLERANCE_PIXELS) {
+            throw new IllegalStateException(
+                    "Магическая кнопка экспорта (слот 8) перекрывает кнопку Экспорт: center=" + exportCenter + ", target=" + exportBounds
+            );
+        }
+        if (copyCenter.distance(exportCenter) < radius * 2.0 - LAYOUT_TOLERANCE_PIXELS) {
+            throw new IllegalStateException(
+                    "Магические кнопки копирования и экспорта перекрывают друг друга: " + copyCenter + " и " + exportCenter
+            );
         }
     }
 

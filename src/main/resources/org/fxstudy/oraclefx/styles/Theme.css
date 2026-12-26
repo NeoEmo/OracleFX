@@ -513,7 +513,7 @@
 }
 
 .settings-tabs .tab-header-area {
-    -fx-padding: 0 0 4 0;
+    -fx-padding: 0;
 }
 
 .settings-tabs .tab-header-area .tab-header-background {
@@ -550,6 +550,15 @@
     -fx-effect: dropshadow(gaussian, -app-teal-focus-glow, 12, 0.25, 0, 0);
 }
 
+.settings-tabs .tab .focus-indicator,
+.settings-tabs .tab:selected .focus-indicator {
+    -fx-background-color: transparent;
+    -fx-border-color: transparent;
+    -fx-border-width: 0;
+    -fx-effect: null;
+    -fx-opacity: 0;
+}
+
 .settings-tabs .tab .tab-label {
     -fx-text-fill: #dcd0ff;
     -fx-font-family: "PT Serif", serif;
@@ -567,8 +576,44 @@
     -fx-border-color: -app-gold-border-soft;
     -fx-border-radius: 0 14 14 14;
     -fx-border-width: 1;
-    -fx-padding: 18;
+    -fx-padding: 14 14 14 14;
     -fx-effect: dropshadow(gaussian, rgba(4, 2, 14, 0.5), 14, 0.15, 0, 3);
+}
+
+.settings-tab-scroll {
+    -fx-background-color: transparent;
+    -fx-background: transparent;
+    -fx-border-color: transparent;
+    -fx-padding: 0;
+    -fx-fit-to-width: true;
+}
+
+.settings-tab-scroll > .viewport {
+    -fx-background-color: transparent;
+}
+
+.settings-tab-scroll .corner {
+    -fx-background-color: transparent;
+}
+
+.settings-tab-scroll .scroll-bar:vertical {
+    -fx-background-color: transparent;
+    -fx-pref-width: 8;
+    -fx-padding: 2 0 2 0;
+}
+
+.settings-tab-scroll .scroll-bar:vertical .track {
+    -fx-background-color: transparent;
+}
+
+.settings-tab-scroll .scroll-bar:vertical .thumb {
+    -fx-background-color: -app-gold-scrollbar-thumb;
+    -fx-background-radius: 4;
+}
+
+.settings-tab-scroll .scroll-bar:vertical .thumb:hover,
+.settings-tab-scroll .scroll-bar:vertical .thumb:pressed {
+    -fx-background-color: -app-gold-scrollbar-thumb-hover;
 }
 
 .settings-tab-content {

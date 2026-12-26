@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.Objects;
 import javafx.geometry.Bounds;
 import javafx.scene.Node;
+import javafx.scene.control.Button;
 import javafx.scene.control.TextField;
 import org.fxstudy.oraclefx.ui.TarotView;
 import org.fxstudy.oraclefx.ui.internal.SlotRevealState;
@@ -21,6 +22,8 @@ import org.fxstudy.oraclefx.ui.internal.magic.MagicTargetProvider;
 final class MainMagicContext implements MagicTargetProvider {
     private static final int QUESTION_FIELD_SLOT = 5;
     private static final int MENU_TRIGGER_SLOT = 6;
+    private static final int COPY_PREDICTION_SLOT = 7;
+    private static final int EXPORT_PREDICTION_SLOT = 8;
     private final TarotController controller;
     private final AppMenu appMenu;
     private final SettingsWindow settingsWindow;
@@ -70,6 +73,12 @@ final class MainMagicContext implements MagicTargetProvider {
         focusTargets.add(controller.majorArcanaThreeButton);
         focusTargets.add(controller.resetDeckButton);
         focusTargets.add(controller.questionField);
+        if (controller.copyPredictionButton != null) {
+            focusTargets.add(controller.copyPredictionButton);
+        }
+        if (controller.exportPredictionButton != null) {
+            focusTargets.add(controller.exportPredictionButton);
+        }
         return focusTargets;
     }
 
@@ -146,6 +155,8 @@ final class MainMagicContext implements MagicTargetProvider {
                 this::focusQuestionField
         );
         addNodeTarget(targets, MENU_TRIGGER_SLOT, controller.menuTrigger(), MagicPlacement.BELOW, appMenu::toggle);
+        addActiveButtonTarget(targets, COPY_PREDICTION_SLOT, controller.copyPredictionButton, MagicPlacement.LEFT);
+        addActiveButtonTarget(targets, EXPORT_PREDICTION_SLOT, controller.exportPredictionButton, MagicPlacement.ABOVE);
         return targets;
     }
 
@@ -177,6 +188,31 @@ final class MainMagicContext implements MagicTargetProvider {
             );
         }
         return targets;
+    }
+
+    private void addActiveButtonTarget(
+            List<MagicTarget> targets,
+            int slotIndex,
+            Button button,
+            MagicPlacement placement
+    ) {
+        if (button == null || button.getScene() == null || button.isDisabled() || !isVisibleInHierarchy(button)) {
+            return;
+        }
+        Bounds sceneBounds = button.localToScene(button.getBoundsInLocal());
+        if (sceneBounds == null) {
+            return;
+        }
+        targets.add(new MagicTarget(slotIndex, sceneBounds, placement, button::fire, button));
+    }
+
+    private static boolean isVisibleInHierarchy(Node node) {
+        for (Node current = node; current != null; current = current.getParent()) {
+            if (!current.isVisible()) {
+                return false;
+            }
+        }
+        return true;
     }
 
     private void addNodeTarget(
