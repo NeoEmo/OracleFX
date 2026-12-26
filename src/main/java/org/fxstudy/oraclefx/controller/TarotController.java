@@ -289,6 +289,18 @@ public class TarotController implements AppMenuActions, SettingsWindowActions, R
     }
 
     @Override
+    public void onOracleAnimationsToggleRequested() {
+        dependencies.soundEffects().playUiClick();
+        changeOracleAnimationsEnabled(!graphicsSettings.oracleAnimationsEnabled());
+    }
+
+    @Override
+    public void onMagicButtonFloatToggleRequested() {
+        dependencies.soundEffects().playUiClick();
+        changeMagicButtonFloatEnabled(!graphicsSettings.magicButtonFloatEnabled());
+    }
+
+    @Override
     public void onSmoothScrollToggleRequested() {
         dependencies.soundEffects().playUiClick();
         changeSmoothScrollEnabled(!graphicsSettings.smoothScrollEnabled());
@@ -408,6 +420,20 @@ public class TarotController implements AppMenuActions, SettingsWindowActions, R
         settingsWindow.refreshCardAnimationsSelection(graphicsSettings.cardAnimationsEnabled());
     }
 
+    private void changeOracleAnimationsEnabled(boolean oracleAnimationsEnabled) {
+        if (oracleAnimationsEnabled != graphicsSettings.oracleAnimationsEnabled()) {
+            updateGraphicsSettings(graphicsSettings.withOracleAnimationsEnabled(oracleAnimationsEnabled));
+        }
+        settingsWindow.refreshOracleAnimationsSelection(graphicsSettings.oracleAnimationsEnabled());
+    }
+
+    private void changeMagicButtonFloatEnabled(boolean magicButtonFloatEnabled) {
+        if (magicButtonFloatEnabled != graphicsSettings.magicButtonFloatEnabled()) {
+            updateGraphicsSettings(graphicsSettings.withMagicButtonFloatEnabled(magicButtonFloatEnabled));
+        }
+        settingsWindow.refreshMagicButtonFloatSelection(graphicsSettings.magicButtonFloatEnabled());
+    }
+
     private void changeSmoothScrollEnabled(boolean smoothScrollEnabled) {
         if (smoothScrollEnabled != graphicsSettings.smoothScrollEnabled()) {
             updateGraphicsSettings(graphicsSettings.withSmoothScrollEnabled(smoothScrollEnabled));
@@ -448,6 +474,7 @@ public class TarotController implements AppMenuActions, SettingsWindowActions, R
     private void applyGraphicsSettings(GraphicsSettings settings) {
         if (oracle != null) {
             oracle.setParticlesEnabled(settings.particlesEnabled());
+            oracle.setOracleAnimationsEnabled(settings.oracleAnimationsEnabled());
         }
         if (tarot != null) {
             tarot.setParticlesEnabled(settings.particlesEnabled());

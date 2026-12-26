@@ -41,7 +41,9 @@ public class OracleView extends Region {
     private long lastStarRenderNanos;
     private boolean staticLayerDirty = true;
     private boolean starLayerDirty = true;
+    private boolean oracleLayerDirty;
     private boolean particlesEnabled = true;
+    private boolean oracleAnimationsEnabled = true;
     private double elapsedSeconds;
     private final OracleAnimationState animationState = new OracleAnimationState();
     private final List<Star> stars = new ArrayList<>();
@@ -66,6 +68,10 @@ public class OracleView extends Region {
                 if (animationStartNanos == 0L) {
                     animationStartNanos = now;
                 }
+                if (!oracleAnimationsEnabled && !particlesEnabled && !staticLayerDirty && !oracleLayerDirty) {
+                    elapsedSeconds = (now - animationStartNanos) / 1_000_000_000.0;
+                    return;
+                }
                 if (lastFrameNanos != 0L && now - lastFrameNanos < FRAME_INTERVAL_NANOS) {
                     return;
                 }
@@ -75,8 +81,12 @@ public class OracleView extends Region {
                     staticLayerDirty = false;
                     renderStatic();
                     starLayerDirty = true;
+                    oracleLayerDirty = true;
                 }
-                render();
+                if (oracleAnimationsEnabled || particlesEnabled || oracleLayerDirty) {
+                    oracleLayerDirty = false;
+                    render();
+                }
                 // Звёзды мерцают медленнее Оракула — так меньше нагрузка на CPU
                 if (particlesEnabled && isStarRenderDue(now)) {
                     starLayerDirty = false;
@@ -101,6 +111,9 @@ public class OracleView extends Region {
      * Оракул начинает «говорить» (шевелить губами). Вызывается при печати текста в чате/предсказании.
      */
     public void speak() {
+        if (!oracleAnimationsEnabled) {
+            return;
+        }
         animationState.speak(elapsedSeconds);
     }
 
@@ -108,6 +121,9 @@ public class OracleView extends Region {
      * Вспышка и волна в хрустальном шаре — реакция на появление карт.
      */
     public void vision() {
+        if (!oracleAnimationsEnabled) {
+            return;
+        }
         animationState.vision(elapsedSeconds);
     }
 
@@ -122,8 +138,37 @@ public class OracleView extends Region {
      * Сообщает, что Оракул спокоен: не говорит и не показывает видение.
      */
     public boolean isCalm() {
+        if (!oracleAnimationsEnabled) {
+            return true;
+        }
         OraclePose pose = animationState.poseAt(elapsedSeconds);
         return !pose.isTalking() && pose.visionEnvelope() <= 0.0;
+    }
+
+    /**
+     * Включает или отключает декоративную анимацию Оракула: дыхание, речь,
+     * видение, моргание и мерцание свечей/шара. При выключении сцена
+     * фиксируется в спокойной статичной позе, а частицы продолжают работать
+     * по своему тумблеру.
+     */
+    public void setOracleAnimationsEnabled(boolean oracleAnimationsEnabled) {
+        if (this.oracleAnimationsEnabled == oracleAnimationsEnabled) {
+            return;
+        }
+        this.oracleAnimationsEnabled = oracleAnimationsEnabled;
+        if (animationStartNanos != 0L) {
+            elapsedSeconds = (System.nanoTime() - animationStartNanos) / 1_000_000_000.0;
+        }
+        animationState.reset(elapsedSeconds);
+        oracleLayerDirty = true;
+        if (getWidth() > 1.0 && getHeight() > 1.0) {
+            oracleLayerDirty = false;
+            render();
+        }
+    }
+
+    public boolean isOracleAnimationsEnabled() {
+        return oracleAnimationsEnabled;
     }
 
     /**
@@ -277,7 +322,9 @@ public class OracleView extends Region {
         // Оракул со столом и шаром живёт в левом краю окна
         double sceneScale = OracleMetrics.scale(height);
         double translateX = OracleMetrics.translateX(Math.max(1.0, getWidth()), height);
-        OraclePose pose = animationState.poseAt(elapsedSeconds);
+        double sceneSeconds = oracleAnimationsEnabled ? elapsedSeconds : 0.0;
+        OraclePose pose =
+                oracleAnimationsEnabled ? animationState.poseAt(sceneSeconds) : OracleAnimationState.staticPose();
 
         graphics.save();
         graphics.translate(translateX, 0.0);
@@ -297,24 +344,19 @@ public class OracleView extends Region {
                 pose.blinkAmount(),
                 pose.mouthOpenAmount(),
                 pose.visionEnvelope(),
-                elapsedSeconds,
+                sceneSeconds,
                 pose.isTalking()
         );
 
         graphics.save();
         graphics.translate(pose.bodyOffsetX(), pose.bodyOffsetY());
         OracleFigureRenderer.drawNecklace(graphics);
-        OracleFigureRenderer.drawArms(graphics, elapsedSeconds, pose.visionEnvelope());
+        OracleFigureRenderer.drawArms(graphics, sceneSeconds, pose.visionEnvelope());
         graphics.restore();
 
         OraclePropsRenderer.drawTable(graphics);
-        OraclePropsRenderer.drawCrystalBall(
-                graphics,
-                elapsedSeconds,
-                pose.visionEnvelope(),
-                pose.visionElapsedSeconds()
-        );
-        OraclePropsRenderer.drawCandles(graphics, elapsedSeconds);
+        OraclePropsRenderer.drawCrystalBall(graphics, sceneSeconds, pose.visionEnvelope(), pose.visionElapsedSeconds());
+        OraclePropsRenderer.drawCandles(graphics, sceneSeconds);
         if (particlesEnabled) {
             OraclePropsRenderer.drawMotes(graphics, elapsedSeconds, motes);
         }

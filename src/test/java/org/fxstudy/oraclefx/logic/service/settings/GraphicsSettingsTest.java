@@ -18,21 +18,34 @@ class GraphicsSettingsTest {
         Assertions.assertTrue(defaults.cardAnimationsEnabled());
         Assertions.assertTrue(GraphicsSettings.DEFAULT_SMOOTH_SCROLL_ENABLED);
         Assertions.assertTrue(defaults.smoothScrollEnabled());
+        Assertions.assertTrue(GraphicsSettings.DEFAULT_ORACLE_ANIMATIONS_ENABLED);
+        Assertions.assertTrue(defaults.oracleAnimationsEnabled());
+        Assertions.assertTrue(GraphicsSettings.DEFAULT_MAGIC_BUTTON_FLOAT_ENABLED);
+        Assertions.assertTrue(defaults.magicButtonFloatEnabled());
     }
 
     @Test
     void legacyConstructorsEnableNewAnimationFlagsByDefault() {
         GraphicsSettings particlesOnly = new GraphicsSettings(false);
         GraphicsSettings legacy = new GraphicsSettings(false, false, 80);
+        GraphicsSettings legacyFiveArgs = new GraphicsSettings(false, false, 80, false, false);
 
         Assertions.assertFalse(particlesOnly.particlesEnabled());
         Assertions.assertTrue(particlesOnly.cardAnimationsEnabled());
         Assertions.assertTrue(particlesOnly.smoothScrollEnabled());
+        Assertions.assertTrue(particlesOnly.oracleAnimationsEnabled());
+        Assertions.assertTrue(particlesOnly.magicButtonFloatEnabled());
         Assertions.assertFalse(legacy.particlesEnabled());
         Assertions.assertFalse(legacy.magicButtonsVisible());
         Assertions.assertEquals(80, legacy.magicButtonsSizePercent());
         Assertions.assertTrue(legacy.cardAnimationsEnabled());
         Assertions.assertTrue(legacy.smoothScrollEnabled());
+        Assertions.assertTrue(legacy.oracleAnimationsEnabled());
+        Assertions.assertTrue(legacy.magicButtonFloatEnabled());
+        Assertions.assertFalse(legacyFiveArgs.cardAnimationsEnabled());
+        Assertions.assertFalse(legacyFiveArgs.smoothScrollEnabled());
+        Assertions.assertTrue(legacyFiveArgs.oracleAnimationsEnabled());
+        Assertions.assertTrue(legacyFiveArgs.magicButtonFloatEnabled());
     }
 
     @Test
@@ -94,6 +107,28 @@ class GraphicsSettingsTest {
     }
 
     @Test
+    void createsImmutableCopiesForOracleAnimationsAndMagicButtonFloat() {
+        GraphicsSettings original = GraphicsSettings.defaults();
+
+        GraphicsSettings withoutOracleAnimations = original.withOracleAnimationsEnabled(false);
+        GraphicsSettings withoutMagicButtonFloat = original.withMagicButtonFloatEnabled(false);
+        GraphicsSettings none = withoutOracleAnimations.withMagicButtonFloatEnabled(false);
+
+        Assertions.assertFalse(withoutOracleAnimations.oracleAnimationsEnabled());
+        Assertions.assertTrue(withoutOracleAnimations.magicButtonFloatEnabled());
+        Assertions.assertTrue(withoutMagicButtonFloat.oracleAnimationsEnabled());
+        Assertions.assertFalse(withoutMagicButtonFloat.magicButtonFloatEnabled());
+        Assertions.assertFalse(none.oracleAnimationsEnabled());
+        Assertions.assertFalse(none.magicButtonFloatEnabled());
+        Assertions.assertTrue(original.oracleAnimationsEnabled());
+        Assertions.assertTrue(original.magicButtonFloatEnabled());
+        Assertions.assertTrue(withoutOracleAnimations.cardAnimationsEnabled());
+        Assertions.assertTrue(withoutOracleAnimations.smoothScrollEnabled());
+        Assertions.assertTrue(withoutMagicButtonFloat.cardAnimationsEnabled());
+        Assertions.assertTrue(withoutMagicButtonFloat.smoothScrollEnabled());
+    }
+
+    @Test
     void keepsAllOtherFlagsWhenOneSettingChanges() {
         GraphicsSettings custom = GraphicsSettings
             .defaults()
@@ -101,16 +136,28 @@ class GraphicsSettingsTest {
             .withMagicButtonsVisible(false)
             .withMagicButtonsSizePercent(75)
             .withCardAnimationsEnabled(false)
-            .withSmoothScrollEnabled(false);
+            .withSmoothScrollEnabled(false)
+            .withOracleAnimationsEnabled(false)
+            .withMagicButtonFloatEnabled(false);
 
         GraphicsSettings particlesRestored = custom.withParticlesEnabled(true);
+        GraphicsSettings oracleRestored = custom.withOracleAnimationsEnabled(true);
 
         Assertions.assertTrue(particlesRestored.particlesEnabled());
         Assertions.assertFalse(particlesRestored.magicButtonsVisible());
         Assertions.assertEquals(75, particlesRestored.magicButtonsSizePercent());
         Assertions.assertFalse(particlesRestored.cardAnimationsEnabled());
         Assertions.assertFalse(particlesRestored.smoothScrollEnabled());
+        Assertions.assertFalse(particlesRestored.oracleAnimationsEnabled());
+        Assertions.assertFalse(particlesRestored.magicButtonFloatEnabled());
         Assertions.assertFalse(custom.particlesEnabled());
+        Assertions.assertTrue(oracleRestored.oracleAnimationsEnabled());
+        Assertions.assertFalse(oracleRestored.magicButtonFloatEnabled());
+        Assertions.assertFalse(oracleRestored.particlesEnabled());
+        Assertions.assertFalse(oracleRestored.magicButtonsVisible());
+        Assertions.assertEquals(75, oracleRestored.magicButtonsSizePercent());
+        Assertions.assertFalse(oracleRestored.cardAnimationsEnabled());
+        Assertions.assertFalse(oracleRestored.smoothScrollEnabled());
     }
 
     @Test

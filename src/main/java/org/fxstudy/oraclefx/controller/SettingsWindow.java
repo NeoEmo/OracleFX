@@ -97,6 +97,8 @@ public final class SettingsWindow {
     private static final String THEME_ITEM_ID_PREFIX = "theme-";
     public static final String PARTICLES_TOGGLE_ID = "particlesToggle";
     public static final String CARD_ANIMATIONS_TOGGLE_ID = "cardAnimationsToggle";
+    public static final String ORACLE_ANIMATIONS_TOGGLE_ID = "oracleAnimationsToggle";
+    public static final String MAGIC_BUTTON_FLOAT_TOGGLE_ID = "magicButtonFloatToggle";
     public static final String SMOOTH_SCROLL_TOGGLE_ID = "smoothScrollToggle";
     public static final String ANIMATIONS_SECTION_CAPTION_ID = "animationsSectionCaption";
     public static final String MAGIC_BUTTONS_SECTION_CAPTION_ID = "magicButtonsSectionCaption";
@@ -117,6 +119,8 @@ public final class SettingsWindow {
     private static final String ANIMATIONS_SECTION_LABEL_KEY = "settings.graphics.section.animations";
     private static final String MAGIC_BUTTONS_SECTION_LABEL_KEY = "settings.graphics.section.magicButtons";
     private static final String CARD_ANIMATIONS_LABEL_KEY = "settings.graphics.cardAnimations";
+    private static final String ORACLE_ANIMATIONS_LABEL_KEY = "settings.graphics.oracleAnimations";
+    private static final String MAGIC_BUTTON_FLOAT_LABEL_KEY = "settings.graphics.magicButtonFloat";
     private static final String SMOOTH_SCROLL_LABEL_KEY = "settings.graphics.smoothScroll";
     private static final String TAB_HEADER_STYLE_CLASS = "tab";
     private static final String TAB_HEADER_FOCUS_PROPERTY = "oraclefx.settings.tabHeaderFocusInstalled";
@@ -161,6 +165,8 @@ public final class SettingsWindow {
     private final CheckBox oracleSpeechCheckBox;
     private final CheckBox particlesCheckBox;
     private final CheckBox cardAnimationsCheckBox;
+    private final CheckBox oracleAnimationsCheckBox;
+    private final CheckBox magicButtonFloatCheckBox;
     private final CheckBox smoothScrollCheckBox;
     private final Label animationsSectionCaption;
     private final Label magicButtonsSectionCaption;
@@ -265,6 +271,18 @@ public final class SettingsWindow {
         cardAnimationsCheckBox.setSelected(graphicsSettings.cardAnimationsEnabled());
         cardAnimationsCheckBox.setOnAction(event -> actions.onCardAnimationsToggleRequested());
         AppCursors.applyInteractiveCursor(cardAnimationsCheckBox);
+        oracleAnimationsCheckBox = new CheckBox();
+        oracleAnimationsCheckBox.setId(ORACLE_ANIMATIONS_TOGGLE_ID);
+        oracleAnimationsCheckBox.getStyleClass().add(CHECK_STYLE_CLASS);
+        oracleAnimationsCheckBox.setSelected(graphicsSettings.oracleAnimationsEnabled());
+        oracleAnimationsCheckBox.setOnAction(event -> actions.onOracleAnimationsToggleRequested());
+        AppCursors.applyInteractiveCursor(oracleAnimationsCheckBox);
+        magicButtonFloatCheckBox = new CheckBox();
+        magicButtonFloatCheckBox.setId(MAGIC_BUTTON_FLOAT_TOGGLE_ID);
+        magicButtonFloatCheckBox.getStyleClass().add(CHECK_STYLE_CLASS);
+        magicButtonFloatCheckBox.setSelected(graphicsSettings.magicButtonFloatEnabled());
+        magicButtonFloatCheckBox.setOnAction(event -> actions.onMagicButtonFloatToggleRequested());
+        AppCursors.applyInteractiveCursor(magicButtonFloatCheckBox);
         smoothScrollCheckBox = new CheckBox();
         smoothScrollCheckBox.setId(SMOOTH_SCROLL_TOGGLE_ID);
         smoothScrollCheckBox.getStyleClass().add(CHECK_STYLE_CLASS);
@@ -493,6 +511,8 @@ public final class SettingsWindow {
         languageCaption.setText(messages.languageLabel());
         particlesCheckBox.setText(messages.particlesLabel());
         cardAnimationsCheckBox.setText(localizedText(language, CARD_ANIMATIONS_LABEL_KEY));
+        oracleAnimationsCheckBox.setText(localizedText(language, ORACLE_ANIMATIONS_LABEL_KEY));
+        magicButtonFloatCheckBox.setText(localizedText(language, MAGIC_BUTTON_FLOAT_LABEL_KEY));
         smoothScrollCheckBox.setText(localizedText(language, SMOOTH_SCROLL_LABEL_KEY));
         animationsSectionCaption.setText(localizedText(language, ANIMATIONS_SECTION_LABEL_KEY));
         magicButtonsSectionCaption.setText(localizedText(language, MAGIC_BUTTONS_SECTION_LABEL_KEY));
@@ -506,6 +526,8 @@ public final class SettingsWindow {
         refreshOracleSpeechToggle(soundSettings.oracleSpeechEnabled());
         refreshParticlesSelection(graphicsSettings.particlesEnabled());
         refreshCardAnimationsSelection(graphicsSettings.cardAnimationsEnabled());
+        refreshOracleAnimationsSelection(graphicsSettings.oracleAnimationsEnabled());
+        refreshMagicButtonFloatSelection(graphicsSettings.magicButtonFloatEnabled());
         refreshSmoothScrollSelection(graphicsSettings.smoothScrollEnabled());
         refreshMagicButtonsSelection(graphicsSettings.magicButtonsVisible());
         keyBindingsPanel.setSmoothScrollEnabled(graphicsSettings.smoothScrollEnabled());
@@ -553,6 +575,14 @@ public final class SettingsWindow {
 
     void refreshCardAnimationsSelection(boolean cardAnimationsEnabled) {
         cardAnimationsCheckBox.setSelected(cardAnimationsEnabled);
+    }
+
+    void refreshOracleAnimationsSelection(boolean oracleAnimationsEnabled) {
+        oracleAnimationsCheckBox.setSelected(oracleAnimationsEnabled);
+    }
+
+    void refreshMagicButtonFloatSelection(boolean magicButtonFloatEnabled) {
+        magicButtonFloatCheckBox.setSelected(magicButtonFloatEnabled);
     }
 
     void refreshSmoothScrollSelection(boolean smoothScrollEnabled) {
@@ -637,6 +667,8 @@ public final class SettingsWindow {
             case GRAPHICS -> {
                 focusTargets.add(particlesCheckBox);
                 focusTargets.add(cardAnimationsCheckBox);
+                focusTargets.add(oracleAnimationsCheckBox);
+                focusTargets.add(magicButtonFloatCheckBox);
                 focusTargets.add(smoothScrollCheckBox);
                 focusTargets.add(magicButtonsCheckBox);
                 focusTargets.add(magicButtonsSizeSlider);
@@ -704,6 +736,8 @@ public final class SettingsWindow {
                             animationsSectionCaption,
                             particlesCheckBox,
                             cardAnimationsCheckBox,
+                            oracleAnimationsCheckBox,
+                            magicButtonFloatCheckBox,
                             smoothScrollCheckBox
                     )
             );

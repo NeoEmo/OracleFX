@@ -14,6 +14,8 @@ public final class GraphicsSettingsPreferences {
     public static final String MAGIC_BUTTONS_SIZE_KEY = "graphics.magicButtons.sizePercent";
     public static final String CARD_ANIMATIONS_ENABLED_KEY = "graphics.cardAnimations.enabled";
     public static final String SMOOTH_SCROLL_ENABLED_KEY = "graphics.smoothScroll.enabled";
+    public static final String ORACLE_ANIMATIONS_ENABLED_KEY = "graphics.oracleAnimations.enabled";
+    public static final String MAGIC_BUTTON_FLOAT_ENABLED_KEY = "graphics.magicButtonFloat.enabled";
     private final Preferences preferences;
 
     public GraphicsSettingsPreferences(Preferences preferences) {
@@ -42,7 +44,17 @@ public final class GraphicsSettingsPreferences {
                             CARD_ANIMATIONS_ENABLED_KEY,
                             defaults.cardAnimationsEnabled()
                     ),
-                    PreferenceValues.loadBoolean(preferences, SMOOTH_SCROLL_ENABLED_KEY, defaults.smoothScrollEnabled())
+                    PreferenceValues.loadBoolean(preferences, SMOOTH_SCROLL_ENABLED_KEY, defaults.smoothScrollEnabled()),
+                    PreferenceValues.loadBoolean(
+                            preferences,
+                            ORACLE_ANIMATIONS_ENABLED_KEY,
+                            defaults.oracleAnimationsEnabled()
+                    ),
+                    PreferenceValues.loadBoolean(
+                            preferences,
+                            MAGIC_BUTTON_FLOAT_ENABLED_KEY,
+                            defaults.magicButtonFloatEnabled()
+                    )
             );
         } catch (IllegalStateException | IllegalArgumentException | SecurityException _) {
             return defaults;
@@ -57,6 +69,8 @@ public final class GraphicsSettingsPreferences {
             PreferenceValues.putInt(preferences, MAGIC_BUTTONS_SIZE_KEY, settings.magicButtonsSizePercent());
             PreferenceValues.putBoolean(preferences, CARD_ANIMATIONS_ENABLED_KEY, settings.cardAnimationsEnabled());
             PreferenceValues.putBoolean(preferences, SMOOTH_SCROLL_ENABLED_KEY, settings.smoothScrollEnabled());
+            PreferenceValues.putBoolean(preferences, ORACLE_ANIMATIONS_ENABLED_KEY, settings.oracleAnimationsEnabled());
+            PreferenceValues.putBoolean(preferences, MAGIC_BUTTON_FLOAT_ENABLED_KEY, settings.magicButtonFloatEnabled());
         });
     }
 }

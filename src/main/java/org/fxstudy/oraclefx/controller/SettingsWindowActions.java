@@ -29,5 +29,9 @@ interface SettingsWindowActions extends KeyBindingsActions {
 
     void onMagicButtonsSizeChanged(double sizePercent);
 
+    void onOracleAnimationsToggleRequested();
+
+    void onMagicButtonFloatToggleRequested();
+
     void onExitRequested();
 }

@@ -190,9 +190,12 @@ public final class MagicButtonOverlay {
             Bounds bounds = target.sceneBounds();
             Point2D baseCenter =
                     MagicButtonLayout.centerFor(bounds, target.placement(), sceneWidth, sceneHeight, currentScale);
-            double bobOffset = Math.sin(
-                    elapsedSeconds * FULL_TURN_RADIANS / BOB_PERIOD_SECONDS + slotIndex * BOB_PHASE_STEP
-            ) * MagicButtonLayout.bobAmplitude(currentScale);
+            double bobOffset = 0.0;
+            if (graphicsSettings.magicButtonFloatEnabled()) {
+                bobOffset = Math.sin(
+                        elapsedSeconds * FULL_TURN_RADIANS / BOB_PERIOD_SECONDS + slotIndex * BOB_PHASE_STEP
+                ) * MagicButtonLayout.bobAmplitude(currentScale);
+            }
             Point2D center = MagicButtonLayout.clampCenter(
                     baseCenter.getX(),
                     baseCenter.getY() + bobOffset,

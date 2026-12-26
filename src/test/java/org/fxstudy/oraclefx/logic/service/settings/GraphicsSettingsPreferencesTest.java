@@ -98,14 +98,45 @@ class GraphicsSettingsPreferencesTest {
         GraphicsSettingsPreferences preferences = new GraphicsSettingsPreferences(node);
         Assertions.assertTrue(preferences.load().cardAnimationsEnabled());
         Assertions.assertTrue(preferences.load().smoothScrollEnabled());
+        Assertions.assertTrue(preferences.load().oracleAnimationsEnabled());
+        Assertions.assertTrue(preferences.load().magicButtonFloatEnabled());
 
         for (String corruptedValue : new String[] {"", "   ", "maybe", "1", "yes", "null"}) {
             node.put(GraphicsSettingsPreferences.CARD_ANIMATIONS_ENABLED_KEY, corruptedValue);
             node.put(GraphicsSettingsPreferences.SMOOTH_SCROLL_ENABLED_KEY, corruptedValue);
+            node.put(GraphicsSettingsPreferences.ORACLE_ANIMATIONS_ENABLED_KEY, corruptedValue);
+            node.put(GraphicsSettingsPreferences.MAGIC_BUTTON_FLOAT_ENABLED_KEY, corruptedValue);
             GraphicsSettings loaded = preferences.load();
             Assertions.assertTrue(loaded.cardAnimationsEnabled(), "анимации карт: '" + corruptedValue + "'");
             Assertions.assertTrue(loaded.smoothScrollEnabled(), "плавная прокрутка: '" + corruptedValue + "'");
+            Assertions.assertTrue(loaded.oracleAnimationsEnabled(), "анимация Оракула: '" + corruptedValue + "'");
+            Assertions.assertTrue(
+                    loaded.magicButtonFloatEnabled(),
+                    "левитация магических кнопок: '" + corruptedValue + "'"
+            );
         }
+    }
+
+    @Test
+    void savesAndLoadsOracleAnimationsAndMagicButtonFloatIndependently() {
+        GraphicsSettingsPreferences preferences = new GraphicsSettingsPreferences(node);
+        GraphicsSettings withoutOracleAnimations = GraphicsSettings.defaults().withOracleAnimationsEnabled(false);
+        preferences.save(withoutOracleAnimations);
+        Assertions.assertEquals(withoutOracleAnimations, preferences.load());
+
+        GraphicsSettings withoutMagicButtonFloat = GraphicsSettings.defaults().withMagicButtonFloatEnabled(false);
+        preferences.save(withoutMagicButtonFloat);
+        Assertions.assertEquals(withoutMagicButtonFloat, preferences.load());
+
+        GraphicsSettings bothDisabled =
+                GraphicsSettings.defaults().withOracleAnimationsEnabled(false).withMagicButtonFloatEnabled(false);
+        preferences.save(bothDisabled);
+        GraphicsSettings loaded = preferences.load();
+        Assertions.assertFalse(loaded.oracleAnimationsEnabled());
+        Assertions.assertFalse(loaded.magicButtonFloatEnabled());
+        Assertions.assertTrue(loaded.particlesEnabled());
+        Assertions.assertTrue(loaded.cardAnimationsEnabled());
+        Assertions.assertTrue(loaded.smoothScrollEnabled());
     }
 
     @Test
@@ -121,6 +152,8 @@ class GraphicsSettingsPreferencesTest {
         Assertions.assertEquals(80, loaded.magicButtonsSizePercent());
         Assertions.assertTrue(loaded.cardAnimationsEnabled());
         Assertions.assertTrue(loaded.smoothScrollEnabled());
+        Assertions.assertTrue(loaded.oracleAnimationsEnabled());
+        Assertions.assertTrue(loaded.magicButtonFloatEnabled());
     }
 
     @Test
@@ -133,9 +166,13 @@ class GraphicsSettingsPreferencesTest {
 
         node.put(GraphicsSettingsPreferences.CARD_ANIMATIONS_ENABLED_KEY, " False ");
         node.put(GraphicsSettingsPreferences.SMOOTH_SCROLL_ENABLED_KEY, "FALSE");
+        node.put(GraphicsSettingsPreferences.ORACLE_ANIMATIONS_ENABLED_KEY, "false");
+        node.put(GraphicsSettingsPreferences.MAGIC_BUTTON_FLOAT_ENABLED_KEY, " FALSE ");
         GraphicsSettings animations = new GraphicsSettingsPreferences(node).load();
         Assertions.assertFalse(animations.cardAnimationsEnabled());
         Assertions.assertFalse(animations.smoothScrollEnabled());
+        Assertions.assertFalse(animations.oracleAnimationsEnabled());
+        Assertions.assertFalse(animations.magicButtonFloatEnabled());
     }
 
     @Test
