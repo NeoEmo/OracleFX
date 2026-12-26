@@ -42,6 +42,7 @@ public final class AppMenu {
     public static final String PANEL_ID = "app-menu-panel";
     public static final String SCROLL_ID = "app-menu-scroll";
     public static final String CONTENT_ID = "app-menu-content";
+    public static final String HISTORY_ITEM_ID = "menu-history";
     private static final String PANEL_STYLE_CLASS = "app-menu-panel";
     private static final String SCROLL_STYLE_CLASS = "app-menu-scroll";
     private static final String CONTENT_STYLE_CLASS = "app-menu-content";
@@ -61,6 +62,7 @@ public final class AppMenu {
     private final ScrollPane scrollPane;
     private final VBox content;
     private final Button settingsItem;
+    private final Button historyItem;
     private final Button exitItem;
     private final Map<ExternalLink, Button> linkItems = new EnumMap<>(ExternalLink.class);
     private final List<Button> itemButtons = new ArrayList<>();
@@ -98,12 +100,14 @@ public final class AppMenu {
         panel.getChildren().add(scrollPane);
         smoothScroller = new SmoothScroller(scrollPane);
         settingsItem = createMenuItem(SETTINGS_ITEM_ID, actions::onSettingsRequested);
+        historyItem = createMenuItem(HISTORY_ITEM_ID, actions::onHistoryRequested);
         exitItem = createMenuItem(EXIT_ITEM_ID, actions::onExitRequested);
         itemButtons.add(settingsItem);
+        itemButtons.add(historyItem);
         itemButtons.add(exitItem);
         Separator separator = new Separator();
         separator.setId(SEPARATOR_ID);
-        content.getChildren().addAll(settingsItem, exitItem, separator);
+        content.getChildren().addAll(settingsItem, historyItem, exitItem, separator);
         for (ExternalLink link : ExternalLink.values()) {
             Button linkItem = createMenuItem(LINK_ITEM_ID_PREFIX + link.code(), () -> actions.onLinkSelected(link));
             linkItems.put(link, linkItem);
@@ -208,6 +212,7 @@ public final class AppMenu {
         Objects.requireNonNull(messages, "messages");
         trigger.setText(messages.menuButtonLabel());
         settingsItem.setText(messages.menuSettingsLabel());
+        historyItem.setText(messages.menuHistoryLabel());
         exitItem.setText(messages.exitLabel());
         for (Map.Entry<ExternalLink, Button> entry : linkItems.entrySet()) {
             entry.getValue().setText(messages.linkLabel(entry.getKey()));
@@ -380,6 +385,14 @@ public final class AppMenu {
 
     public void scrollByPage(int pageDirection) {
         smoothScroller.scrollByPage(pageDirection);
+    }
+
+    public void setSmoothScrollEnabled(boolean smoothScrollEnabled) {
+        smoothScroller.setSmoothScrollEnabled(smoothScrollEnabled);
+    }
+
+    public boolean isSmoothScrollEnabled() {
+        return smoothScroller.isSmoothScrollEnabled();
     }
 
     private void closeAndFocusTrigger() {

@@ -2,6 +2,7 @@ package org.fxstudy.oraclefx.logic.service.game;
 
 import java.util.ArrayList;
 import java.util.EnumMap;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -147,6 +148,63 @@ public final class TarotService {
     }
 
     /**
+     * Собирает подписи карт в порядке вытягивания через двойной перевод строки,
+     * на указанном языке.
+     */
+    public String cardsText(List<Integer> cardIds, InterfaceLanguage targetLanguage) {
+        Objects.requireNonNull(cardIds, "cardIds");
+        Objects.requireNonNull(targetLanguage, "targetLanguage");
+        TarotCatalog catalog = catalogFor(targetLanguage);
+        return resolveCards(cardIds)
+            .stream()
+            .map(card -> catalog.cardName(card.id()))
+            .collect(Collectors.joining("\n\n"));
+    }
+
+    /**
+     * Пересобирает предсказание сохранённого гадания на языке переданных
+     * сообщений из вида колоды/размера расклада, вопроса, карт и фиксированных
+     * индексов вариантов без случайного выбора и изменения состояния колод.
+     */
+    public Reading restoreReading(
+            DeckKind deckKind,
+            SpreadSize spreadSize,
+            Optional<String> question,
+            List<Integer> cardIds,
+            VariantIndices variantIndices,
+            Messages messages
+    ) {
+        Objects.requireNonNull(deckKind, "deckKind");
+        Objects.requireNonNull(spreadSize, "spreadSize");
+        Optional<QuestionText> normalizedQuestion = Objects
+            .requireNonNull(question, "question")
+            .map(QuestionText::fromInput)
+            .filter(candidate -> !candidate.isEmpty());
+        Objects.requireNonNull(cardIds, "cardIds");
+        Objects.requireNonNull(variantIndices, "variantIndices");
+        Objects.requireNonNull(messages, "messages");
+        List<Card> cards = resolveCards(cardIds);
+        if (cards.size() != spreadSize.count()) {
+            throw new IllegalArgumentException(
+                    "Число карт не совпадает с размером расклада: " + cards.size() + " != " + spreadSize.count()
+            );
+        }
+        TarotCatalog catalog = catalogFor(messages.language());
+        if (normalizedQuestion.isPresent()) {
+            if (spreadSize != SpreadSize.ONE) {
+                throw new IllegalArgumentException("Вопрос несовместим с раскладом из "
+                        + spreadSize.count()
+                        + " карт");
+            }
+            if (deckKind != DeckKind.FULL) {
+                throw new IllegalArgumentException("Вопрос несовместим с колодой " + deckKind);
+            }
+            return composeQuestion(cards, normalizedQuestion.get(), messages, catalog, variantIndices);
+        }
+        return composeSpread(deckKind, spreadSize, cards, catalog, variantIndices);
+    }
+
+    /**
      * Возвращает число невытянутых карт в колоде выбранного вида.
      */
     public int remainingCardCount(DeckKind kind) {
@@ -228,9 +286,20 @@ public final class TarotService {
     }
 
     private Reading composeSpread(SpreadSession session, TarotCatalog catalog, VariantIndices fixedIndices) {
-        List<Card> cards = session.drawnCards();
-        DeckKind kind = session.deckKind();
         SpreadSize size = session.totalPositions() == SpreadSize.THREE.count() ? SpreadSize.THREE : SpreadSize.ONE;
+        return composeSpread(session.deckKind(), size, session.drawnCards(), catalog, fixedIndices);
+    }
+
+    private Reading composeSpread(
+            DeckKind kind,
+            SpreadSize size,
+            List<Card> cards,
+            TarotCatalog catalog,
+            VariantIndices fixedIndices
+    ) {
+        if (cards.isEmpty()) {
+            throw new IllegalArgumentException("Расклад должен содержать хотя бы одну карту");
+        }
         String cardsText = cards
             .stream()
             .map(card -> catalog.cardName(card.id()))
@@ -240,6 +309,23 @@ public final class TarotService {
                 ? singleCardPrediction(catalog, kind, cards.getFirst(), indices)
                 : threeCardPrediction(catalog, cards, indices);
         return new Reading(cards, cardsText, prediction, indices);
+    }
+
+    private static List<Card> resolveCards(List<Integer> cardIds) {
+        Objects.requireNonNull(cardIds, "cardIds");
+        Map<Integer, Card> cardsById = new HashMap<>();
+        for (Card card : DeckKind.FULL.buildCards()) {
+            cardsById.put(card.id(), card);
+        }
+        List<Card> cards = new ArrayList<>(cardIds.size());
+        for (int cardId : cardIds) {
+            Card card = cardsById.get(cardId);
+            if (card == null) {
+                throw new IllegalArgumentException("Неизвестный id карты: " + cardId);
+            }
+            cards.add(card);
+        }
+        return List.copyOf(cards);
     }
 
     private VariantIndices selectSpreadVariants(TarotCatalog catalog, DeckKind kind, SpreadSize size, List<Card> cards) {
@@ -305,7 +391,20 @@ public final class TarotService {
             TarotCatalog catalog,
             VariantIndices fixedIndices
     ) {
-        Card card = session.drawnCards().getFirst();
+        return composeQuestion(session.drawnCards(), question, messages, catalog, fixedIndices);
+    }
+
+    private Reading composeQuestion(
+            List<Card> cards,
+            QuestionText question,
+            Messages messages,
+            TarotCatalog catalog,
+            VariantIndices fixedIndices
+    ) {
+        if (cards.isEmpty()) {
+            throw new IllegalArgumentException("Ответ на вопрос должен содержать карту");
+        }
+        Card card = cards.getFirst();
         VariantIndices indices;
         if (fixedIndices != null) {
             requireIndexCount(fixedIndices, 1);

@@ -8,6 +8,8 @@ import org.fxstudy.oraclefx.logic.service.link.ExternalLink;
 interface AppMenuActions {
     void onSettingsRequested();
 
+    void onHistoryRequested();
+
     void onExitRequested();
 
     void onLinkSelected(ExternalLink link);

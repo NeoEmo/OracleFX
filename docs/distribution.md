@@ -49,8 +49,8 @@ OracleFX/
 `lib/runtime/`) —
 это урезанный jlink-runtime с JavaFX, `javafx.media`, Gson и модулем
 `org.fxstudy.oraclefx` вместе с ресурсами приложения, включая музыку, SFX и
-PNG-курсоры; модули и ресурсы находятся внутри runtime (`lib/modules`), а не
-в `app/`.
+все три PNG-курсора (`default.png`, `interactive.png`, `text.png`); модули и
+ресурсы находятся внутри runtime (`lib/modules`), а не в `app/`.
 В Linux-архиве сохраняются исполняемые права на `bin/OracleFX` и
 `runtime/bin/java`.
 
@@ -91,7 +91,8 @@ PNG-курсоры; модули и ресурсы находятся внутр
    `verify-distribution.ps1` / `verify-distribution.sh` из `ci/scripts` с
    каталогом проекта (tagged checkout): проверяются JAR, jlink-runtime,
    модули, все 12 локализованных JSON-файлов контента RU/EN, аудиоресурсы и
-   PNG-курсоры app-image. После этого app-image
+   три PNG-курсора app-image (`default.png`, `interactive.png`, `text.png`).
+   После этого app-image
    упаковывается скриптами `scripts/package-distribution.ps1` /
    `scripts/package-distribution.sh` из `ci/scripts`. Каждый архив
    загружается как промежуточный artifact (`OracleFX-windows-x64`,
@@ -229,7 +230,10 @@ MP3-декодером (`gstreamer1.0-plugins-bad` или `gstreamer1.0-plugins-
       проверить SHA256 через `Get-FileHash`, распаковать, запустить
       `OracleFX.exe` (при предупреждении SmartScreen — More info → Run
       anyway), убедиться, что открывается окно и работают расклад, вопрос,
-      сброс, «Меню» и окно настроек (язык, тема, громкости, mute, ссылки).
+      сброс, «Меню», история, копирование/экспорт `.txt`, окно настроек
+      (язык, тема, громкости, mute, ссылки, скорость печати, тумблеры анимаций,
+      вариант Оракула, режим окна), курсоры и магические кнопки; проверить,
+      что `text.png` отображается в поле вопроса.
 - [ ] **Linux x64:** скачать tar.gz и `SHA256SUMS.txt`, проверить
       `sha256sum -c --ignore-missing SHA256SUMS.txt`, распаковать, запустить
       `./OracleFX/bin/OracleFX`, пройти тот же базовый сценарий.

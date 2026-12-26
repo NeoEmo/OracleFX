@@ -5,6 +5,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.stream.Collectors;
 import javafx.scene.control.TextArea;
 import org.fxstudy.oraclefx.logic.model.card.Card;
@@ -18,6 +19,8 @@ import org.fxstudy.oraclefx.logic.model.spread.SpreadSession;
 import org.fxstudy.oraclefx.logic.service.audio.SoundEffects;
 import org.fxstudy.oraclefx.logic.service.content.OracleTextService;
 import org.fxstudy.oraclefx.logic.service.game.TarotService;
+import org.fxstudy.oraclefx.logic.service.history.ReadingHistoryService;
+import org.fxstudy.oraclefx.logic.service.history.ReadingKind;
 import org.fxstudy.oraclefx.logic.service.i18n.InterfaceLanguage;
 import org.fxstudy.oraclefx.logic.service.i18n.Messages;
 import org.fxstudy.oraclefx.ui.OracleView;
@@ -44,6 +47,7 @@ final class ReadingFlowCoordinator {
     private final Typewriter cardTypewriter;
     private final Typewriter predictionTypewriter;
     private final OracleTextService oracleTextService;
+    private final ReadingHistoryService historyService;
     private final Map<Integer, SpreadPosition> positionBySlot = new LinkedHashMap<>();
     private Messages messages;
     private DeckKind activeDeck = DeckKind.FULL;
@@ -62,7 +66,36 @@ final class ReadingFlowCoordinator {
             TextArea card,
             TextArea prediction,
             Messages messages,
-            OracleTextService oracleTextService
+            OracleTextService oracleTextService,
+            ReadingHistoryService historyService
+    ) {
+        this(
+                dependencies,
+                actions,
+                oracle,
+                tarot,
+                chat,
+                card,
+                prediction,
+                messages,
+                oracleTextService,
+                historyService,
+                dependencies.typingFrameMillis()
+        );
+    }
+
+    ReadingFlowCoordinator(
+            TarotControllerDependencies dependencies,
+            ReadingFlowActions actions,
+            OracleView oracle,
+            TarotView tarot,
+            TextArea chat,
+            TextArea card,
+            TextArea prediction,
+            Messages messages,
+            OracleTextService oracleTextService,
+            ReadingHistoryService historyService,
+            long typingFrameMillis
     ) {
         Objects.requireNonNull(dependencies, "dependencies");
         this.tarotService = dependencies.tarotService();
@@ -75,11 +108,12 @@ final class ReadingFlowCoordinator {
         this.predictionArea = prediction;
         this.messages = Objects.requireNonNull(messages, "messages");
         this.oracleTextService = Objects.requireNonNull(oracleTextService, "oracleTextService");
+        this.historyService = Objects.requireNonNull(historyService, "historyService");
         this.blipSpeaker = new OracleBlipSpeaker(soundEffects);
         Runnable typingTick = oracle == null ? null : oracle::speak;
-        this.chatTypewriter = new Typewriter(chat, this::onChatTypingTick, dependencies.typingFrameMillis());
-        this.cardTypewriter = new Typewriter(card, typingTick, dependencies.typingFrameMillis());
-        this.predictionTypewriter = new Typewriter(prediction, typingTick, dependencies.typingFrameMillis());
+        this.chatTypewriter = new Typewriter(chat, this::onChatTypingTick, typingFrameMillis);
+        this.cardTypewriter = new Typewriter(card, typingTick, typingFrameMillis);
+        this.predictionTypewriter = new Typewriter(prediction, typingTick, typingFrameMillis);
         if (tarot != null) {
             tarot.setOnCardClicked(this::handleCardClicked);
             tarot.setOnCardDealt(slotIndex -> soundEffects.playCardDrop());
@@ -109,11 +143,13 @@ final class ReadingFlowCoordinator {
         updatePredictionForLanguage();
         updatePositionLabelsForLanguage();
         blipSpeaker.reset();
+        actions.refreshReadingExportAvailability();
     }
 
     void welcome() {
         chatArea.setEditable(false);
         startOracleSpeech(List.of(pickSpeechPart(SpeechKind.WELCOME, null)));
+        actions.refreshReadingExportAvailability();
     }
 
     void launchSpread(DeckKind deckKind, SpreadSize spreadSize) {
@@ -154,6 +190,34 @@ final class ReadingFlowCoordinator {
     }
 
     /**
+     * Есть ли текущее завершённое гадание, готовое к копированию и экспорту.
+     */
+    public boolean hasCompletedReading() {
+        return currentSession != null && currentSession.hasCompletedReading();
+    }
+
+    /**
+     * Предсказание текущего завершённого гадания; пусто, пока гадание не завершено.
+     */
+    public Optional<Reading> currentReading() {
+        if (!hasCompletedReading()) {
+            return Optional.empty();
+        }
+        return Optional.of(currentSession.complete());
+    }
+
+    /**
+     * Вопрос текущего завершённого гадания; пусто для расклада без вопроса и
+     * пока гадание не завершено.
+     */
+    public Optional<String> currentQuestion() {
+        if (!hasCompletedReading()) {
+            return Optional.empty();
+        }
+        return currentSession.question();
+    }
+
+    /**
      * Отменяет текущее незавершённое гадание без сброса колод: останавливает
      * печать, анимации и звук перемешивания, очищает сцену и тексты, возвращает
      * приветствие Оракула и сохраняет активную колоду и израсходованные карты.
@@ -181,6 +245,7 @@ final class ReadingFlowCoordinator {
         clearTypewriters();
         actions.clearQuestionInput();
         actions.refreshQuestionPrompt();
+        actions.refreshReadingExportAvailability();
     }
 
     private void finishResetToWelcome() {
@@ -192,13 +257,18 @@ final class ReadingFlowCoordinator {
     }
 
     void skipActiveTypewriters() {
+        boolean hasSkippedAny = false;
         boolean hasSkippedRun;
         do {
             boolean hasSkippedChat = skipIfTyping(chatTypewriter);
             boolean hasSkippedCard = skipIfTyping(cardTypewriter);
             boolean hasSkippedPrediction = skipIfTyping(predictionTypewriter);
             hasSkippedRun = hasSkippedChat || hasSkippedCard || hasSkippedPrediction;
+            hasSkippedAny = hasSkippedAny || hasSkippedRun;
         } while (hasSkippedRun);
+        if (hasSkippedAny) {
+            blipSpeaker.reset();
+        }
     }
 
     DeckKind activeDeck() {
@@ -215,6 +285,16 @@ final class ReadingFlowCoordinator {
      */
     void setOracleSpeechEnabled(boolean enabled) {
         blipSpeaker.setEnabled(enabled);
+    }
+
+    /**
+     * Применяет новый интервал печати ко всем трём печатным машинам, включая
+     * активные: идущая печать продолжается с новым темпом без сброса прогресса.
+     */
+    void setTypingFrameMillis(long frameMillis) {
+        chatTypewriter.setFrameMillis(frameMillis);
+        cardTypewriter.setFrameMillis(frameMillis);
+        predictionTypewriter.setFrameMillis(frameMillis);
     }
 
     private void updateChatForLanguage() {
@@ -285,9 +365,6 @@ final class ReadingFlowCoordinator {
             return false;
         }
         typewriter.skip();
-        if (typewriter == chatTypewriter) {
-            blipSpeaker.reset();
-        }
         return true;
     }
 
@@ -378,6 +455,7 @@ final class ReadingFlowCoordinator {
         blipSpeaker.reset();
         cardTypewriter.clear();
         predictionTypewriter.clear();
+        actions.refreshReadingExportAvailability();
     }
 
     private void completeReveal(SpreadSession session, long sessionGeneration, int slotIndex, int positionIndex) {
@@ -403,12 +481,31 @@ final class ReadingFlowCoordinator {
 
     private void completeReading(SpreadSession session) {
         Reading reading = session.complete();
+        recordCompletedReading(session, reading);
         if (oracle != null) {
             oracle.vision();
         }
         soundEffects.playPredictionReveal();
         startOracleSpeech(List.of(pickSpeechPart(SpeechKind.INTRO, null)));
         predictionTypewriter.type(reading.prediction(), null);
+        actions.refreshReadingExportAvailability();
+    }
+
+    private void recordCompletedReading(SpreadSession session, Reading reading) {
+        ReadingKind kind = session.isQuestion() ? ReadingKind.QUESTION : ReadingKind.SPREAD;
+        SpreadSize spreadSize = session.totalPositions() == SpreadSize.THREE.count() ? SpreadSize.THREE : SpreadSize.ONE;
+        try {
+            historyService.recordCompletedReading(
+                    kind,
+                    session.deckKind(),
+                    spreadSize,
+                    session.question(),
+                    reading,
+                    messages.language()
+            );
+        } catch (RuntimeException ignored) {
+            // Ошибка сохранения истории не должна прерывать завершённое гадание.
+        }
     }
 
     private void startCardReveal(

@@ -11,4 +11,10 @@ interface ReadingFlowActions {
     void clearQuestionInput();
 
     void refreshQuestionPrompt();
+
+    /**
+     * Обновляет доступность действий копирования и экспорта текущего
+     * завершённого гадания.
+     */
+    void refreshReadingExportAvailability();
 }

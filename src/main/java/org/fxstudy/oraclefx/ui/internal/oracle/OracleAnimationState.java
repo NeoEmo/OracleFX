@@ -40,6 +40,14 @@ public final class OracleAnimationState {
         nextBlinkAtSeconds = elapsedSeconds + INITIAL_BLINK_DELAY_SECONDS;
     }
 
+    /**
+     * Статичная спокойная поза Оракула для режима без анимации: без дыхания,
+     * речи, видения, моргания и смещений.
+     */
+    public static OraclePose staticPose() {
+        return new OraclePose(0.0, 0.0, false, VISION_EFFECT_DURATION_SECONDS, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0);
+    }
+
     public OraclePose poseAt(double elapsedSeconds) {
         double blinkAmount = blinkAmountAt(elapsedSeconds);
         double visionElapsed = visionElapsedAt(elapsedSeconds);

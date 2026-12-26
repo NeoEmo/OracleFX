@@ -3,13 +3,14 @@ package org.fxstudy.oraclefx.ui.internal.art;
 import java.net.URL;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.Objects;
 import javafx.scene.image.Image;
 import org.fxstudy.oraclefx.resources.ResourcePaths;
 
 /**
  * Ограниченный LRU-кэш декодированных полноразмерных PNG-лиц карт.
  */
-final class CardFaceAssetCache {
+public final class CardFaceAssetCache {
     private static final int CACHE_LIMIT = 6;
     private static final int INITIAL_CAPACITY = 8;
     private static final float LOAD_FACTOR = 0.75f;
@@ -21,6 +22,19 @@ final class CardFaceAssetCache {
     };
 
     private CardFaceAssetCache() {
+    }
+
+    /**
+     * Прогревает кэш PNG-лиц указанных карт до первого расклада, чтобы
+     * декодирование ассетов не задерживало интерфейс.
+     */
+    public static synchronized void warmUp(Iterable<Integer> cardIds) {
+        Objects.requireNonNull(cardIds, "cardIds");
+        for (Integer cardId : cardIds) {
+            if (cardId != null) {
+                load(cardId);
+            }
+        }
     }
 
     static synchronized Image load(int cardId) {

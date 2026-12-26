@@ -5,6 +5,7 @@ import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Random;
 import java.util.Set;
 import java.util.random.RandomGenerator;
@@ -857,6 +858,112 @@ class TarotServiceTest {
 
         Assertions.assertThrows(NullPointerException.class, () -> service.relocalize(null, ENGLISH));
         Assertions.assertThrows(NullPointerException.class, () -> service.relocalize(session, null));
+    }
+
+    @Test
+    void restoreReadingRecomposesSpreadOnAnotherLanguageWithoutMutatingLanguage() {
+        TarotService russianService = service(31L);
+        Reading russianReading = drawAndComplete(russianService, DeckKind.FULL, SpreadSize.THREE);
+        TarotService englishService = new TarotService(new Random(31L), InterfaceLanguage.EN);
+        Reading englishReading = drawAndComplete(englishService, DeckKind.FULL, SpreadSize.THREE);
+        List<Integer> cardIds = russianReading.cards().stream().map(Card::id).toList();
+
+        Reading restored = russianService.restoreReading(
+                DeckKind.FULL,
+                SpreadSize.THREE,
+                Optional.empty(),
+                cardIds,
+                russianReading.variantIndices(),
+                ENGLISH
+        );
+
+        Assertions.assertEquals(englishReading, restored);
+        Assertions.assertNotEquals(russianReading.prediction(), restored.prediction());
+        Assertions.assertEquals(InterfaceLanguage.RU, russianService.language());
+        Assertions.assertEquals(
+                        ENGLISH_CATALOG.cardName(cardIds.getFirst())
+                + "\n\n"
+                + ENGLISH_CATALOG.cardName(cardIds.get(1))
+                + "\n\n"
+                + ENGLISH_CATALOG.cardName(cardIds.get(2)),
+                russianService.cardsText(cardIds, InterfaceLanguage.EN)
+        );
+    }
+
+    @Test
+    void restoreReadingRecomposesQuestionOnAnotherLanguage() {
+        TarotService russianService = service(37L);
+        Reading russianReading = askAndComplete(russianService, "Будет ли успех?", RUSSIAN);
+        TarotService englishService = service(37L);
+        Reading englishReading = askAndComplete(englishService, "Будет ли успех?", ENGLISH);
+        List<Integer> cardIds = russianReading.cards().stream().map(Card::id).toList();
+
+        Reading restored = russianService.restoreReading(
+                DeckKind.FULL,
+                SpreadSize.ONE,
+                Optional.of("Будет ли успех?"),
+                cardIds,
+                russianReading.variantIndices(),
+                ENGLISH
+        );
+
+        Assertions.assertEquals(englishReading, restored);
+        Assertions.assertNotEquals(russianReading.prediction(), restored.prediction());
+        Assertions.assertEquals(1, restored.cards().size());
+    }
+
+    @Test
+    void restoreReadingRejectsIncompatibleData() {
+        TarotService service = service(41L);
+
+        Assertions.assertThrows(IllegalArgumentException.class, () -> service.restoreReading(
+                DeckKind.FULL,
+                SpreadSize.THREE,
+                Optional.empty(),
+                List.of(0),
+                VariantIndices.of(0),
+                RUSSIAN
+        ));
+        Assertions.assertThrows(IllegalArgumentException.class, () -> service.restoreReading(
+                DeckKind.FULL,
+                SpreadSize.ONE,
+                Optional.empty(),
+                List.of(0),
+                VariantIndices.of(99),
+                RUSSIAN
+        ));
+        Assertions.assertThrows(IllegalArgumentException.class, () -> service.restoreReading(
+                DeckKind.MAJOR_ARCANA,
+                SpreadSize.ONE,
+                Optional.of("Вопрос"),
+                List.of(0),
+                VariantIndices.of(0),
+                RUSSIAN
+        ));
+        Assertions.assertThrows(IllegalArgumentException.class, () -> service.restoreReading(
+                DeckKind.FULL,
+                SpreadSize.ONE,
+                Optional.empty(),
+                List.of(999),
+                VariantIndices.of(0),
+                RUSSIAN
+        ));
+        Assertions.assertThrows(NullPointerException.class, () -> service.restoreReading(
+                null,
+                SpreadSize.ONE,
+                Optional.empty(),
+                List.of(0),
+                VariantIndices.of(0),
+                RUSSIAN
+        ));
+        Assertions.assertThrows(NullPointerException.class, () -> service.restoreReading(
+                DeckKind.FULL,
+                SpreadSize.ONE,
+                Optional.empty(),
+                List.of(0),
+                VariantIndices.of(0),
+                null
+        ));
     }
 
     @Test

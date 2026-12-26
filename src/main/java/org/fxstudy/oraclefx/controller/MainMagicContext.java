@@ -43,7 +43,7 @@ final class MainMagicContext implements MagicTargetProvider {
 
     @Override
     public List<MagicTarget> targets() {
-        if (settingsWindow.isShowing()) {
+        if (settingsWindow.isShowing() || isHistoryWindowShowing()) {
             return List.of();
         }
         if (appMenu.isOpen()) {
@@ -56,7 +56,7 @@ final class MainMagicContext implements MagicTargetProvider {
     }
 
     List<Node> focusTargets() {
-        if (settingsWindow.isShowing()) {
+        if (settingsWindow.isShowing() || isHistoryWindowShowing()) {
             return List.of();
         }
         if (appMenu.isOpen()) {
@@ -74,7 +74,7 @@ final class MainMagicContext implements MagicTargetProvider {
     }
 
     boolean handleBack() {
-        if (settingsWindow.isShowing()) {
+        if (settingsWindow.isShowing() || isHistoryWindowShowing()) {
             return false;
         }
         if (appMenu.isOpen()) {
@@ -100,6 +100,11 @@ final class MainMagicContext implements MagicTargetProvider {
             return true;
         }
         return false;
+    }
+
+    private boolean isHistoryWindowShowing() {
+        HistoryWindow historyWindow = controller.historyWindow();
+        return historyWindow != null && historyWindow.isShowing();
     }
 
     private List<MagicTarget> mainTargets() {

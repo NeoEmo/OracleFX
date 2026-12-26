@@ -19,8 +19,10 @@ public final class ResourcePaths {
     public static final String CARDS_DIRECTORY = RESOURCE_ROOT + "cards/";
     public static final String DEFAULT_CURSOR_FILE = "default.png";
     public static final String INTERACTIVE_CURSOR_FILE = "interactive.png";
+    public static final String TEXT_CURSOR_FILE = "text.png";
     public static final String DEFAULT_CURSOR = CURSORS_DIRECTORY + DEFAULT_CURSOR_FILE;
     public static final String INTERACTIVE_CURSOR = CURSORS_DIRECTORY + INTERACTIVE_CURSOR_FILE;
+    public static final String TEXT_CURSOR = CURSORS_DIRECTORY + TEXT_CURSOR_FILE;
     public static final String MESSAGES_BUNDLE = "org.fxstudy.oraclefx.messages";
 
     private ResourcePaths() {

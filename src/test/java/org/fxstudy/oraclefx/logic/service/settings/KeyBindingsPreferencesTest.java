@@ -43,7 +43,8 @@ class KeyBindingsPreferencesTest {
             .withKey(KeyBindingAction.MAGIC_SLOT_3, KeyCode.DIGIT2)
             .withReplacedKey(KeyBindingAction.MAGIC_SLOT_4, KeyCode.TAB)
             .withKey(KeyBindingAction.BACK, KeyCode.B)
-            .withKey(KeyBindingAction.CONFIRM, KeyCode.F4);
+            .withKey(KeyBindingAction.CONFIRM, KeyCode.F4)
+            .withKey(KeyBindingAction.TOGGLE_FULLSCREEN, KeyCode.F10);
         KeyBindingsPreferences firstLaunch = new KeyBindingsPreferences(node);
 
         firstLaunch.save(selected);
@@ -167,7 +168,7 @@ class KeyBindingsPreferencesTest {
             String key = KeyBindingsPreferences.preferenceKey(action);
             Assertions.assertTrue(key.startsWith(KeyBindingsPreferences.KEY_PREFIX), key);
             Assertions.assertTrue(key.endsWith("." + action.code()), key);
-            Assertions.assertEquals(13, KeyBindingAction.values().length);
+            Assertions.assertEquals(14, KeyBindingAction.values().length);
             Assertions.assertTrue(keys.add(key), "duplicate preference key: " + key);
         }
         Assertions.assertThrows(NullPointerException.class, () -> KeyBindingsPreferences.preferenceKey(null));

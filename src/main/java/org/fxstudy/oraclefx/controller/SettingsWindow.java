@@ -8,6 +8,8 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.ResourceBundle;
+import javafx.application.Platform;
 import javafx.geometry.Bounds;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
@@ -28,6 +30,7 @@ import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
+import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
@@ -40,10 +43,14 @@ import javafx.stage.StageStyle;
 import javafx.stage.Window;
 import org.fxstudy.oraclefx.logic.service.i18n.InterfaceLanguage;
 import org.fxstudy.oraclefx.logic.service.i18n.Messages;
+import org.fxstudy.oraclefx.logic.service.settings.ApplicationSettings;
 import org.fxstudy.oraclefx.logic.service.settings.GraphicsSettings;
 import org.fxstudy.oraclefx.logic.service.settings.KeyBindings;
 import org.fxstudy.oraclefx.logic.service.settings.MusicTheme;
+import org.fxstudy.oraclefx.logic.service.settings.OracleVariant;
 import org.fxstudy.oraclefx.logic.service.settings.SoundSettings;
+import org.fxstudy.oraclefx.logic.service.settings.WindowMode;
+import org.fxstudy.oraclefx.resources.ResourcePaths;
 import org.fxstudy.oraclefx.ui.internal.AppCursors;
 import org.fxstudy.oraclefx.ui.internal.magic.KeyboardNavigationService;
 
@@ -86,6 +93,7 @@ public final class SettingsWindow {
     private static final String VOLUME_VALUE_STYLE_CLASS = "settings-volume-value";
     private static final String SLIDER_STYLE_CLASS = "settings-slider";
     private static final String SECTION_CAPTION_STYLE_CLASS = "settings-section-caption";
+    private static final String GRAPHICS_SECTION_STYLE_CLASS = "settings-section";
     private static final String FOOTER_STYLE_CLASS = "settings-window-footer";
     private static final String EXIT_BUTTON_STYLE_CLASS = "settings-exit-button";
     private static final String TAB_ID_PREFIX = "settings-tab-";
@@ -93,10 +101,36 @@ public final class SettingsWindow {
     private static final String LANGUAGE_ITEM_ID_PREFIX = "language-";
     private static final String THEME_ITEM_ID_PREFIX = "theme-";
     public static final String PARTICLES_TOGGLE_ID = "particlesToggle";
+    public static final String CARD_ANIMATIONS_TOGGLE_ID = "cardAnimationsToggle";
+    public static final String ORACLE_ANIMATIONS_TOGGLE_ID = "oracleAnimationsToggle";
+    public static final String MAGIC_BUTTON_FLOAT_TOGGLE_ID = "magicButtonFloatToggle";
+    public static final String SMOOTH_SCROLL_TOGGLE_ID = "smoothScrollToggle";
+    public static final String ANIMATIONS_SECTION_CAPTION_ID = "animationsSectionCaption";
+    public static final String ORACLE_SECTION_CAPTION_ID = "oracleSectionCaption";
+    public static final String ORACLE_VARIANT_FAST_ID = "oracleVariantFast";
+    public static final String ORACLE_VARIANT_DETAILED_ID = "oracleVariantDetailed";
+    public static final String MAGIC_BUTTONS_SECTION_CAPTION_ID = "magicButtonsSectionCaption";
     public static final String MAGIC_BUTTONS_TOGGLE_ID = "magicButtonsToggle";
     public static final String MAGIC_BUTTONS_SIZE_CAPTION_ID = "magicButtonsSizeCaption";
     public static final String MAGIC_BUTTONS_SIZE_SLIDER_ID = "magicButtonsSizeSlider";
     public static final String MAGIC_BUTTONS_SIZE_VALUE_ID = "magicButtonsSizeValue";
+    public static final String WINDOW_SECTION_CAPTION_ID = "windowSectionCaption";
+    public static final String WINDOW_MODE_MAXIMIZED_ID = "windowModeMaximized";
+    public static final String WINDOW_MODE_1280X720_ID = "windowMode1280x720";
+    public static final String WINDOW_MODE_1600X900_ID = "windowMode1600x900";
+    public static final String WINDOW_MODE_1920X1080_ID = "windowMode1920x1080";
+    public static final String WINDOW_MODE_FULLSCREEN_ID = "windowModeFullscreen";
+    public static final String TYPING_SPEED_CAPTION_ID = "typingSpeedCaption";
+    public static final String TYPING_SPEED_SLIDER_ID = "typingSpeedSlider";
+    public static final String TYPING_SPEED_VALUE_ID = "typingSpeedValue";
+    public static final String CLEAR_HISTORY_BUTTON_ID = "settings-clear-history-button";
+    public static final String CLEAR_HISTORY_CONFIRM_OVERLAY_ID = "settings-clear-history-confirm-overlay";
+    public static final String CLEAR_HISTORY_CONFIRM_TITLE_ID = "settings-clear-history-confirm-title";
+    public static final String CLEAR_HISTORY_CONFIRM_MESSAGE_ID = "settings-clear-history-confirm-message";
+    public static final String CLEAR_HISTORY_CONFIRM_BUTTON_ID = "settings-clear-history-confirm";
+    public static final String CLEAR_HISTORY_CANCEL_BUTTON_ID = "settings-clear-history-cancel";
+    public static final String CLEAR_HISTORY_CONFIRM_ACCEPT_ID = CLEAR_HISTORY_CONFIRM_BUTTON_ID;
+    public static final String CLEAR_HISTORY_CONFIRM_CANCEL_ID = CLEAR_HISTORY_CANCEL_BUTTON_ID;
     private static final String MUTE_ITEM_ID = "mute-toggle";
     private static final String ORACLE_SPEECH_ITEM_ID = "oracleSpeechToggle";
     private static final String MUSIC_THEME_CAPTION_ID = "musicThemeCaption";
@@ -107,10 +141,20 @@ public final class SettingsWindow {
     private static final String MUSIC_VOLUME_SLIDER_ID = "musicVolumeSlider";
     private static final String SFX_VOLUME_SLIDER_ID = "sfxVolumeSlider";
     private static final String LANGUAGE_CAPTION_ID = "settings-language-caption";
+    private static final String ANIMATIONS_SECTION_LABEL_KEY = "settings.graphics.section.animations";
+    private static final String ORACLE_SECTION_LABEL_KEY = "settings.graphics.section.oracle";
+    private static final String ORACLE_VARIANT_FAST_LABEL_KEY = "settings.graphics.oracleVariant.fast";
+    private static final String ORACLE_VARIANT_DETAILED_LABEL_KEY = "settings.graphics.oracleVariant.detailed";
+    private static final String MAGIC_BUTTONS_SECTION_LABEL_KEY = "settings.graphics.section.magicButtons";
+    private static final String WINDOW_SECTION_LABEL_KEY = "settings.graphics.section.window";
+    private static final String CARD_ANIMATIONS_LABEL_KEY = "settings.graphics.cardAnimations";
+    private static final String ORACLE_ANIMATIONS_LABEL_KEY = "settings.graphics.oracleAnimations";
+    private static final String MAGIC_BUTTON_FLOAT_LABEL_KEY = "settings.graphics.magicButtonFloat";
+    private static final String SMOOTH_SCROLL_LABEL_KEY = "settings.graphics.smoothScroll";
     private static final String TAB_HEADER_STYLE_CLASS = "tab";
     private static final String TAB_HEADER_FOCUS_PROPERTY = "oraclefx.settings.tabHeaderFocusInstalled";
     private static final double WINDOW_WIDTH = 680.0;
-    private static final double WINDOW_HEIGHT = 620.0;
+    private static final double WINDOW_HEIGHT = 680.0;
     private static final double MIN_WINDOW_WIDTH = 600.0;
     private static final double MIN_WINDOW_HEIGHT = 440.0;
     private static final double CLOSE_BUTTON_DIAMETER = 32.0;
@@ -120,6 +164,8 @@ public final class SettingsWindow {
     private static final double VOLUME_MAJOR_TICK_UNIT = 25.0;
     private static final double MAGIC_BUTTON_SIZE_BLOCK_INCREMENT = 5.0;
     private static final double MAGIC_BUTTON_SIZE_MAJOR_TICK_UNIT = 20.0;
+    private static final double TYPING_SPEED_BLOCK_INCREMENT = 5.0;
+    private static final double TYPING_SPEED_MAJOR_TICK_UNIT = 20.0;
     private static final double VOLUME_SLIDER_PREF_WIDTH = 240.0;
     private static final double VOLUME_VALUE_MIN_WIDTH = 44.0;
     private static final double VOLUME_ROW_SPACING = 8.0;
@@ -137,8 +183,12 @@ public final class SettingsWindow {
     private final Map<SettingsTab, Node> tabHeaderNodes = new EnumMap<>(SettingsTab.class);
     private final Map<InterfaceLanguage, RadioButton> languageButtons = new EnumMap<>(InterfaceLanguage.class);
     private final Map<MusicTheme, RadioButton> themeButtons = new EnumMap<>(MusicTheme.class);
+    private final Map<OracleVariant, RadioButton> oracleVariantButtons = new EnumMap<>(OracleVariant.class);
+    private final Map<WindowMode, RadioButton> windowModeButtons = new EnumMap<>(WindowMode.class);
     private final ToggleGroup languageToggleGroup = new ToggleGroup();
     private final ToggleGroup musicThemeToggleGroup = new ToggleGroup();
+    private final ToggleGroup oracleVariantToggleGroup = new ToggleGroup();
+    private final ToggleGroup windowModeToggleGroup = new ToggleGroup();
     private final Label musicThemeCaption;
     private final Label musicVolumeCaption;
     private final Label sfxVolumeCaption;
@@ -149,16 +199,34 @@ public final class SettingsWindow {
     private final CheckBox muteCheckBox;
     private final CheckBox oracleSpeechCheckBox;
     private final CheckBox particlesCheckBox;
+    private final CheckBox cardAnimationsCheckBox;
+    private final CheckBox oracleAnimationsCheckBox;
+    private final CheckBox magicButtonFloatCheckBox;
+    private final CheckBox smoothScrollCheckBox;
+    private final Label animationsSectionCaption;
+    private final Label oracleSectionCaption;
+    private final Label magicButtonsSectionCaption;
+    private final Label windowSectionCaption;
     private final CheckBox magicButtonsCheckBox;
     private final Label magicButtonsSizeCaption;
     private final Label magicButtonsSizeValue;
     private final Slider magicButtonsSizeSlider;
     private final Label languageCaption;
+    private final Label typingSpeedCaption;
+    private final Label typingSpeedValue;
+    private final Slider typingSpeedSlider;
+    private final Button clearHistoryButton;
+    private final StackPane clearHistoryConfirmOverlay;
+    private final Label clearHistoryConfirmTitle;
+    private final Label clearHistoryConfirmMessage;
+    private final Button clearHistoryConfirmButton;
+    private final Button clearHistoryCancelButton;
     private final Button exitButton;
     private final KeyBindingsPanel keyBindingsPanel;
     private boolean ownerInitialized;
     private boolean positionInitialized;
     private boolean isRefreshing;
+    private boolean isConfirmingClearHistory;
     private double dragOffsetX;
     private double dragOffsetY;
     private Runnable onHidden = () -> {};
@@ -167,14 +235,18 @@ public final class SettingsWindow {
             SettingsWindowActions actions,
             SoundSettings initialSettings,
             GraphicsSettings initialGraphicsSettings,
+            ApplicationSettings initialApplicationSettings,
             KeyBindings initialKeyBindings,
             InterfaceLanguage initialLanguage
     ) {
         this.actions = Objects.requireNonNull(actions, "actions");
         GraphicsSettings graphicsSettings = Objects.requireNonNull(initialGraphicsSettings, "initialGraphicsSettings");
+        ApplicationSettings applicationSettings =
+                Objects.requireNonNull(initialApplicationSettings, "initialApplicationSettings");
         Messages initialMessages = new Messages(Objects.requireNonNull(initialLanguage, "initialLanguage"));
         KeyBindingsActions panelActions = actions::onKeyBindingsChanged;
         this.keyBindingsPanel = new KeyBindingsPanel(panelActions, initialMessages, initialKeyBindings);
+        this.keyBindingsPanel.setSmoothScrollEnabled(graphicsSettings.smoothScrollEnabled());
         SoundSettings soundSettings = Objects.requireNonNull(initialSettings, "initialSettings");
         root = new VBox();
         root.getStyleClass().add(WINDOW_STYLE_CLASS);
@@ -235,12 +307,40 @@ public final class SettingsWindow {
         languageCaption = new Label();
         languageCaption.setId(LANGUAGE_CAPTION_ID);
         languageCaption.getStyleClass().add(SECTION_CAPTION_STYLE_CLASS);
+        animationsSectionCaption = createSectionCaption(ANIMATIONS_SECTION_CAPTION_ID);
+        oracleSectionCaption = createSectionCaption(ORACLE_SECTION_CAPTION_ID);
+        magicButtonsSectionCaption = createSectionCaption(MAGIC_BUTTONS_SECTION_CAPTION_ID);
+        windowSectionCaption = createSectionCaption(WINDOW_SECTION_CAPTION_ID);
         particlesCheckBox = new CheckBox();
         particlesCheckBox.setId(PARTICLES_TOGGLE_ID);
         particlesCheckBox.getStyleClass().add(CHECK_STYLE_CLASS);
         particlesCheckBox.setSelected(graphicsSettings.particlesEnabled());
         particlesCheckBox.setOnAction(event -> actions.onParticlesToggleRequested());
         AppCursors.applyInteractiveCursor(particlesCheckBox);
+        cardAnimationsCheckBox = new CheckBox();
+        cardAnimationsCheckBox.setId(CARD_ANIMATIONS_TOGGLE_ID);
+        cardAnimationsCheckBox.getStyleClass().add(CHECK_STYLE_CLASS);
+        cardAnimationsCheckBox.setSelected(graphicsSettings.cardAnimationsEnabled());
+        cardAnimationsCheckBox.setOnAction(event -> actions.onCardAnimationsToggleRequested());
+        AppCursors.applyInteractiveCursor(cardAnimationsCheckBox);
+        oracleAnimationsCheckBox = new CheckBox();
+        oracleAnimationsCheckBox.setId(ORACLE_ANIMATIONS_TOGGLE_ID);
+        oracleAnimationsCheckBox.getStyleClass().add(CHECK_STYLE_CLASS);
+        oracleAnimationsCheckBox.setSelected(graphicsSettings.oracleAnimationsEnabled());
+        oracleAnimationsCheckBox.setOnAction(event -> actions.onOracleAnimationsToggleRequested());
+        AppCursors.applyInteractiveCursor(oracleAnimationsCheckBox);
+        magicButtonFloatCheckBox = new CheckBox();
+        magicButtonFloatCheckBox.setId(MAGIC_BUTTON_FLOAT_TOGGLE_ID);
+        magicButtonFloatCheckBox.getStyleClass().add(CHECK_STYLE_CLASS);
+        magicButtonFloatCheckBox.setSelected(graphicsSettings.magicButtonFloatEnabled());
+        magicButtonFloatCheckBox.setOnAction(event -> actions.onMagicButtonFloatToggleRequested());
+        AppCursors.applyInteractiveCursor(magicButtonFloatCheckBox);
+        smoothScrollCheckBox = new CheckBox();
+        smoothScrollCheckBox.setId(SMOOTH_SCROLL_TOGGLE_ID);
+        smoothScrollCheckBox.getStyleClass().add(CHECK_STYLE_CLASS);
+        smoothScrollCheckBox.setSelected(graphicsSettings.smoothScrollEnabled());
+        smoothScrollCheckBox.setOnAction(event -> actions.onSmoothScrollToggleRequested());
+        AppCursors.applyInteractiveCursor(smoothScrollCheckBox);
         magicButtonsCheckBox = new CheckBox();
         magicButtonsCheckBox.setId(MAGIC_BUTTONS_TOGGLE_ID);
         magicButtonsCheckBox.getStyleClass().add(CHECK_STYLE_CLASS);
@@ -264,6 +364,63 @@ public final class SettingsWindow {
             .valueProperty()
             .addListener((observable, oldValue, newValue) -> notifyMagicButtonsSizeChanged(newValue.doubleValue()));
         AppCursors.applyInteractiveCursor(magicButtonsSizeSlider);
+        typingSpeedCaption = createVolumeCaption(TYPING_SPEED_CAPTION_ID);
+        typingSpeedValue = createVolumeValue(TYPING_SPEED_VALUE_ID);
+        typingSpeedSlider = new Slider(
+                ApplicationSettings.MIN_TYPING_FRAME_MILLIS,
+                ApplicationSettings.MAX_TYPING_FRAME_MILLIS,
+                applicationSettings.typingFrameMillis()
+        );
+        typingSpeedSlider.setId(TYPING_SPEED_SLIDER_ID);
+        typingSpeedSlider.setBlockIncrement(TYPING_SPEED_BLOCK_INCREMENT);
+        typingSpeedSlider.setMajorTickUnit(TYPING_SPEED_MAJOR_TICK_UNIT);
+        typingSpeedSlider.setMinorTickCount(0);
+        typingSpeedSlider.setPrefWidth(VOLUME_SLIDER_PREF_WIDTH);
+        typingSpeedSlider.getStyleClass().add(SLIDER_STYLE_CLASS);
+        typingSpeedSlider
+            .valueProperty()
+            .addListener((observable, oldValue, newValue) -> notifyTypingSpeedChanged(newValue.doubleValue()));
+        AppCursors.applyInteractiveCursor(typingSpeedSlider);
+        clearHistoryButton = new Button();
+        clearHistoryButton.setId(CLEAR_HISTORY_BUTTON_ID);
+        clearHistoryButton.getStyleClass().add("settings-clear-history-button");
+        clearHistoryButton.setMaxWidth(Double.MAX_VALUE);
+        clearHistoryButton.setOnAction(event -> showClearHistoryConfirmation());
+        AppCursors.applyInteractiveCursor(clearHistoryButton);
+        clearHistoryConfirmTitle = new Label();
+        clearHistoryConfirmTitle.setId(CLEAR_HISTORY_CONFIRM_TITLE_ID);
+        clearHistoryConfirmTitle.getStyleClass().add("settings-confirm-title");
+        clearHistoryConfirmTitle.setMaxWidth(Double.MAX_VALUE);
+        clearHistoryConfirmMessage = new Label();
+        clearHistoryConfirmMessage.setId(CLEAR_HISTORY_CONFIRM_MESSAGE_ID);
+        clearHistoryConfirmMessage.getStyleClass().add("settings-confirm-message");
+        clearHistoryConfirmMessage.setWrapText(true);
+        clearHistoryConfirmMessage.setMaxWidth(380.0);
+        clearHistoryCancelButton = new Button();
+        clearHistoryCancelButton.setId(CLEAR_HISTORY_CANCEL_BUTTON_ID);
+        clearHistoryCancelButton.getStyleClass().add("settings-confirm-cancel");
+        clearHistoryCancelButton.setOnAction(event -> cancelClearHistoryConfirmation());
+        AppCursors.applyInteractiveCursor(clearHistoryCancelButton);
+        clearHistoryConfirmButton = new Button();
+        clearHistoryConfirmButton.setId(CLEAR_HISTORY_CONFIRM_BUTTON_ID);
+        clearHistoryConfirmButton.getStyleClass().add("settings-confirm-accept");
+        clearHistoryConfirmButton.setOnAction(event -> confirmClearHistory());
+        AppCursors.applyInteractiveCursor(clearHistoryConfirmButton);
+        HBox clearHistoryConfirmButtons = new HBox(10.0, clearHistoryCancelButton, clearHistoryConfirmButton);
+        clearHistoryConfirmButtons.setAlignment(Pos.CENTER_RIGHT);
+        clearHistoryConfirmButtons.getStyleClass().add("settings-confirm-buttons");
+        VBox clearHistoryConfirmCard =
+                new VBox(12.0, clearHistoryConfirmTitle, clearHistoryConfirmMessage, clearHistoryConfirmButtons);
+        clearHistoryConfirmCard.getStyleClass().add("settings-confirm-card");
+        clearHistoryConfirmCard.setMaxWidth(440.0);
+        clearHistoryConfirmCard.setMaxHeight(Region.USE_PREF_SIZE);
+        clearHistoryConfirmOverlay = new StackPane(clearHistoryConfirmCard);
+        clearHistoryConfirmOverlay.setId(CLEAR_HISTORY_CONFIRM_OVERLAY_ID);
+        clearHistoryConfirmOverlay.getStyleClass().add("settings-confirm-overlay");
+        clearHistoryConfirmOverlay.setMaxSize(Double.MAX_VALUE, Double.MAX_VALUE);
+        clearHistoryConfirmOverlay.setVisible(false);
+        clearHistoryConfirmOverlay.setManaged(false);
+        StackPane.setAlignment(clearHistoryConfirmCard, Pos.CENTER);
         exitButton = new Button();
         exitButton.setId(EXIT_BUTTON_ID);
         exitButton.getStyleClass().add(EXIT_BUTTON_STYLE_CLASS);
@@ -284,8 +441,12 @@ public final class SettingsWindow {
         exitButton.setMaxWidth(Double.MAX_VALUE);
         HBox.setHgrow(exitButton, Priority.ALWAYS);
         footer.getChildren().add(exitButton);
-        VBox.setVgrow(tabPane, Priority.ALWAYS);
-        root.getChildren().addAll(headerBar, tabPane, footer);
+        tabPane.setMaxSize(Double.MAX_VALUE, Double.MAX_VALUE);
+        StackPane tabStack = new StackPane(tabPane, clearHistoryConfirmOverlay);
+        tabStack.getStyleClass().add("settings-tab-stack");
+        tabStack.setMaxSize(Double.MAX_VALUE, Double.MAX_VALUE);
+        VBox.setVgrow(tabStack, Priority.ALWAYS);
+        root.getChildren().addAll(headerBar, tabStack, footer);
         scene = new Scene(root);
         scene.setFill(Color.TRANSPARENT);
         AppCursors.applyDefaultCursor(scene);
@@ -317,7 +478,17 @@ public final class SettingsWindow {
         stage.setMinHeight(MIN_WINDOW_HEIGHT);
         stage.setOnCloseRequest(event -> hide());
         SettingsKeyboardContext keyboardContext = new SettingsKeyboardContext(this, keyBindingsPanel);
-        new KeyboardNavigationService(scene, keyBindingsPanel::keyBindings, slotIndex -> false, keyboardContext::focusTargets, keyboardContext::handleBack, keyboardContext::handleConfirm, event -> keyBindingsPanel.isCapturing());
+        new KeyboardNavigationService(scene, keyBindingsPanel::keyBindings, slotIndex -> false, () -> isConfirmingClearHistory()
+                ? clearHistoryConfirmFocusTargets()
+                : keyboardContext.focusTargets(), () -> handleKeyboardBack(keyboardContext), keyboardContext::handleConfirm, event -> keyBindingsPanel.isCapturing());
+    }
+
+    private boolean handleKeyboardBack(SettingsKeyboardContext keyboardContext) {
+        if (isConfirmingClearHistory()) {
+            cancelClearHistoryConfirmation();
+            return true;
+        }
+        return keyboardContext.handleBack();
     }
 
     public void show(Window owner) {
@@ -343,6 +514,7 @@ public final class SettingsWindow {
     }
 
     public void hide() {
+        resetClearHistoryConfirmation();
         keyBindingsPanel.cancelPendingInteraction();
         if (stage.isShowing()) {
             stage.hide();
@@ -356,6 +528,60 @@ public final class SettingsWindow {
 
     void setOnHidden(Runnable listener) {
         onHidden = Objects.requireNonNull(listener, "listener");
+    }
+
+    boolean isConfirmingClearHistory() {
+        return isConfirmingClearHistory;
+    }
+
+    List<Node> clearHistoryConfirmFocusTargets() {
+        if (!isConfirmingClearHistory) {
+            return List.of();
+        }
+        return List.of(clearHistoryCancelButton, clearHistoryConfirmButton);
+    }
+
+    void cancelClearHistoryConfirmation() {
+        if (!isConfirmingClearHistory) {
+            return;
+        }
+        resetClearHistoryConfirmation();
+        if (stage.isShowing() && clearHistoryButton.getScene() != null) {
+            clearHistoryButton.requestFocus();
+        }
+    }
+
+    private void showClearHistoryConfirmation() {
+        isConfirmingClearHistory = true;
+        clearHistoryConfirmOverlay.setVisible(true);
+        clearHistoryConfirmOverlay.setManaged(true);
+        if (stage.isShowing()) {
+            root.applyCss();
+            root.layout();
+        }
+        clearHistoryCancelButton.requestFocus();
+        Platform.runLater(() -> {
+            if (isConfirmingClearHistory) {
+                clearHistoryCancelButton.requestFocus();
+            }
+        });
+    }
+
+    private void confirmClearHistory() {
+        if (!isConfirmingClearHistory) {
+            return;
+        }
+        resetClearHistoryConfirmation();
+        actions.onClearHistoryRequested();
+        if (stage.isShowing() && clearHistoryButton.getScene() != null) {
+            clearHistoryButton.requestFocus();
+        }
+    }
+
+    private void resetClearHistoryConfirmation() {
+        isConfirmingClearHistory = false;
+        clearHistoryConfirmOverlay.setVisible(false);
+        clearHistoryConfirmOverlay.setManaged(false);
     }
 
     public boolean isShowing() {
@@ -409,7 +635,17 @@ public final class SettingsWindow {
         if (node != null) {
             return node;
         }
-        return keyBindingsPanel.nodeById(nodeId);
+        node = keyBindingsPanel.nodeById(nodeId);
+        if (node != null) {
+            return node;
+        }
+        for (VBox content : tabContents.values()) {
+            node = content.lookup("#" + nodeId);
+            if (node != null) {
+                return node;
+            }
+        }
+        return null;
     }
 
     public void selectTab(SettingsTab tab) {
@@ -437,12 +673,14 @@ public final class SettingsWindow {
             InterfaceLanguage language,
             SoundSettings soundSettings,
             GraphicsSettings graphicsSettings,
+            ApplicationSettings applicationSettings,
             KeyBindings keyBindings
     ) {
         Objects.requireNonNull(messages, "messages");
         Objects.requireNonNull(language, "language");
         Objects.requireNonNull(soundSettings, "soundSettings");
         Objects.requireNonNull(graphicsSettings, "graphicsSettings");
+        Objects.requireNonNull(applicationSettings, "applicationSettings");
         Objects.requireNonNull(keyBindings, "keyBindings");
         stage.setTitle(messages.settingsWindowTitle());
         headerLabel.setText(messages.settingsWindowTitle());
@@ -461,9 +699,29 @@ public final class SettingsWindow {
         muteCheckBox.setText(messages.muteLabel());
         oracleSpeechCheckBox.setText(messages.oracleSpeechLabel());
         languageCaption.setText(messages.languageLabel());
+        typingSpeedCaption.setText(messages.typingSpeedLabel());
         particlesCheckBox.setText(messages.particlesLabel());
+        cardAnimationsCheckBox.setText(localizedText(language, CARD_ANIMATIONS_LABEL_KEY));
+        oracleAnimationsCheckBox.setText(localizedText(language, ORACLE_ANIMATIONS_LABEL_KEY));
+        magicButtonFloatCheckBox.setText(localizedText(language, MAGIC_BUTTON_FLOAT_LABEL_KEY));
+        smoothScrollCheckBox.setText(localizedText(language, SMOOTH_SCROLL_LABEL_KEY));
+        animationsSectionCaption.setText(localizedText(language, ANIMATIONS_SECTION_LABEL_KEY));
+        oracleSectionCaption.setText(localizedText(language, ORACLE_SECTION_LABEL_KEY));
+        for (Map.Entry<OracleVariant, RadioButton> entry : oracleVariantButtons.entrySet()) {
+            entry.getValue().setText(localizedText(language, oracleVariantLabelKey(entry.getKey())));
+        }
+        magicButtonsSectionCaption.setText(localizedText(language, MAGIC_BUTTONS_SECTION_LABEL_KEY));
         magicButtonsCheckBox.setText(messages.magicButtonsLabel());
         magicButtonsSizeCaption.setText(messages.magicButtonsSizeLabel());
+        windowSectionCaption.setText(localizedText(language, WINDOW_SECTION_LABEL_KEY));
+        for (Map.Entry<WindowMode, RadioButton> entry : windowModeButtons.entrySet()) {
+            entry.getValue().setText(messages.windowModeLabel(entry.getKey()));
+        }
+        clearHistoryButton.setText(messages.clearHistoryLabel());
+        clearHistoryConfirmTitle.setText(messages.clearHistoryConfirmTitle());
+        clearHistoryConfirmMessage.setText(messages.clearHistoryConfirmMessage());
+        clearHistoryConfirmButton.setText(messages.clearHistoryConfirmAcceptLabel());
+        clearHistoryCancelButton.setText(messages.clearHistoryConfirmCancelLabel());
         keyBindingsPanel.refresh(messages, keyBindings);
         exitButton.setText(messages.exitLabel());
         refreshLanguageSelection(language);
@@ -471,17 +729,26 @@ public final class SettingsWindow {
         refreshMuteSelection(soundSettings.muted());
         refreshOracleSpeechToggle(soundSettings.oracleSpeechEnabled());
         refreshParticlesSelection(graphicsSettings.particlesEnabled());
+        refreshCardAnimationsSelection(graphicsSettings.cardAnimationsEnabled());
+        refreshOracleAnimationsSelection(graphicsSettings.oracleAnimationsEnabled());
+        refreshMagicButtonFloatSelection(graphicsSettings.magicButtonFloatEnabled());
+        refreshSmoothScrollSelection(graphicsSettings.smoothScrollEnabled());
+        refreshOracleVariantSelection(graphicsSettings.oracleVariant());
+        refreshWindowModeSelection(graphicsSettings.windowMode());
         refreshMagicButtonsSelection(graphicsSettings.magicButtonsVisible());
+        keyBindingsPanel.setSmoothScrollEnabled(graphicsSettings.smoothScrollEnabled());
         refreshVolumeValueLabels(messages, soundSettings);
         isRefreshing = true;
         try {
             musicVolumeSlider.setValue(soundSettings.musicVolumePercent());
             sfxVolumeSlider.setValue(soundSettings.sfxVolumePercent());
             magicButtonsSizeSlider.setValue(graphicsSettings.magicButtonsSizePercent());
+            typingSpeedSlider.setValue(applicationSettings.typingFrameMillis());
         } finally {
             isRefreshing = false;
         }
         refreshMagicButtonsSize(messages, graphicsSettings.magicButtonsSizePercent());
+        refreshTypingSpeed(messages, applicationSettings.typingFrameMillis());
         if (stage.isShowing()) {
             relayoutContent();
         }
@@ -514,6 +781,40 @@ public final class SettingsWindow {
         particlesCheckBox.setSelected(particlesEnabled);
     }
 
+    void refreshCardAnimationsSelection(boolean cardAnimationsEnabled) {
+        cardAnimationsCheckBox.setSelected(cardAnimationsEnabled);
+    }
+
+    void refreshOracleAnimationsSelection(boolean oracleAnimationsEnabled) {
+        oracleAnimationsCheckBox.setSelected(oracleAnimationsEnabled);
+    }
+
+    void refreshMagicButtonFloatSelection(boolean magicButtonFloatEnabled) {
+        magicButtonFloatCheckBox.setSelected(magicButtonFloatEnabled);
+    }
+
+    void refreshSmoothScrollSelection(boolean smoothScrollEnabled) {
+        smoothScrollCheckBox.setSelected(smoothScrollEnabled);
+    }
+
+    void refreshOracleVariantSelection(OracleVariant oracleVariant) {
+        Objects.requireNonNull(oracleVariant, "oracleVariant");
+        for (Map.Entry<OracleVariant, RadioButton> entry : oracleVariantButtons.entrySet()) {
+            entry.getValue().setSelected(entry.getKey() == oracleVariant);
+        }
+    }
+
+    public void refreshWindowModeSelection(WindowMode windowMode) {
+        Objects.requireNonNull(windowMode, "windowMode");
+        for (Map.Entry<WindowMode, RadioButton> entry : windowModeButtons.entrySet()) {
+            entry.getValue().setSelected(entry.getKey() == windowMode);
+        }
+    }
+
+    void setSmoothScrollEnabled(boolean smoothScrollEnabled) {
+        keyBindingsPanel.setSmoothScrollEnabled(smoothScrollEnabled);
+    }
+
     void refreshMagicButtonsSelection(boolean magicButtonsVisible) {
         magicButtonsCheckBox.setSelected(magicButtonsVisible);
     }
@@ -525,6 +826,19 @@ public final class SettingsWindow {
             isRefreshing = true;
             try {
                 magicButtonsSizeSlider.setValue(sizePercent);
+            } finally {
+                isRefreshing = false;
+            }
+        }
+    }
+
+    void refreshTypingSpeed(Messages messages, int frameMillis) {
+        Objects.requireNonNull(messages, "messages");
+        typingSpeedValue.setText(messages.typingSpeedValue(frameMillis));
+        if (Math.abs(typingSpeedSlider.getValue() - frameMillis) > 0.01) {
+            isRefreshing = true;
+            try {
+                typingSpeedSlider.setValue(frameMillis);
             } finally {
                 isRefreshing = false;
             }
@@ -587,14 +901,25 @@ public final class SettingsWindow {
             }
             case GRAPHICS -> {
                 focusTargets.add(particlesCheckBox);
+                focusTargets.add(cardAnimationsCheckBox);
+                focusTargets.add(oracleAnimationsCheckBox);
+                focusTargets.add(magicButtonFloatCheckBox);
+                focusTargets.add(smoothScrollCheckBox);
+                focusTargets.add(oracleVariantButtons.get(OracleVariant.FAST));
+                focusTargets.add(oracleVariantButtons.get(OracleVariant.DETAILED));
                 focusTargets.add(magicButtonsCheckBox);
                 focusTargets.add(magicButtonsSizeSlider);
+                for (WindowMode windowMode : WindowMode.values()) {
+                    focusTargets.add(windowModeButtons.get(windowMode));
+                }
             }
             case CONTROLS -> focusTargets.addAll(keyBindingsPanel.focusTargets());
             case APPLICATION -> {
                 for (InterfaceLanguage language : InterfaceLanguage.values()) {
                     focusTargets.add(languageButtons.get(language));
                 }
+                focusTargets.add(typingSpeedSlider);
+                focusTargets.add(clearHistoryButton);
             }
         }
         return List.copyOf(focusTargets);
@@ -646,11 +971,92 @@ public final class SettingsWindow {
     }
 
     private void populateGraphicsTab(VBox content) {
-        content.getChildren().add(particlesCheckBox);
-        content.getChildren().add(magicButtonsCheckBox);
-        content.getChildren().add(
-                createVolumeControl(magicButtonsSizeCaption, magicButtonsSizeSlider, magicButtonsSizeValue)
-        );
+        content
+            .getChildren()
+            .add(
+                    createGraphicsSection(
+                            animationsSectionCaption,
+                            particlesCheckBox,
+                            cardAnimationsCheckBox,
+                            oracleAnimationsCheckBox,
+                            magicButtonFloatCheckBox,
+                            smoothScrollCheckBox
+                    )
+            );
+        createOracleVariantButtons();
+        content
+            .getChildren()
+            .add(
+                    createGraphicsSection(
+                            oracleSectionCaption,
+                            oracleVariantButtons.get(OracleVariant.FAST),
+                            oracleVariantButtons.get(OracleVariant.DETAILED)
+                    )
+            );
+        content
+            .getChildren()
+            .add(
+                    createGraphicsSection(
+                            magicButtonsSectionCaption,
+                            magicButtonsCheckBox,
+                            createVolumeControl(magicButtonsSizeCaption, magicButtonsSizeSlider, magicButtonsSizeValue)
+                    )
+            );
+        createWindowModeButtons();
+        content
+            .getChildren()
+            .add(
+                    createGraphicsSection(
+                            windowSectionCaption,
+                            windowModeButtons.get(WindowMode.MAXIMIZED),
+                            windowModeButtons.get(WindowMode.WINDOW_1280x720),
+                            windowModeButtons.get(WindowMode.WINDOW_1600x900),
+                            windowModeButtons.get(WindowMode.WINDOW_1920x1080),
+                            windowModeButtons.get(WindowMode.FULLSCREEN)
+                    )
+            );
+    }
+
+    private void createWindowModeButtons() {
+        for (WindowMode windowMode : WindowMode.values()) {
+            RadioButton button = createRadioButton(windowModeButtonId(windowMode));
+            button.setToggleGroup(windowModeToggleGroup);
+            button.setOnAction(event -> actions.onWindowModeSelected(windowMode));
+            windowModeButtons.put(windowMode, button);
+        }
+    }
+
+    private static String windowModeButtonId(WindowMode windowMode) {
+        return switch (windowMode) {
+            case MAXIMIZED -> WINDOW_MODE_MAXIMIZED_ID;
+            case WINDOW_1280x720 -> WINDOW_MODE_1280X720_ID;
+            case WINDOW_1600x900 -> WINDOW_MODE_1600X900_ID;
+            case WINDOW_1920x1080 -> WINDOW_MODE_1920X1080_ID;
+            case FULLSCREEN -> WINDOW_MODE_FULLSCREEN_ID;
+        };
+    }
+
+    private void createOracleVariantButtons() {
+        for (OracleVariant variant : OracleVariant.values()) {
+            RadioButton button = createRadioButton(oracleVariantButtonId(variant));
+            button.setToggleGroup(oracleVariantToggleGroup);
+            button.setOnAction(event -> actions.onOracleVariantSelected(variant));
+            oracleVariantButtons.put(variant, button);
+        }
+    }
+
+    private static String oracleVariantButtonId(OracleVariant variant) {
+        return switch (variant) {
+            case FAST -> ORACLE_VARIANT_FAST_ID;
+            case DETAILED -> ORACLE_VARIANT_DETAILED_ID;
+        };
+    }
+
+    private static String oracleVariantLabelKey(OracleVariant variant) {
+        return switch (variant) {
+            case FAST -> ORACLE_VARIANT_FAST_LABEL_KEY;
+            case DETAILED -> ORACLE_VARIANT_DETAILED_LABEL_KEY;
+        };
     }
 
     private void populateApplicationTab(VBox content) {
@@ -662,6 +1068,8 @@ public final class SettingsWindow {
             languageButtons.put(language, button);
             content.getChildren().add(button);
         }
+        content.getChildren().add(createVolumeControl(typingSpeedCaption, typingSpeedSlider, typingSpeedValue));
+        content.getChildren().add(clearHistoryButton);
     }
 
     private RadioButton createRadioButton(String buttonId) {
@@ -670,6 +1078,21 @@ public final class SettingsWindow {
         button.getStyleClass().add(RADIO_STYLE_CLASS);
         AppCursors.applyInteractiveCursor(button);
         return button;
+    }
+
+    private Label createSectionCaption(String captionId) {
+        Label caption = new Label();
+        caption.setId(captionId);
+        caption.getStyleClass().add(SECTION_CAPTION_STYLE_CLASS);
+        return caption;
+    }
+
+    private VBox createGraphicsSection(Label caption, Node... controls) {
+        VBox section = new VBox();
+        section.getStyleClass().add(GRAPHICS_SECTION_STYLE_CLASS);
+        section.getChildren().add(caption);
+        section.getChildren().addAll(controls);
+        return section;
     }
 
     private Label createVolumeCaption(String captionId) {
@@ -723,6 +1146,12 @@ public final class SettingsWindow {
     private void notifyMagicButtonsSizeChanged(double sizePercent) {
         if (!isRefreshing) {
             actions.onMagicButtonsSizeChanged(sizePercent);
+        }
+    }
+
+    private void notifyTypingSpeedChanged(double frameMillis) {
+        if (!isRefreshing) {
+            actions.onTypingSpeedChanged(frameMillis);
         }
     }
 
@@ -817,6 +1246,11 @@ public final class SettingsWindow {
         }
         stage.setX(event.getScreenX() + dragOffsetX);
         stage.setY(event.getScreenY() + dragOffsetY);
+    }
+
+    private static String localizedText(InterfaceLanguage language, String key) {
+        Locale locale = language == InterfaceLanguage.EN ? Locale.ENGLISH : Locale.ROOT;
+        return ResourceBundle.getBundle(ResourcePaths.MESSAGES_BUNDLE, locale).getString(key);
     }
 
     private static SVGPath createCloseIcon() {

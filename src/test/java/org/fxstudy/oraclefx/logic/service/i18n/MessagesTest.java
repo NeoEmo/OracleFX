@@ -5,9 +5,11 @@ import java.util.Locale;
 import java.util.ResourceBundle;
 import java.util.Set;
 import org.fxstudy.oraclefx.logic.model.deck.DeckKind;
+import org.fxstudy.oraclefx.logic.model.prediction.SpreadSize;
 import org.fxstudy.oraclefx.logic.service.link.ExternalLink;
 import org.fxstudy.oraclefx.logic.service.settings.KeyBindingAction;
 import org.fxstudy.oraclefx.logic.service.settings.MusicTheme;
+import org.fxstudy.oraclefx.logic.service.settings.WindowMode;
 import org.fxstudy.oraclefx.resources.ResourcePaths;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
@@ -112,6 +114,14 @@ class MessagesTest {
         Assertions.assertEquals("Application", english.settingsApplicationTabLabel());
         Assertions.assertEquals("Язык интерфейса", russian.languageLabel());
         Assertions.assertEquals("Interface language", english.languageLabel());
+        Assertions.assertEquals("Скорость печати", russian.typingSpeedLabel());
+        Assertions.assertEquals("Typing speed", english.typingSpeedLabel());
+        Assertions.assertEquals("50 мс", russian.typingSpeedValue(50));
+        Assertions.assertEquals("10 мс", russian.typingSpeedValue(10));
+        Assertions.assertEquals("100 мс", russian.typingSpeedValue(100));
+        Assertions.assertEquals("50 ms", english.typingSpeedValue(50));
+        Assertions.assertEquals("10 ms", english.typingSpeedValue(10));
+        Assertions.assertEquals("100 ms", english.typingSpeedValue(100));
         Assertions.assertEquals("Речь Оракула", russian.oracleSpeechLabel());
         Assertions.assertEquals("Oracle speech", english.oracleSpeechLabel());
     }
@@ -123,6 +133,104 @@ class MessagesTest {
 
         Assertions.assertEquals("Частицы", russian.particlesLabel());
         Assertions.assertEquals("Particles", english.particlesLabel());
+    }
+
+    @Test
+    void exposesLocalizedWindowModeStrings() {
+        Messages russian = new Messages(InterfaceLanguage.RU);
+        Messages english = new Messages(InterfaceLanguage.EN);
+
+        Assertions.assertEquals("Максимизировано", russian.windowModeLabel(WindowMode.MAXIMIZED));
+        Assertions.assertEquals("1280×720", russian.windowModeLabel(WindowMode.WINDOW_1280x720));
+        Assertions.assertEquals("1600×900", russian.windowModeLabel(WindowMode.WINDOW_1600x900));
+        Assertions.assertEquals("1920×1080", russian.windowModeLabel(WindowMode.WINDOW_1920x1080));
+        Assertions.assertEquals("Полный экран", russian.windowModeLabel(WindowMode.FULLSCREEN));
+        Assertions.assertEquals("Maximized", english.windowModeLabel(WindowMode.MAXIMIZED));
+        Assertions.assertEquals("1280×720", english.windowModeLabel(WindowMode.WINDOW_1280x720));
+        Assertions.assertEquals("1600×900", english.windowModeLabel(WindowMode.WINDOW_1600x900));
+        Assertions.assertEquals("1920×1080", english.windowModeLabel(WindowMode.WINDOW_1920x1080));
+        Assertions.assertEquals("Full screen", english.windowModeLabel(WindowMode.FULLSCREEN));
+        Assertions.assertEquals("Полный экран", russian.keyBindingActionLabel(KeyBindingAction.TOGGLE_FULLSCREEN));
+        Assertions.assertEquals("Full screen", english.keyBindingActionLabel(KeyBindingAction.TOGGLE_FULLSCREEN));
+    }
+
+    @Test
+    void exposesLocalizedHistoryAndClearConfirmationStrings() {
+        Messages russian = new Messages(InterfaceLanguage.RU);
+        Messages english = new Messages(InterfaceLanguage.EN);
+
+        Assertions.assertEquals("История", russian.menuHistoryLabel());
+        Assertions.assertEquals("History", english.menuHistoryLabel());
+        Assertions.assertEquals("История", russian.historyWindowTitle());
+        Assertions.assertEquals("History", english.historyWindowTitle());
+        Assertions.assertEquals("Закрыть", russian.historyCloseLabel());
+        Assertions.assertEquals("Close", english.historyCloseLabel());
+        Assertions.assertEquals("Завершённых гаданий пока нет", russian.historyEmptyLabel());
+        Assertions.assertEquals("No completed readings yet", english.historyEmptyLabel());
+        Assertions.assertEquals("Дата и время", russian.historyDateLabel());
+        Assertions.assertEquals("Date and time", english.historyDateLabel());
+        Assertions.assertEquals("Вопрос", russian.historyQuestionLabel());
+        Assertions.assertEquals("Question", english.historyQuestionLabel());
+        Assertions.assertEquals("Карты", russian.historyCardsLabel());
+        Assertions.assertEquals("Cards", english.historyCardsLabel());
+        Assertions.assertEquals("Предсказание", russian.historyPredictionLabel());
+        Assertions.assertEquals("Prediction", english.historyPredictionLabel());
+        Assertions.assertEquals("1 карта", russian.spreadSizeLabel(SpreadSize.ONE));
+        Assertions.assertEquals("3 карты", russian.spreadSizeLabel(SpreadSize.THREE));
+        Assertions.assertEquals("1 card", english.spreadSizeLabel(SpreadSize.ONE));
+        Assertions.assertEquals("3 cards", english.spreadSizeLabel(SpreadSize.THREE));
+        Assertions.assertEquals("Полная колода · 3 карты", russian.historySpreadTitle(DeckKind.FULL, SpreadSize.THREE));
+        Assertions.assertEquals(
+                "Major arcana · 1 card",
+                english.historySpreadTitle(DeckKind.MAJOR_ARCANA, SpreadSize.ONE)
+        );
+        Assertions.assertEquals("Очистить историю", russian.clearHistoryLabel());
+        Assertions.assertEquals("Clear history", english.clearHistoryLabel());
+        Assertions.assertEquals("Очистить историю?", russian.clearHistoryConfirmTitle());
+        Assertions.assertEquals("Clear history?", english.clearHistoryConfirmTitle());
+        Assertions.assertEquals("Все сохранённые гадания будут удалены.", russian.clearHistoryConfirmMessage());
+        Assertions.assertEquals("All saved readings will be removed.", english.clearHistoryConfirmMessage());
+        Assertions.assertEquals("Очистить", russian.clearHistoryConfirmAcceptLabel());
+        Assertions.assertEquals("Clear", english.clearHistoryConfirmAcceptLabel());
+        Assertions.assertEquals("Отмена", russian.clearHistoryConfirmCancelLabel());
+        Assertions.assertEquals("Cancel", english.clearHistoryConfirmCancelLabel());
+    }
+
+    @Test
+    void exposesLocalizedPredictionExportAndCopyStrings() {
+        Messages russian = new Messages(InterfaceLanguage.RU);
+        Messages english = new Messages(InterfaceLanguage.EN);
+
+        Assertions.assertEquals("Вопрос", russian.exportQuestionLabel());
+        Assertions.assertEquals("Карты", russian.exportCardsLabel());
+        Assertions.assertEquals("Предсказание", russian.exportPredictionLabel());
+        Assertions.assertEquals("Question", english.exportQuestionLabel());
+        Assertions.assertEquals("Cards", english.exportCardsLabel());
+        Assertions.assertEquals("Prediction", english.exportPredictionLabel());
+
+        Assertions.assertEquals("Копировать", russian.predictionCopyLabel());
+        Assertions.assertEquals("Экспорт…", russian.predictionExportLabel());
+        Assertions.assertEquals("Copy", english.predictionCopyLabel());
+        Assertions.assertEquals("Export…", english.predictionExportLabel());
+
+        Assertions.assertEquals("Предсказание скопировано", russian.predictionCopySuccess());
+        Assertions.assertEquals("Prediction copied", english.predictionCopySuccess());
+        Assertions.assertEquals("Не удалось скопировать предсказание в буфер обмена.", russian.predictionCopyError());
+        Assertions.assertEquals("Could not copy the prediction to the clipboard.", english.predictionCopyError());
+        Assertions.assertEquals("Экспорт предсказания", russian.predictionExportDialogTitle());
+        Assertions.assertEquals("Export prediction", english.predictionExportDialogTitle());
+        Assertions.assertEquals("Текстовые файлы (*.txt)", russian.predictionExportFilterLabel());
+        Assertions.assertEquals("Text files (*.txt)", english.predictionExportFilterLabel());
+        Assertions.assertEquals("Файл сохранён", russian.predictionExportSuccess());
+        Assertions.assertEquals("File saved", english.predictionExportSuccess());
+        Assertions.assertEquals(
+                "Не удалось сохранить файл. Проверьте папку и права доступа.",
+                russian.predictionExportError()
+        );
+        Assertions.assertEquals(
+                "Could not save the file. Check the folder and permissions.",
+                english.predictionExportError()
+        );
     }
 
     @Test
@@ -214,6 +322,8 @@ class MessagesTest {
                     "keyBindingResetDefaultsLabel: " + language
             );
             Assertions.assertFalse(messages.languageLabel().isBlank(), "languageLabel: " + language);
+            Assertions.assertFalse(messages.typingSpeedLabel().isBlank(), "typingSpeedLabel: " + language);
+            Assertions.assertFalse(messages.typingSpeedValue(50).isBlank(), "typingSpeedValue: " + language);
             Assertions.assertFalse(messages.musicThemeLabel().isBlank(), "musicThemeLabel: " + language);
             Assertions.assertFalse(messages.musicVolumeLabel().isBlank(), "musicVolumeLabel: " + language);
             Assertions.assertFalse(messages.sfxVolumeLabel().isBlank(), "sfxVolumeLabel: " + language);
@@ -227,6 +337,12 @@ class MessagesTest {
                 Assertions.assertFalse(
                         messages.musicThemeName(theme).isBlank(),
                         "musicThemeName " + theme + ": " + language
+                );
+            }
+            for (WindowMode windowMode : WindowMode.values()) {
+                Assertions.assertFalse(
+                        messages.windowModeLabel(windowMode).isBlank(),
+                        "windowModeLabel " + windowMode + ": " + language
                 );
             }
             for (KeyBindingAction action : KeyBindingAction.values()) {
@@ -250,6 +366,61 @@ class MessagesTest {
             Assertions.assertFalse(
                     messages.deckCounter(DeckKind.MAJOR_ARCANA, 22, 22).isBlank(),
                     "deckCounter MAJOR_ARCANA: " + language
+            );
+            Assertions.assertFalse(messages.menuHistoryLabel().isBlank(), "menuHistoryLabel: " + language);
+            Assertions.assertFalse(messages.historyWindowTitle().isBlank(), "historyWindowTitle: " + language);
+            Assertions.assertFalse(messages.historyCloseLabel().isBlank(), "historyCloseLabel: " + language);
+            Assertions.assertFalse(messages.historyEmptyLabel().isBlank(), "historyEmptyLabel: " + language);
+            Assertions.assertFalse(messages.historyDateLabel().isBlank(), "historyDateLabel: " + language);
+            Assertions.assertFalse(messages.historyQuestionLabel().isBlank(), "historyQuestionLabel: " + language);
+            Assertions.assertFalse(messages.historyCardsLabel().isBlank(), "historyCardsLabel: " + language);
+            Assertions.assertFalse(messages.historyPredictionLabel().isBlank(), "historyPredictionLabel: " + language);
+            Assertions.assertFalse(messages.exportQuestionLabel().isBlank(), "exportQuestionLabel: " + language);
+            Assertions.assertFalse(messages.exportCardsLabel().isBlank(), "exportCardsLabel: " + language);
+            Assertions.assertFalse(messages.exportPredictionLabel().isBlank(), "exportPredictionLabel: " + language);
+            Assertions.assertFalse(messages.predictionCopyLabel().isBlank(), "predictionCopyLabel: " + language);
+            Assertions.assertFalse(messages.predictionExportLabel().isBlank(), "predictionExportLabel: " + language);
+            Assertions.assertFalse(messages.predictionCopySuccess().isBlank(), "predictionCopySuccess: " + language);
+            Assertions.assertFalse(messages.predictionCopyError().isBlank(), "predictionCopyError: " + language);
+            Assertions.assertFalse(
+                    messages.predictionExportDialogTitle().isBlank(),
+                    "predictionExportDialogTitle: " + language
+            );
+            Assertions.assertFalse(
+                    messages.predictionExportFilterLabel().isBlank(),
+                    "predictionExportFilterLabel: " + language
+            );
+            Assertions.assertFalse(messages.predictionExportSuccess().isBlank(), "predictionExportSuccess: "
+                    + language);
+            Assertions.assertFalse(messages.predictionExportError().isBlank(), "predictionExportError: " + language);
+            for (SpreadSize spreadSize : SpreadSize.values()) {
+                Assertions.assertFalse(
+                        messages.spreadSizeLabel(spreadSize).isBlank(),
+                        "spreadSizeLabel " + spreadSize + ": " + language
+                );
+                for (DeckKind deckKind : DeckKind.values()) {
+                    Assertions.assertFalse(
+                            messages.historySpreadTitle(deckKind, spreadSize).isBlank(),
+                            "historySpreadTitle " + deckKind + "/" + spreadSize + ": " + language
+                    );
+                }
+            }
+            Assertions.assertFalse(messages.clearHistoryLabel().isBlank(), "clearHistoryLabel: " + language);
+            Assertions.assertFalse(
+                    messages.clearHistoryConfirmTitle().isBlank(),
+                    "clearHistoryConfirmTitle: " + language
+            );
+            Assertions.assertFalse(
+                    messages.clearHistoryConfirmMessage().isBlank(),
+                    "clearHistoryConfirmMessage: " + language
+            );
+            Assertions.assertFalse(
+                    messages.clearHistoryConfirmAcceptLabel().isBlank(),
+                    "clearHistoryConfirmAcceptLabel: " + language
+            );
+            Assertions.assertFalse(
+                    messages.clearHistoryConfirmCancelLabel().isBlank(),
+                    "clearHistoryConfirmCancelLabel: " + language
             );
         }
     }

@@ -81,6 +81,17 @@ public final class CardImageCache {
         refreshBackImageIfNeeded(layout);
     }
 
+    /**
+     * Прогревает кеш изображений карт: запоминает язык подписей и готовит
+     * изображение рубашки для переданной раскладки.
+     */
+    public Image warmUp(InterfaceLanguage language, CardSceneLayout layout) {
+        Objects.requireNonNull(language, "language");
+        Objects.requireNonNull(layout, "layout");
+        setLanguage(language);
+        return ensureBackImage(layout);
+    }
+
     public Image ensureBackImage(CardSceneLayout layout) {
         refreshBackImageIfNeeded(layout);
         return backImage;

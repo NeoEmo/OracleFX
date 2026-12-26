@@ -11,7 +11,7 @@ import org.junit.jupiter.api.Test;
 
 class KeyBindingsTest {
     @Test
-    void defaultsBindAllThirteenActionsToDocumentedKeys() {
+    void defaultsBindAllFourteenActionsToDocumentedKeys() {
         KeyBindings defaults = KeyBindings.defaults();
 
         Assertions.assertEquals(Optional.of(KeyCode.DIGIT1), defaults.keyFor(KeyBindingAction.MAGIC_SLOT_1));
@@ -27,6 +27,10 @@ class KeyBindingsTest {
         Assertions.assertEquals(Optional.of(KeyCode.TAB), defaults.keyFor(KeyBindingAction.FOCUS_TRAVERSAL));
         Assertions.assertEquals(Optional.of(KeyCode.ESCAPE), defaults.keyFor(KeyBindingAction.BACK));
         Assertions.assertEquals(Optional.of(KeyCode.ENTER), defaults.keyFor(KeyBindingAction.CONFIRM));
+        Assertions.assertEquals(Optional.of(KeyCode.F11), defaults.keyFor(KeyBindingAction.TOGGLE_FULLSCREEN));
+        Assertions.assertEquals("toggle-fullscreen", KeyBindingAction.TOGGLE_FULLSCREEN.code());
+        Assertions.assertEquals("keyBinding.action.toggleFullscreen", KeyBindingAction.TOGGLE_FULLSCREEN.messageKey());
+        Assertions.assertEquals(KeyBindingAction.TOGGLE_FULLSCREEN, KeyBindingAction.fromCode("toggle-fullscreen"));
     }
 
     @Test
@@ -60,7 +64,12 @@ class KeyBindingsTest {
         Assertions.assertEquals(Optional.empty(), KeyBindingAction.forMagicSlotIndex(-1));
         Assertions.assertEquals(Optional.empty(), KeyBindingAction.forMagicSlotIndex(KeyBindingAction.MAGIC_SLOT_COUNT));
         for (KeyBindingAction action :
-                List.of(KeyBindingAction.FOCUS_TRAVERSAL, KeyBindingAction.BACK, KeyBindingAction.CONFIRM)) {
+                List.of(
+                        KeyBindingAction.FOCUS_TRAVERSAL,
+                        KeyBindingAction.BACK,
+                        KeyBindingAction.CONFIRM,
+                        KeyBindingAction.TOGGLE_FULLSCREEN
+        )) {
             Assertions.assertFalse(action.isMagicSlot(), action.name());
             Assertions.assertThrows(IllegalStateException.class, action::magicSlotIndex);
         }
