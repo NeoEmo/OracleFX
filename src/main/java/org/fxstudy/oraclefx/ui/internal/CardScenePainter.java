@@ -80,7 +80,8 @@ public final class CardScenePainter {
             double revealElapsedSeconds,
             double shuffleElapsedSeconds,
             double auraSeconds,
-            int revealingSlotIndex
+            int revealingSlotIndex,
+            boolean particlesEnabled
     ) {
         double width = layout.width();
         double height = layout.height();
@@ -155,7 +156,7 @@ public final class CardScenePainter {
             if (phase == TarotPhase.DEALING) {
                 drawDealingSlot(graphics, slot, centerX, centerY, dealElapsedSeconds, motion, backImage);
             } else if (phase == TarotPhase.REVEALING && slot.slotIndex() == revealingSlotIndex) {
-                drawRevealingSlot(graphics, slot, revealElapsedSeconds, motion, backImage);
+                drawRevealingSlot(graphics, slot, revealElapsedSeconds, motion, backImage, particlesEnabled);
             } else {
                 drawSettledSlot(graphics, slot, auraSeconds, backImage);
             }
@@ -249,7 +250,8 @@ public final class CardScenePainter {
             Slot slot,
             double revealElapsedSeconds,
             TarotMotion motion,
-            Image backImage
+            Image backImage,
+            boolean particlesEnabled
     ) {
         double progress = SceneMath.clamp01(revealElapsedSeconds / motion.revealDurationSeconds());
         double flipAngle = Math.PI * progress;
@@ -288,7 +290,7 @@ public final class CardScenePainter {
                 slot,
                 cardImage
         );
-        if (progress > REVEAL_SPARKLE_START && progress < REVEAL_SPARKLE_END) {
+        if (particlesEnabled && progress > REVEAL_SPARKLE_START && progress < REVEAL_SPARKLE_END) {
             CardEffectRenderer.drawSparkles(
                     graphics,
                     cardCenterX,

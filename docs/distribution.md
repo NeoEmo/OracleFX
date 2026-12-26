@@ -229,7 +229,7 @@ MP3-декодером (`gstreamer1.0-plugins-bad` или `gstreamer1.0-plugins-
       проверить SHA256 через `Get-FileHash`, распаковать, запустить
       `OracleFX.exe` (при предупреждении SmartScreen — More info → Run
       anyway), убедиться, что открывается окно и работают расклад, вопрос,
-      сброс, меню настроек (язык, тема, громкости, mute, ссылки).
+      сброс, «Меню» и окно настроек (язык, тема, громкости, mute, ссылки).
 - [ ] **Linux x64:** скачать tar.gz и `SHA256SUMS.txt`, проверить
       `sha256sum -c --ignore-missing SHA256SUMS.txt`, распаковать, запустить
       `./OracleFX/bin/OracleFX`, пройти тот же базовый сценарий.

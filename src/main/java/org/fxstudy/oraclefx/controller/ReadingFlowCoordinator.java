@@ -141,6 +141,33 @@ final class ReadingFlowCoordinator {
     }
 
     void resetDeck() {
+        clearInteractionForReset();
+        tarotService.resetDecks();
+        finishResetToWelcome();
+    }
+
+    /**
+     * Есть ли незавершённый активный ход расклада или вопроса.
+     */
+    public boolean hasActiveReading() {
+        return currentSession != null && !currentSession.hasCompletedReading();
+    }
+
+    /**
+     * Отменяет текущее незавершённое гадание без сброса колод: останавливает
+     * печать, анимации и звук перемешивания, очищает сцену и тексты, возвращает
+     * приветствие Оракула и сохраняет активную колоду и израсходованные карты.
+     */
+    public boolean cancelActiveReading() {
+        if (!hasActiveReading()) {
+            return false;
+        }
+        clearInteractionForReset();
+        finishResetToWelcome();
+        return true;
+    }
+
+    private void clearInteractionForReset() {
         soundEffects.stopCardShuffle();
         interactionGeneration++;
         currentSession = null;
@@ -154,7 +181,9 @@ final class ReadingFlowCoordinator {
         clearTypewriters();
         actions.clearQuestionInput();
         actions.refreshQuestionPrompt();
-        tarotService.resetDecks();
+    }
+
+    private void finishResetToWelcome() {
         actions.refreshDeckCounter(activeDeck);
         welcome();
         if (oracle != null) {
@@ -178,6 +207,14 @@ final class ReadingFlowCoordinator {
 
     boolean questionPromptAccepted() {
         return isQuestionPromptAccepted;
+    }
+
+    /**
+     * Включает или выключает blip-речь Оракула; выключение сразу сбрасывает
+     * ритм и останавливает звучащий blip.
+     */
+    void setOracleSpeechEnabled(boolean enabled) {
+        blipSpeaker.setEnabled(enabled);
     }
 
     private void updateChatForLanguage() {

@@ -7,6 +7,8 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.function.IntConsumer;
 import javafx.animation.AnimationTimer;
+import javafx.geometry.BoundingBox;
+import javafx.geometry.Bounds;
 import javafx.geometry.Point2D;
 import javafx.scene.canvas.Canvas;
 import javafx.scene.input.MouseEvent;
@@ -62,6 +64,7 @@ public class TarotView extends Region {
     private Runnable shuffleCompletion;
     private boolean isFlipCallbackNotified = true;
     private boolean isRunning;
+    private boolean particlesEnabled = true;
 
     public TarotView() {
         setMinSize(0, 0);
@@ -173,6 +176,22 @@ public class TarotView extends Region {
     }
 
     /**
+     * Включает или отключает декоративные искры-блёстки при перевороте карт.
+     * Аура, свечение, тени и основные анимации сцены остаются.
+     */
+    public void setParticlesEnabled(boolean particlesEnabled) {
+        if (this.particlesEnabled == particlesEnabled) {
+            return;
+        }
+        this.particlesEnabled = particlesEnabled;
+        paintFrame();
+    }
+
+    public boolean isParticlesEnabled() {
+        return particlesEnabled;
+    }
+
+    /**
      * Переключает язык подписей на лицах карт без сброса расклада и анимаций:
      * перерисовывает видимые изображения лиц и сохраняет состояние сцены.
      */
@@ -216,6 +235,49 @@ public class TarotView extends Region {
     public Point2D slotCenter(int slotIndex) {
         Slot slot = slot(slotIndex);
         return new Point2D(slot.centerX(), slot.centerY());
+    }
+
+    /**
+     * Границы слота с учётом его поворота в локальных координатах сцены карт.
+     */
+    public Bounds slotBounds(int slotIndex) {
+        Slot slot = slot(slotIndex);
+        double halfWidth = slot.width() * 0.5;
+        double halfHeight = slot.height() * 0.5;
+        double angleRadians = Math.toRadians(slot.rotationDegrees());
+        double cosine = Math.abs(Math.cos(angleRadians));
+        double sine = Math.abs(Math.sin(angleRadians));
+        double extentX = cosine * halfWidth + sine * halfHeight;
+        double extentY = sine * halfWidth + cosine * halfHeight;
+        return new BoundingBox(slot.centerX() - extentX, slot.centerY() - extentY, extentX * 2.0, extentY * 2.0);
+    }
+
+    /**
+     * Границы слота в координатах сцены главного окна для привязки магических кнопок.
+     */
+    public Bounds slotBoundsInScene(int slotIndex) {
+        Bounds localBounds = slotBounds(slotIndex);
+        if (getScene() == null) {
+            return localBounds;
+        }
+        Bounds sceneBounds = localToScene(localBounds);
+        return sceneBounds == null ? localBounds : sceneBounds;
+    }
+
+    /**
+     * Выбирает закрытую карту тем же сценарием, что и клик мышью по обложке:
+     * доступно только в фазе ожидания выбора для ещё не раскрытого слота.
+     */
+    public boolean selectCoveredSlot(int slotIndex) {
+        if (phase != TarotPhase.AWAITING_CHOICE || slotIndex < 0 || slotIndex >= slots.size()) {
+            return false;
+        }
+        if (!slots.get(slotIndex).isCovered()) {
+            return false;
+        }
+        pointerInteraction.reset();
+        beginCoveredCardSelection(slotIndex);
+        return true;
     }
 
     public int hitTest(double pointX, double pointY) {
@@ -404,6 +466,10 @@ public class TarotView extends Region {
     }
 
     private void handleCoveredCardClick(int hitIndex) {
+        beginCoveredCardSelection(hitIndex);
+    }
+
+    private void beginCoveredCardSelection(int hitIndex) {
         phase = TarotPhase.REVEALING;
         revealingSlotIndex = hitIndex;
         revealStartNanos = 0L;
@@ -570,7 +636,8 @@ public class TarotView extends Region {
                 revealElapsedSeconds,
                 shuffleElapsedSeconds,
                 auraSeconds,
-                revealingSlotIndex
+                revealingSlotIndex,
+                particlesEnabled
         );
     }
 

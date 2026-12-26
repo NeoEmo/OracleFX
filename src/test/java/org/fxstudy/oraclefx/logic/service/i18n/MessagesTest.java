@@ -6,6 +6,7 @@ import java.util.ResourceBundle;
 import java.util.Set;
 import org.fxstudy.oraclefx.logic.model.deck.DeckKind;
 import org.fxstudy.oraclefx.logic.service.link.ExternalLink;
+import org.fxstudy.oraclefx.logic.service.settings.KeyBindingAction;
 import org.fxstudy.oraclefx.logic.service.settings.MusicTheme;
 import org.fxstudy.oraclefx.resources.ResourcePaths;
 import org.junit.jupiter.api.Assertions;
@@ -83,6 +84,88 @@ class MessagesTest {
     }
 
     @Test
+    void exposesLocalizedMenuAndSettingsWindowStrings() {
+        Messages russian = new Messages(InterfaceLanguage.RU);
+        Messages english = new Messages(InterfaceLanguage.EN);
+
+        Assertions.assertEquals("Меню", russian.menuButtonLabel());
+        Assertions.assertEquals("Menu", english.menuButtonLabel());
+        Assertions.assertEquals("Настройки", russian.menuSettingsLabel());
+        Assertions.assertEquals("Settings", english.menuSettingsLabel());
+        Assertions.assertEquals("Выход", russian.exitLabel());
+        Assertions.assertEquals("Exit", english.exitLabel());
+        Assertions.assertEquals("Настройки", russian.settingsWindowTitle());
+        Assertions.assertEquals("Settings", english.settingsWindowTitle());
+        Assertions.assertEquals("Закрыть", russian.settingsCloseLabel());
+        Assertions.assertEquals("Close", english.settingsCloseLabel());
+        Assertions.assertEquals("Магические кнопки", russian.magicButtonsLabel());
+        Assertions.assertEquals("Magic buttons", english.magicButtonsLabel());
+        Assertions.assertEquals("Размер магических кнопок", russian.magicButtonsSizeLabel());
+        Assertions.assertEquals("Magic button size", english.magicButtonsSizeLabel());
+        Assertions.assertEquals("Звук", russian.settingsSoundTabLabel());
+        Assertions.assertEquals("Sound", english.settingsSoundTabLabel());
+        Assertions.assertEquals("Графика", russian.settingsGraphicsTabLabel());
+        Assertions.assertEquals("Graphics", english.settingsGraphicsTabLabel());
+        Assertions.assertEquals("Управление", russian.settingsControlsTabLabel());
+        Assertions.assertEquals("Controls", english.settingsControlsTabLabel());
+        Assertions.assertEquals("Приложение", russian.settingsApplicationTabLabel());
+        Assertions.assertEquals("Application", english.settingsApplicationTabLabel());
+        Assertions.assertEquals("Язык интерфейса", russian.languageLabel());
+        Assertions.assertEquals("Interface language", english.languageLabel());
+        Assertions.assertEquals("Речь Оракула", russian.oracleSpeechLabel());
+        Assertions.assertEquals("Oracle speech", english.oracleSpeechLabel());
+    }
+
+    @Test
+    void exposesLocalizedGraphicsParticlesStrings() {
+        Messages russian = new Messages(InterfaceLanguage.RU);
+        Messages english = new Messages(InterfaceLanguage.EN);
+
+        Assertions.assertEquals("Частицы", russian.particlesLabel());
+        Assertions.assertEquals("Particles", english.particlesLabel());
+    }
+
+    @Test
+    void exposesLocalizedKeyBindingControlsStrings() {
+        Messages russian = new Messages(InterfaceLanguage.RU);
+        Messages english = new Messages(InterfaceLanguage.EN);
+
+        Assertions.assertEquals("Магический слот 1", russian.keyBindingActionLabel(KeyBindingAction.MAGIC_SLOT_1));
+        Assertions.assertEquals("Магический слот 9", russian.keyBindingActionLabel(KeyBindingAction.MAGIC_SLOT_9));
+        Assertions.assertEquals("Магический слот 0", russian.keyBindingActionLabel(KeyBindingAction.MAGIC_SLOT_0));
+        Assertions.assertEquals("Переход фокуса", russian.keyBindingActionLabel(KeyBindingAction.FOCUS_TRAVERSAL));
+        Assertions.assertEquals("Назад", russian.keyBindingActionLabel(KeyBindingAction.BACK));
+        Assertions.assertEquals("Подтвердить", russian.keyBindingActionLabel(KeyBindingAction.CONFIRM));
+        Assertions.assertEquals("Magic slot 1", english.keyBindingActionLabel(KeyBindingAction.MAGIC_SLOT_1));
+        Assertions.assertEquals("Magic slot 9", english.keyBindingActionLabel(KeyBindingAction.MAGIC_SLOT_9));
+        Assertions.assertEquals("Magic slot 0", english.keyBindingActionLabel(KeyBindingAction.MAGIC_SLOT_0));
+        Assertions.assertEquals("Focus traversal", english.keyBindingActionLabel(KeyBindingAction.FOCUS_TRAVERSAL));
+        Assertions.assertEquals("Back", english.keyBindingActionLabel(KeyBindingAction.BACK));
+        Assertions.assertEquals("Confirm", english.keyBindingActionLabel(KeyBindingAction.CONFIRM));
+
+        Assertions.assertEquals("Не назначено", russian.keyBindingUnassigned());
+        Assertions.assertEquals("Not assigned", english.keyBindingUnassigned());
+        Assertions.assertEquals("Нажмите клавишу…", russian.keyBindingCapturePrompt());
+        Assertions.assertEquals("Press a key…", english.keyBindingCapturePrompt());
+        Assertions.assertEquals("Конфликт клавиш", russian.keyBindingConflictTitle());
+        Assertions.assertEquals("Key conflict", english.keyBindingConflictTitle());
+        Assertions.assertEquals(
+                "Клавиша TAB уже назначена действию «Переход фокуса». Заменить?",
+                russian.keyBindingConflictMessage("TAB", "Переход фокуса")
+        );
+        Assertions.assertEquals(
+                "Key TAB is already assigned to \"Focus traversal\". Replace it?",
+                english.keyBindingConflictMessage("TAB", "Focus traversal")
+        );
+        Assertions.assertEquals("Заменить", russian.keyBindingReplaceLabel());
+        Assertions.assertEquals("Replace", english.keyBindingReplaceLabel());
+        Assertions.assertEquals("Отмена", russian.keyBindingCancelLabel());
+        Assertions.assertEquals("Cancel", english.keyBindingCancelLabel());
+        Assertions.assertEquals("Сбросить по умолчанию", russian.keyBindingResetDefaultsLabel());
+        Assertions.assertEquals("Reset to defaults", english.keyBindingResetDefaultsLabel());
+    }
+
+    @Test
     void exposesNonBlankInterfaceStringsForBothLanguages() {
         for (InterfaceLanguage language : InterfaceLanguage.values()) {
             Messages messages = new Messages(language);
@@ -97,10 +180,45 @@ class MessagesTest {
             Assertions.assertFalse(messages.fullDeckThreeLabel().isBlank(), "fullDeckThreeLabel: " + language);
             Assertions.assertFalse(messages.majorArcanaThreeLabel().isBlank(), "majorArcanaThreeLabel: " + language);
             Assertions.assertFalse(messages.resetDeckLabel().isBlank(), "resetDeckLabel: " + language);
-            Assertions.assertFalse(messages.settingsMenuLabel().isBlank(), "settingsMenuLabel: " + language);
+            Assertions.assertFalse(messages.menuButtonLabel().isBlank(), "menuButtonLabel: " + language);
+            Assertions.assertFalse(messages.menuSettingsLabel().isBlank(), "menuSettingsLabel: " + language);
+            Assertions.assertFalse(messages.exitLabel().isBlank(), "exitLabel: " + language);
+            Assertions.assertFalse(messages.settingsWindowTitle().isBlank(), "settingsWindowTitle: " + language);
+            Assertions.assertFalse(messages.settingsCloseLabel().isBlank(), "settingsCloseLabel: " + language);
+            Assertions.assertFalse(messages.settingsSoundTabLabel().isBlank(), "settingsSoundTabLabel: " + language);
+            Assertions.assertFalse(
+                    messages.settingsGraphicsTabLabel().isBlank(),
+                    "settingsGraphicsTabLabel: " + language
+            );
+            Assertions.assertFalse(
+                    messages.settingsControlsTabLabel().isBlank(),
+                    "settingsControlsTabLabel: " + language
+            );
+            Assertions.assertFalse(
+                    messages.settingsApplicationTabLabel().isBlank(),
+                    "settingsApplicationTabLabel: " + language
+            );
+            Assertions.assertFalse(messages.keyBindingUnassigned().isBlank(), "keyBindingUnassigned: " + language);
+            Assertions.assertFalse(messages.keyBindingCapturePrompt().isBlank(), "keyBindingCapturePrompt: "
+                    + language);
+            Assertions.assertFalse(messages.keyBindingConflictTitle().isBlank(), "keyBindingConflictTitle: "
+                    + language);
+            Assertions.assertFalse(
+                    messages.keyBindingConflictMessage("TAB", "action").isBlank(),
+                    "keyBindingConflictMessage: " + language
+            );
+            Assertions.assertFalse(messages.keyBindingReplaceLabel().isBlank(), "keyBindingReplaceLabel: " + language);
+            Assertions.assertFalse(messages.keyBindingCancelLabel().isBlank(), "keyBindingCancelLabel: " + language);
+            Assertions.assertFalse(
+                    messages.keyBindingResetDefaultsLabel().isBlank(),
+                    "keyBindingResetDefaultsLabel: " + language
+            );
+            Assertions.assertFalse(messages.languageLabel().isBlank(), "languageLabel: " + language);
+            Assertions.assertFalse(messages.musicThemeLabel().isBlank(), "musicThemeLabel: " + language);
             Assertions.assertFalse(messages.musicVolumeLabel().isBlank(), "musicVolumeLabel: " + language);
             Assertions.assertFalse(messages.sfxVolumeLabel().isBlank(), "sfxVolumeLabel: " + language);
             Assertions.assertFalse(messages.muteLabel().isBlank(), "muteLabel: " + language);
+            Assertions.assertFalse(messages.oracleSpeechLabel().isBlank(), "oracleSpeechLabel: " + language);
             Assertions.assertFalse(messages.githubLinkLabel().isBlank(), "githubLinkLabel: " + language);
             Assertions.assertFalse(messages.telegramLinkLabel().isBlank(), "telegramLinkLabel: " + language);
             Assertions.assertFalse(messages.emailLinkLabel().isBlank(), "emailLinkLabel: " + language);
@@ -109,6 +227,12 @@ class MessagesTest {
                 Assertions.assertFalse(
                         messages.musicThemeName(theme).isBlank(),
                         "musicThemeName " + theme + ": " + language
+                );
+            }
+            for (KeyBindingAction action : KeyBindingAction.values()) {
+                Assertions.assertFalse(
+                        messages.keyBindingActionLabel(action).isBlank(),
+                        "keyBindingActionLabel " + action + ": " + language
                 );
             }
             for (ExternalLink link : ExternalLink.values()) {

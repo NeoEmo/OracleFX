@@ -5,6 +5,7 @@ import java.util.Objects;
 import java.util.ResourceBundle;
 import org.fxstudy.oraclefx.logic.model.deck.DeckKind;
 import org.fxstudy.oraclefx.logic.service.link.ExternalLink;
+import org.fxstudy.oraclefx.logic.service.settings.KeyBindingAction;
 import org.fxstudy.oraclefx.logic.service.settings.MusicTheme;
 import org.fxstudy.oraclefx.resources.ResourcePaths;
 
@@ -64,13 +65,100 @@ public final class Messages {
         return text("button.resetDeck");
     }
 
-    public String settingsMenuLabel() {
+    public String menuButtonLabel() {
+        return text("menu.button");
+    }
+
+    public String menuSettingsLabel() {
         return text("settings.menu");
+    }
+
+    public String exitLabel() {
+        return text("menu.exit");
+    }
+
+    public String settingsWindowTitle() {
+        return text("settings.window.title");
+    }
+
+    public String settingsCloseLabel() {
+        return text("settings.close");
+    }
+
+    public String settingsSoundTabLabel() {
+        return text("settings.tab.sound");
+    }
+
+    public String settingsGraphicsTabLabel() {
+        return text("settings.tab.graphics");
+    }
+
+    public String settingsControlsTabLabel() {
+        return text("settings.tab.controls");
+    }
+
+    public String settingsApplicationTabLabel() {
+        return text("settings.tab.application");
+    }
+
+    public String particlesLabel() {
+        return text("settings.graphics.particles");
+    }
+
+    public String magicButtonsLabel() {
+        return text("settings.graphics.magicButtons");
+    }
+
+    public String magicButtonsSizeLabel() {
+        return text("settings.graphics.magicButtonSize");
+    }
+
+    public String languageLabel() {
+        return text("settings.language");
+    }
+
+    public String keyBindingActionLabel(KeyBindingAction action) {
+        Objects.requireNonNull(action, "action");
+        return text(action.messageKey());
+    }
+
+    public String keyBindingUnassigned() {
+        return text("keyBinding.unassigned");
+    }
+
+    public String keyBindingCapturePrompt() {
+        return text("keyBinding.capturePrompt");
+    }
+
+    public String keyBindingConflictTitle() {
+        return text("keyBinding.conflict.title");
+    }
+
+    public String keyBindingConflictMessage(String keySymbol, String conflictingActionLabel) {
+        Objects.requireNonNull(keySymbol, "keySymbol");
+        Objects.requireNonNull(conflictingActionLabel, "conflictingActionLabel");
+        return String.format(bundle.getString("keyBinding.conflict.message"), keySymbol, conflictingActionLabel);
+    }
+
+    public String keyBindingReplaceLabel() {
+        return text("keyBinding.conflict.replace");
+    }
+
+    public String keyBindingCancelLabel() {
+        return text("keyBinding.conflict.cancel");
+    }
+
+    public String keyBindingResetDefaultsLabel() {
+        return text("keyBinding.resetDefaults");
     }
 
     public String musicThemeName(MusicTheme theme) {
         Objects.requireNonNull(theme, "theme");
         return text(theme.messageKey());
+    }
+
+    public String musicThemeLabel() {
+        return text("sound.musicTheme");
     }
 
     public String musicVolumeLabel() {
@@ -83,6 +171,10 @@ public final class Messages {
 
     public String muteLabel() {
         return text("sound.mute");
+    }
+
+    public String oracleSpeechLabel() {
+        return text("sound.oracleSpeech");
     }
 
     public String linkLabel(ExternalLink link) {

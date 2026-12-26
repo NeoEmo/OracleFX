@@ -8,9 +8,10 @@ import javafx.scene.text.Font;
 import org.fxstudy.oraclefx.resources.ResourcePaths;
 
 /**
- * Загрузка и имена шрифтов, используемых при отрисовке карт.
+ * Загрузка бандленного шрифта PT Serif и имя семейства для отрисовки карт и
+ * магических кнопок.
  */
-final class CardFonts {
+public final class CardFonts {
     private static final List<String> FONT_FILES = List.of(
             "PT_Serif-Web-Regular.ttf",
             "PT_Serif-Web-Bold.ttf",

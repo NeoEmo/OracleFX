@@ -1,13 +1,12 @@
 package org.fxstudy.oraclefx.controller;
 
 import org.fxstudy.oraclefx.logic.service.i18n.InterfaceLanguage;
-import org.fxstudy.oraclefx.logic.service.link.ExternalLink;
 import org.fxstudy.oraclefx.logic.service.settings.MusicTheme;
 
 /**
- * Действия, которые меню настроек сообщает контроллеру.
+ * Действия, которые окно настроек сообщает контроллеру.
  */
-interface SettingsMenuActions {
+interface SettingsWindowActions extends KeyBindingsActions {
     void onLanguageSelected(InterfaceLanguage selectedLanguage);
 
     void onMusicThemeSelected(MusicTheme selectedTheme);
@@ -18,5 +17,13 @@ interface SettingsMenuActions {
 
     void onMuteToggleRequested();
 
-    void onLinkSelected(ExternalLink link);
+    void onOracleSpeechToggleRequested();
+
+    void onParticlesToggleRequested();
+
+    void onMagicButtonsToggleRequested();
+
+    void onMagicButtonsSizeChanged(double sizePercent);
+
+    void onExitRequested();
 }

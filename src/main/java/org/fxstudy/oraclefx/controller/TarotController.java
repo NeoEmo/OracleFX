@@ -1,9 +1,16 @@
 package org.fxstudy.oraclefx.controller;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
+import java.util.function.Consumer;
+import javafx.application.Platform;
 import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
+import javafx.geometry.Point2D;
 import javafx.scene.Node;
+import javafx.scene.Scene;
 import javafx.scene.control.Button;
 import javafx.scene.control.Control;
 import javafx.scene.control.Label;
@@ -12,6 +19,7 @@ import javafx.scene.control.TextArea;
 import javafx.scene.control.TextField;
 import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
+import javafx.stage.Window;
 import org.fxstudy.oraclefx.logic.model.deck.DeckKind;
 import org.fxstudy.oraclefx.logic.model.prediction.QuestionText;
 import org.fxstudy.oraclefx.logic.model.prediction.SpreadSize;
@@ -20,14 +28,18 @@ import org.fxstudy.oraclefx.logic.service.i18n.InterfaceLanguage;
 import org.fxstudy.oraclefx.logic.service.i18n.Messages;
 import org.fxstudy.oraclefx.logic.service.link.ExternalLink;
 import org.fxstudy.oraclefx.logic.service.link.ResilientLinkOpener;
+import org.fxstudy.oraclefx.logic.service.settings.GraphicsSettings;
+import org.fxstudy.oraclefx.logic.service.settings.KeyBindings;
 import org.fxstudy.oraclefx.logic.service.settings.MusicTheme;
 import org.fxstudy.oraclefx.logic.service.settings.SoundSettings;
 import org.fxstudy.oraclefx.ui.OracleView;
 import org.fxstudy.oraclefx.ui.TarotView;
 import org.fxstudy.oraclefx.ui.internal.AppCursors;
 import org.fxstudy.oraclefx.ui.internal.AutoHeightTextArea;
+import org.fxstudy.oraclefx.ui.internal.magic.KeyboardNavigationService;
+import org.fxstudy.oraclefx.ui.internal.magic.MagicButtonOverlay;
 
-public class TarotController implements SettingsMenuActions, ReadingFlowActions {
+public class TarotController implements AppMenuActions, SettingsWindowActions, ReadingFlowActions {
     public TextArea chat;
     public TextArea prediction;
     public TextArea card;
@@ -52,9 +64,15 @@ public class TarotController implements SettingsMenuActions, ReadingFlowActions 
     public TarotView tarot;
     private final TarotControllerDependencies dependencies;
     private final ResilientLinkOpener linkOpener;
-    private SettingsMenu settingsMenuComponent;
+    private final List<Consumer<KeyBindings>> keyBindingsListeners = new ArrayList<>();
+    private AppMenu appMenu;
+    private SettingsWindow settingsWindow;
     private ReadingFlowCoordinator readingFlow;
+    private MainMagicContext magicContext;
+    private MagicButtonOverlay magicOverlay;
     private SoundSettings soundSettings;
+    private GraphicsSettings graphicsSettings;
+    private KeyBindings keyBindings;
     private InterfaceLanguage language;
     private Messages messages;
 
@@ -70,6 +88,8 @@ public class TarotController implements SettingsMenuActions, ReadingFlowActions 
     public void initialize() {
         language = dependencies.languagePreferences().load();
         soundSettings = dependencies.soundPreferences().load();
+        keyBindings = dependencies.keyBindingsPreferences().load();
+        graphicsSettings = dependencies.graphicsPreferences().load();
         dependencies.soundEffects().applySettings(soundSettings);
         dependencies.musicEngine().start(soundSettings);
         messages = new Messages(language);
@@ -77,9 +97,19 @@ public class TarotController implements SettingsMenuActions, ReadingFlowActions 
         if (tarot != null) {
             tarot.setLanguage(language);
         }
+        applyGraphicsSettings(graphicsSettings);
         OracleTextService oracleTextService = dependencies.oracleTextService();
         applyCursorPolicy();
-        settingsMenuComponent = new SettingsMenu(settingsMenu, soundSettings, this);
+        appMenu = new AppMenu(settingsMenu, this);
+        settingsWindow = new SettingsWindow(this, soundSettings, graphicsSettings, keyBindings, language);
+        settingsWindow.setOnHidden(() -> {
+            appMenu.focusTrigger();
+            refreshMagicOverlay();
+            Platform.runLater(() -> {
+                appMenu.focusTrigger();
+                refreshMagicOverlay();
+            });
+        });
         installQuestionLengthLimit();
         readingFlow = new ReadingFlowCoordinator(
                 dependencies,
@@ -92,10 +122,85 @@ public class TarotController implements SettingsMenuActions, ReadingFlowActions 
                 messages,
                 oracleTextService
         );
+        readingFlow.setOracleSpeechEnabled(soundSettings.oracleSpeechEnabled());
+        magicContext = new MainMagicContext(this, appMenu, settingsWindow, readingFlow, this::refreshMagicOverlay);
+        settingsMenu
+            .sceneProperty()
+            .addListener((observable, oldScene, newScene) -> {
+                if (newScene != null) {
+                    attachMagicNavigation(newScene);
+                }
+            });
+        if (settingsMenu.getScene() != null) {
+            attachMagicNavigation(settingsMenu.getScene());
+        }
         refreshInterfaceTexts();
         AutoHeightTextArea cardAutoHeight = new AutoHeightTextArea(card);
         cardAutoHeight.install();
         welcome();
+    }
+
+    public MagicButtonOverlay magicOverlay() {
+        return magicOverlay;
+    }
+
+    public Optional<Point2D> magicButtonCenter(int slotIndex) {
+        return magicOverlay == null ? Optional.empty() : magicOverlay.buttonCenter(slotIndex);
+    }
+
+    public boolean hasActiveReading() {
+        return readingFlow != null && readingFlow.hasActiveReading();
+    }
+
+    private void attachMagicNavigation(Scene scene) {
+        if (magicOverlay != null) {
+            return;
+        }
+        magicOverlay = new MagicButtonOverlay(scene, magicContext, this::keyBindings, this::graphicsSettings);
+        appMenu.setOnVisibilityChanged(this::refreshMagicOverlay);
+        new KeyboardNavigationService(scene, this::keyBindings, magicOverlay::activateSlot, magicContext::focusTargets, magicContext::handleBack, magicContext::handleConfirm, event -> settingsWindow.isShowing());
+        magicOverlay.refreshNow();
+    }
+
+    private void refreshMagicOverlay() {
+        if (magicOverlay != null) {
+            magicOverlay.refreshNow();
+        }
+    }
+
+    public AppMenu appMenu() {
+        return appMenu;
+    }
+
+    /**
+     * Кнопка «Меню» верхней панели: триггер выпадающего меню и цель фокуса.
+     */
+    public MenuButton menuTrigger() {
+        return settingsMenu;
+    }
+
+    public SettingsWindow settingsWindow() {
+        return settingsWindow;
+    }
+
+    public KeyBindings keyBindings() {
+        return keyBindings;
+    }
+
+    public SoundSettings soundSettings() {
+        return soundSettings;
+    }
+
+    public GraphicsSettings graphicsSettings() {
+        return graphicsSettings;
+    }
+
+    public void addKeyBindingsListener(Consumer<KeyBindings> listener) {
+        keyBindingsListeners.add(Objects.requireNonNull(listener, "listener"));
+    }
+
+    public void removeKeyBindingsListener(Consumer<KeyBindings> listener) {
+        keyBindingsListeners.remove(Objects.requireNonNull(listener, "listener"));
     }
 
     private void applyCursorPolicy() {
@@ -119,6 +224,21 @@ public class TarotController implements SettingsMenuActions, ReadingFlowActions 
                     questionField.setText(newText.substring(0, QuestionText.MAX_LENGTH));
                 }
             });
+    }
+
+    @Override
+    public void onSettingsRequested() {
+        dependencies.soundEffects().playUiClick();
+        appMenu.hide();
+        openSettingsWindow();
+    }
+
+    @Override
+    public void onExitRequested() {
+        dependencies.soundEffects().playUiClick();
+        appMenu.hide();
+        settingsWindow.close();
+        dependencies.exitAction().run();
     }
 
     @Override
@@ -150,14 +270,60 @@ public class TarotController implements SettingsMenuActions, ReadingFlowActions 
     }
 
     @Override
+    public void onOracleSpeechToggleRequested() {
+        dependencies.soundEffects().playUiClick();
+        changeOracleSpeechEnabled(!soundSettings.oracleSpeechEnabled());
+    }
+
+    @Override
+    public void onParticlesToggleRequested() {
+        dependencies.soundEffects().playUiClick();
+        changeParticlesEnabled(!graphicsSettings.particlesEnabled());
+    }
+
+    @Override
+    public void onMagicButtonsToggleRequested() {
+        dependencies.soundEffects().playUiClick();
+        changeMagicButtonsVisible(!graphicsSettings.magicButtonsVisible());
+    }
+
+    @Override
+    public void onMagicButtonsSizeChanged(double sizePercent) {
+        changeMagicButtonsSizePercent(normalizeMagicButtonsSize(sizePercent));
+    }
+
+    @Override
+    public void onKeyBindingsChanged(KeyBindings updatedKeyBindings) {
+        Objects.requireNonNull(updatedKeyBindings, "updatedKeyBindings");
+        keyBindings = updatedKeyBindings;
+        dependencies.keyBindingsPreferences().save(updatedKeyBindings);
+        for (Consumer<KeyBindings> listener : List.copyOf(keyBindingsListeners)) {
+            listener.accept(updatedKeyBindings);
+        }
+        refreshMagicOverlay();
+    }
+
+    @Override
     public void onLinkSelected(ExternalLink link) {
         dependencies.soundEffects().playUiClick();
         linkOpener.open(link);
     }
 
+    private void openSettingsWindow() {
+        MenuButton trigger = menuTrigger();
+        Window owner = trigger != null && trigger.getScene() != null ? trigger.getScene().getWindow() : null;
+        if (owner == null) {
+            return;
+        }
+        settingsWindow.refresh(messages, language, soundSettings, graphicsSettings, keyBindings);
+        settingsWindow.selectTab(SettingsTab.SOUND);
+        settingsWindow.show(owner);
+        refreshMagicOverlay();
+    }
+
     private void changeLanguage(InterfaceLanguage selectedLanguage) {
         if (language == selectedLanguage) {
-            settingsMenuComponent.refreshLanguageSelection(language);
+            settingsWindow.refreshLanguageSelection(language);
             return;
         }
         language = selectedLanguage;
@@ -174,11 +340,11 @@ public class TarotController implements SettingsMenuActions, ReadingFlowActions 
     private void changeMusicTheme(MusicTheme selectedTheme) {
         Objects.requireNonNull(selectedTheme, "selectedTheme");
         if (selectedTheme == soundSettings.musicTheme()) {
-            settingsMenuComponent.refreshMusicThemeSelection(soundSettings.musicTheme());
+            settingsWindow.refreshMusicThemeSelection(soundSettings.musicTheme());
             return;
         }
         updateSoundSettings(soundSettings.withMusicTheme(selectedTheme));
-        settingsMenuComponent.refreshMusicThemeSelection(soundSettings.musicTheme());
+        settingsWindow.refreshMusicThemeSelection(soundSettings.musicTheme());
     }
 
     private void changeMusicVolume(double sliderValue) {
@@ -186,7 +352,7 @@ public class TarotController implements SettingsMenuActions, ReadingFlowActions 
         if (volumePercent != soundSettings.musicVolumePercent()) {
             updateSoundSettings(soundSettings.withMusicVolumePercent(volumePercent));
         }
-        settingsMenuComponent.refreshVolumeValueLabels(messages, soundSettings);
+        settingsWindow.refreshVolumeValueLabels(messages, soundSettings);
     }
 
     private void changeSfxVolume(double sliderValue) {
@@ -194,16 +360,72 @@ public class TarotController implements SettingsMenuActions, ReadingFlowActions 
         if (volumePercent != soundSettings.sfxVolumePercent()) {
             updateSoundSettings(soundSettings.withSfxVolumePercent(volumePercent));
         }
-        settingsMenuComponent.refreshVolumeValueLabels(messages, soundSettings);
+        settingsWindow.refreshVolumeValueLabels(messages, soundSettings);
     }
 
     private void changeMuted(boolean muted) {
         if (muted == soundSettings.muted()) {
-            settingsMenuComponent.refreshMuteSelection(soundSettings.muted());
+            settingsWindow.refreshMuteSelection(soundSettings.muted());
             return;
         }
         updateSoundSettings(soundSettings.withMuted(muted));
-        settingsMenuComponent.refreshMuteSelection(soundSettings.muted());
+        settingsWindow.refreshMuteSelection(soundSettings.muted());
+    }
+
+    private void changeOracleSpeechEnabled(boolean enabled) {
+        if (enabled == soundSettings.oracleSpeechEnabled()) {
+            settingsWindow.refreshOracleSpeechToggle(soundSettings.oracleSpeechEnabled());
+            return;
+        }
+        updateSoundSettings(soundSettings.withOracleSpeechEnabled(enabled));
+        settingsWindow.refreshOracleSpeechToggle(soundSettings.oracleSpeechEnabled());
+    }
+
+    private void changeParticlesEnabled(boolean particlesEnabled) {
+        if (particlesEnabled != graphicsSettings.particlesEnabled()) {
+            updateGraphicsSettings(graphicsSettings.withParticlesEnabled(particlesEnabled));
+        }
+        settingsWindow.refreshParticlesSelection(graphicsSettings.particlesEnabled());
+    }
+
+    private void changeMagicButtonsVisible(boolean magicButtonsVisible) {
+        if (magicButtonsVisible != graphicsSettings.magicButtonsVisible()) {
+            updateGraphicsSettings(graphicsSettings.withMagicButtonsVisible(magicButtonsVisible));
+        }
+        settingsWindow.refreshMagicButtonsSelection(graphicsSettings.magicButtonsVisible());
+    }
+
+    private void changeMagicButtonsSizePercent(int sizePercent) {
+        if (sizePercent != graphicsSettings.magicButtonsSizePercent()) {
+            updateGraphicsSettings(graphicsSettings.withMagicButtonsSizePercent(sizePercent));
+        }
+        settingsWindow.refreshMagicButtonsSize(messages, graphicsSettings.magicButtonsSizePercent());
+    }
+
+    private int normalizeMagicButtonsSize(double sliderValue) {
+        int rounded = (int) Math.round(sliderValue);
+        return Math.clamp(
+                rounded,
+                GraphicsSettings.MIN_MAGIC_BUTTONS_SIZE_PERCENT,
+                GraphicsSettings.MAX_MAGIC_BUTTONS_SIZE_PERCENT
+        );
+    }
+
+    private void updateGraphicsSettings(GraphicsSettings updatedSettings) {
+        graphicsSettings = updatedSettings;
+        dependencies.graphicsPreferences().save(updatedSettings);
+        applyGraphicsSettings(updatedSettings);
+        refreshMagicOverlay();
+    }
+
+    private void applyGraphicsSettings(GraphicsSettings settings) {
+        if (oracle != null) {
+            oracle.setParticlesEnabled(settings.particlesEnabled());
+        }
+        if (tarot != null) {
+            tarot.setParticlesEnabled(settings.particlesEnabled());
+        }
+        refreshMagicOverlay();
     }
 
     private int normalizeVolume(double sliderValue) {
@@ -215,6 +437,7 @@ public class TarotController implements SettingsMenuActions, ReadingFlowActions 
         dependencies.soundPreferences().save(updatedSettings);
         dependencies.soundEffects().applySettings(updatedSettings);
         dependencies.musicEngine().applySettings(updatedSettings);
+        readingFlow.setOracleSpeechEnabled(updatedSettings.oracleSpeechEnabled());
     }
 
     private void refreshInterfaceTexts() {
@@ -223,10 +446,11 @@ public class TarotController implements SettingsMenuActions, ReadingFlowActions 
         fullDeckThreeButton.setText(messages.fullDeckThreeLabel());
         majorArcanaThreeButton.setText(messages.majorArcanaThreeLabel());
         resetDeckButton.setText(messages.resetDeckLabel());
-        settingsMenu.setText(messages.settingsMenuLabel());
+        appMenu.refresh(messages);
         refreshDeckCounter();
-        settingsMenuComponent.refresh(messages, language, soundSettings);
+        settingsWindow.refresh(messages, language, soundSettings, graphicsSettings, keyBindings);
         refreshQuestionPrompt();
+        refreshMagicOverlay();
     }
 
     @Override
@@ -300,7 +524,7 @@ public class TarotController implements SettingsMenuActions, ReadingFlowActions 
         if (event.getButton() != MouseButton.PRIMARY || event.isConsumed()) {
             return;
         }
-        if (settingsMenu != null && settingsMenu.isShowing()) {
+        if (appMenu != null && appMenu.isOpen()) {
             return;
         }
         if (!isFreeSpaceClickTarget(event.getTarget())) {

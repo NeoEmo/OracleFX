@@ -37,6 +37,7 @@
     -app-teal: #59e0d2;
     -app-cream: #fff3c4;
     -app-text-gold: #f6dfa0;
+    -app-text-soft: #efe6ff;
     -app-violet: #9b7bff;
     -app-gold-border-soft: rgba(230, 195, 106, 0.42);
     -app-gold-scrollbar-thumb: rgba(230, 195, 106, 0.42);
@@ -61,7 +62,24 @@
     -app-teal-menu-hover: rgba(89, 224, 210, 0.08);
     -app-teal-thumb-glow: rgba(89, 224, 210, 0.65);
     -app-violet-label-glow: rgba(155, 123, 255, 0.85);
-    -fx-background-color: linear-gradient(to bottom right, #120b2b 0%, #0a0618 55%, #100928 100%);
+    -app-control-background: rgba(12, 8, 30, 0.92);
+    -app-row-background: rgba(12, 8, 30, 0.42);
+    -app-button-hover-top: #50308f;
+    -app-button-hover-bottom: #321865;
+    -app-selection-top: rgba(80, 48, 143, 0.94);
+    -app-selection-bottom: rgba(50, 24, 101, 0.96);
+    -app-danger-top: #c84646;
+    -app-danger-bottom: #8f2020;
+    -app-danger-hover-top: #dd5a5a;
+    -app-danger-hover-bottom: #a62929;
+    -app-danger-pressed: #6f1717;
+    -app-danger-border: #e98a8a;
+    -app-danger-glow: rgba(230, 80, 80, 0.35);
+    -app-close-hover-background: rgba(200, 70, 70, 0.35);
+    -app-window-background-start: #120b2b;
+    -app-window-background-mid: #0a0618;
+    -app-window-background-end: #100928;
+    -fx-background-color: linear-gradient(to bottom right, -app-window-background-start 0%, -app-window-background-mid 55%, -app-window-background-end 100%);
     -fx-font-family: "PT Serif", serif;
     -fx-font-size: 14px;
 }
@@ -79,7 +97,7 @@
 /* ---- Панели текста ---- */
 
 .text-area {
-    -fx-text-fill: #efe6ff;
+    -fx-text-fill: -app-text-soft;
     -fx-background-color: transparent;
     -fx-font-family: "PT Serif", serif;
     -fx-font-size: 14.5px;
@@ -201,7 +219,7 @@
 }
 
 .button:hover {
-    -fx-background-color: linear-gradient(to bottom, #50308f, #321865);
+    -fx-background-color: linear-gradient(to bottom, -app-button-hover-top, -app-button-hover-bottom);
     -fx-border-color: -app-teal;
     -fx-text-fill: -app-cream;
     -fx-effect: dropshadow(gaussian, -app-teal-button-glow, 16, 0.25, 0, 0),
@@ -216,6 +234,8 @@
 
 .button:focused {
     -fx-border-color: -app-teal;
+    -fx-effect: dropshadow(gaussian, -app-teal-focus-glow, 14, 0.25, 0, 0),
+                dropshadow(gaussian, -app-gold-button-glow, 12, 0.2, 0, 0);
 }
 
 /* ---- Поле вопроса ---- */
@@ -279,9 +299,15 @@
 }
 
 .settings-menu:hover,
-.settings-menu:showing {
-    -fx-background-color: linear-gradient(to bottom, rgba(80, 48, 143, 0.94), rgba(50, 24, 101, 0.96));
+.settings-menu:showing,
+.settings-menu:focused {
+    -fx-background-color: linear-gradient(to bottom, -app-selection-top, -app-selection-bottom);
     -fx-border-color: -app-teal;
+}
+
+.settings-menu:focused {
+    -fx-effect: dropshadow(gaussian, -app-teal-focus-glow, 14, 0.25, 0, 0),
+                dropshadow(gaussian, -app-gold-button-glow, 12, 0.2, 0, 0);
 }
 
 .settings-menu > .label {
@@ -295,61 +321,314 @@
     -fx-background-color: -app-gold;
 }
 
-.settings-menu .context-menu {
+/* ---- Управляемое выпадающее меню приложения ---- */
+
+.app-menu-panel {
     -fx-background-color: rgba(20, 11, 46, 0.97);
     -fx-background-radius: 14;
     -fx-border-color: -app-gold-menu-border-soft;
     -fx-border-radius: 14;
     -fx-border-width: 1;
     -fx-padding: 6;
+    -fx-pref-width: 230;
+    -fx-min-width: 210;
     -fx-effect: dropshadow(gaussian, rgba(4, 2, 14, 0.65), 16, 0.18, 0, 4);
 }
 
-.settings-menu .menu-item {
+.app-menu-item {
     -fx-background-color: transparent;
     -fx-background-radius: 10;
+    -fx-background-insets: 0;
+    -fx-border-color: transparent;
+    -fx-border-width: 0;
     -fx-padding: 7 14 7 10;
-}
-
-.settings-menu .menu-item > .label {
-    -fx-text-fill: #efe6ff;
+    -fx-alignment: CENTER_LEFT;
+    -fx-text-fill: -app-text-soft;
     -fx-font-family: "PT Serif", serif;
     -fx-font-size: 14px;
+    -fx-font-weight: normal;
+    -fx-effect: null;
 }
 
-.settings-menu .menu-item:focused,
-.settings-menu .menu-item:hover {
+.app-menu-item:hover,
+.app-menu-item:focused {
     -fx-background-color: -app-teal-menu-highlight;
-}
-
-.settings-menu .menu-item:focused > .label,
-.settings-menu .menu-item:hover > .label {
+    -fx-border-color: transparent;
     -fx-text-fill: -app-cream;
+    -fx-effect: none;
 }
 
-.settings-menu .radio-menu-item:checked {
-    -fx-background-color: -app-gold-checked-background;
+.app-menu-item:pressed {
+    -fx-background-color: -app-teal-menu-hover;
+    -fx-translate-y: 0;
 }
 
-.settings-menu .radio-menu-item:checked > .label {
-    -fx-text-fill: -app-text-gold;
-    -fx-font-weight: bold;
-}
-
-.settings-menu .radio-menu-item:checked > .left-container > .radio,
-.settings-menu .check-menu-item:checked > .left-container > .check {
-    -fx-background-color: -app-text-gold;
-}
-
-.settings-menu .separator:horizontal .line {
+.app-menu-panel .separator:horizontal .line {
     -fx-border-color: -app-gold-separator transparent transparent transparent;
     -fx-border-width: 1 0 0 0;
     -fx-padding: 4 0 4 0;
 }
 
-.settings-menu .custom-menu-item:focused,
-.settings-menu .custom-menu-item:hover {
+.app-menu-scroll {
+    -fx-background-color: transparent;
+    -fx-background: transparent;
+    -fx-border-color: transparent;
+    -fx-padding: 0;
+}
+
+.app-menu-scroll > .viewport {
+    -fx-background-color: transparent;
+}
+
+.app-menu-scroll .scroll-bar:vertical,
+.app-menu-scroll .scroll-bar:horizontal {
+    -fx-opacity: 0;
+    -fx-pref-width: 0;
+    -fx-pref-height: 0;
+    -fx-max-width: 0;
+    -fx-max-height: 0;
+    -fx-padding: 0;
+}
+
+.app-menu-content {
+    -fx-background-color: transparent;
+    -fx-fill-width: true;
+}
+
+/* ---- Окно настроек ---- */
+
+.settings-window-root {
+    -fx-background-color: linear-gradient(to bottom right, -app-window-background-start 0%, -app-window-background-mid 55%, -app-window-background-end 100%);
+    -fx-background-radius: 18;
+    -fx-border-color: -app-gold-border-soft;
+    -fx-border-radius: 18;
+    -fx-border-width: 1;
+    -fx-padding: 18 24 18 24;
+    -fx-spacing: 14;
+}
+
+.settings-window-header-bar {
+    -fx-alignment: center;
+    -fx-min-height: 34;
+}
+
+.settings-window-header {
+    -fx-text-fill: -app-text-gold;
+    -fx-font-family: "PT Serif", serif;
+    -fx-font-size: 20px;
+    -fx-font-weight: bold;
+    -fx-effect: dropshadow(gaussian, -app-gold-label-glow, 10, 0.25, 0, 1);
+}
+
+.settings-window-close-button {
+    -fx-alignment: center;
+    -fx-background-color: transparent;
+    -fx-background-radius: 50%;
+    -fx-background-insets: 0;
+    -fx-border-color: -app-gold-border-soft;
+    -fx-border-radius: 50%;
+    -fx-border-width: 1.2;
+    -fx-padding: 0;
+    -fx-effect: null;
+}
+
+.settings-window-close-icon {
+    -fx-stroke: -app-text-gold;
+    -fx-fill: transparent;
+    -fx-stroke-width: 2.2;
+}
+
+.settings-window-close-button:hover {
+    -fx-background-color: -app-close-hover-background;
+    -fx-border-color: -app-danger-border;
+    -fx-effect: dropshadow(gaussian, -app-danger-glow, 10, 0.25, 0, 0);
+}
+
+.settings-window-close-button:hover .settings-window-close-icon {
+    -fx-stroke: -app-cream;
+}
+
+.settings-window-close-button:pressed {
+    -fx-background-color: -app-danger-pressed;
+    -fx-translate-y: 1;
+}
+
+.settings-window-close-button:focused {
+    -fx-border-color: -app-teal-focus-border;
+    -fx-effect: dropshadow(gaussian, -app-teal-focus-glow, 12, 0.25, 0, 0);
+}
+
+.settings-window-close-button:focused .settings-window-close-icon {
+    -fx-stroke: -app-cream;
+}
+
+.settings-tabs {
+    -fx-background-color: transparent;
+    -fx-tab-min-width: 100;
+    -fx-tab-min-height: 34;
+}
+
+.settings-tabs .tab-header-area {
+    -fx-padding: 0 0 4 0;
+}
+
+.settings-tabs .tab-header-area .tab-header-background {
+    -fx-background-color: transparent;
+}
+
+.settings-tabs .control-buttons-tab,
+.settings-tabs .tab-down-button {
+    -fx-opacity: 0;
+    -fx-pref-width: 0;
+    -fx-pref-height: 0;
+    -fx-max-width: 0;
+    -fx-max-height: 0;
+    -fx-padding: 0;
+}
+
+.settings-tabs .tab {
+    -fx-background-color: linear-gradient(to bottom, rgba(58, 30, 110, 0.72), rgba(36, 17, 71, 0.82));
+    -fx-background-radius: 12 12 0 0;
+    -fx-background-insets: 0;
+    -fx-border-color: -app-gold-border-soft;
+    -fx-border-radius: 12 12 0 0;
+    -fx-border-width: 1 1 0 1;
+    -fx-padding: 8 10 8 10;
+}
+
+.settings-tabs .tab:selected {
+    -fx-background-color: linear-gradient(to bottom, -app-selection-top, -app-selection-bottom);
+    -fx-border-color: -app-teal;
+}
+
+.settings-tabs .tab:focused {
+    -fx-border-color: -app-teal-focus-border;
+    -fx-effect: dropshadow(gaussian, -app-teal-focus-glow, 12, 0.25, 0, 0);
+}
+
+.settings-tabs .tab .tab-label {
+    -fx-text-fill: #dcd0ff;
+    -fx-font-family: "PT Serif", serif;
+    -fx-font-size: 14px;
+    -fx-font-weight: bold;
+}
+
+.settings-tabs .tab:selected .tab-label {
+    -fx-text-fill: -app-text-gold;
+}
+
+.settings-tabs .tab-content-area {
+    -fx-background-color: rgba(20, 11, 46, 0.78);
+    -fx-background-radius: 0 14 14 14;
+    -fx-border-color: -app-gold-border-soft;
+    -fx-border-radius: 0 14 14 14;
+    -fx-border-width: 1;
+    -fx-padding: 18;
+    -fx-effect: dropshadow(gaussian, rgba(4, 2, 14, 0.5), 14, 0.15, 0, 3);
+}
+
+.settings-tab-content {
+    -fx-spacing: 10;
+    -fx-padding: 4;
+}
+
+.settings-section-caption {
+    -fx-text-fill: -app-text-gold;
+    -fx-font-family: "PT Serif", serif;
+    -fx-font-size: 14px;
+    -fx-font-weight: bold;
+}
+
+.settings-radio,
+.settings-check {
+    -fx-text-fill: -app-text-soft;
+    -fx-font-family: "PT Serif", serif;
+    -fx-font-size: 14px;
+    -fx-padding: 4 8 4 0;
+}
+
+.settings-radio .radio {
+    -fx-background-color: -app-control-background;
+    -fx-background-insets: 0;
+    -fx-background-radius: 50%;
+    -fx-border-color: -app-gold-border-soft;
+    -fx-border-radius: 50%;
+    -fx-border-width: 1;
+    -fx-padding: 4;
+}
+
+.settings-radio:selected .radio .dot {
+    -fx-background-color: -app-gold;
+    -fx-background-insets: 0;
+    -fx-background-radius: 50%;
+}
+
+.settings-radio:focused,
+.settings-check:focused {
     -fx-background-color: -app-teal-menu-hover;
+    -fx-background-radius: 8;
+    -fx-effect: dropshadow(gaussian, -app-teal-focus-glow, 10, 0.2, 0, 0);
+}
+
+.settings-radio:focused .radio,
+.settings-check:focused .box {
+    -fx-border-color: -app-teal-focus-border;
+    -fx-effect: dropshadow(gaussian, -app-teal-focus-glow, 10, 0.2, 0, 0);
+}
+
+.settings-check .box {
+    -fx-background-color: -app-control-background;
+    -fx-background-insets: 0;
+    -fx-background-radius: 4;
+    -fx-border-color: -app-gold-border-soft;
+    -fx-border-radius: 4;
+    -fx-border-width: 1;
+    -fx-padding: 4;
+}
+
+.settings-check:selected .box {
+    -fx-border-color: -app-gold;
+}
+
+.settings-check:selected .mark {
+    -fx-background-color: -app-gold;
+}
+
+.settings-window-footer {
+    -fx-alignment: center;
+    -fx-padding: 2 0 0 0;
+}
+
+.settings-exit-button {
+    -fx-background-color: linear-gradient(to bottom, -app-danger-top, -app-danger-bottom);
+    -fx-background-radius: 16;
+    -fx-border-color: -app-danger-border;
+    -fx-border-radius: 16;
+    -fx-border-width: 1.4;
+    -fx-text-fill: -app-cream;
+    -fx-font-family: "PT Serif", serif;
+    -fx-font-size: 15px;
+    -fx-font-weight: bold;
+    -fx-padding: 10 20 10 20;
+    -fx-effect: dropshadow(gaussian, -app-danger-glow, 12, 0.25, 0, 2);
+}
+
+.settings-exit-button:hover {
+    -fx-background-color: linear-gradient(to bottom, -app-danger-hover-top, -app-danger-hover-bottom);
+    -fx-border-color: -app-cream;
+    -fx-text-fill: -app-cream;
+    -fx-effect: dropshadow(gaussian, -app-danger-glow, 16, 0.3, 0, 0);
+}
+
+.settings-exit-button:pressed {
+    -fx-background-color: -app-danger-pressed;
+    -fx-effect: innershadow(gaussian, rgba(0, 0, 0, 0.65), 8, 0.2, 0, 2);
+    -fx-translate-y: 1;
+}
+
+.settings-exit-button:focused {
+    -fx-border-color: -app-teal;
+    -fx-effect: dropshadow(gaussian, -app-teal-focus-glow, 14, 0.25, 0, 0);
 }
 
 .settings-volume-control {
@@ -371,12 +650,17 @@
 }
 
 .settings-slider .track {
-    -fx-background-color: rgba(12, 8, 30, 0.92);
+    -fx-background-color: -app-control-background;
     -fx-background-radius: 6;
     -fx-border-color: -app-gold-border-soft;
     -fx-border-radius: 6;
     -fx-border-width: 1;
     -fx-pref-height: 6;
+}
+
+.settings-slider:focused .track {
+    -fx-border-color: -app-teal-focus-border;
+    -fx-effect: dropshadow(gaussian, -app-teal-focus-glow, 8, 0.2, 0, 0);
 }
 
 .settings-slider .thumb {
@@ -391,6 +675,131 @@
 .settings-slider:focused .thumb {
     -fx-background-color: radial-gradient(center 50% 50%, radius 60%, #e8fffb, -app-teal);
     -fx-effect: dropshadow(gaussian, -app-teal-thumb-glow, 10, 0.25, 0, 0);
+}
+
+/* ---- Вкладка Управление: раскладка клавиш ---- */
+
+.keybinding-controls-panel {
+    -fx-background-color: transparent;
+}
+
+.keybinding-controls-content {
+    -fx-spacing: 8;
+    -fx-padding: 0;
+}
+
+.keybinding-action-list {
+    -fx-spacing: 6;
+    -fx-padding: 2 6 2 2;
+}
+
+.keybinding-scroll {
+    -fx-background-color: transparent;
+    -fx-background: transparent;
+    -fx-padding: 0;
+    -fx-fit-to-width: true;
+}
+
+.keybinding-scroll > .viewport {
+    -fx-background-color: transparent;
+}
+
+.keybinding-row {
+    -fx-alignment: center-left;
+    -fx-spacing: 12;
+    -fx-padding: 3 6 3 8;
+    -fx-background-color: -app-row-background;
+    -fx-background-radius: 10;
+    -fx-border-color: transparent;
+    -fx-border-radius: 10;
+    -fx-border-width: 1;
+}
+
+.keybinding-row.keybinding-capturing {
+    -fx-background-color: -app-teal-menu-highlight;
+    -fx-border-color: -app-teal-focus-border;
+}
+
+.keybinding-action-label {
+    -fx-text-fill: -app-text-soft;
+    -fx-font-family: "PT Serif", serif;
+    -fx-font-size: 14px;
+}
+
+.keybinding-key-button {
+    -fx-padding: 4 14 4 14;
+    -fx-min-width: 150;
+    -fx-font-size: 13px;
+    -fx-background-radius: 14;
+    -fx-border-radius: 14;
+}
+
+.keybinding-key-button.unassigned {
+    -fx-text-fill: #b9a8e0;
+    -fx-font-style: italic;
+    -fx-font-weight: normal;
+}
+
+.keybinding-key-button.capturing {
+    -fx-background-color: linear-gradient(to bottom, -app-button-hover-top, -app-button-hover-bottom);
+    -fx-border-color: -app-teal;
+    -fx-text-fill: -app-cream;
+    -fx-font-style: italic;
+}
+
+.keybinding-status {
+    -fx-text-fill: -app-teal;
+    -fx-font-family: "PT Serif", serif;
+    -fx-font-size: 13px;
+    -fx-font-style: italic;
+    -fx-padding: 0 4 0 4;
+}
+
+.keybinding-reset-row {
+    -fx-alignment: center-right;
+    -fx-padding: 2 0 0 0;
+}
+
+.keybinding-reset-button {
+    -fx-padding: 5 16 5 16;
+}
+
+.keybinding-conflict-backdrop {
+    -fx-background-color: rgba(8, 4, 20, 0.74);
+    -fx-background-radius: 10;
+    -fx-padding: 16;
+}
+
+.keybinding-conflict-card {
+    -fx-background-color: linear-gradient(to bottom, rgba(58, 30, 110, 0.98), rgba(24, 13, 54, 0.98));
+    -fx-background-radius: 14;
+    -fx-border-color: -app-gold-menu-border;
+    -fx-border-radius: 14;
+    -fx-border-width: 1.2;
+    -fx-padding: 18 20 16 20;
+    -fx-spacing: 12;
+    -fx-max-width: 440;
+    -fx-effect: dropshadow(gaussian, rgba(4, 2, 14, 0.65), 18, 0.2, 0, 4);
+}
+
+.keybinding-conflict-title {
+    -fx-text-fill: -app-text-gold;
+    -fx-font-family: "PT Serif", serif;
+    -fx-font-size: 16px;
+    -fx-font-weight: bold;
+    -fx-effect: dropshadow(gaussian, -app-gold-label-glow, 8, 0.2, 0, 1);
+}
+
+.keybinding-conflict-message {
+    -fx-text-fill: -app-text-soft;
+    -fx-font-family: "PT Serif", serif;
+    -fx-font-size: 14px;
+}
+
+.keybinding-conflict-buttons {
+    -fx-alignment: center-right;
+    -fx-spacing: 10;
+    -fx-padding: 4 0 0 0;
 }
 
 /* ---- Парящие подписи позиций над картами ---- */

@@ -1,0 +1,52 @@
+package org.fxstudy.oraclefx.logic.service.settings;
+
+import java.util.Objects;
+import java.util.prefs.Preferences;
+
+/**
+ * Сохраняет настройки графики в пользовательских настройках через {@link Preferences}.
+ * Отсутствующие, повреждённые или недоступные значения откатываются к значениям
+ * по умолчанию и не затрагивают остальные хранилища настроек.
+ */
+public final class GraphicsSettingsPreferences {
+    public static final String PARTICLES_ENABLED_KEY = "graphics.particles.enabled";
+    public static final String MAGIC_BUTTONS_VISIBLE_KEY = "graphics.magicButtons.visible";
+    public static final String MAGIC_BUTTONS_SIZE_KEY = "graphics.magicButtons.sizePercent";
+    private final Preferences preferences;
+
+    public GraphicsSettingsPreferences(Preferences preferences) {
+        this.preferences = Objects.requireNonNull(preferences, "preferences");
+    }
+
+    public static GraphicsSettingsPreferences applicationDefaults() {
+        return new GraphicsSettingsPreferences(Preferences.userNodeForPackage(GraphicsSettingsPreferences.class));
+    }
+
+    public GraphicsSettings load() {
+        GraphicsSettings defaults = GraphicsSettings.defaults();
+        try {
+            return new GraphicsSettings(
+                    PreferenceValues.loadBoolean(preferences, PARTICLES_ENABLED_KEY, defaults.particlesEnabled()),
+                    PreferenceValues.loadBoolean(preferences, MAGIC_BUTTONS_VISIBLE_KEY, defaults.magicButtonsVisible()),
+                    PreferenceValues.loadInt(
+                            preferences,
+                            MAGIC_BUTTONS_SIZE_KEY,
+                            defaults.magicButtonsSizePercent(),
+                            GraphicsSettings.MIN_MAGIC_BUTTONS_SIZE_PERCENT,
+                            GraphicsSettings.MAX_MAGIC_BUTTONS_SIZE_PERCENT
+                    )
+            );
+        } catch (IllegalStateException | IllegalArgumentException | SecurityException _) {
+            return defaults;
+        }
+    }
+
+    public void save(GraphicsSettings settings) {
+        Objects.requireNonNull(settings, "settings");
+        PreferenceValues.saveSafely(() -> {
+            PreferenceValues.putBoolean(preferences, PARTICLES_ENABLED_KEY, settings.particlesEnabled());
+            PreferenceValues.putBoolean(preferences, MAGIC_BUTTONS_VISIBLE_KEY, settings.magicButtonsVisible());
+            PreferenceValues.putInt(preferences, MAGIC_BUTTONS_SIZE_KEY, settings.magicButtonsSizePercent());
+        });
+    }
+}
