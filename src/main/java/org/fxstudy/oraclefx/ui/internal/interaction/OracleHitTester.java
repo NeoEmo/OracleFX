@@ -1,6 +1,7 @@
 package org.fxstudy.oraclefx.ui.internal.interaction;
 
 import java.util.Optional;
+import javafx.geometry.Point2D;
 import org.fxstudy.oraclefx.logic.service.i18n.OracleInteractionSubject;
 import org.fxstudy.oraclefx.ui.internal.oracle.OracleMetrics;
 
@@ -42,14 +43,9 @@ public final class OracleHitTester {
 
     /**
      * Переводит локальные координаты {@code OracleView} в логическую сцену
-     * с учётом масштаба и сдвига {@link OracleMetrics}.
+     * 760×900 с учётом масштаба и сдвига {@link OracleMetrics}.
      */
-    public static Optional<OracleInteractionSubject> targetAtLocal(
-            double localX,
-            double localY,
-            double viewWidth,
-            double viewHeight
-    ) {
+    public static Optional<Point2D> logicalAtLocal(double localX, double localY, double viewWidth, double viewHeight) {
         if (!Double.isFinite(localX)
                 || !Double.isFinite(localY)
                 || !Double.isFinite(viewWidth)
@@ -60,7 +56,21 @@ public final class OracleHitTester {
         }
         double scale = OracleMetrics.scale(viewHeight);
         double translateX = OracleMetrics.translateX(viewWidth, viewHeight);
-        return targetAtLogical((localX - translateX) / scale, localY / scale);
+        return Optional.of(new Point2D((localX - translateX) / scale, localY / scale));
+    }
+
+    /**
+     * Переводит локальные координаты {@code OracleView} в логическую сцену
+     * и определяет интерактивный объект под точкой.
+     */
+    public static Optional<OracleInteractionSubject> targetAtLocal(
+            double localX,
+            double localY,
+            double viewWidth,
+            double viewHeight
+    ) {
+        return logicalAtLocal(localX, localY, viewWidth, viewHeight)
+            .flatMap(point -> targetAtLogical(point.getX(), point.getY()));
     }
 
     private static boolean isInsideBall(double x, double y) {
