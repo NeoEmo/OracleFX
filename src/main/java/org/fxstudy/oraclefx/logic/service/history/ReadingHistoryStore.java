@@ -19,6 +19,7 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import org.fxstudy.oraclefx.logic.model.deck.DeckKind;
+import org.fxstudy.oraclefx.logic.model.prediction.ReadingId;
 import org.fxstudy.oraclefx.logic.model.prediction.SpreadSize;
 import org.fxstudy.oraclefx.logic.model.prediction.VariantIndices;
 import org.fxstudy.oraclefx.logic.service.i18n.InterfaceLanguage;
@@ -35,6 +36,7 @@ public final class ReadingHistoryStore {
     private static final String ENTRIES_FIELD = "entries";
     private static final String TIMESTAMP_FIELD = "timestamp";
     private static final String KIND_FIELD = "kind";
+    private static final String READING_ID_FIELD = "readingId";
     private static final String DECK_KIND_FIELD = "deckKind";
     private static final String SPREAD_SIZE_FIELD = "spreadSize";
     private static final String QUESTION_FIELD = "question";
@@ -124,6 +126,7 @@ public final class ReadingHistoryStore {
     private static ReadingHistoryEntry parseEntry(JsonObject object) {
         Instant timestamp = Instant.parse(requireString(object, TIMESTAMP_FIELD));
         ReadingKind kind = ReadingKind.valueOf(requireString(object, KIND_FIELD));
+        Optional<ReadingId> readingId = optionalString(object, READING_ID_FIELD).map(ReadingId::fromCode);
         DeckKind deckKind = DeckKind.valueOf(requireString(object, DECK_KIND_FIELD));
         SpreadSize spreadSize = SpreadSize.valueOf(requireString(object, SPREAD_SIZE_FIELD));
         Optional<String> question = optionalString(object, QUESTION_FIELD);
@@ -134,6 +137,7 @@ public final class ReadingHistoryStore {
         return new ReadingHistoryEntry(
                 timestamp,
                 kind,
+                readingId,
                 deckKind,
                 spreadSize,
                 question,
@@ -152,6 +156,9 @@ public final class ReadingHistoryStore {
             JsonObject object = new JsonObject();
             object.addProperty(TIMESTAMP_FIELD, entry.timestamp().toString());
             object.addProperty(KIND_FIELD, entry.kind().name());
+            entry
+                .readingId()
+                .ifPresent(readingId -> object.addProperty(READING_ID_FIELD, readingId.code()));
             object.addProperty(DECK_KIND_FIELD, entry.deckKind().name());
             object.addProperty(SPREAD_SIZE_FIELD, entry.spreadSize().name());
             if (entry.question().isPresent()) {

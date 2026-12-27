@@ -12,8 +12,10 @@ import java.util.stream.Collectors;
 import org.fxstudy.oraclefx.logic.model.card.Card;
 import org.fxstudy.oraclefx.logic.model.deck.DeckKind;
 import org.fxstudy.oraclefx.logic.model.deck.TarotDeck;
+import org.fxstudy.oraclefx.logic.model.prediction.DailyPredictionVariant;
 import org.fxstudy.oraclefx.logic.model.prediction.QuestionText;
 import org.fxstudy.oraclefx.logic.model.prediction.Reading;
+import org.fxstudy.oraclefx.logic.model.prediction.ReadingDefinition;
 import org.fxstudy.oraclefx.logic.model.prediction.ReadingId;
 import org.fxstudy.oraclefx.logic.model.prediction.SpreadPosition;
 import org.fxstudy.oraclefx.logic.model.prediction.SpreadSize;
@@ -89,9 +91,8 @@ public final class TarotService {
     }
 
     /**
-     * Начинает гадание из реестра на совместимой колоде. Пока новые модели
-     * гаданий не введены, {@code daily} и {@code three_card} используют
-     * существующие расклады и контент.
+     * Начинает гадание из реестра на совместимой колоде: {@code daily} выводит
+     * пять секций дневного предсказания, {@code three_card} — расклад на три карты.
      */
     public SpreadSession startReading(ReadingId readingId, DeckKind kind) {
         Objects.requireNonNull(readingId, "readingId");
@@ -99,24 +100,36 @@ public final class TarotService {
         ReadingRegistry registry = ReadingRegistry.standard();
         registry.requireCompatible(readingId, kind);
         return switch (readingId) {
-            case DAILY -> startSpread(kind, SpreadSize.ONE);
+            case DAILY -> startDaily(kind);
             case THREE_CARD -> startSpread(kind, SpreadSize.THREE);
         };
     }
 
     /**
-     * Начинает интерактивный расклад выбранного размера. Если в нужной колоде
-     * не хватает карт, перемешивает только её и сообщает об этом в ходе расклада.
+     * Начинает интерактивный расклад выбранного размера. Одна карта использует
+     * единое дневное предсказание из пяти секций; если в нужной колоде не
+     * хватает карт, перемешивает только её и сообщает об этом в ходе расклада.
      * Текст собирается по языку, актуальному на момент завершения.
      */
     public SpreadSession startSpread(DeckKind kind, SpreadSize size) {
         Objects.requireNonNull(kind, "kind");
         Objects.requireNonNull(size, "size");
+        if (size == SpreadSize.ONE) {
+            return startDaily(kind);
+        }
         TarotDeck deck = deckFor(kind);
         int cardCount = size.count();
         boolean hasAutoShuffled = resetDeckIfShort(deck, cardCount);
-        ReadingComposer composer = session -> composeSpread(session, catalogFor(language), null);
+        ReadingComposer composer = session -> composeSpread(session, catalogFor(language), new Messages(language), null);
         return new SpreadSession(deck, kind, cardCount, Optional.empty(), hasAutoShuffled, composer);
+    }
+
+    private SpreadSession startDaily(DeckKind kind) {
+        Objects.requireNonNull(kind, "kind");
+        TarotDeck deck = deckFor(kind);
+        boolean hasAutoShuffled = resetDeckIfShort(deck, SpreadSize.ONE.count());
+        ReadingComposer composer = session -> composeSpread(session, catalogFor(language), new Messages(language), null);
+        return new SpreadSession(deck, kind, SpreadSize.ONE.count(), Optional.empty(), hasAutoShuffled, composer);
     }
 
     /**
@@ -180,6 +193,39 @@ public final class TarotService {
     }
 
     /**
+     * Пересобирает предсказание сохранённого гадания по идентификатору из
+     * реестра на языке переданных сообщений из карт и фиксированных индексов
+     * вариантов без случайного выбора и изменения состояния колод.
+     */
+    public Reading restoreReading(
+            ReadingId readingId,
+            DeckKind deckKind,
+            List<Integer> cardIds,
+            VariantIndices variantIndices,
+            Messages messages
+    ) {
+        Objects.requireNonNull(readingId, "readingId");
+        Objects.requireNonNull(deckKind, "deckKind");
+        Objects.requireNonNull(cardIds, "cardIds");
+        Objects.requireNonNull(variantIndices, "variantIndices");
+        Objects.requireNonNull(messages, "messages");
+        ReadingRegistry registry = ReadingRegistry.standard();
+        ReadingDefinition definition = registry.require(readingId);
+        registry.requireCompatible(readingId, deckKind);
+        List<Card> cards = resolveCards(cardIds);
+        if (cards.size() != definition.cardCount()) {
+            throw new IllegalArgumentException(
+                    "Число карт не совпадает с гаданием " + readingId.code() + ": " + cards.size()
+            );
+        }
+        TarotCatalog catalog = catalogFor(messages.language());
+        return switch (readingId) {
+            case DAILY -> composeSpread(SpreadSize.ONE, cards, catalog, messages, variantIndices);
+            case THREE_CARD -> composeSpread(SpreadSize.THREE, cards, catalog, messages, variantIndices);
+        };
+    }
+
+    /**
      * Пересобирает предсказание сохранённого гадания на языке переданных
      * сообщений из вида колоды/размера расклада, вопроса, карт и фиксированных
      * индексов вариантов без случайного выбора и изменения состояния колод.
@@ -219,7 +265,7 @@ public final class TarotService {
             }
             return composeQuestion(cards, normalizedQuestion.get(), messages, catalog, variantIndices);
         }
-        return composeSpread(deckKind, spreadSize, cards, catalog, variantIndices);
+        return composeSpread(spreadSize, cards, catalog, messages, variantIndices);
     }
 
     /**
@@ -256,7 +302,7 @@ public final class TarotService {
         Optional<QuestionText> question = session.question().map(QuestionText::fromInput);
         ReadingComposer futureComposer = session.isQuestion()
                 ? spreadSession -> composeQuestion(spreadSession, question.orElseThrow(), messages, targetCatalog, null)
-                : spreadSession -> composeSpread(spreadSession, targetCatalog, null);
+                : spreadSession -> composeSpread(spreadSession, targetCatalog, messages, null);
         if (!session.isComplete() || !session.hasCompletedReading()) {
             session.replaceReadingComposer(futureComposer);
             language = targetLanguage;
@@ -271,7 +317,7 @@ public final class TarotService {
                         targetCatalog,
                         fixedIndices
         )
-                : spreadSession -> composeSpread(spreadSession, targetCatalog, fixedIndices);
+                : spreadSession -> composeSpread(spreadSession, targetCatalog, messages, fixedIndices);
         Reading reading = session.recompose(relocalizedComposer);
         language = targetLanguage;
         return Optional.of(reading);
@@ -303,16 +349,21 @@ public final class TarotService {
         return true;
     }
 
-    private Reading composeSpread(SpreadSession session, TarotCatalog catalog, VariantIndices fixedIndices) {
+    private Reading composeSpread(
+            SpreadSession session,
+            TarotCatalog catalog,
+            Messages messages,
+            VariantIndices fixedIndices
+    ) {
         SpreadSize size = session.totalPositions() == SpreadSize.THREE.count() ? SpreadSize.THREE : SpreadSize.ONE;
-        return composeSpread(session.deckKind(), size, session.drawnCards(), catalog, fixedIndices);
+        return composeSpread(size, session.drawnCards(), catalog, messages, fixedIndices);
     }
 
     private Reading composeSpread(
-            DeckKind kind,
             SpreadSize size,
             List<Card> cards,
             TarotCatalog catalog,
+            Messages messages,
             VariantIndices fixedIndices
     ) {
         if (cards.isEmpty()) {
@@ -322,9 +373,9 @@ public final class TarotService {
             .stream()
             .map(card -> catalog.cardName(card.id()))
             .collect(Collectors.joining("\n\n"));
-        VariantIndices indices = fixedIndices != null ? fixedIndices : selectSpreadVariants(catalog, kind, size, cards);
+        VariantIndices indices = fixedIndices != null ? fixedIndices : selectSpreadVariants(catalog, size, cards);
         String prediction = size == SpreadSize.ONE
-                ? singleCardPrediction(catalog, kind, cards.getFirst(), indices)
+                ? dailyPrediction(catalog, messages, cards.getFirst(), indices)
                 : threeCardPrediction(catalog, cards, indices);
         return new Reading(cards, cardsText, prediction, indices);
     }
@@ -346,7 +397,7 @@ public final class TarotService {
         return List.copyOf(cards);
     }
 
-    private VariantIndices selectSpreadVariants(TarotCatalog catalog, DeckKind kind, SpreadSize size, List<Card> cards) {
+    private VariantIndices selectSpreadVariants(TarotCatalog catalog, SpreadSize size, List<Card> cards) {
         if (size == SpreadSize.THREE) {
             int[] selected = new int[SpreadPosition.values().length];
             for (SpreadPosition position : SpreadPosition.values()) {
@@ -357,18 +408,14 @@ public final class TarotService {
             return VariantIndices.of(selected);
         }
         Card card = cards.getFirst();
-        int variantCount = kind == DeckKind.MAJOR_ARCANA
-                ? catalog.majorPredictionVariants(card.id()).size()
-                : catalog.predictionVariants(card.id()).size();
-        return VariantIndices.of(variantSelector.pickIndex(variantCount));
+        List<DailyPredictionVariant> variants = catalog.dailyPredictionVariants(card.id());
+        return VariantIndices.of(variantSelector.pickIndex(variants.size()));
     }
 
-    private static String singleCardPrediction(TarotCatalog catalog, DeckKind kind, Card card, VariantIndices indices) {
+    private static String dailyPrediction(TarotCatalog catalog, Messages messages, Card card, VariantIndices indices) {
         requireIndexCount(indices, 1);
-        if (kind == DeckKind.MAJOR_ARCANA) {
-            return catalog.majorPrediction(card.id(), indices.at(0));
-        }
-        return variantAt(catalog.predictionVariants(card.id()), indices.at(0));
+        DailyPredictionVariant variant = catalog.dailyPrediction(card.id(), indices.at(0));
+        return messages.dailyPrediction(variant);
     }
 
     private static EnumMap<InterfaceLanguage, TarotCatalog> emptyCatalogs() {

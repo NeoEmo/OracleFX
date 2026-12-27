@@ -17,6 +17,7 @@ import java.util.UUID;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.prefs.BackingStoreException;
 import java.util.prefs.Preferences;
+import javafx.application.Platform;
 import javafx.event.ActionEvent;
 import javafx.event.Event;
 import javafx.fxml.FXMLLoader;
@@ -46,7 +47,9 @@ import org.fxstudy.oraclefx.launcher.StartupSplashPolicy;
 import org.fxstudy.oraclefx.launcher.StartupStage;
 import org.fxstudy.oraclefx.launcher.TarotApplication;
 import org.fxstudy.oraclefx.launcher.WindowModeApplier;
+import org.fxstudy.oraclefx.logic.model.prediction.DailyPredictionVariant;
 import org.fxstudy.oraclefx.logic.model.prediction.OracleTextVariants;
+import org.fxstudy.oraclefx.logic.model.prediction.ReadingId;
 import org.fxstudy.oraclefx.logic.model.prediction.SpreadSize;
 import org.fxstudy.oraclefx.logic.service.audio.SilentMusicEngine;
 import org.fxstudy.oraclefx.logic.service.audio.SilentSoundEffects;
@@ -1322,8 +1325,21 @@ public final class Stage8IntegrationScenario {
                     () -> FxDriver.onFxThread(() -> !controller.settingsWindow().isShowing()),
                     FxDriver.SCENARIO_TIMEOUT_MS
             );
+            runDailyHistoryAndExportFlow(
+                    scene,
+                    controller,
+                    russian,
+                    english,
+                    russianOracle,
+                    clipboardWriter,
+                    exportChooser,
+                    exportDirectory,
+                    exportTimestamp,
+                    exportZone
+            );
         } finally {
             FxDriver.onFxThread(() -> {
+                Platform.setImplicitExit(false);
                 stage.setScene(null);
                 stage.close();
                 return null;
@@ -1335,6 +1351,144 @@ public final class Stage8IntegrationScenario {
             }
             UiSmokeContext.deleteRecursively(stageDirectory);
         }
+    }
+
+    private static void runDailyHistoryAndExportFlow(
+            Scene scene,
+            TarotController controller,
+            Messages russian,
+            Messages english,
+            OracleTextVariants russianOracle,
+            ClipboardWriterRecorder clipboardWriter,
+            ExportChooserRecorder exportChooser,
+            Path exportDirectory,
+            Instant exportTimestamp,
+            ZoneId exportZone
+    ) throws Exception {
+        UiSmokeAssert.assertEquals(
+                0,
+                FxDriver.onFxThread(() -> controller.historyService().size()),
+                "история пуста перед дневным гаданием"
+        );
+        FxDriver.onFxThread(() -> {
+            ScenarioSupport.findButton(scene, ScenarioSupport.FULL_DECK_ONE_BUTTON_SELECTOR).fire();
+            return null;
+        });
+        ScenarioSupport.waitForAwaitingCovered(controller, ScenarioSupport.ONE_CARD_COUNT);
+        FxDriver.fireSlotClick(scene, controller, 0);
+        ScenarioSupport.waitForCompletedSpread(controller, russianOracle, "");
+
+        String dailyCardRu = FxDriver.onFxThread(() -> controller.card.getText());
+        String dailyPredictionRu = FxDriver.onFxThread(() -> controller.prediction.getText());
+        UiSmokeAssert.assertEquals(
+                1,
+                FxDriver.onFxThread(() -> controller.historyService().size()),
+                "дневное гадание добавило одну запись истории"
+        );
+        ReadingHistoryEntry dailyEntry = FxDriver.onFxThread(() -> controller.historyService().entries().getFirst());
+        UiSmokeAssert.assertEquals(Optional.of(ReadingId.DAILY), dailyEntry.readingId(), "readingId дневной записи");
+        UiSmokeAssert.assertEquals(SpreadSize.ONE, dailyEntry.spreadSize(), "размер дневной записи");
+        int dailyCardId = ScenarioSupport.cardIdByName(ScenarioSupport.RUSSIAN_CATALOG, dailyCardRu);
+        int dailyVariantIndex = ScenarioSupport.dailyVariantIndex(
+                ScenarioSupport.RUSSIAN_CATALOG,
+                russian,
+                dailyCardId,
+                dailyPredictionRu,
+                "дневное предсказание полной колоды"
+        );
+        ScenarioSupport.assertDailySections(
+                dailyPredictionRu,
+                russian,
+                ScenarioSupport.RUSSIAN_CATALOG.dailyPrediction(dailyCardId, dailyVariantIndex),
+                "дневное предсказание полной колоды в интерфейсе"
+        );
+
+        String expectedRu =
+                expectedExportText(russian, exportTimestamp, exportZone, null, dailyCardRu, dailyPredictionRu);
+        FxDriver.onFxThread(() -> {
+            controller.copyPredictionButton.fire();
+            return null;
+        });
+        UiSmokeAssert.assertEquals(expectedRu, clipboardWriter.texts().getLast(), "копирование дневного предсказания");
+        Path dailyExport = exportDirectory.resolve("daily-reading");
+        exportChooser.setTarget(dailyExport);
+        FxDriver.onFxThread(() -> {
+            controller.exportPredictionButton.fire();
+            return null;
+        });
+        Path savedDailyExport = exportDirectory.resolve("daily-reading.txt");
+        if (!Files.isRegularFile(savedDailyExport)) {
+            throw new IllegalStateException("Экспорт дневного предсказания не создал файл: " + savedDailyExport);
+        }
+        UiSmokeAssert.assertEquals(
+                expectedRu,
+                Files.readString(savedDailyExport, StandardCharsets.UTF_8),
+                "экспорт дневного предсказания с пятью секциями"
+        );
+
+        ScenarioSupport.openSettingsWindowViaMenu(controller);
+        ScenarioSupport.selectLanguage(controller, InterfaceLanguage.EN);
+        ScenarioSupport.pressSettingsKey(controller, KeyCode.ESCAPE);
+        FxDriver.waitUntil(
+                "окно настроек закрыто после переключения языка дневного гадания",
+                () -> FxDriver.onFxThread(() -> !controller.settingsWindow().isShowing()),
+                FxDriver.SCENARIO_TIMEOUT_MS
+        );
+        String dailyCardEn = ScenarioSupport.ENGLISH_CATALOG.cardName(dailyCardId);
+        String dailyPredictionEn = ScenarioSupport.formatDailyPrediction(
+                ScenarioSupport.ENGLISH_CATALOG,
+                english,
+                dailyCardId,
+                dailyVariantIndex
+        );
+        UiSmokeAssert.assertEquals(
+                dailyCardEn,
+                FxDriver.onFxThread(() -> controller.card.getText()),
+                "дневная карта переведена на английский"
+        );
+        UiSmokeAssert.assertEquals(
+                dailyPredictionEn,
+                FxDriver.onFxThread(() -> controller.prediction.getText()),
+                "дневное предсказание переведено с сохранением варианта"
+        );
+        DailyPredictionVariant englishVariant =
+                ScenarioSupport.ENGLISH_CATALOG.dailyPrediction(dailyCardId, dailyVariantIndex);
+        ScenarioSupport.assertDailySections(
+                dailyPredictionEn,
+                english,
+                englishVariant,
+                "дневное предсказание на английском"
+        );
+        UiSmokeAssert.assertEquals(
+                1,
+                FxDriver.onFxThread(() -> controller.historyService().size()),
+                "смена языка не создала дубль дневной истории"
+        );
+
+        openHistoryWindowViaMenu(controller);
+        FxDriver.onFxThread(() -> {
+            HistoryWindow historyWindow = controller.historyWindow();
+            UiSmokeAssert.assertEquals(1, historyWindow.entryButtons().size(), "дневная запись в окне истории");
+            assertHistoryDetailsInFx(
+                    controller,
+                    dailyEntry,
+                    dailyCardEn,
+                    dailyPredictionEn,
+                    "дневная запись истории на английском"
+            );
+            UiSmokeAssert.assertEquals(
+                    Optional.of(ReadingId.DAILY),
+                    historyWindow.selectedEntry().readingId(),
+                    "readingId выбранной дневной записи истории"
+            );
+            return null;
+        });
+        FxDriver.fireSceneKey(controller.historyWindow().scene(), KeyCode.ESCAPE, false);
+        FxDriver.waitUntil(
+                "окно истории с дневной записью закрыто",
+                () -> FxDriver.onFxThread(() -> !controller.historyWindow().isShowing()),
+                FxDriver.SCENARIO_TIMEOUT_MS
+        );
     }
 
     private static void assertStartupModelSafe() {

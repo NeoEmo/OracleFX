@@ -15,12 +15,10 @@ import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
 import org.fxstudy.oraclefx.controller.TarotController;
 import org.fxstudy.oraclefx.logic.model.deck.DeckKind;
-import org.fxstudy.oraclefx.logic.model.prediction.MajorPredictionVariant;
 import org.fxstudy.oraclefx.logic.model.prediction.OracleTextVariants;
 import org.fxstudy.oraclefx.logic.model.prediction.QuestionText;
 import org.fxstudy.oraclefx.logic.model.prediction.SpreadPosition;
 import org.fxstudy.oraclefx.logic.service.content.OracleTextService;
-import org.fxstudy.oraclefx.logic.service.content.TarotCatalog;
 import org.fxstudy.oraclefx.logic.service.i18n.InterfaceLanguage;
 import org.fxstudy.oraclefx.logic.service.i18n.Messages;
 import org.fxstudy.oraclefx.logic.service.settings.InterfaceLanguagePreferences;
@@ -339,14 +337,32 @@ public final class GameFlowScenario {
         String chatTextBeforeSwitch = FxDriver.onFxThread(() -> controller.chat.getText());
         String predictionTextBeforeSwitch = FxDriver.onFxThread(() -> controller.prediction.getText());
         int singleCardId = ScenarioSupport.cardIdByName(ScenarioSupport.RUSSIAN_CATALOG, cardTextBeforeSwitch);
-        int fullOneVariantIndex = ScenarioSupport.variantIndex(
-                ScenarioSupport.RUSSIAN_CATALOG.predictionVariants(singleCardId),
+        int fullOneVariantIndex = ScenarioSupport.dailyVariantIndex(
+                ScenarioSupport.RUSSIAN_CATALOG,
+                russian,
+                singleCardId,
                 predictionTextBeforeSwitch,
-                "вариант предсказания одной карты"
+                "вариант дневного предсказания полной колоды"
+        );
+        ScenarioSupport.assertDailySections(
+                predictionTextBeforeSwitch,
+                russian,
+                ScenarioSupport.RUSSIAN_CATALOG.dailyPrediction(singleCardId, fullOneVariantIndex),
+                "пять секций дневного предсказания полной колоды"
         );
         String expectedEnglishCardText = ScenarioSupport.ENGLISH_CATALOG.cardName(singleCardId);
-        String expectedEnglishPrediction =
-                ScenarioSupport.ENGLISH_CATALOG.predictionVariants(singleCardId).get(fullOneVariantIndex);
+        String expectedEnglishPrediction = ScenarioSupport.formatDailyPrediction(
+                ScenarioSupport.ENGLISH_CATALOG,
+                english,
+                singleCardId,
+                fullOneVariantIndex
+        );
+        ScenarioSupport.assertDailySections(
+                expectedEnglishPrediction,
+                english,
+                ScenarioSupport.ENGLISH_CATALOG.dailyPrediction(singleCardId, fullOneVariantIndex),
+                "пять секций дневного предсказания на английском"
+        );
         OracleTextVariants englishOracle = oracleService.variants(InterfaceLanguage.EN);
         String expectedEnglishChat = englishOracle
             .intro()
@@ -891,11 +907,32 @@ public final class GameFlowScenario {
         String majorChatBeforeSwitch = FxDriver.onFxThread(() -> controller.chat.getText());
         String majorPredictionBeforeSwitch = FxDriver.onFxThread(() -> controller.prediction.getText());
         int majorCardId = ScenarioSupport.cardIdByName(ScenarioSupport.RUSSIAN_CATALOG, majorCardBeforeSwitch);
-        int majorVariantIndex =
-                majorVariantIndex(ScenarioSupport.RUSSIAN_CATALOG, majorCardId, majorPredictionBeforeSwitch);
+        int majorVariantIndex = ScenarioSupport.dailyVariantIndex(
+                ScenarioSupport.RUSSIAN_CATALOG,
+                russian,
+                majorCardId,
+                majorPredictionBeforeSwitch,
+                "вариант дневного предсказания старших арканов"
+        );
+        ScenarioSupport.assertDailySections(
+                majorPredictionBeforeSwitch,
+                russian,
+                ScenarioSupport.RUSSIAN_CATALOG.dailyPrediction(majorCardId, majorVariantIndex),
+                "пять секций дневного предсказания старших арканов"
+        );
         String expectedEnglishMajorCard = ScenarioSupport.ENGLISH_CATALOG.cardName(majorCardId);
-        String expectedEnglishMajorPrediction =
-                formatMajorPrediction(ScenarioSupport.ENGLISH_CATALOG, majorCardId, majorVariantIndex);
+        String expectedEnglishMajorPrediction = ScenarioSupport.formatDailyPrediction(
+                ScenarioSupport.ENGLISH_CATALOG,
+                english,
+                majorCardId,
+                majorVariantIndex
+        );
+        ScenarioSupport.assertDailySections(
+                expectedEnglishMajorPrediction,
+                english,
+                ScenarioSupport.ENGLISH_CATALOG.dailyPrediction(majorCardId, majorVariantIndex),
+                "пять секций дневного предсказания старших арканов на английском"
+        );
         String expectedEnglishMajorChat = englishOracle
             .intro()
             .get(ScenarioSupport.variantIndex(
@@ -1767,22 +1804,6 @@ public final class GameFlowScenario {
         if (!hasFocus) {
             throw new IllegalStateException("Пустой вопрос не вернул фокус в поле вопроса");
         }
-    }
-
-    private static int majorVariantIndex(TarotCatalog catalog, int cardId, String prediction) {
-        List<MajorPredictionVariant> variants = catalog.majorPredictionVariants(cardId);
-        for (int variantIndex = 0; variantIndex < variants.size(); variantIndex++) {
-            MajorPredictionVariant variant = variants.get(variantIndex);
-            if ((variant.energy() + "\n" + variant.action()).equals(prediction)) {
-                return variantIndex;
-            }
-        }
-        throw new IllegalStateException("Предсказание старшего аркана не входит в варианты: " + prediction);
-    }
-
-    private static String formatMajorPrediction(TarotCatalog catalog, int cardId, int variantIndex) {
-        MajorPredictionVariant variant = catalog.majorPredictionVariants(cardId).get(variantIndex);
-        return variant.energy() + "\n" + variant.action();
     }
 
     public static void runOneCard(ScenarioFixture fixture, String realLanguagePreferenceBefore) throws Exception {

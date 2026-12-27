@@ -8,9 +8,12 @@ import java.util.Optional;
 import java.util.Random;
 import java.util.stream.Collectors;
 import org.fxstudy.oraclefx.logic.model.deck.DeckKind;
+import org.fxstudy.oraclefx.logic.model.prediction.DailyPredictionVariant;
 import org.fxstudy.oraclefx.logic.model.prediction.Reading;
+import org.fxstudy.oraclefx.logic.model.prediction.ReadingId;
 import org.fxstudy.oraclefx.logic.model.prediction.SpreadSize;
 import org.fxstudy.oraclefx.logic.model.spread.SpreadSession;
+import org.fxstudy.oraclefx.logic.service.content.TarotCatalog;
 import org.fxstudy.oraclefx.logic.service.game.TarotService;
 import org.fxstudy.oraclefx.logic.service.i18n.InterfaceLanguage;
 import org.fxstudy.oraclefx.logic.service.i18n.Messages;
@@ -131,6 +134,63 @@ class ReadingTextFormatterTest {
         String text = plusThree.format(reading, Optional.empty(), FIXED_TIMESTAMP, RUSSIAN);
 
         Assertions.assertTrue(text.startsWith("OracleFX — 26.12.2026 13:15\n"));
+    }
+
+    @Test
+    void formatsDailyReadingWithFiveLocalizedSectionsOnBothDecks() {
+        Messages russian = new Messages(InterfaceLanguage.RU);
+        Messages english = new Messages(InterfaceLanguage.EN);
+        for (DeckKind deckKind : DeckKind.values()) {
+            TarotService service = new TarotService(new Random(RANDOM_SEED));
+            Reading russianReading = completeDaily(service, deckKind);
+            int cardId = russianReading.cards().getFirst().id();
+            int variantIndex = russianReading.variantIndices().at(0);
+            DailyPredictionVariant russianVariant =
+                    TarotCatalog.standard(InterfaceLanguage.RU).dailyPrediction(cardId, variantIndex);
+
+            String russianText = formatter.format(russianReading, Optional.empty(), FIXED_TIMESTAMP, russian);
+            String expectedRussian = String.join(
+                    "\n",
+                    "OracleFX — 26.12.2026 10:15",
+                    "Карты: " + russianReading.cardsText(),
+                    "Предсказание:",
+                    russian.dailyPrediction(russianVariant)
+            );
+            Assertions.assertEquals(expectedRussian, russianText);
+            Assertions.assertTrue(russianText.contains("\nЭнергия: " + russianVariant.energy() + "\n\n"));
+            Assertions.assertTrue(russianText.contains("\nВнимание: " + russianVariant.attention() + "\n\n"));
+            Assertions.assertTrue(russianText.contains("\nСовет: " + russianVariant.advice() + "\n\n"));
+            Assertions.assertTrue(russianText.contains("\nВозможности: " + russianVariant.possibilities() + "\n\n"));
+            Assertions.assertTrue(russianText.endsWith("\nУрок: " + russianVariant.lesson()));
+            Assertions.assertFalse(russianVariant.energy().startsWith("·"));
+
+            service.setLanguage(InterfaceLanguage.EN);
+            Reading englishReading = completeDaily(service, deckKind);
+            int englishCardId = englishReading.cards().getFirst().id();
+            int englishVariantIndex = englishReading.variantIndices().at(0);
+            DailyPredictionVariant englishVariant =
+                    TarotCatalog.standard(InterfaceLanguage.EN).dailyPrediction(englishCardId, englishVariantIndex);
+            String englishText = formatter.format(englishReading, Optional.empty(), FIXED_TIMESTAMP, english);
+            String expectedEnglish = String.join(
+                    "\n",
+                    "OracleFX — 26.12.2026 10:15",
+                    "Cards: " + englishReading.cardsText(),
+                    "Prediction:",
+                    english.dailyPrediction(englishVariant)
+            );
+            Assertions.assertEquals(expectedEnglish, englishText);
+            Assertions.assertTrue(englishText.contains("\nEnergy: " + englishVariant.energy() + "\n\n"));
+            Assertions.assertTrue(englishText.contains("\nAttention: " + englishVariant.attention() + "\n\n"));
+            Assertions.assertTrue(englishText.contains("\nAdvice: " + englishVariant.advice() + "\n\n"));
+            Assertions.assertTrue(englishText.contains("\nPossibilities: " + englishVariant.possibilities() + "\n\n"));
+            Assertions.assertTrue(englishText.endsWith("\nLesson: " + englishVariant.lesson()));
+        }
+    }
+
+    private static Reading completeDaily(TarotService service, DeckKind deckKind) {
+        SpreadSession session = service.startReading(ReadingId.DAILY, deckKind);
+        session.drawNext();
+        return session.complete();
     }
 
     private static Reading completeSpread(TarotService service, DeckKind deckKind, SpreadSize spreadSize) {

@@ -57,21 +57,23 @@
 сообщений. Ниже — фактическая раскладка файлов.
 
 - `src/main/resources/org/fxstudy/oraclefx/fixtures/` — симметричные
-  языковые каталоги `ru/` и `en/` (по 6 JSON-файлов каждый): `cards.json`,
-  `predictions/question.json`, `predictions/full-one.json`,
-  `predictions/major-one.json`, `predictions/three-card.json` и
-  `text/oracle.json`; старые постраничные фикстуры и общий корень без языка
-  удалены. Схема: `cards.json` — `{id, name}` для 78 карт;
-  `predictions/question.json` и `predictions/full-one.json` — `{id, variants:
-  [3 строки]}` для 78 карт; `predictions/major-one.json` — `{id, variants:
-  [{energy, action}, ...]}` для 22 старших арканов (пара «энергия дня + совет»
-  выбирается целиком); `predictions/three-card.json` — `{id, past: [3],
-  present: [3], future: [3]}` для 78 карт. `text/oracle.json` — массивы по 3 варианта для `welcome`,
+  языковые каталоги `ru/` и `en/` (по 5 JSON-файлов каждый): `cards.json`,
+  `predictions/daily.json`, `predictions/question.json`,
+  `predictions/three-card.json` и `text/oracle.json`; старые постраничные
+  фикстуры, общий корень без языка и прежние раздельные дневные
+  `full-one.json`/`major-one.json` удалены. Схема: `cards.json` — `{id, name}`
+  для 78 карт; `predictions/daily.json` — `{id, variants: [{energy, attention,
+  advice, possibilities, lesson}, ...]}` для всех 78 карт (три согласованных
+  непустых различимых варианта из пяти чистых текстовых полей без служебных
+  префиксов; для старших арканов используется подмножество id 0–21);
+  `predictions/question.json` — `{id, variants: [3 строки]}` для 78 карт;
+  `predictions/three-card.json` — `{id, past: [3], present: [3], future: [3]}`
+  для 78 карт. `text/oracle.json` — массивы по 3 варианта для `welcome`,
   `intro`, `drawPrompt`, `pastPrompt`, `presentPrompt`, `futurePrompt` и
   `reshufflePhrase`; фиксированные `pastLabel`, `presentLabel`, `futureLabel`
   остаются строками. Каждая динамическая запись содержит ровно три непустых
   варианта, id полны и уникальны; загрузчик и каталог падают при нарушении
-  контракта. Все 12 файлов входят в JAR, jlink-образ и упакованное приложение;
+  контракта. Все 10 файлов входят в JAR, jlink-образ и упакованное приложение;
   их наличие и читаемость проверяют `DistributionSmoke` и
   `make distribution-check`.
 - `src/main/resources/org/fxstudy/oraclefx/messages.properties` и
@@ -153,9 +155,9 @@
 - `org.fxstudy.oraclefx.logic.model.card` — модель карт.
 - `org.fxstudy.oraclefx.logic.model.deck` — виды колод и `TarotDeck`.
 - `org.fxstudy.oraclefx.logic.model.prediction` — модели предсказаний:
-  `TextPrediction`, `MajorPrediction` (список пар `MajorPredictionVariant` с
-  `energy`/`action`), `ThreeCardPrediction`,
-  `Reading`, `VariantIndices`, `OracleTextVariants`,
+  `TextPrediction`, `DailyPrediction` (три варианта `DailyPredictionVariant` с
+  полями `energy`/`attention`/`advice`/`possibilities`/`lesson`),
+  `ThreeCardPrediction`, `Reading`, `VariantIndices`, `OracleTextVariants`,
   `QuestionText`, `SpreadPosition`, `SpreadSize`.
 - `org.fxstudy.oraclefx.logic.model.spread` — доменный ход расклада
   `SpreadSession` (вытягивание по одной карте на клик, позиции по порядку
@@ -171,8 +173,9 @@
   (выбирает вариант перед каждой репликой и возвращает полный локализованный
   fallback выбранного языка при ошибке загрузки).
 - `org.fxstudy.oraclefx.logic.service.game` — `TarotService`: гадание на двух
-  колодах, ходы расклада, ответы на вопросы, случайный выбор вариантов на
-  каждый расклад/вопрос и пересборка активного расклада при смене языка с
+  колодах, единое дневное гадание `daily` на обеих колодах из пяти секций,
+  ходы расклада, ответы на вопросы, случайный выбор вариантов на каждый
+  расклад/вопрос и пересборка активного расклада при смене языка с
   сохранением выбранных индексов вариантов.
 - `org.fxstudy.oraclefx.logic.service.settings` — хранение настроек в
   `Preferences` на одном корневом узле без взаимной перезаписи ключей:
@@ -328,7 +331,7 @@
   режимы с подписями и `--textless`), UI-smoke (`UiSmoke` с
   `RecordingSoundEffects`, `RecordingMusicEngine`, `LinkOpenerRecorder` и
   контрольными кадрами в `target/ui-smoke/`) и distribution-smoke
-  (`DistributionSmoke` проверяет наличие и читаемость всех 12 локализованных
+  (`DistributionSmoke` проверяет наличие и читаемость всех 10 локализованных
   JSON-фикстур `RU`/`EN`); входит в модуль `org.fxstudy.oraclefx`, но не
   экспортируется другим модулям,
   исключён из JaCoCo/Sonar coverage и не требует `java.desktop`.
@@ -357,16 +360,16 @@
   кнопки, меню, подписи счётчика, подсказки поля вопроса, шаблон ответа на
   вопрос, названия карт, толкования, предсказания, реплики и подписи позиций
   Оракула, подписи/ранги на лицах карт и сообщения об ошибке/fallback Оракула.
-  Контент лежит в `fixtures/ru/` и `fixtures/en/` по единой схеме из 6
+  Контент лежит в `fixtures/ru/` и `fixtures/en/` по единой схеме из 5
   JSON-файлов; каждая динамическая запись содержит ровно три непустых
   варианта. Языковые каталоги и текст Оракула загружаются лениво по
   выбранному языку и возвращают полный локализованный fallback при ошибке
   или некорректном содержимом файла; выбор случайного варианта идёт через
   `RandomVariantSelector` с
-  внедряемым `RandomGenerator`: предсказание и ответ на вопрос выбираются на
+  внедряемым `RandomGenerator`: дневное предсказание (пять локализованных
+  секций, заголовки из `Messages`), ответ на вопрос и толкования выбираются на
   каждый расклад/вопрос; в раскладе на три карты позиции `past`, `present`,
-  `future` выбираются независимо (27 комбинаций на карту); в `major-one`
-  выбирается целая согласованная пара `{energy, action}`; Оракул выбирает
+  `future` выбираются независимо (27 комбинаций на карту); Оракул выбирает
   новый вариант перед каждой репликой (приветствие, вступление, призыв,
   фраза о перемешивании). При смене языка активный расклад, подписи позиций,
   лица карт и кэш перерисовываются, а выбранные индексы вариантов
