@@ -116,9 +116,11 @@
 ## Контракт палитры
 
 - Брендовые цвета Java-кода объявлены один раз в
-  `org.fxstudy.oraclefx.ui.internal.AppPalette`: `GOLD`, `TEAL`, `PALE_CREAM`,
+  `org.fxstudy.oraclefx.engine.scene.ScenePalette`: `GOLD`, `TEAL`, `PALE_CREAM`,
   `SOFT_GOLD`, `VIOLET` и `TEXT_GOLD`; прозрачность задаётся
-  `AppPalette.withAlpha(color, alpha)` с ограничением диапазона 0..1.
+  `ScenePalette.withAlpha(color, alpha)` с ограничением диапазона 0..1.
+  `org.fxstudy.oraclefx.ui.internal.AppPalette` реэкспортирует эти константы и
+  делегирует `withAlpha` в `ScenePalette` для обратной совместимости UI-слоя.
 - `CardPalette` не наследует `AppPalette`, а композиционно использует её как
   источник брендовых цветов: алиасы и операции `goldColor`/`withAlpha`
   делегируют в `AppPalette`, а в `CardPalette` остаются только карточные
@@ -150,6 +152,12 @@
 
 ## Структура пакетов
 
+- `org.fxstudy.oraclefx.engine.scene` — рантайм-примитивы и слои процедурной
+  отрисовки на JavaFX Canvas: геометрия (`SceneGeometry`, `ScenePoint`,
+  `SceneBounds`), палитра и кисти (`ScenePalette`, `SceneBrushes`), формы
+  (`SceneShapes`) и композиция кадра (`SceneFrame`, `SceneLayer`,
+  `SceneLayerStack`, `SceneEngine`); слой не зависит от `controller`,
+  `launcher` и `Preferences`.
 - `org.fxstudy.oraclefx.logic.model.card` — модель карт.
 - `org.fxstudy.oraclefx.logic.model.deck` — виды колод и `TarotDeck`.
 - `org.fxstudy.oraclefx.logic.model.prediction` — модели предсказаний:

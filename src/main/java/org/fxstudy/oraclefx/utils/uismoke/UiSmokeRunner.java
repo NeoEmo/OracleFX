@@ -47,6 +47,7 @@ import org.fxstudy.oraclefx.ui.internal.AppCursors;
 import org.fxstudy.oraclefx.utils.LinkOpenerRecorder;
 import org.fxstudy.oraclefx.utils.RecordingMusicEngine;
 import org.fxstudy.oraclefx.utils.RecordingSoundEffects;
+import org.fxstudy.oraclefx.utils.uismoke.scenarios.EngineSceneScenario;
 import org.fxstudy.oraclefx.utils.uismoke.scenarios.GameFlowScenario;
 import org.fxstudy.oraclefx.utils.uismoke.scenarios.GraphicsParticlesScenario;
 import org.fxstudy.oraclefx.utils.uismoke.scenarios.MagicKeyboardScenario;
@@ -283,6 +284,7 @@ public final class UiSmokeRunner {
         TypingShuffleScenario.runOracleSpeechToggle(fixture);
         Stage8IntegrationScenario.run(fixture);
         SpeechBubbleScenario.run(fixture);
+        EngineSceneScenario.run(outputDirectory);
         ScenarioSupport.LOGGER.log(
                 System.Logger.Level.INFO,
                 "UI smoke OK; кадры сохранены в {0}",
