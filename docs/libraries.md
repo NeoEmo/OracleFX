@@ -8,9 +8,19 @@
 - **Gson 2.15.0** (`com.google.code.gson:gson`) — чтение JSON-фикстур из
   симметричных языковых каталогов `fixtures/ru/` и `fixtures/en/` (`cards.json`,
   `predictions/daily.json`, `predictions/question.json`,
-  `predictions/three-card.json`, `text/oracle.json`) и проверка данных каталога,
-  включая ровно три различимых варианта динамических текстов. Единственная
-  сторонняя (не JavaFX) runtime-библиотека приложения.
+  `predictions/three-card.json`, `text/oracle.json`), чтение версионированного
+  сида `content/yes_no_seed.json` и проверка данных каталога, включая ровно три
+  различимых варианта динамических текстов.
+- **H2 Database 2.4.240** (`com.h2database:h2`) — встроенная локальная
+  файловая база для контента «Да или Нет»: файл `content.mv.db` в
+  пользовательской папке данных (рядом с `history.json`, переопределяется
+  свойством `oraclefx.content.file`), создаётся/обновляется из
+  версионированного сида `content/yes_no_seed.json` и пересоздаётся при
+  повреждении или смене версии схемы/контента; при ошибке записи приложение
+  использует валидированный сид в памяти. Требует `java.sql` и модуль
+  `com.h2database`, который Moditect собирает из H2 JAR; модуль и сид входят в
+  JAR, jlink-образ и упакованное приложение и проверяются
+  `make distribution-check`. Бинарный `*.mv.db` в репозитории не хранится.
 - **JavaFX Media 25.0.5.1** (`org.openjfx:javafx-media`) — медиамодуль
   платформы JavaFX: `MediaPlayer` для фоновой музыки, crossfade и плавного
   затухания `card-shuffle`, `AudioClip` для коротких SFX. Требует
@@ -29,6 +39,14 @@ JavaFX Controls и FXML (`javafx-controls`, `javafx-fxml`) также относ
 ## Сборочные плагины и анализаторы
 
 - **Maven Compiler Plugin 3.16.0** — компиляция с `--release 25`.
+- **Moditect Maven Plugin 1.3.0.Final** — добавляет `module-info` модулю
+  `com.h2database` (`requires java.logging`, `requires java.sql`, экспорт
+  `org.h2`/`org.h2.api`, провайдер `java.sql.Driver`) на фазе
+  `generate-resources` и собирает jlink-образ `target/OracleFX` на фазе
+  `package` из модуля приложения, H2 и остальных runtime-зависимостей.
+- **Maven Dependency Plugin 3.11.0** — копирует runtime-зависимости для
+  jlink-образа в `target/jlink-deps` на фазе `prepare-package`, исключая
+  `com.h2database` (H2 берётся из модульного пути Moditect).
 - **Build Helper Maven Plugin 3.9.0** — разбор версии проекта для передачи
   jpackage корректной версии приложения без суффикса `-SNAPSHOT`.
 - **JavaFX Maven Plugin 0.0.8** — запуск приложения (`javafx:run`) и сборка
