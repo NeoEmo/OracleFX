@@ -97,7 +97,9 @@ class DescriptorContractTest {
                 CardDescriptor.class,
                 DeckDescriptor.class,
                 ReadingPositionDescriptor.class,
-                ReadingDescriptor.class
+                ReadingDescriptor.class,
+                DescriptorValidationException.class,
+                DescriptorValidator.class
         );
 
         for (Class<?> contract : contracts) {
