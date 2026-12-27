@@ -10,6 +10,7 @@ import java.util.Locale;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.function.Consumer;
+import java.util.function.LongSupplier;
 import java.util.random.RandomGenerator;
 import javafx.application.Platform;
 import javafx.event.ActionEvent;
@@ -130,9 +131,11 @@ public class TarotController implements AppMenuActions, SettingsWindowActions, R
         dependencies.soundEffects().applySettings(soundSettings);
         dependencies.musicEngine().start(soundSettings);
         messages = new Messages(language);
-        interactionLogic = new OracleInteractionLogic(dependencies.clock()::millis, RandomGenerator.getDefault());
+        LongSupplier clockMillis = dependencies.clock()::millis;
+        RandomGenerator sceneRandom = RandomGenerator.getDefault();
+        interactionLogic = new OracleInteractionLogic(clockMillis, sceneRandom);
         if (oracle != null) {
-            oracle.configureAmbientEventDependencies(dependencies.clock()::millis, RandomGenerator.getDefault());
+            oracle.configureAmbientEventDependencies(clockMillis, sceneRandom);
         }
         dependencies.tarotService().setLanguage(language);
         if (tarot != null) {
@@ -718,7 +721,6 @@ public class TarotController implements AppMenuActions, SettingsWindowActions, R
             oracle.setParticlesEnabled(settings.particlesEnabled());
             oracle.setOracleAnimationsEnabled(settings.oracleAnimationsEnabled());
             oracle.setOracleVariant(settings.oracleVariant());
-            oracle.setInteractiveObjectsEnabled(settings.interactiveObjectsEnabled());
             oracle.setBackgroundEventsEnabled(settings.backgroundEventsEnabled());
         }
         if (chat != null) {
@@ -1019,42 +1021,46 @@ public class TarotController implements AppMenuActions, SettingsWindowActions, R
         if (oracle == null || graphicsSettings == null || interactionLogic == null) {
             return;
         }
-        Point2D localPoint = oracle.sceneToLocal(event.getSceneX(), event.getSceneY());
-        Optional<Point2D> logicalPoint =
-                OracleHitTester.logicalAtLocal(
-                        localPoint.getX(),
-                        localPoint.getY(),
-                        oracle.getWidth(),
-                        oracle.getHeight()
-        );
-        if (logicalPoint.isPresent()
-                && oracle.tryRunSpiderAway(logicalPoint.get().getX(), logicalPoint.get().getY())) {
+        Optional<Point2D> logicalPoint = oracleLogicalPoint(event);
+        if (logicalPoint.isEmpty()) {
             return;
         }
-        Optional<OracleInteractionSubject> target =
-                logicalPoint.flatMap(point -> OracleHitTester.targetAtLogical(point.getX(), point.getY()));
+        Point2D point = logicalPoint.get();
+        if (!OracleHitTester.isInsideLogicalScene(point.getX(), point.getY())) {
+            return;
+        }
+        if (oracle.tryRunSpiderAway(point.getX(), point.getY())) {
+            return;
+        }
+        Optional<OracleInteractionSubject> target = OracleHitTester.targetAtLogical(point.getX(), point.getY());
         if (target.isPresent()) {
-            Optional<OracleReaction> reaction = interactionLogic.tryReaction(
-                    target.get(),
-                    graphicsSettings.interactiveObjectsEnabled(),
-                    false,
-                    Messages.INTERACTION_VARIANT_COUNT
-            );
-            if (reaction.isEmpty()) {
-                return;
-            }
-            OracleReaction chosenReaction = reaction.get();
-            String reactionText = messages.interactionReaction(chosenReaction.subject(), chosenReaction.variantIndex());
-            readingFlow.showInteractionReaction(chosenReaction, reactionText);
-            if (chosenReaction.subject() == OracleInteractionSubject.CRYSTAL_BALL) {
-                oracle.vision();
-            }
+            showOracleReaction(target.get());
             return;
         }
-        if (!interactionLogic.tryComet(graphicsSettings.backgroundEventsEnabled(), false)) {
+        if (interactionLogic.tryComet(graphicsSettings.backgroundEventsEnabled())) {
+            oracle.launchComet();
+        }
+    }
+
+    private Optional<Point2D> oracleLogicalPoint(MouseEvent event) {
+        Point2D localPoint = oracle.sceneToLocal(event.getSceneX(), event.getSceneY());
+        return OracleHitTester.logicalAtLocal(
+                localPoint.getX(),
+                localPoint.getY(),
+                oracle.getWidth(),
+                oracle.getHeight()
+        );
+    }
+
+    private void showOracleReaction(OracleInteractionSubject subject) {
+        Optional<OracleReaction> reaction =
+                interactionLogic.tryReaction(subject, graphicsSettings.interactiveObjectsEnabled());
+        if (reaction.isEmpty()) {
             return;
         }
-        oracle.launchComet();
+        OracleReaction chosenReaction = reaction.get();
+        String reactionText = messages.interactionReaction(chosenReaction.subject(), chosenReaction.variantIndex());
+        readingFlow.showInteractionReaction(chosenReaction, reactionText);
     }
 
     private boolean isFreeSpaceClickTarget(Object eventTarget) {

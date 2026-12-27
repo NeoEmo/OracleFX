@@ -60,13 +60,11 @@ public class OracleView extends Region {
     private boolean oracleLayerDirty;
     private boolean particlesEnabled = true;
     private boolean oracleAnimationsEnabled = true;
-    private boolean interactiveObjectsEnabled = true;
     private boolean backgroundEventsEnabled = true;
     private final OracleCometAnimation cometAnimation = new OracleCometAnimation();
     private final RandomGenerator cometRandom = RandomGenerator.getDefault();
-    private LongSupplier ambientClockMillis = System::currentTimeMillis;
-    private RandomGenerator ambientRandom = RandomGenerator.getDefault();
-    private OracleSpiderLogic spiderLogic = new OracleSpiderLogic(ambientClockMillis, ambientRandom);
+    private OracleSpiderLogic spiderLogic =
+            new OracleSpiderLogic(System::currentTimeMillis, RandomGenerator.getDefault());
     private BooleanSupplier ambientBlockedCheck = () -> false;
     private boolean cometDrawn;
     private boolean spiderDrawn;
@@ -330,23 +328,17 @@ public class OracleView extends Region {
      * Возвращает false, если фоновые события выключены.
      */
     public boolean launchComet() {
-        return launchComet(cometRandom);
-    }
-
-    public boolean launchComet(RandomGenerator random) {
-        Objects.requireNonNull(random, "random");
         if (!backgroundEventsEnabled) {
             return false;
         }
-        cometAnimation.launch(elapsedSeconds, random);
-        lastFrameNanos = 0L;
-        updateEventLayer(elapsedSeconds);
+        cometAnimation.launch(elapsedSeconds, cometRandom);
+        refreshEventLayer();
         return true;
     }
 
     public void cancelComet() {
         cometAnimation.cancel();
-        updateEventLayer(elapsedSeconds);
+        refreshEventLayer();
     }
 
     public boolean isCometActive() {
@@ -355,17 +347,6 @@ public class OracleView extends Region {
 
     public int activeCometCount() {
         return cometAnimation.isActive() ? 1 : 0;
-    }
-
-    /**
-     * Включает или отключает кликабельность объектов сцены Оракула.
-     */
-    public void setInteractiveObjectsEnabled(boolean interactiveObjectsEnabled) {
-        this.interactiveObjectsEnabled = interactiveObjectsEnabled;
-    }
-
-    public boolean isInteractiveObjectsEnabled() {
-        return interactiveObjectsEnabled;
     }
 
     /**
@@ -381,7 +362,7 @@ public class OracleView extends Region {
             cometAnimation.cancel();
             spiderLogic.cancel();
         }
-        updateEventLayer(elapsedSeconds);
+        refreshEventLayer();
     }
 
     public boolean isBackgroundEventsEnabled() {
@@ -396,11 +377,10 @@ public class OracleView extends Region {
     public void configureAmbientEventDependencies(LongSupplier clockMillis, RandomGenerator random) {
         Objects.requireNonNull(clockMillis, "clockMillis");
         Objects.requireNonNull(random, "random");
-        this.ambientClockMillis = clockMillis;
-        this.ambientRandom = random;
         this.spiderLogic = new OracleSpiderLogic(clockMillis, random);
         spiderDrawn = false;
         clearEventCanvas();
+        refreshEventLayer();
     }
 
     /**
@@ -418,8 +398,7 @@ public class OracleView extends Region {
     public boolean tryRunSpiderAway(double logicalX, double logicalY) {
         boolean started = spiderLogic.tryRunAway(logicalX, logicalY);
         if (started) {
-            lastFrameNanos = 0L;
-            updateEventLayer(elapsedSeconds);
+            refreshEventLayer();
         }
         return started;
     }
@@ -437,11 +416,16 @@ public class OracleView extends Region {
     }
 
     public double spiderLogicalX() {
-        return spiderLogic.x();
+        return spiderLogic.positionX();
     }
 
     public double spiderLogicalY() {
-        return spiderLogic.y();
+        return spiderLogic.positionY();
+    }
+
+    private void refreshEventLayer() {
+        lastFrameNanos = 0L;
+        updateEventLayer(elapsedSeconds);
     }
 
     private void updateEventLayer(double sceneSeconds) {

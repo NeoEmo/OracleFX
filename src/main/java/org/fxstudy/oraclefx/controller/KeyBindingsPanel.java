@@ -29,7 +29,7 @@ import org.fxstudy.oraclefx.ui.internal.KeySymbol;
 import org.fxstudy.oraclefx.ui.internal.SmoothScroller;
 
 /**
- * Вкладка «Управление»: список всех действий с текущими клавишами, захват новой
+ * Вкладка «Управление»: список всех 14 действий с текущими клавишами, захват новой
  * клавиши, встроенное подтверждение конфликта и сброс к раскладке по умолчанию.
  */
 final class KeyBindingsPanel {

@@ -232,6 +232,8 @@ public final class StartupMenuSettingsScenario {
             Scene settingsScene = settingsWindow.scene();
             settingsScene.getRoot().applyCss();
             settingsScene.getRoot().layout();
+            // Снимок делается прямо на FX-потоке: вложенный FxDriver.snapshot/onFxThread
+            // заблокировал бы FX-поток на ожидании собственного завершения.
             return settingsScene.snapshot(null);
         });
         FxDriver.save(settingsMenuFrame, outputDirectory.resolve("17-settings-menu.png"));

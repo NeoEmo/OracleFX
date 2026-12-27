@@ -14,13 +14,13 @@ class OracleCometAnimationTest {
 
         Assertions.assertTrue(comet.isActive());
         Assertions.assertEquals(0.0, comet.progress(10.0), 1.0e-9);
-        Assertions.assertEquals(0.1 * 1000.0, comet.x(10.0, 1000.0), 1.0e-9);
-        Assertions.assertEquals(0.2 * 500.0, comet.y(10.0, 500.0), 1.0e-9);
+        Assertions.assertEquals(0.1 * 1000.0, comet.positionX(10.0, 1000.0), 1.0e-9);
+        Assertions.assertEquals(0.2 * 500.0, comet.positionY(10.0, 500.0), 1.0e-9);
 
         Assertions.assertTrue(comet.update(11.0));
         Assertions.assertEquals(0.5, comet.progress(11.0), 1.0e-9);
-        Assertions.assertEquals(0.4 * 1000.0, comet.x(11.0, 1000.0), 1.0e-9);
-        Assertions.assertEquals(0.35 * 500.0, comet.y(11.0, 500.0), 1.0e-9);
+        Assertions.assertEquals(0.4 * 1000.0, comet.positionX(11.0, 1000.0), 1.0e-9);
+        Assertions.assertEquals(0.35 * 500.0, comet.positionY(11.0, 500.0), 1.0e-9);
         Assertions.assertTrue(comet.opacity(11.0) > 0.0);
 
         Assertions.assertFalse(comet.update(12.0));
