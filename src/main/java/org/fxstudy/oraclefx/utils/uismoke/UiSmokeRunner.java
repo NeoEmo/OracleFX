@@ -5,6 +5,7 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.Random;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -57,6 +58,7 @@ import org.fxstudy.oraclefx.utils.uismoke.scenarios.SpeechBubbleScenario;
 import org.fxstudy.oraclefx.utils.uismoke.scenarios.Stage8IntegrationScenario;
 import org.fxstudy.oraclefx.utils.uismoke.scenarios.StartupMenuSettingsScenario;
 import org.fxstudy.oraclefx.utils.uismoke.scenarios.TypingShuffleScenario;
+import org.fxstudy.oraclefx.utils.uismoke.scenarios.UserNameScenario;
 import org.fxstudy.oraclefx.utils.uismoke.scenarios.WindowMinimumScenario;
 
 /**
@@ -107,6 +109,7 @@ public final class UiSmokeRunner {
             CountDownLatch startupCompleted
     ) {
         Platform.startup(() -> {
+            Platform.setImplicitExit(false);
             Thread
                 .currentThread()
                 .setUncaughtExceptionHandler((thread, uncaughtError) -> FxDriver.recordUncaughtError(uncaughtError));
@@ -195,8 +198,8 @@ public final class UiSmokeRunner {
         LinkOpenerRecorder linkOpenerRecorder = context.linkOpenerRecorder();
         RecordingSoundEffects soundEffects = context.soundEffects();
         AtomicInteger exitRequests = context.exitRequests();
-        Messages russian = new Messages(InterfaceLanguage.RU);
-        Messages english = new Messages(InterfaceLanguage.EN);
+        Messages russian = new Messages(InterfaceLanguage.RU, Optional.of(ScenarioSupport.SMOKE_USER_NAME));
+        Messages english = new Messages(InterfaceLanguage.EN, Optional.of(ScenarioSupport.SMOKE_USER_NAME));
         OracleTextService oracleService = ScenarioSupport.deterministicOracleService();
         OracleTextVariants oracleText = oracleService.variants(InterfaceLanguage.RU);
         Preferences realPreferences = Preferences.userNodeForPackage(SoundSettingsPreferences.class);
@@ -209,10 +212,16 @@ public final class UiSmokeRunner {
         List<String> realKeyBindingPreferenceKeys = keyBindingPreferenceKeys();
         List<String> realKeyBindingsBefore =
                 ScenarioSupport.preferenceValues(realPreferences, realKeyBindingPreferenceKeys);
+        ScenarioFixture fixture =
+                new ScenarioFixture(scene, controller, outputDirectory, russian, english, oracleService, context);
+
+        UserNameScenario.runFirstRun(fixture);
 
         FxDriver.waitUntil(
                 "приветствие в облаке Оракула",
-                () -> oracleText.welcome().contains(FxDriver.onFxThread(() -> controller.chat.getText())),
+                () -> ScenarioSupport
+                    .personalizedVariants(russian, oracleText.welcome())
+                    .contains(FxDriver.onFxThread(() -> controller.chat.getText())),
                 FxDriver.STARTUP_TIMEOUT_MS
         );
         int welcomeLength = FxDriver.onFxThread(() -> controller.chat.getText().length());
@@ -239,8 +248,6 @@ public final class UiSmokeRunner {
         FxDriver.save(initialFrameLater, outputDirectory.resolve("01-start-b.png"));
         UiSmokeAssert.assertHasContent(initialFrame, "стартовая сцена");
         UiSmokeAssert.assertFramesDiffer(initialFrame, initialFrameLater, "анимация стартовой сцены");
-        ScenarioFixture fixture =
-                new ScenarioFixture(scene, controller, outputDirectory, russian, english, oracleService, context);
 
         StartupMenuSettingsScenario.runSettingsMenu(fixture, realPreferenceBefore);
         UiSmokeAssert.assertEquals(
@@ -272,6 +279,8 @@ public final class UiSmokeRunner {
         );
 
         StartupMenuSettingsScenario.runReadingButtons(fixture);
+
+        UserNameScenario.runSettingsEdit(fixture);
 
         GraphicsParticlesScenario.run(fixture);
         UiSmokeAssert.assertEquals(

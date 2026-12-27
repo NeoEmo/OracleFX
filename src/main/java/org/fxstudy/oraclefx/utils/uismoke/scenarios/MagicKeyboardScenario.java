@@ -77,7 +77,7 @@ public final class MagicKeyboardScenario {
                             .equals(controller.deckCounter.getText())),
                 FxDriver.SCENARIO_TIMEOUT_MS
         );
-        ScenarioSupport.waitForWelcomeText(controller, oracleText);
+        ScenarioSupport.waitForWelcomeText(controller, oracleText, russian);
         FxDriver.onFxThread(() -> {
             controller.questionField.requestFocus();
             return null;
@@ -382,7 +382,7 @@ public final class MagicKeyboardScenario {
             );
             return null;
         });
-        ScenarioSupport.waitForWelcomeText(controller, oracleText);
+        ScenarioSupport.waitForWelcomeText(controller, oracleText, russian);
         Thread.sleep(ScenarioSupport.CANCEL_STALE_CALLBACK_DELAY_MS);
         FxDriver.onFxThread(() -> {
             UiSmokeAssert.assertEquals(
