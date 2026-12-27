@@ -21,10 +21,11 @@ Java + JavaFX (В дальнейшем возможно добавление kot
   - `ui` - визуальные компоненты и Canvas-рендеринг; служебные типы — в `ui.internal`; не читает `Preferences`/ресурсы напрямую;
   - `logic.model` - чистая доменная модель;
   - `logic.service` - контент, гадание, настройки, локализация, ссылки, история гаданий и экспорт; не зависит от `ui`/`controller`/`launcher`;
+  - `engine` - `engine.pipe` (пайплайн/CLI генерации ассетов, не рантайм), `engine.scene` (переиспользуемый Canvas-слой) и `engine.sdk` (контракты описаний колод и гаданий); `engine.scene`/`engine.sdk` экспортируются и не зависят от `controller`/`Preferences`;
   - `audio` - движки за интерфейсами `SoundEffects`/`MusicEngine`, внутренние адаптеры — в `audio.internal`;
   - `resources` - единый `ResourcePaths`;
-  - `utils` - инструменты, UI-smoke, генераторы (не production-слой, может использовать нижние уровни напрямую).
-- `src/main/resources` путь до файлов JavaFX, CSS и фикстур
+  - `utils` - инструменты, UI-smoke, устаревшие точки входа генераторов (не production-слой, может использовать нижние уровни напрямую).
+- `src/main/resources` путь до файлов JavaFX, CSS, фикстур контента и H2-сида «Да или Нет»
 - `src/test/java` путь до тестов и зеркальны `src/main/java`
 - `.github/workflows` — CI-workflow; настройки Dependabot — в `.github/dependabot.yml`
 - `scripts` содержит скрипты `.github/workflows/distribution.yml`
