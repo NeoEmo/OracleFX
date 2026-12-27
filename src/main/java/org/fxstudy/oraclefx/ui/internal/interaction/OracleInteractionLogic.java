@@ -33,28 +33,19 @@ public final class OracleInteractionLogic {
     }
 
     /**
-     * Пытается запустить реакцию на объект с учётом тумблера, блокировок сцены
-     * и кулдауна. Отклонённый клик не расходует кулдаун.
+     * Пытается запустить реакцию на объект с учётом тумблера и кулдауна.
+     * Отклонённый клик не расходует кулдаун. Блокировки сцены (печать, активное
+     * гадание, меню и модальные окна) проверяются контроллером до вызова.
      */
-    public Optional<OracleReaction> tryReaction(
-            OracleInteractionSubject subject,
-            boolean interactiveObjectsEnabled,
-            boolean blocked,
-            int variantCount
-    ) {
+    public Optional<OracleReaction> tryReaction(OracleInteractionSubject subject, boolean interactiveObjectsEnabled) {
         Objects.requireNonNull(subject, "subject");
-        if (variantCount <= 0) {
-            throw new IllegalArgumentException(
-                    "Количество вариантов реакции должно быть положительным: " + variantCount
-            );
-        }
-        if (!interactiveObjectsEnabled || blocked || isReactionOnCooldown()) {
+        if (!interactiveObjectsEnabled || isReactionOnCooldown()) {
             return Optional.empty();
         }
         long nowMillis = clockMillis.getAsLong();
         hasReacted = true;
         lastReactionMillis = nowMillis;
-        return Optional.of(new OracleReaction(subject, random.nextInt(variantCount)));
+        return Optional.of(new OracleReaction(subject, random.nextInt(OracleInteractionSubject.VARIANT_COUNT)));
     }
 
     public boolean isReactionOnCooldown() {
@@ -69,9 +60,10 @@ public final class OracleInteractionLogic {
     }
 
     /**
-     * Разрешён ли кометный клик по свободному пространству.
+     * Разрешён ли кометный клик по свободному пространству. Блокировки сцены
+     * проверяются контроллером до вызова.
      */
-    public boolean tryComet(boolean backgroundEventsEnabled, boolean blocked) {
-        return backgroundEventsEnabled && !blocked;
+    public boolean tryComet(boolean backgroundEventsEnabled) {
+        return backgroundEventsEnabled;
     }
 }

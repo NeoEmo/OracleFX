@@ -12,20 +12,15 @@ class OracleInteractionLogicTest {
         ManualClock clock = new ManualClock(1_000L);
         OracleInteractionLogic logic = new OracleInteractionLogic(clock::millis, new FixedRandom(2));
 
-        Optional<OracleReaction> first =
-                logic.tryReaction(OracleInteractionSubject.ORACLE, true, false, MessagesTestSupport.VARIANT_COUNT);
+        Optional<OracleReaction> first = logic.tryReaction(OracleInteractionSubject.ORACLE, true);
         Assertions.assertEquals(Optional.of(new OracleReaction(OracleInteractionSubject.ORACLE, 2)), first);
         Assertions.assertTrue(logic.isReactionOnCooldown());
 
         clock.advance(1_499L);
-        Assertions.assertEquals(
-                Optional.empty(),
-                logic.tryReaction(OracleInteractionSubject.CRYSTAL_BALL, true, false, 3)
-        );
+        Assertions.assertEquals(Optional.empty(), logic.tryReaction(OracleInteractionSubject.CRYSTAL_BALL, true));
 
         clock.advance(1L);
-        Optional<OracleReaction> afterCooldown =
-                logic.tryReaction(OracleInteractionSubject.CRYSTAL_BALL, true, false, 3);
+        Optional<OracleReaction> afterCooldown = logic.tryReaction(OracleInteractionSubject.CRYSTAL_BALL, true);
         Assertions.assertEquals(
                 Optional.of(new OracleReaction(OracleInteractionSubject.CRYSTAL_BALL, 2)),
                 afterCooldown
@@ -34,40 +29,31 @@ class OracleInteractionLogicTest {
     }
 
     @Test
-    void disabledOrBlockedReactionDoesNotStartCooldown() {
+    void disabledReactionDoesNotStartCooldown() {
         ManualClock clock = new ManualClock(5_000L);
         OracleInteractionLogic logic = new OracleInteractionLogic(clock::millis, new FixedRandom(0));
 
-        Assertions.assertEquals(Optional.empty(), logic.tryReaction(OracleInteractionSubject.ORACLE, false, false, 3));
-        Assertions.assertEquals(Optional.empty(), logic.tryReaction(OracleInteractionSubject.ORACLE, true, true, 3));
+        Assertions.assertEquals(Optional.empty(), logic.tryReaction(OracleInteractionSubject.ORACLE, false));
         Assertions.assertFalse(logic.isReactionOnCooldown());
         Assertions.assertEquals(
                 Optional.of(new OracleReaction(OracleInteractionSubject.ORACLE, 0)),
-                logic.tryReaction(OracleInteractionSubject.ORACLE, true, false, 3)
+                logic.tryReaction(OracleInteractionSubject.ORACLE, true)
         );
     }
 
     @Test
-    void cometRequiresEnabledBackgroundEventsAndUnblockedScene() {
+    void cometRequiresEnabledBackgroundEvents() {
         OracleInteractionLogic logic = new OracleInteractionLogic(() -> 0L, new FixedRandom(1));
 
-        Assertions.assertTrue(logic.tryComet(true, false));
-        Assertions.assertFalse(logic.tryComet(false, false));
-        Assertions.assertFalse(logic.tryComet(true, true));
-        Assertions.assertFalse(logic.tryComet(false, true));
+        Assertions.assertTrue(logic.tryComet(true));
+        Assertions.assertFalse(logic.tryComet(false));
     }
 
     @Test
-    void validatesVariantsCooldownAndNullSubject() {
+    void validatesCooldownNullSubjectAndReactionVariantRange() {
         OracleInteractionLogic logic = new OracleInteractionLogic(() -> 0L, new FixedRandom(0));
 
-        Assertions.assertThrows(NullPointerException.class, () -> logic.tryReaction(null, true, false, 3));
-        Assertions.assertThrows(IllegalArgumentException.class, () -> logic.tryReaction(
-                OracleInteractionSubject.ORACLE,
-                true,
-                false,
-                0
-        ));
+        Assertions.assertThrows(NullPointerException.class, () -> logic.tryReaction(null, true));
         Assertions.assertThrows(IllegalArgumentException.class, () -> new OracleInteractionLogic(
                 () -> 0L,
                 new FixedRandom(0),
@@ -75,22 +61,19 @@ class OracleInteractionLogicTest {
         ));
         Assertions.assertThrows(NullPointerException.class, () -> new OracleInteractionLogic(null, new FixedRandom(0)));
         Assertions.assertThrows(NullPointerException.class, () -> new OracleInteractionLogic(() -> 0L, null));
-    }
-
-    private static final class ManualClock {
-        private long millis;
-
-        private ManualClock(long millis) {
-            this.millis = millis;
-        }
-
-        long millis() {
-            return millis;
-        }
-
-        void advance(long deltaMillis) {
-            millis += deltaMillis;
-        }
+        Assertions.assertThrows(NullPointerException.class, () -> new OracleReaction(null, 0));
+        Assertions.assertThrows(IllegalArgumentException.class, () -> new OracleReaction(
+                OracleInteractionSubject.ORACLE,
+                -1
+        ));
+        Assertions.assertThrows(IllegalArgumentException.class, () -> new OracleReaction(
+                OracleInteractionSubject.ORACLE,
+                OracleInteractionSubject.VARIANT_COUNT
+        ));
+        Assertions.assertEquals(
+                OracleInteractionSubject.VARIANT_COUNT - 1,
+                new OracleReaction(OracleInteractionSubject.ORACLE, OracleInteractionSubject.VARIANT_COUNT - 1).variantIndex()
+        );
     }
 
     private static final class FixedRandom implements RandomGenerator {
@@ -108,13 +91,6 @@ class OracleInteractionLogicTest {
         @Override
         public int nextInt(int bound) {
             return Math.floorMod(value, bound);
-        }
-    }
-
-    private static final class MessagesTestSupport {
-        private static final int VARIANT_COUNT = 3;
-
-        private MessagesTestSupport() {
         }
     }
 }

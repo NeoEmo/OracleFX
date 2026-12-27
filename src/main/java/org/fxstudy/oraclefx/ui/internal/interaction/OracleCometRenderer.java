@@ -15,6 +15,11 @@ public final class OracleCometRenderer {
     private static final int TAIL_SEGMENTS = 20;
     private static final double TAIL_LENGTH_PIXELS = 190.0;
     private static final double HEAD_RADIUS_PIXELS = 5.5;
+    private static final double REFERENCE_SCENE_SIZE_PIXELS = 800.0;
+    private static final double MIN_SCENE_SCALE = 0.55;
+    private static final double MAX_SCENE_SCALE = 1.5;
+    private static final double GLOW_RADIUS_PIXELS = 44.0;
+    private static final double MIN_VISIBLE_OPACITY = 0.001;
 
     private OracleCometRenderer() {
     }
@@ -30,13 +35,14 @@ public final class OracleCometRenderer {
             return;
         }
         double opacity = comet.opacity(nowSeconds);
-        if (opacity <= 0.001) {
+        if (opacity <= MIN_VISIBLE_OPACITY) {
             return;
         }
         double progress = comet.progress(nowSeconds);
-        double scale = Math.clamp(Math.min(width, height) / 800.0, 0.55, 1.5);
-        double headX = comet.x(nowSeconds, width);
-        double headY = comet.y(nowSeconds, height);
+        double scale =
+                Math.clamp(Math.min(width, height) / REFERENCE_SCENE_SIZE_PIXELS, MIN_SCENE_SCALE, MAX_SCENE_SCALE);
+        double headX = comet.positionX(nowSeconds, width);
+        double headY = comet.positionY(nowSeconds, height);
         double deltaX = (comet.endX() - comet.startX()) * width;
         double deltaY = (comet.endY() - comet.startY()) * height;
         double directionLength = Math.hypot(deltaX, deltaY);
@@ -49,7 +55,7 @@ public final class OracleCometRenderer {
 
         graphics.save();
         // Мягкое свечение вокруг головы кометы.
-        double glowRadius = 44.0 * scale;
+        double glowRadius = GLOW_RADIUS_PIXELS * scale;
         graphics.setGlobalAlpha(opacity * 0.55);
         graphics.setFill(
                 new RadialGradient(

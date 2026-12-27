@@ -9,8 +9,6 @@ import org.fxstudy.oraclefx.logic.service.i18n.OracleInteractionSubject;
 public record OracleReaction(OracleInteractionSubject subject, int variantIndex) {
     public OracleReaction {
         Objects.requireNonNull(subject, "subject");
-        if (variantIndex < 0) {
-            throw new IllegalArgumentException("Индекс варианта реакции не может быть отрицательным: " + variantIndex);
-        }
+        OracleInteractionSubject.requireValidVariantIndex(variantIndex);
     }
 }

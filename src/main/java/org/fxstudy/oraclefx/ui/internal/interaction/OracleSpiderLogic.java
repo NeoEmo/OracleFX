@@ -27,6 +27,9 @@ public final class OracleSpiderLogic {
     private static final double MIN_Y = 230.0;
     private static final double MAX_Y = 580.0;
     private static final double SIDE_CENTER_X = LOGICAL_WIDTH / 2.0;
+    private static final double RUN_AWAY_X_MARGIN = 80.0;
+    private static final double RUN_AWAY_MIN_TARGET_Y = -60.0;
+    private static final double RUN_AWAY_UPWARD_OFFSET_Y = 110.0;
     private final LongSupplier clockMillis;
     private final RandomGenerator random;
     private long nextAppearanceMillis;
@@ -56,7 +59,7 @@ public final class OracleSpiderLogic {
         Objects.requireNonNull(variant, "variant");
         long nowMillis = clockMillis.getAsLong();
         boolean eligible = variant == OracleVariant.DETAILED && backgroundEventsEnabled;
-        if (!eligible) {
+        if (!eligible || (blocked && !runningAway)) {
             if (visible) {
                 hideAndScheduleNext(nowMillis);
             } else if (nowMillis >= nextAppearanceMillis) {
@@ -68,14 +71,6 @@ public final class OracleSpiderLogic {
             if (nowMillis - runAwayStartMillis >= RUN_AWAY_DURATION_MILLIS) {
                 visible = false;
                 runningAway = false;
-                scheduleNext(nowMillis);
-            }
-            return;
-        }
-        if (blocked) {
-            if (visible) {
-                hideAndScheduleNext(nowMillis);
-            } else if (nowMillis >= nextAppearanceMillis) {
                 scheduleNext(nowMillis);
             }
             return;
@@ -104,8 +99,8 @@ public final class OracleSpiderLogic {
         }
         runningAway = true;
         runAwayStartMillis = nowMillis;
-        runAwayTargetX = positionX < SIDE_CENTER_X ? -80.0 : LOGICAL_WIDTH + 80.0;
-        runAwayTargetY = Math.max(-60.0, positionY - 110.0);
+        runAwayTargetX = positionX < SIDE_CENTER_X ? -RUN_AWAY_X_MARGIN : LOGICAL_WIDTH + RUN_AWAY_X_MARGIN;
+        runAwayTargetY = Math.max(RUN_AWAY_MIN_TARGET_Y, positionY - RUN_AWAY_UPWARD_OFFSET_Y);
         return true;
     }
 
@@ -127,11 +122,11 @@ public final class OracleSpiderLogic {
         return runningAway;
     }
 
-    public double x() {
+    public double positionX() {
         return xAt(clockMillis.getAsLong());
     }
 
-    public double y() {
+    public double positionY() {
         return yAt(clockMillis.getAsLong());
     }
 

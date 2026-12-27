@@ -15,6 +15,13 @@ public final class OracleSpiderRenderer {
     private static final double BODY_ABDOMEN_RADIUS_Y = 12.5;
     private static final double THREAD_ALPHA = 0.24;
     private static final double LEG_ALPHA = 0.78;
+    private static final double SCENE_CENTER_X = OracleMetrics.LOGICAL_WIDTH / 2.0;
+    private static final double RUN_AWAY_TRAIL_OFFSET = 16.0;
+    private static final double IDLE_LEG_PHASE_RATE = 2.6;
+    private static final double RUN_AWAY_LEG_PHASE_RATE = 28.0;
+    private static final double IDLE_LEG_SWING = 1.6;
+    private static final double RUN_AWAY_LEG_SWING = 7.5;
+    private static final double MIN_VISIBLE_OPACITY = 0.001;
 
     private OracleSpiderRenderer() {
     }
@@ -30,16 +37,16 @@ public final class OracleSpiderRenderer {
             return;
         }
         double opacity = spider.opacity();
-        if (opacity <= 0.001) {
+        if (opacity <= MIN_VISIBLE_OPACITY) {
             return;
         }
         double sceneScale = OracleMetrics.scale(height);
         double translateX = OracleMetrics.translateX(width, height);
-        double centerX = spider.x();
-        double centerY = spider.y();
+        double centerX = spider.positionX();
+        double centerY = spider.positionY();
         boolean runningAway = spider.isRunningAway();
-        double legPhase = elapsedSeconds * (runningAway ? 28.0 : 2.6);
-        double legSwing = Math.sin(legPhase) * (runningAway ? 7.5 : 1.6);
+        double legPhase = elapsedSeconds * (runningAway ? RUN_AWAY_LEG_PHASE_RATE : IDLE_LEG_PHASE_RATE);
+        double legSwing = Math.sin(legPhase) * (runningAway ? RUN_AWAY_LEG_SWING : IDLE_LEG_SWING);
 
         graphics.save();
         graphics.translate(translateX, 0.0);
@@ -108,7 +115,7 @@ public final class OracleSpiderRenderer {
             double progress = spider.runAwayProgress();
             graphics.setStroke(AppPalette.withAlpha(AppPalette.PALE_CREAM, 0.28 * (1.0 - progress)));
             graphics.setLineWidth(1.4);
-            double trailX = centerX + (centerX < 380.0 ? 16.0 : -16.0);
+            double trailX = centerX + (centerX < SCENE_CENTER_X ? RUN_AWAY_TRAIL_OFFSET : -RUN_AWAY_TRAIL_OFFSET);
             graphics.strokeLine(centerX, centerY + 2.0, trailX, centerY + 2.0);
         }
         graphics.restore();

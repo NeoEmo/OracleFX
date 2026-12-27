@@ -11,6 +11,16 @@ public final class OracleCometAnimation {
     public static final double DEFAULT_DURATION_SECONDS = 1.2;
     private static final double FADE_IN_FRACTION = 0.12;
     private static final double FADE_OUT_FRACTION = 0.30;
+    private static final double START_X_MIN_FRACTION = 0.05;
+    private static final double START_X_RANGE_FRACTION = 0.30;
+    private static final double START_Y_MIN_FRACTION = 0.08;
+    private static final double START_Y_RANGE_FRACTION = 0.22;
+    private static final double END_X_MAX_FRACTION = 0.96;
+    private static final double MIN_X_TRAVEL_FRACTION = 0.45;
+    private static final double X_TRAVEL_RANGE_FRACTION = 0.25;
+    private static final double END_Y_MAX_FRACTION = 0.80;
+    private static final double MIN_Y_TRAVEL_FRACTION = 0.12;
+    private static final double Y_TRAVEL_RANGE_FRACTION = 0.18;
     private final double durationSeconds;
     private boolean active;
     private double startSeconds;
@@ -32,10 +42,16 @@ public final class OracleCometAnimation {
 
     public void launch(double nowSeconds, RandomGenerator random) {
         Objects.requireNonNull(random, "random");
-        double randomStartX = 0.05 + random.nextDouble() * 0.30;
-        double randomStartY = 0.08 + random.nextDouble() * 0.22;
-        double randomEndX = Math.min(0.96, randomStartX + 0.45 + random.nextDouble() * 0.25);
-        double randomEndY = Math.min(0.80, randomStartY + 0.12 + random.nextDouble() * 0.18);
+        double randomStartX = START_X_MIN_FRACTION + random.nextDouble() * START_X_RANGE_FRACTION;
+        double randomStartY = START_Y_MIN_FRACTION + random.nextDouble() * START_Y_RANGE_FRACTION;
+        double randomEndX = Math.min(
+                END_X_MAX_FRACTION,
+                randomStartX + MIN_X_TRAVEL_FRACTION + random.nextDouble() * X_TRAVEL_RANGE_FRACTION
+        );
+        double randomEndY = Math.min(
+                END_Y_MAX_FRACTION,
+                randomStartY + MIN_Y_TRAVEL_FRACTION + random.nextDouble() * Y_TRAVEL_RANGE_FRACTION
+        );
         launch(nowSeconds, randomStartX, randomStartY, randomEndX, randomEndY);
     }
 
@@ -101,12 +117,12 @@ public final class OracleCometAnimation {
         return Math.clamp(rawProgress, 0.0, 1.0);
     }
 
-    public double x(double nowSeconds, double width) {
+    public double positionX(double nowSeconds, double width) {
         double progress = progress(nowSeconds);
         return (startX + (endX - startX) * progress) * width;
     }
 
-    public double y(double nowSeconds, double height) {
+    public double positionY(double nowSeconds, double height) {
         double progress = progress(nowSeconds);
         return (startY + (endY - startY) * progress) * height;
     }

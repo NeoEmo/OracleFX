@@ -154,7 +154,7 @@ class MessagesTest {
         for (OracleInteractionSubject subject : OracleInteractionSubject.values()) {
             Set<String> russianVariants = new HashSet<>();
             Set<String> englishVariants = new HashSet<>();
-            for (int variantIndex = 0; variantIndex < Messages.INTERACTION_VARIANT_COUNT; variantIndex++) {
+            for (int variantIndex = 0; variantIndex < OracleInteractionSubject.VARIANT_COUNT; variantIndex++) {
                 String russianText = russian.interactionReaction(subject, variantIndex);
                 String englishText = english.interactionReaction(subject, variantIndex);
                 Assertions.assertFalse(russianText.isBlank(), "RU реакция " + subject + " #" + variantIndex);
@@ -164,19 +164,19 @@ class MessagesTest {
                 englishVariants.add(englishText);
             }
             Assertions.assertEquals(
-                    Messages.INTERACTION_VARIANT_COUNT,
+                    OracleInteractionSubject.VARIANT_COUNT,
                     russianVariants.size(),
                     "RU варианты " + subject
             );
             Assertions.assertEquals(
-                    Messages.INTERACTION_VARIANT_COUNT,
+                    OracleInteractionSubject.VARIANT_COUNT,
                     englishVariants.size(),
                     "EN варианты " + subject
             );
             Assertions.assertThrows(IllegalArgumentException.class, () -> russian.interactionReaction(subject, -1));
             Assertions.assertThrows(IllegalArgumentException.class, () -> russian.interactionReaction(
                     subject,
-                    Messages.INTERACTION_VARIANT_COUNT
+                    OracleInteractionSubject.VARIANT_COUNT
             ));
             Assertions.assertThrows(NullPointerException.class, () -> russian.interactionReaction(null, 0));
         }

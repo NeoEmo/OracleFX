@@ -57,6 +57,7 @@ import org.fxstudy.oraclefx.utils.uismoke.UiSmokeAssert;
  * «Интерактивные объекты» / «Фоновые события» с двухколоночной раскладкой.
  */
 public final class InteractionScenario {
+    private static final long SHORT_HIDE_DELAY_MILLIS = 150L;
     private static final long LONG_HIDE_DELAY_MILLIS = 30_000L;
     private static final long COOLDOWN_ADVANCE_MILLIS = 2_000L;
     private static final long SPIDER_RANDOM_SEED = 152L;
@@ -67,10 +68,14 @@ public final class InteractionScenario {
     private static final double ORACLE_POINT_Y = 300.0;
     private static final double CRYSTAL_BALL_POINT_X = 380.0;
     private static final double CRYSTAL_BALL_POINT_Y = 618.0;
-    private static final double CANDLES_TABLE_POINT_X = 200.0;
-    private static final double CANDLES_TABLE_POINT_Y = 700.0;
+    private static final double CRYSTAL_BALL_STAND_POINT_X = 380.0;
+    private static final double CRYSTAL_BALL_STAND_POINT_Y = 688.0;
+    private static final double CANDLE_FLAME_POINT_X = 188.0;
+    private static final double CANDLE_FLAME_POINT_Y = 616.0;
     private static final double EMPTY_POINT_X = 100.0;
     private static final double EMPTY_POINT_Y = 100.0;
+    private static final double OUTSIDE_SCENE_POINT_X = OracleMetrics.LOGICAL_WIDTH + 40.0;
+    private static final double OUTSIDE_SCENE_POINT_Y = 100.0;
     private static final String INTERACTIVE_OBJECTS_LABEL_KEY = "settings.graphics.interactiveObjects";
     private static final String BACKGROUND_EVENTS_LABEL_KEY = "settings.graphics.backgroundEvents";
 
@@ -155,7 +160,6 @@ public final class InteractionScenario {
                         controller.graphicsSettings(),
                         "настройки интерактивности по умолчанию"
                 );
-                UiSmokeAssert.assertEquals(true, controller.oracle.isInteractiveObjectsEnabled(), "объекты включены");
                 UiSmokeAssert.assertEquals(true, controller.oracle.isBackgroundEventsEnabled(), "события включены");
                 ScenarioSupport.assertGraphicsSectionOrderInFx(controller);
                 return null;
@@ -186,6 +190,32 @@ public final class InteractionScenario {
             TarotController controller,
             OracleTextVariants russianOracle
     ) throws Exception {
+        resetAndWaitForWelcomeTyping(scene, controller, russianOracle);
+        clickOraclePoint(scene, controller, EMPTY_POINT_X, EMPTY_POINT_Y);
+        waitForWelcomeCompleted(controller, russianOracle, "клик по пустому месту во время печати пропустил печать");
+        FxDriver.onFxThread(() -> {
+            UiSmokeAssert.assertEquals(false, controller.oracle.isCometActive(), "пропуск печати не запустил комету");
+            return null;
+        });
+
+        resetAndWaitForWelcomeTyping(scene, controller, russianOracle);
+        clickOraclePoint(scene, controller, ORACLE_POINT_X, ORACLE_POINT_Y);
+        waitForWelcomeCompleted(controller, russianOracle, "клик по объекту во время печати пропустил печать");
+        FxDriver.onFxThread(() -> {
+            UiSmokeAssert.assertEquals(
+                    false,
+                    controller.oracle.isCometActive(),
+                    "клик по объекту во время печати не запустил комету"
+            );
+            return null;
+        });
+    }
+
+    private static void resetAndWaitForWelcomeTyping(
+            Scene scene,
+            TarotController controller,
+            OracleTextVariants russianOracle
+    ) throws Exception {
         FxDriver.onFxThread(() -> {
             ScenarioSupport.findButton(scene, ScenarioSupport.RESET_DECK_BUTTON_SELECTOR).fire();
             return null;
@@ -196,16 +226,18 @@ public final class InteractionScenario {
                 && !russianOracle.welcome().contains(controller.chat.getText())),
                 FxDriver.SCENARIO_TIMEOUT_MS
         );
-        clickOraclePoint(scene, controller, EMPTY_POINT_X, EMPTY_POINT_Y);
+    }
+
+    private static void waitForWelcomeCompleted(
+            TarotController controller,
+            OracleTextVariants russianOracle,
+            String description
+    ) throws Exception {
         FxDriver.waitUntil(
-                "клик по пустому месту во время печати пропустил печать",
+                description,
                 () -> FxDriver.onFxThread(() -> russianOracle.welcome().contains(controller.chat.getText())),
                 FxDriver.SCENARIO_TIMEOUT_MS
         );
-        FxDriver.onFxThread(() -> {
-            UiSmokeAssert.assertEquals(false, controller.oracle.isCometActive(), "пропуск печати не запустил комету");
-            return null;
-        });
     }
 
     private static void verifyReactionsAndCooldown(
@@ -243,19 +275,43 @@ public final class InteractionScenario {
         });
 
         clock.advance(COOLDOWN_ADVANCE_MILLIS);
-        clickOraclePoint(scene, controller, CRYSTAL_BALL_POINT_X, CRYSTAL_BALL_POINT_Y);
+        clickOraclePoint(scene, controller, CRYSTAL_BALL_STAND_POINT_X, CRYSTAL_BALL_STAND_POINT_Y);
         waitForReaction(scene, controller, russian, OracleInteractionSubject.CRYSTAL_BALL, "реакция хрустального шара");
 
         clock.advance(COOLDOWN_ADVANCE_MILLIS);
-        clickOraclePoint(scene, controller, CANDLES_TABLE_POINT_X, CANDLES_TABLE_POINT_Y);
+        clickOraclePoint(scene, controller, CANDLE_FLAME_POINT_X, CANDLE_FLAME_POINT_Y);
         waitForReaction(scene, controller, russian, OracleInteractionSubject.CANDLES_TABLE, "реакция свечей и стола");
         FxDriver.onFxThread(() -> {
             UiSmokeAssert.assertEquals(true, controller.chat.isSpeechVisible(), "реакция видна в речевом облаке");
+            controller.chat.setHideDelayMillis(SHORT_HIDE_DELAY_MILLIS);
+            controller.chat.completeSpeech();
+            return null;
+        });
+        FxDriver.waitUntil(
+                "мини-диалог скрылся по таймеру",
+                () -> FxDriver.onFxThread(() -> !controller.chat.isSpeechVisible() && !controller.chat.isVisible()),
+                FxDriver.SCENARIO_TIMEOUT_MS
+        );
+        FxDriver.onFxThread(() -> {
+            controller.chat.setHideDelayMillis(LONG_HIDE_DELAY_MILLIS);
             return null;
         });
     }
 
     private static void verifyComet(Scene scene, TarotController controller, Path outputDirectory) throws Exception {
+        FxDriver.onFxThread(() -> {
+            controller.oracle.cancelComet();
+            return null;
+        });
+        clickOraclePoint(scene, controller, OUTSIDE_SCENE_POINT_X, OUTSIDE_SCENE_POINT_Y);
+        FxDriver.onFxThread(() -> {
+            UiSmokeAssert.assertEquals(
+                    false,
+                    controller.oracle.isCometActive(),
+                    "клик вне логической сцены не запустил комету"
+            );
+            return null;
+        });
         clickOraclePoint(scene, controller, EMPTY_POINT_X, EMPTY_POINT_Y);
         FxDriver.onFxThread(() -> {
             UiSmokeAssert.assertEquals(true, controller.oracle.isCometActive(), "клик по пустому месту запустил комету");
@@ -289,12 +345,7 @@ public final class InteractionScenario {
             return null;
         });
 
-        ScenarioSupport.openSettingsWindowViaMenu(controller);
-        FxDriver.onFxThread(() -> {
-            controller.settingsWindow().selectTab(SettingsTab.GRAPHICS);
-            FxDriver.forceSettingsLayoutInFx(controller.settingsWindow());
-            return null;
-        });
+        openGraphicsSettings(controller);
         clickOraclePoint(scene, controller, ORACLE_POINT_X, ORACLE_POINT_Y);
         clickOraclePoint(scene, controller, EMPTY_POINT_X, EMPTY_POINT_Y);
         FxDriver.onFxThread(() -> {
@@ -324,12 +375,7 @@ public final class InteractionScenario {
             ScenarioSupport.settingsButtonInFx(controller, SettingsWindow.CLEAR_HISTORY_CANCEL_BUTTON_ID).fire();
             return null;
         });
-        ScenarioSupport.pressSettingsKey(controller, KeyCode.ESCAPE);
-        FxDriver.waitUntil(
-                "окно настроек закрыто перед проверкой истории",
-                () -> FxDriver.onFxThread(() -> !controller.settingsWindow().isShowing()),
-                FxDriver.SCENARIO_TIMEOUT_MS
-        );
+        closeSettingsWindow(controller, "окно настроек закрыто перед проверкой истории");
 
         ScenarioSupport.openAppMenu(controller);
         FxDriver.onFxThread(() -> {
@@ -368,7 +414,7 @@ public final class InteractionScenario {
         clickOraclePoint(scene, controller, ORACLE_POINT_X, ORACLE_POINT_Y);
         FxDriver.onFxThread(() -> {
             UiSmokeAssert.assertEquals(false, controller.oracle.isCometActive(), "активное гадание блокирует комету");
-            if (russianReaction(controller, russian, OracleInteractionSubject.ORACLE)) {
+            if (reactionVariant(russian, OracleInteractionSubject.ORACLE, controller.chat.getText()) >= 0) {
                 throw new IllegalStateException("Активное гадание не должно запускать реакцию Оракула");
             }
             return null;
@@ -395,10 +441,8 @@ public final class InteractionScenario {
             GraphicsSettingsPreferences graphicsPreferences,
             Preferences node
     ) throws Exception {
-        ScenarioSupport.openSettingsWindowViaMenu(controller);
+        openGraphicsSettings(controller);
         FxDriver.onFxThread(() -> {
-            controller.settingsWindow().selectTab(SettingsTab.GRAPHICS);
-            FxDriver.forceSettingsLayoutInFx(controller.settingsWindow());
             GridPane grid = animationsGrid(controller);
             UiSmokeAssert.assertEquals(2, grid.getColumnConstraints().size(), "двухколоночная сетка тумблеров");
             UiSmokeAssert.assertEquals(
@@ -463,19 +507,9 @@ public final class InteractionScenario {
                     graphicsPreferences.load(),
                     "настройка интерактивных объектов сохранена"
             );
-            UiSmokeAssert.assertEquals(
-                    false,
-                    controller.oracle.isInteractiveObjectsEnabled(),
-                    "флаг интерактивных объектов применён к Оракулу"
-            );
             return null;
         });
-        ScenarioSupport.pressSettingsKey(controller, KeyCode.ESCAPE);
-        FxDriver.waitUntil(
-                "окно настроек закрыто после отключения объектов",
-                () -> FxDriver.onFxThread(() -> !controller.settingsWindow().isShowing()),
-                FxDriver.SCENARIO_TIMEOUT_MS
-        );
+        closeSettingsWindow(controller, "окно настроек закрыто после отключения объектов");
         FxDriver.onFxThread(() -> {
             controller.oracle.cancelComet();
             controller.chat.setText("base");
@@ -491,10 +525,8 @@ public final class InteractionScenario {
             return null;
         });
 
-        ScenarioSupport.openSettingsWindowViaMenu(controller);
+        openGraphicsSettings(controller);
         FxDriver.onFxThread(() -> {
-            controller.settingsWindow().selectTab(SettingsTab.GRAPHICS);
-            FxDriver.forceSettingsLayoutInFx(controller.settingsWindow());
             ScenarioSupport.settingsCheckBoxInFx(controller, SettingsWindow.BACKGROUND_EVENTS_TOGGLE_ID).fire();
             return null;
         });
@@ -511,12 +543,7 @@ public final class InteractionScenario {
             );
             return null;
         });
-        ScenarioSupport.pressSettingsKey(controller, KeyCode.ESCAPE);
-        FxDriver.waitUntil(
-                "окно настроек закрыто после отключения фоновых событий",
-                () -> FxDriver.onFxThread(() -> !controller.settingsWindow().isShowing()),
-                FxDriver.SCENARIO_TIMEOUT_MS
-        );
+        closeSettingsWindow(controller, "окно настроек закрыто после отключения фоновых событий");
         FxDriver.onFxThread(() -> {
             controller.oracle.cancelComet();
             controller.chat.setText("base");
@@ -533,10 +560,8 @@ public final class InteractionScenario {
             return null;
         });
 
-        ScenarioSupport.openSettingsWindowViaMenu(controller);
+        openGraphicsSettings(controller);
         FxDriver.onFxThread(() -> {
-            controller.settingsWindow().selectTab(SettingsTab.GRAPHICS);
-            FxDriver.forceSettingsLayoutInFx(controller.settingsWindow());
             ScenarioSupport.settingsCheckBoxInFx(controller, SettingsWindow.INTERACTIVE_OBJECTS_TOGGLE_ID).fire();
             ScenarioSupport.settingsCheckBoxInFx(controller, SettingsWindow.BACKGROUND_EVENTS_TOGGLE_ID).fire();
             return null;
@@ -551,9 +576,8 @@ public final class InteractionScenario {
             return null;
         });
         ScenarioSupport.selectLanguage(controller, InterfaceLanguage.EN);
+        selectGraphicsTab(controller);
         FxDriver.onFxThread(() -> {
-            controller.settingsWindow().selectTab(SettingsTab.GRAPHICS);
-            FxDriver.forceSettingsLayoutInFx(controller.settingsWindow());
             UiSmokeAssert.assertEquals(
                     english.interactiveObjectsLabel(),
                     ScenarioSupport.settingsCheckBoxInFx(controller, SettingsWindow.INTERACTIVE_OBJECTS_TOGGLE_ID).getText(),
@@ -576,12 +600,7 @@ public final class InteractionScenario {
             );
             return null;
         });
-        ScenarioSupport.pressSettingsKey(controller, KeyCode.ESCAPE);
-        FxDriver.waitUntil(
-                "окно настроек закрыто после смены языка",
-                () -> FxDriver.onFxThread(() -> !controller.settingsWindow().isShowing()),
-                FxDriver.SCENARIO_TIMEOUT_MS
-        );
+        closeSettingsWindow(controller, "окно настроек закрыто после смены языка");
 
         FxDriver.onFxThread(() -> {
             controller.chat.setText("base");
@@ -602,15 +621,14 @@ public final class InteractionScenario {
         ScenarioSupport.selectLanguage(controller, InterfaceLanguage.RU);
         FxDriver.waitUntil(
                 "реакция Оракула переведена на русский на лету",
-                () -> FxDriver.onFxThread(() -> russianReaction(controller, russian, OracleInteractionSubject.ORACLE)),
+                () -> FxDriver.onFxThread(() -> reactionVariant(
+                        russian,
+                        OracleInteractionSubject.ORACLE,
+                        controller.chat.getText()
+                ) >= 0),
                 FxDriver.SCENARIO_TIMEOUT_MS
         );
-        ScenarioSupport.pressSettingsKey(controller, KeyCode.ESCAPE);
-        FxDriver.waitUntil(
-                "окно настроек закрыто после возврата языка",
-                () -> FxDriver.onFxThread(() -> !controller.settingsWindow().isShowing()),
-                FxDriver.SCENARIO_TIMEOUT_MS
-        );
+        closeSettingsWindow(controller, "окно настроек закрыто после возврата языка");
         UiSmokeAssert.assertEquals(
                 GraphicsSettings.defaults(),
                 graphicsPreferences.load(),
@@ -802,22 +820,17 @@ public final class InteractionScenario {
     }
 
     private static void selectOracleVariant(TarotController controller, String radioButtonId) throws Exception {
-        ScenarioSupport.openSettingsWindowViaMenu(controller);
+        openGraphicsSettings(controller);
         FxDriver.onFxThread(() -> {
-            controller.settingsWindow().selectTab(SettingsTab.GRAPHICS);
-            FxDriver.forceSettingsLayoutInFx(controller.settingsWindow());
             ScenarioSupport.settingsRadioButtonInFx(controller, radioButtonId).fire();
             return null;
         });
-        ScenarioSupport.pressSettingsKey(controller, KeyCode.ESCAPE);
-        waitSettingsClosed(controller, "окно настроек закрыто после выбора варианта Оракула");
+        closeSettingsWindow(controller, "окно настроек закрыто после выбора варианта Оракула");
     }
 
     private static void toggleBackgroundEvents(TarotController controller, boolean expectedEnabled) throws Exception {
-        ScenarioSupport.openSettingsWindowViaMenu(controller);
+        openGraphicsSettings(controller);
         FxDriver.onFxThread(() -> {
-            controller.settingsWindow().selectTab(SettingsTab.GRAPHICS);
-            FxDriver.forceSettingsLayoutInFx(controller.settingsWindow());
             CheckBox background =
                     ScenarioSupport.settingsCheckBoxInFx(controller, SettingsWindow.BACKGROUND_EVENTS_TOGGLE_ID);
             UiSmokeAssert.assertEquals(
@@ -841,30 +854,29 @@ public final class InteractionScenario {
             );
             return null;
         });
-        ScenarioSupport.pressSettingsKey(controller, KeyCode.ESCAPE);
-        waitSettingsClosed(controller, "окно настроек закрыто после переключения фоновых событий");
+        closeSettingsWindow(controller, "окно настроек закрыто после переключения фоновых событий");
     }
 
-    private static void waitSettingsClosed(TarotController controller, String description) throws Exception {
+    private static void openGraphicsSettings(TarotController controller) throws Exception {
+        ScenarioSupport.openSettingsWindowViaMenu(controller);
+        selectGraphicsTab(controller);
+    }
+
+    private static void selectGraphicsTab(TarotController controller) throws Exception {
+        FxDriver.onFxThread(() -> {
+            controller.settingsWindow().selectTab(SettingsTab.GRAPHICS);
+            FxDriver.forceSettingsLayoutInFx(controller.settingsWindow());
+            return null;
+        });
+    }
+
+    private static void closeSettingsWindow(TarotController controller, String description) throws Exception {
+        ScenarioSupport.pressSettingsKey(controller, KeyCode.ESCAPE);
         FxDriver.waitUntil(
                 description,
                 () -> FxDriver.onFxThread(() -> !controller.settingsWindow().isShowing()),
                 FxDriver.SCENARIO_TIMEOUT_MS
         );
-    }
-
-    private static boolean russianReaction(
-            TarotController controller,
-            Messages russian,
-            OracleInteractionSubject subject
-    ) {
-        String chat = controller.chat.getText();
-        for (int variantIndex = 0; variantIndex < Messages.INTERACTION_VARIANT_COUNT; variantIndex++) {
-            if (russian.interactionReaction(subject, variantIndex).equals(chat)) {
-                return true;
-            }
-        }
-        return false;
     }
 
     private static GridPane animationsGrid(TarotController controller) {
@@ -915,7 +927,7 @@ public final class InteractionScenario {
     }
 
     private static int reactionVariant(Messages messages, OracleInteractionSubject subject, String text) {
-        for (int variantIndex = 0; variantIndex < Messages.INTERACTION_VARIANT_COUNT; variantIndex++) {
+        for (int variantIndex = 0; variantIndex < OracleInteractionSubject.VARIANT_COUNT; variantIndex++) {
             if (messages.interactionReaction(subject, variantIndex).equals(text)) {
                 return variantIndex;
             }

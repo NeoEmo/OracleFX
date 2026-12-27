@@ -26,16 +26,16 @@ class OracleSpiderLogicTest {
         spider.update(OracleVariant.DETAILED, true, false);
         Assertions.assertTrue(spider.isVisible());
         Assertions.assertFalse(spider.isRunningAway());
-        double spiderX = spider.x();
-        double spiderY = spider.y();
+        double spiderX = spider.positionX();
+        double spiderY = spider.positionY();
         Assertions.assertTrue(spiderX >= 80.0 && spiderX <= 706.0);
         Assertions.assertTrue(spiderY >= 230.0 && spiderY <= 580.0);
 
         clock.advance(10_000L);
         spider.update(OracleVariant.DETAILED, true, false);
         Assertions.assertTrue(spider.isVisible());
-        Assertions.assertEquals(spiderX, spider.x(), 1.0e-9);
-        Assertions.assertEquals(spiderY, spider.y(), 1.0e-9);
+        Assertions.assertEquals(spiderX, spider.positionX(), 1.0e-9);
+        Assertions.assertEquals(spiderY, spider.positionY(), 1.0e-9);
 
         clock.advance(240L);
         Assertions.assertEquals(1.0, spider.opacity(), 1.0e-9);
@@ -130,8 +130,8 @@ class OracleSpiderLogicTest {
         clock.advance(30_000L);
         spider.update(OracleVariant.DETAILED, true, false);
         Assertions.assertTrue(spider.isVisible());
-        double spiderX = spider.x();
-        double spiderY = spider.y();
+        double spiderX = spider.positionX();
+        double spiderY = spider.positionY();
 
         Assertions.assertFalse(spider.tryRunAway(spiderX + OracleSpiderLogic.HIT_RADIUS_LOGICAL + 10.0, spiderY));
         Assertions.assertFalse(spider.tryRunAway(50.0, 50.0));
@@ -142,10 +142,10 @@ class OracleSpiderLogicTest {
         Assertions.assertTrue(spider.isRunningAway());
         Assertions.assertTrue(spider.isVisible());
         clock.advance(600L);
-        Assertions.assertTrue(spider.x() < spiderX);
-        Assertions.assertTrue(spider.y() < spiderY);
+        Assertions.assertTrue(spider.positionX() < spiderX);
+        Assertions.assertTrue(spider.positionY() < spiderY);
         Assertions.assertTrue(spider.opacity() > 0.0);
-        Assertions.assertFalse(spider.tryRunAway(spider.x(), spider.y()));
+        Assertions.assertFalse(spider.tryRunAway(spider.positionX(), spider.positionY()));
 
         clock.advance(300L);
         Assertions.assertEquals(1.0, spider.runAwayProgress(), 1.0e-9);
@@ -186,22 +186,6 @@ class OracleSpiderLogicTest {
         Assertions.assertThrows(NullPointerException.class, () -> spider.update(null, true, false));
         Assertions.assertFalse(spider.tryRunAway(Double.NaN, 300.0));
         Assertions.assertFalse(spider.tryRunAway(100.0, Double.NaN));
-    }
-
-    private static final class ManualClock {
-        private long millis;
-
-        private ManualClock(long millis) {
-            this.millis = millis;
-        }
-
-        long millis() {
-            return millis;
-        }
-
-        void advance(long deltaMillis) {
-            millis += deltaMillis;
-        }
     }
 
     private static final class ControlledRandom implements RandomGenerator {
