@@ -10,6 +10,7 @@ import org.junit.jupiter.api.Test;
 class UiSmokeScenariosStructureTest {
     private static final List<String> SCENARIO_CLASSES = List.of(
             "org.fxstudy.oraclefx.utils.uismoke.scenarios.StartupMenuSettingsScenario",
+            "org.fxstudy.oraclefx.utils.uismoke.scenarios.UserNameScenario",
             "org.fxstudy.oraclefx.utils.uismoke.scenarios.GraphicsParticlesScenario",
             "org.fxstudy.oraclefx.utils.uismoke.scenarios.GameFlowScenario",
             "org.fxstudy.oraclefx.utils.uismoke.scenarios.TypingShuffleScenario",

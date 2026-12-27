@@ -1,8 +1,8 @@
 {
   "welcome": [
-    "You have come to me once again... Would you like a reading for yourself with the Major Arcana, or with the entire deck?",
-    "The shadows already await your question... The Major Arcana or the whole deck — what will you choose?",
-    "I can hear your breath... Let the cards speak — through the Major Arcana or through the entire deck?"
+    "{name}, you have come to me once again... Would you like a reading for yourself with the Major Arcana, or with the entire deck?",
+    "{name}, the shadows already await your question... The Major Arcana or the whole deck — what will you choose?",
+    "I can hear your breath, {name}... Let the cards speak — through the Major Arcana or through the entire deck?"
   ],
   "intro": [
     "The cards have heard you... I am beginning to shuffle them slowly... I see the result...",

@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.prefs.Preferences;
 import org.fxstudy.oraclefx.logic.model.deck.DeckKind;
 import org.fxstudy.oraclefx.logic.model.prediction.ReadingId;
@@ -18,6 +19,7 @@ public final class ApplicationSettingsPreferences {
     public static final String TYPING_FRAME_MILLIS_KEY = "application.typing.frameMillis";
     public static final String BUTTON_READING_KEY_PREFIX = "application.button.reading.";
     public static final String BUTTON_DECK_KEY_PREFIX = "application.button.deck.";
+    public static final String USER_NAME_KEY = "application.user.name";
     private final Preferences preferences;
     private final ApplicationSettings fixedSettings;
 
@@ -60,7 +62,11 @@ public final class ApplicationSettingsPreferences {
                     ApplicationSettings.MIN_TYPING_FRAME_MILLIS,
                     ApplicationSettings.MAX_TYPING_FRAME_MILLIS
             );
-            return new ApplicationSettings(typingFrameMillis, loadButtonBindings(defaults.buttonBindings()));
+            return new ApplicationSettings(
+                    typingFrameMillis,
+                    loadButtonBindings(defaults.buttonBindings()),
+                    loadUserName()
+            );
         } catch (IllegalStateException | IllegalArgumentException | SecurityException _) {
             return defaults;
         }
@@ -79,7 +85,24 @@ public final class ApplicationSettingsPreferences {
                 preferences.put(BUTTON_READING_KEY_PREFIX + slotIndex, binding.readingId().code());
                 preferences.put(BUTTON_DECK_KEY_PREFIX + slotIndex, binding.deckKind().name());
             }
+            if (settings.userName().isPresent()) {
+                preferences.put(USER_NAME_KEY, settings.userName().get());
+            } else {
+                preferences.remove(USER_NAME_KEY);
+            }
         });
+    }
+
+    private Optional<String> loadUserName() {
+        String storedName = preferences.get(USER_NAME_KEY, null);
+        if (storedName == null) {
+            return Optional.empty();
+        }
+        try {
+            return Optional.of(UserName.normalize(storedName));
+        } catch (IllegalArgumentException _) {
+            return Optional.empty();
+        }
     }
 
     private ReadingButtonBindings loadButtonBindings(ReadingButtonBindings defaults) {

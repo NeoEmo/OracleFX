@@ -27,9 +27,12 @@ class OracleTextServiceTest {
 
         Assertions.assertEquals(3, text.welcome().size());
         Assertions.assertEquals(
-                "И вновь ты пришёл... Хочешь погадать о себе на старших Арканах или на всех картах сразу?",
+                "{name}, ты вновь пришёл... Хочешь погадать о себе на старших Арканах или на всех картах сразу?",
                 text.welcome().getFirst()
         );
+        for (String welcomeVariant : text.welcome()) {
+            Assertions.assertTrue(welcomeVariant.contains("{name}"), "RU welcome: " + welcomeVariant);
+        }
         Assertions.assertEquals(
                 "Карты услышали тебя... Я начинаю медленно тасовать их... Я вижу результат...",
                 service.intro(InterfaceLanguage.RU)
@@ -58,10 +61,13 @@ class OracleTextServiceTest {
         OracleTextVariants text = service.variants(InterfaceLanguage.EN);
 
         Assertions.assertEquals(
-                "You have come to me once again... Would you like a reading for yourself with the Major Arcana, "
+                "{name}, you have come to me once again... Would you like a reading for yourself with the Major Arcana, "
                 + "or with the entire deck?",
                 service.welcome(InterfaceLanguage.EN)
         );
+        for (String welcomeVariant : text.welcome()) {
+            Assertions.assertTrue(welcomeVariant.contains("{name}"), "EN welcome: " + welcomeVariant);
+        }
         Assertions.assertTrue(service.intro(InterfaceLanguage.EN).startsWith("The cards have heard you"));
         Assertions.assertEquals(
                 "Draw a card from the deck — let it reveal the truth to you...",

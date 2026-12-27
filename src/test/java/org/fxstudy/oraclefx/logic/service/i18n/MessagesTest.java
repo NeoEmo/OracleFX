@@ -2,6 +2,7 @@ package org.fxstudy.oraclefx.logic.service.i18n;
 
 import java.util.HashSet;
 import java.util.Locale;
+import java.util.Optional;
 import java.util.ResourceBundle;
 import java.util.Set;
 import org.fxstudy.oraclefx.logic.model.deck.DeckKind;
@@ -37,6 +38,58 @@ class MessagesTest {
                 "For the question \"Will it succeed?\" the cards answer: answer",
                 messages.questionAnswer("Will it succeed?", "answer")
         );
+    }
+
+    @Test
+    void substitutesUserNameInQuestionAnswerAndTemplates() {
+        Messages russian = new Messages(InterfaceLanguage.RU, Optional.of("  Анна  "));
+        Messages english = new Messages(InterfaceLanguage.EN).withUserName("Alex");
+
+        Assertions.assertEquals(Optional.of("Анна"), russian.userName());
+        Assertions.assertEquals(
+                "Анна, на вопрос \"Будет ли успех?\" карты отвечают: ответ",
+                russian.questionAnswer("Будет ли успех?", "ответ")
+        );
+        Assertions.assertEquals(
+                "Alex, for the question \"Will it succeed?\" the cards answer: answer",
+                english.questionAnswer("Will it succeed?", "answer")
+        );
+        Assertions.assertEquals("Анна, ты вновь пришёл...", russian.applyUserName("{name}, ты вновь пришёл..."));
+        Assertions.assertEquals(
+                "Ты вновь пришёл...",
+                new Messages(InterfaceLanguage.RU).applyUserName("{name}, ты вновь пришёл...")
+        );
+        Assertions.assertEquals(
+                "You have come to me once again...",
+                new Messages(InterfaceLanguage.EN).applyUserName("{name}, you have come to me once again...")
+        );
+        Assertions.assertEquals("Без плейсхолдера", russian.applyUserName("Без плейсхолдера"));
+        Assertions.assertThrows(IllegalArgumentException.class, () -> new Messages(
+                InterfaceLanguage.RU,
+                Optional.of("   ")
+        ));
+        Assertions.assertThrows(NullPointerException.class, () -> new Messages(InterfaceLanguage.RU, null));
+    }
+
+    @Test
+    void exposesLocalizedUserNameStrings() {
+        Messages russian = new Messages(InterfaceLanguage.RU);
+        Messages english = new Messages(InterfaceLanguage.EN);
+
+        Assertions.assertEquals("Имя пользователя", russian.settingsUserNameLabel());
+        Assertions.assertEquals("User name", english.settingsUserNameLabel());
+        Assertions.assertEquals("Знакомство с Оракулом", russian.userNameWindowTitle());
+        Assertions.assertEquals("Meeting the Oracle", english.userNameWindowTitle());
+        Assertions.assertEquals("Как к тебе обращаться?", russian.userNameHeading());
+        Assertions.assertEquals("What should I call you?", english.userNameHeading());
+        Assertions.assertEquals("Введи имя", russian.userNamePlaceholder());
+        Assertions.assertEquals("Enter your name", english.userNamePlaceholder());
+        Assertions.assertEquals("Продолжить", russian.userNameConfirmLabel());
+        Assertions.assertEquals("Continue", english.userNameConfirmLabel());
+        Assertions.assertTrue(russian.userNameIntro().contains("1 до 32"));
+        Assertions.assertTrue(english.userNameIntro().contains("1 to 32"));
+        Assertions.assertTrue(russian.userNameError().contains("32"));
+        Assertions.assertTrue(english.userNameError().contains("32"));
     }
 
     @Test
@@ -409,6 +462,13 @@ class MessagesTest {
             Assertions.assertFalse(messages.languageLabel().isBlank(), "languageLabel: " + language);
             Assertions.assertFalse(messages.typingSpeedLabel().isBlank(), "typingSpeedLabel: " + language);
             Assertions.assertFalse(messages.typingSpeedValue(50).isBlank(), "typingSpeedValue: " + language);
+            Assertions.assertFalse(messages.settingsUserNameLabel().isBlank(), "settingsUserNameLabel: " + language);
+            Assertions.assertFalse(messages.userNameWindowTitle().isBlank(), "userNameWindowTitle: " + language);
+            Assertions.assertFalse(messages.userNameHeading().isBlank(), "userNameHeading: " + language);
+            Assertions.assertFalse(messages.userNameIntro().isBlank(), "userNameIntro: " + language);
+            Assertions.assertFalse(messages.userNamePlaceholder().isBlank(), "userNamePlaceholder: " + language);
+            Assertions.assertFalse(messages.userNameConfirmLabel().isBlank(), "userNameConfirmLabel: " + language);
+            Assertions.assertFalse(messages.userNameError().isBlank(), "userNameError: " + language);
             Assertions.assertFalse(messages.musicThemeLabel().isBlank(), "musicThemeLabel: " + language);
             Assertions.assertFalse(messages.musicVolumeLabel().isBlank(), "musicVolumeLabel: " + language);
             Assertions.assertFalse(messages.sfxVolumeLabel().isBlank(), "sfxVolumeLabel: " + language);

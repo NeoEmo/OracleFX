@@ -2,6 +2,7 @@ package org.fxstudy.oraclefx.utils.uismoke.scenarios;
 
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Optional;
 import java.util.Random;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicReference;
@@ -378,7 +379,8 @@ public final class TypingShuffleScenario {
                             linkOpenerRecorder,
                             SilentSoundEffects.INSTANCE,
                             SilentMusicEngine.INSTANCE,
-                            Platform::exit
+                            Platform::exit,
+                            ScenarioSupport.fixedSmokeApplicationPreferences()
                     );
                     return new TarotController(dependencies);
                 }
@@ -497,7 +499,8 @@ public final class TypingShuffleScenario {
                             linkOpenerRecorder,
                             flowSoundEffects,
                             SilentMusicEngine.INSTANCE,
-                            Platform::exit
+                            Platform::exit,
+                            ScenarioSupport.fixedSmokeApplicationPreferences()
                     );
                     return new TarotController(dependencies);
                 }
@@ -723,8 +726,8 @@ public final class TypingShuffleScenario {
         KeyBindingsPreferences scenarioKeyBindingsPreferences = new KeyBindingsPreferences(scenarioNode);
         OracleTextService speechOracleService = ScenarioSupport.deterministicOracleService();
         OracleTextVariants russianOracle = speechOracleService.variants(InterfaceLanguage.RU);
-        Messages russian = new Messages(InterfaceLanguage.RU);
-        Messages english = new Messages(InterfaceLanguage.EN);
+        Messages russian = new Messages(InterfaceLanguage.RU, Optional.of(ScenarioSupport.SMOKE_USER_NAME));
+        Messages english = new Messages(InterfaceLanguage.EN, Optional.of(ScenarioSupport.SMOKE_USER_NAME));
         RecordingSoundEffects speechSoundEffects = new RecordingSoundEffects();
         RecordingMusicEngine speechMusicEngine = new RecordingMusicEngine();
         AtomicReference<Scene> sceneReference = new AtomicReference<>();
@@ -744,7 +747,8 @@ public final class TypingShuffleScenario {
                             linkOpenerRecorder,
                             speechSoundEffects,
                             speechMusicEngine,
-                            Platform::exit
+                            Platform::exit,
+                            ScenarioSupport.fixedSmokeApplicationPreferences()
                     );
                     return new TarotController(dependencies);
                 }
@@ -1258,7 +1262,8 @@ public final class TypingShuffleScenario {
                             linkOpenerRecorder,
                             SilentSoundEffects.INSTANCE,
                             SilentMusicEngine.INSTANCE,
-                            Platform::exit
+                            Platform::exit,
+                            ScenarioSupport.fixedSmokeApplicationPreferences()
                     );
                     return new TarotController(dependencies);
                 }
@@ -1298,7 +1303,7 @@ public final class TypingShuffleScenario {
                     () -> FxDriver.onFxThread(() -> shuffleController.tarot.phase()) == TarotPhase.SHUFFLING,
                     FxDriver.SCENARIO_TIMEOUT_MS
             );
-            Messages russian = new Messages(InterfaceLanguage.RU);
+            Messages russian = new Messages(InterfaceLanguage.RU, Optional.of(ScenarioSupport.SMOKE_USER_NAME));
             ScenarioSupport.assertDeckCounter(
                     shuffleScene,
                     russian.deckCounter(

@@ -10,6 +10,7 @@ import java.util.Random;
 import java.util.Set;
 import java.util.random.RandomGenerator;
 import java.util.stream.Collectors;
+import java.util.Optional;
 import org.fxstudy.oraclefx.logic.model.card.Card;
 import org.fxstudy.oraclefx.logic.model.card.MajorArcana;
 import org.fxstudy.oraclefx.logic.model.card.MinorArcana;
@@ -810,6 +811,34 @@ class TarotServiceTest {
                 englishReading.prediction()
         );
         Assertions.assertEquals(1, random.consumed());
+    }
+
+    @Test
+    void questionAnswerUsesUserNameAndLanguageSwitchUpdatesTemplate() {
+        ScriptedRandom random = new ScriptedRandom(206L);
+        TarotService service = new TarotService(RUSSIAN_CATALOG, ENGLISH_CATALOG, InterfaceLanguage.RU, random);
+        String question = "Будет ли успех?";
+        Messages namedRussian = new Messages(InterfaceLanguage.RU, Optional.of("Анна"));
+        Messages namedEnglish = new Messages(InterfaceLanguage.EN, Optional.of("Анна"));
+        random.script(2);
+        SpreadSession session = service.startQuestion(question, namedRussian);
+        Card card = session.drawNext();
+        Reading russianReading = session.complete();
+        String userPrediction = RUSSIAN_CATALOG.userPredictionVariants(card.id()).get(2);
+
+        Assertions.assertEquals(namedRussian.questionAnswer(question, userPrediction), russianReading.prediction());
+        Assertions.assertTrue(russianReading.prediction().startsWith("Анна, на вопрос"));
+        Assertions.assertFalse(russianReading.prediction().contains("{name}"));
+
+        service.setLanguage(InterfaceLanguage.EN);
+        Reading englishReading = service.relocalize(session, namedEnglish).orElseThrow();
+
+        Assertions.assertEquals(
+                namedEnglish.questionAnswer(question, ENGLISH_CATALOG.userPredictionVariants(card.id()).get(2)),
+                englishReading.prediction()
+        );
+        Assertions.assertTrue(englishReading.prediction().startsWith("Анна, for the question"));
+        Assertions.assertFalse(englishReading.prediction().contains("{name}"));
     }
 
     @Test

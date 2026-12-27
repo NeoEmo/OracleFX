@@ -2,6 +2,7 @@ package org.fxstudy.oraclefx.utils.uismoke.scenarios;
 
 import java.nio.file.Path;
 import java.time.Clock;
+import java.util.List;
 import java.util.Optional;
 import java.util.Random;
 import java.util.UUID;
@@ -29,6 +30,8 @@ import org.fxstudy.oraclefx.logic.service.audio.SilentSoundEffects;
 import org.fxstudy.oraclefx.logic.service.content.OracleTextService;
 import org.fxstudy.oraclefx.logic.service.game.TarotService;
 import org.fxstudy.oraclefx.logic.service.i18n.InterfaceLanguage;
+import org.fxstudy.oraclefx.logic.service.i18n.Messages;
+import org.fxstudy.oraclefx.logic.service.settings.ApplicationSettings;
 import org.fxstudy.oraclefx.logic.service.settings.ApplicationSettingsPreferences;
 import org.fxstudy.oraclefx.logic.service.settings.GraphicsSettingsPreferences;
 import org.fxstudy.oraclefx.logic.service.settings.InterfaceLanguagePreferences;
@@ -71,6 +74,11 @@ public final class SpeechBubbleScenario {
         KeyBindingsPreferences keyBindingsPreferences = new KeyBindingsPreferences(node);
         GraphicsSettingsPreferences graphicsPreferences = new GraphicsSettingsPreferences(node);
         ApplicationSettingsPreferences applicationPreferences = new ApplicationSettingsPreferences(node);
+        applicationPreferences.save(ApplicationSettings.defaults().withUserName(ScenarioSupport.SMOKE_USER_NAME));
+        Messages russianMessages = new Messages(InterfaceLanguage.RU, Optional.of(ScenarioSupport.SMOKE_USER_NAME));
+        Messages englishMessages = new Messages(InterfaceLanguage.EN, Optional.of(ScenarioSupport.SMOKE_USER_NAME));
+        List<String> russianWelcome = ScenarioSupport.personalizedVariants(russianMessages, russianOracle.welcome());
+        List<String> englishWelcome = ScenarioSupport.personalizedVariants(englishMessages, englishOracle.welcome());
         LinkOpenerRecorder linkOpenerRecorder = new LinkOpenerRecorder();
         AtomicReference<Scene> sceneReference = new AtomicReference<>();
         AtomicReference<TarotController> controllerReference = new AtomicReference<>();
@@ -132,7 +140,7 @@ public final class SpeechBubbleScenario {
                         return bubble.isSpeechVisible()
                         && bubble.isVisible()
                         && !bubble.getText().isEmpty()
-                        && ScenarioSupport.isPartialOracleVariant(bubble.getText(), russianOracle.welcome());
+                        && ScenarioSupport.isPartialOracleVariant(bubble.getText(), russianWelcome);
                     }),
                     FxDriver.SCENARIO_TIMEOUT_MS
             );
@@ -147,7 +155,7 @@ public final class SpeechBubbleScenario {
 
             skipActiveSpeech(controller);
             String welcomeText = FxDriver.onFxThread(() -> controller.chat.getText());
-            if (!russianOracle.welcome().contains(welcomeText)) {
+            if (!russianWelcome.contains(welcomeText)) {
                 throw new IllegalStateException("Пропуск не допечатал приветствие в облаке: «" + welcomeText + "»");
             }
             UiSmokeAssert.assertEquals(
@@ -156,6 +164,7 @@ public final class SpeechBubbleScenario {
                     "облако остаётся видимым после пропуска до истечения таймера"
             );
             waitForBubbleHidden(controller, "скрытие облака по таймеру после окончания печати");
+            FxDriver.forceLayout(scene);
             WritableImage hiddenFrame = FxDriver.snapshot(scene);
             FxDriver.save(hiddenFrame, outputDirectory.resolve("18-speech-bubble-hidden.png"));
             UiSmokeAssert.assertHasContent(hiddenFrame, "сцена со скрытым речевым облаком");
@@ -192,7 +201,7 @@ public final class SpeechBubbleScenario {
                         OracleSpeechBubble bubble = controller.chat;
                         return bubble.isSpeechVisible()
                         && bubble.isVisible()
-                        && ScenarioSupport.isPartialOracleVariant(bubble.getText(), russianOracle.welcome());
+                        && ScenarioSupport.isPartialOracleVariant(bubble.getText(), russianWelcome);
                     }),
                     FxDriver.SCENARIO_TIMEOUT_MS
             );
@@ -203,7 +212,7 @@ public final class SpeechBubbleScenario {
                 OracleSpeechBubble bubble = controller.chat;
                 UiSmokeAssert.assertEquals(true, bubble.isSpeechVisible(), "облако видно после смены языка");
                 UiSmokeAssert.assertEquals(true, bubble.isVisible(), "узел облака видим после смены языка");
-                if (!englishOracle.welcome().contains(bubble.getText())) {
+                if (!englishWelcome.contains(bubble.getText())) {
                     throw new IllegalStateException(
                             "Смена языка не обновила видимую реплику облака: «" + bubble.getText() + "»"
                     );
@@ -214,7 +223,7 @@ public final class SpeechBubbleScenario {
             FxDriver.onFxThread(() -> {
                 OracleSpeechBubble bubble = controller.chat;
                 UiSmokeAssert.assertEquals(true, bubble.isSpeechVisible(), "облако видно после возврата языка");
-                if (!russianOracle.welcome().contains(bubble.getText())) {
+                if (!russianWelcome.contains(bubble.getText())) {
                     throw new IllegalStateException(
                             "Возврат языка не обновил видимую реплику облака: «" + bubble.getText() + "»"
                     );
@@ -229,7 +238,7 @@ public final class SpeechBubbleScenario {
             FxDriver.waitUntil(
                     "приветствие после сброса снова печатается в облаке",
                     () -> FxDriver.onFxThread(() -> controller.chat.isSpeechVisible()
-                    && ScenarioSupport.isPartialOracleVariant(controller.chat.getText(), russianOracle.welcome())),
+                    && ScenarioSupport.isPartialOracleVariant(controller.chat.getText(), russianWelcome)),
                     FxDriver.SCENARIO_TIMEOUT_MS
             );
 
@@ -265,7 +274,7 @@ public final class SpeechBubbleScenario {
                         return bubble.isSpeechVisible()
                         && bubble.isVisible()
                         && bubble.getOpacity() == 1.0
-                        && ScenarioSupport.isPartialOracleVariant(bubble.getText(), russianOracle.welcome());
+                        && ScenarioSupport.isPartialOracleVariant(bubble.getText(), russianWelcome);
                     }),
                     FxDriver.SCENARIO_TIMEOUT_MS
             );
