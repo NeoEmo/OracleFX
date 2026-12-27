@@ -28,6 +28,7 @@ fi
 module_description="$(jar --describe-module --file "$jar_file")"
 echo "$module_description" | grep -q "org.fxstudy.oraclefx"
 echo "$module_description" | grep -q "com.google.gson"
+echo "$module_description" | grep -q "requires com.h2database"
 echo "$module_description" | grep -q "requires javafx.media"
 if echo "$module_description" | grep -q "requires java\\.desktop"; then
   echo "Дескриптор модуля не должен требовать java.desktop:" >&2
@@ -50,6 +51,7 @@ required=(
   "org/fxstudy/oraclefx/fixtures/en/predictions/three-card.json"
   "org/fxstudy/oraclefx/fixtures/ru/text/oracle.json"
   "org/fxstudy/oraclefx/fixtures/en/text/oracle.json"
+  "org/fxstudy/oraclefx/content/yes_no_seed.json"
   "org/fxstudy/oraclefx/messages.properties"
   "org/fxstudy/oraclefx/messages_en.properties"
   "org/fxstudy/oraclefx/fonts/PT_Serif-Web-Regular.ttf"
@@ -104,6 +106,10 @@ if ! "$jlink_java" --list-modules | grep -q "com.google.gson"; then
   echo "В jlink-образе нет модуля com.google.gson" >&2
   exit 1
 fi
+if ! "$jlink_java" --list-modules | grep -q "com.h2database"; then
+  echo "В jlink-образе нет модуля com.h2database" >&2
+  exit 1
+fi
 if ! "$jlink_java" --list-modules | grep -q "javafx.media"; then
   echo "В jlink-образе нет модуля javafx.media" >&2
   exit 1
@@ -114,7 +120,12 @@ if [ -z "$gson" ]; then
   echo "Не найден Gson в локальном Maven-репозитории" >&2
   exit 1
 fi
-java -cp "$jar_file:$gson" org.fxstudy.oraclefx.utils.DistributionSmoke
+h2_jar="$(find "$HOME/.m2/repository/com/h2database/h2" -name 'h2-*.jar' ! -name '*-sources.jar' ! -name '*-javadoc.jar' | sort -V | tail -n 1)"
+if [ -z "$h2_jar" ]; then
+  echo "Не найден H2 в локальном Maven-репозитории" >&2
+  exit 1
+fi
+java -cp "$jar_file:$gson:$h2_jar" org.fxstudy.oraclefx.utils.DistributionSmoke
 
 packaged_runtime_java=""
 for candidate in "target/installer/OracleFX/runtime/bin/java" "target/installer/OracleFX/lib/runtime/bin/java"; do
@@ -130,6 +141,10 @@ fi
 packaged_modules="$("$packaged_runtime_java" --list-modules)"
 if ! echo "$packaged_modules" | grep -q "javafx.media"; then
   echo "В runtime упакованного приложения нет модуля javafx.media" >&2
+  exit 1
+fi
+if ! echo "$packaged_modules" | grep -q "com.h2database"; then
+  echo "В runtime упакованного приложения нет модуля com.h2database" >&2
   exit 1
 fi
 if ! echo "$packaged_modules" | grep -q "org.fxstudy.oraclefx"; then
