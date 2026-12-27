@@ -39,11 +39,13 @@
 
 - **JUnit Jupiter** — модульные тесты логики.
 - **JaCoCo** — минимум 80% по LINE и BRANCH; из проверки исключены пакеты
-  `ui`, `launcher`, `controller` и `utils`.
+  `ui`, `launcher`, `controller`, `utils` и `engine.pipe` (генерация ассетов
+  не является рантайм-слоем приложения).
 - **SonarCloud** — `projectKey=NeoEmo_OracleFX`, `organization=neoemo`,
   анализ только из CI, токен в секрете `SONAR_TOKEN`; Automatic Analysis
   выключен; `sonar.coverage.exclusions` повторяет исключения JaCoCo
-  (`ui`, `launcher`, `controller`, `utils`), `sonar.cpd.exclusions` исключает `ui`.
+  (`ui`, `launcher`, `controller`, `utils`, `engine.pipe`),
+  `sonar.cpd.exclusions` исключает `ui`.
 - **Dependabot** — обновления Maven-зависимостей и GitHub Actions с
   conventional-префиксами `build(deps)` и `ci(deps)`.
 
@@ -82,21 +84,26 @@
 - `src/main/resources/org/fxstudy/oraclefx/fonts/` — шрифты, подключаемые
   через CSS.
 - `src/main/resources/org/fxstudy/oraclefx/cursors/` — PNG-курсоры 32×32 RGBA
-  с прозрачным фоном: `default.png` (спокойный магический указатель) и
+  с прозрачным фоном: `default.png` (спокойный магический указатель),
   `interactive.png` (более яркий вариант с дополнительным свечением, искрами
-  и бирюзовым акцентом). Hotspot обоих — (4, 4). Runtime только загружает PNG;
-  воспроизводимая генерация — `utils/CursorAssetGenerator` через JavaFX Canvas
-  и `PngWriter`, без AWT. Оба PNG входят в JAR, jlink-образ и упакованное
-  приложение; их наличие проверяют `DistributionSmoke` и
-  `make distribution-check`.
+  и бирюзовым акцентом) и `text.png` (магический I-beam для поля вопроса).
+  Hotspot `default`/`interactive` — (4, 4), `text` — (16, 16). Runtime только
+  загружает PNG; воспроизводимая генерация — `engine.pipe.CursorAssetGenerator`
+  через единый пайплайн `engine.pipe.AssetPipelineCli` (`cursors [output]`) и
+  `engine.pipe.PngWriter` на JavaFX Canvas, без AWT; устаревшая точка входа
+  `utils/CursorAssetGenerator` делегирует в пайплайн. Все три PNG входят в JAR,
+  jlink-образ и упакованное приложение; их наличие проверяют
+  `DistributionSmoke` и `make distribution-check`.
 - `src/main/resources/org/fxstudy/oraclefx/cards/` — 78 PNG-ассетов лиц карт
   `card-00.png … card-77.png` (900×1560): рамка, декор, иллюстрация,
   скруглённое внутреннее окно, виньетка и золотой кант без текста; подписи,
   ранги и значки масти дорисовываются в рантайме через `CardFaceLabels`.
   Рядом лежит `README.md` с таблицей `card-NN → id → название → источник`.
-  Ассеты собраны `utils/CardMockupGenerator` из сгенерированных иллюстраций
-  (Muse Image 2 по мотивам Rider–Waite–Smith 1909, public domain); их наличие
-  проверяют `DistributionSmoke` и `make distribution-check`.
+  Ассеты собраны `engine.pipe.CardMockupGenerator` (режим `mockups` единого
+  `AssetPipelineCli`; устаревшая точка входа `utils/CardMockupGenerator`
+  делегирует в пайплайн) из сгенерированных иллюстраций (Muse Image 2 по
+  мотивам Rider–Waite–Smith 1909, public domain); их наличие проверяют
+  `DistributionSmoke` и `make distribution-check`.
 - `src/main/resources/org/fxstudy/oraclefx/music/` — четыре MP3-трека
   двух музыкальных тем (`Nocturnal-Ritual`, `Nocturnal-Ritual-2`,
   `Fortune-Tellers-Chamber`, `Fortune-Tellers-Chamber-2`) и `AUTHORS.md`
@@ -110,8 +117,37 @@
   `make distribution-check`.
 - `src/main/resources/org/fxstudy/oraclefx/hello-view.fxml` — FXML-разметка окна
   с верхней панелью, областью карт, правой панелью и нижней панелью.
-- `tarot-preview/` обновляется командой `make preview`; UI-сценарии
+- `tarot-preview/` обновляется командой `make preview` (запускает
+  `engine.pipe.AssetPipelineCli` без аргументов: режим `preview` пишет
+  `contact-0.png … contact-6.png` и `back.png` в `tarot-preview/`); UI-сценарии
   проверяются `make ui-smoke`, дистрибутив — `make distribution-check`.
+  Генерация ассетов всегда явная (CLI/сборка/тесты) и не выполняется при
+  холодном запуске приложения.
+
+## Пайплайн генерации ассетов
+
+- Единая CLI-точка входа — `engine.pipe.AssetPipelineCli`
+  (`org.fxstudy.oraclefx.engine.pipe.AssetPipelineCli`):
+  `AssetPipelineCli [preview|cursors|mockups|all] [output-directory] [options]`
+  или `AssetPipelineCli --assets=preview,cursors --output=DIR [options]`.
+  Без аргументов выбран `preview` в `tarot-preview` (совместимо с
+  `make preview`); при нескольких наборах без `--output` используется
+  `target/generated-assets`. Для `mockups` сохранены прежние флаги `--root=`,
+  `--input=`, `--ids=`, `--overwrite`, `--textless`, `--overview`,
+  `--no-overview`; для всех режимов доступны `--output=` и `--assets=`.
+- `AssetPipeline` последовательно запускает выбранные `AssetGenerator` в одном
+  каталоге вывода внутри общего JavaFX-цикла (`JavaFxToolkit`), создавая
+  каталог при необходимости. Генераторы детерминированы: повторный запуск в
+  другой каталог даёт побайтно совпадающие PNG; тесты `engine.pipe` пишут
+  только во временные каталоги (`@TempDir`) и не затрагивают реальные ресурсы
+  `src/main/resources` и `tarot-preview/`.
+- `PngWriter` кодирует PNG (RGBA, без AWT/`java.desktop`) и используется
+  генераторами, `UiSmoke` и preview; `PreviewGenerator` строит контактные листы
+  карт через `TarotCardRenderer`, `CursorAssetGenerator` рисует три курсора,
+  `CardMockupGenerator` собирает mockup-карты и overview-листы из
+  иллюстраций. Старые классы `utils/CardMockupGenerator`,
+  `utils/CursorAssetGenerator` и `utils/PreviewGenerator` оставлены только как
+  тонкие обёртки над `AssetPipelineCli`.
 
 ## Контракт палитры
 
@@ -152,12 +188,43 @@
 
 ## Структура пакетов
 
+- `org.fxstudy.oraclefx.engine` — фундамент движка рисования в одном
+  Maven-модуле (без отдельных Maven-модулей и новых зависимостей):
+  `engine.pipe` (генерация ассетов, не рантайм), `engine.scene` (рантайм-слой
+  процедурной отрисовки) и `engine.sdk` (контракты описаний колод и гаданий).
+  Пакеты `engine.scene` и `engine.sdk` экспортируются в `module-info.java`,
+  `engine.pipe` — нет.
+- `org.fxstudy.oraclefx.engine.pipe` — единый пайплайн/CLI генерации ассетов:
+  контракт `AssetGenerator`, наборы `AssetKind`, последовательный запуск
+  `AssetPipeline`, разбор аргументов `CliOptions`, точка входа и разбор
+  `AssetPipelineCli`, генераторы `PreviewGenerator`, `CursorAssetGenerator`,
+  `CardMockupGenerator` с `CardMockupOptions`, PNG-кодировщик `PngWriter` и
+  жизненный цикл JavaFX-toolkit `JavaFxToolkit`. Пакет не экспортируется,
+  исключён из JaCoCo/Sonar coverage и не используется рантаймом приложения;
+  его тесты проверяют CLI, размеры/повторяемость PNG и ошибки аргументов во
+  временных каталогах.
 - `org.fxstudy.oraclefx.engine.scene` — рантайм-примитивы и слои процедурной
   отрисовки на JavaFX Canvas: геометрия (`SceneGeometry`, `ScenePoint`,
-  `SceneBounds`), палитра и кисти (`ScenePalette`, `SceneBrushes`), формы
-  (`SceneShapes`) и композиция кадра (`SceneFrame`, `SceneLayer`,
-  `SceneLayerStack`, `SceneEngine`); слой не зависит от `controller`,
-  `launcher` и `Preferences`.
+  `SceneBounds`), палитра и кисти (`ScenePalette`, `SceneBrushes`), формы и
+  примитивы (`SceneShapes`), именованный шаг отрисовки (`SceneDrawable`) и
+  композиция кадра (`SceneFrame`, `SceneLayer`, `SceneLayerStack`,
+  `SceneEngine`). Стек слоёв неизменяемый, поддерживает видимость, прозрачность
+  и изоляцию состояния `GraphicsContext`; слой не зависит от `controller`,
+  `launcher`, `ui`, `utils` и `Preferences`, не читает ресурсы и пока не
+  заменяет собой рендереры сцены Оракула — миграция на `SceneEngine`
+  планируется отдельно.
+- `org.fxstudy.oraclefx.engine.sdk` — декларативные контракты описаний колод и
+  гаданий без реальной загрузки внешних колод: `AssetReference`,
+  `CardDescriptor`, `DeckDescriptor` (идентификатор, название, версия
+  контента, ссылка на обложку и список карт), `ReadingPositionDescriptor`,
+  `ReadingDescriptor` (идентификатор, название, версии контента и раскладки,
+  поддерживаемые колоды и позиции; число карт равно числу позиций),
+  `DescriptorValidator` (проверка обязательных полей, идентификаторов, версий,
+  относительных путей ассетов, уникальности карт/позиций/индексов/колод и
+  совместимости расклада с колодой) и `DescriptorValidationException` со
+  списком всех нарушений. Типы контрактов зависят только от JDK и самих
+  контрактов SDK, не ссылаются на `ui`/`controller`/`Preferences`/логику
+  приложения.
 - `org.fxstudy.oraclefx.logic.model.card` — модель карт.
 - `org.fxstudy.oraclefx.logic.model.deck` — виды колод и `TarotDeck`.
 - `org.fxstudy.oraclefx.logic.model.prediction` — модели предсказаний:
@@ -331,10 +398,11 @@
   захвата/конфликта в окне настроек).
 - `org.fxstudy.oraclefx.ui.internal.oracle` — палитра, метрики, примитивы,
   рендереры сцены Оракула и модель анимации (`OracleAnimationState`, `OraclePose`).
-- `org.fxstudy.oraclefx.utils` — генерация превью, PNG-курсоров
-  (`CursorAssetGenerator`), mockup/рантайм-карт (`CardMockupGenerator`,
-  режимы с подписями и `--textless`), UI-smoke (`UiSmoke` с
-  `RecordingSoundEffects`, `RecordingMusicEngine`, `LinkOpenerRecorder` и
+- `org.fxstudy.oraclefx.utils` — устаревшие тонкие точки входа генерации
+  ассетов (`CursorAssetGenerator`, `CardMockupGenerator` с прежним позиционным
+  корнем и флагами mockups, `PreviewGenerator`), делегирующие в
+  `engine.pipe.AssetPipelineCli`, UI-smoke (`UiSmoke` с `RecordingSoundEffects`,
+  `RecordingMusicEngine`, `LinkOpenerRecorder`, harness `utils.uismoke` и
   контрольными кадрами в `target/ui-smoke/`) и distribution-smoke
   (`DistributionSmoke` проверяет наличие и читаемость всех 12 локализованных
   JSON-фикстур `RU`/`EN`); входит в модуль `org.fxstudy.oraclefx`, но не
@@ -346,10 +414,14 @@
   `ui.internal`: `KeySymbol`, `AppCursors`, layout/палитра; `ui.internal.magic`:
   `MagicButtonLayout`; `controller`:
   `TarotControllerDependencies`, `OracleBlipSpeaker`,
-  `RevealCoordinator`). FX-сценарии, не выразимые модульными тестами,
-  проверяются `UiSmoke` (меню, окно настроек, магические кнопки, клавиатура,
-  голос Оракула, частицы, настройки магических кнопок, минимальное окно,
-  ошибки FX-потока).
+  `RevealCoordinator`; `engine.pipe`: `AssetPipelineCliTest` — CLI, размеры и
+  побайтная повторяемость курсоров, превью и mockup-карт во временных
+  каталогах; `engine.scene`: геометрия, точки, границы, палитра, кисти, формы,
+  слои, кадр и `SceneEngine`; `engine.sdk`: неизменяемость контрактов,
+  отсутствие запрещённых зависимостей и ошибки валидатора). FX-сценарии, не
+  выразимые модульными тестами, проверяются `UiSmoke` (меню, окно настроек,
+  магические кнопки, клавиатура, голос Оракула, частицы, настройки магических
+  кнопок, минимальное окно, контрольный кадр `engine.scene`, ошибки FX-потока).
 
 ## Правила кода
 
@@ -361,6 +433,14 @@
   и его подпакетах.
 - Служебные типы аудио — в неэкспортируемом пакете
   `org.fxstudy.oraclefx.audio.internal`.
+- Границы движка: `engine.pipe` — только явная генерация ассетов (CLI,
+  тесты, сборка), не рантайм и не холодный запуск; `engine.scene` — чистый
+  переиспользуемый Canvas-слой без `controller`/`launcher`/`Preferences` и без
+  чтения ресурсов; `engine.sdk` — контракты и валидатор без загрузки файлов и
+  без зависимостей от UI/логики. Рантайм приложения пока использует
+  существующие рендереры; новый код сцены и будущие фигурные предсказания
+  строятся на `engine.scene`, а не на внутренних классах конкретного
+  рендерера.
 - Язык интерфейса и контента единый: русский или английский. Локализуются
   кнопки, меню, подписи счётчика, подсказки поля вопроса, шаблон ответа на
   вопрос, названия карт, толкования, предсказания, реплики и подписи позиций
