@@ -9,15 +9,11 @@ import javafx.scene.Scene;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.TextField;
-import javafx.scene.input.MouseButton;
-import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
-import javafx.stage.Modality;
 import javafx.stage.Stage;
-import javafx.stage.StageStyle;
 import javafx.stage.Window;
 import org.fxstudy.oraclefx.logic.service.i18n.Messages;
 import org.fxstudy.oraclefx.logic.service.settings.UserName;
@@ -50,8 +46,9 @@ public final class UserNameSetupWindow {
     private static final double WINDOW_HEIGHT = 410.0;
     private static final double MIN_WINDOW_WIDTH = 460.0;
     private static final double MIN_WINDOW_HEIGHT = 360.0;
+    private static final double CARD_SPACING = 12.0;
     private final Consumer<String> onConfirmed;
-    private final Stage stage;
+    private final TransparentModalWindow modalWindow;
     private final Scene scene;
     private final VBox root;
     private final Label headerLabel;
@@ -62,10 +59,6 @@ public final class UserNameSetupWindow {
     private final Label errorLabel;
     private final Button confirmButton;
     private Messages messages;
-    private boolean ownerInitialized;
-    private boolean positionInitialized;
-    private double dragOffsetX;
-    private double dragOffsetY;
 
     public UserNameSetupWindow(Messages initialMessages, Consumer<String> onConfirmed) {
         this.messages = Objects.requireNonNull(initialMessages, "initialMessages");
@@ -81,8 +74,6 @@ public final class UserNameSetupWindow {
         StackPane headerBar = new StackPane(headerLabel);
         headerBar.getStyleClass().add(HEADER_BAR_STYLE_CLASS);
         headerBar.setAlignment(Pos.CENTER);
-        headerBar.setOnMousePressed(this::handleHeaderMousePressed);
-        headerBar.setOnMouseDragged(this::handleHeaderMouseDragged);
         headingLabel = new Label();
         headingLabel.setId(HEADING_ID);
         headingLabel.getStyleClass().add(HEADING_STYLE_CLASS);
@@ -120,46 +111,36 @@ public final class UserNameSetupWindow {
         confirmButton.setFocusTraversable(true);
         confirmButton.setOnAction(event -> submit());
         AppCursors.applyInteractiveCursor(confirmButton);
-        VBox card =
-                new VBox(12.0, headingLabel, introLabel, fieldCaptionLabel, userNameField, errorLabel, confirmButton);
+        VBox card = new VBox(
+                CARD_SPACING,
+                headingLabel,
+                introLabel,
+                fieldCaptionLabel,
+                userNameField,
+                errorLabel,
+                confirmButton
+        );
         card.getStyleClass().add(CARD_STYLE_CLASS);
         VBox.setVgrow(card, Priority.ALWAYS);
         root.getChildren().addAll(headerBar, card);
         scene = new Scene(root);
         scene.setFill(Color.TRANSPARENT);
         AppCursors.applyDefaultCursor(scene);
-        stage = new Stage(StageStyle.TRANSPARENT);
-        stage.setScene(scene);
-        stage.setWidth(WINDOW_WIDTH);
-        stage.setHeight(WINDOW_HEIGHT);
-        stage.setMinWidth(MIN_WINDOW_WIDTH);
-        stage.setMinHeight(MIN_WINDOW_HEIGHT);
-        stage.setOnCloseRequest(event -> event.consume());
+        modalWindow = new TransparentModalWindow(scene, WINDOW_WIDTH, WINDOW_HEIGHT, MIN_WINDOW_WIDTH, MIN_WINDOW_HEIGHT, event -> event.consume());
+        modalWindow.installHeaderDrag(headerBar, null);
         refresh(messages);
     }
 
     public void show(Window owner) {
         Objects.requireNonNull(owner, "owner");
-        if (!ownerInitialized) {
-            stage.initOwner(owner);
-            stage.initModality(Modality.WINDOW_MODAL);
-            ownerInitialized = true;
-        }
-        copyOwnerStylesheets(owner);
-        if (!stage.isShowing()) {
-            if (!positionInitialized) {
-                centerOnOwner(owner);
-                positionInitialized = true;
-            }
-            stage.show();
-            stage.toFront();
+        boolean wasShowing = modalWindow.isShowing();
+        modalWindow.show(owner);
+        if (!wasShowing) {
             root.applyCss();
             root.layout();
-        } else {
-            stage.toFront();
         }
         Platform.runLater(() -> {
-            if (stage.isShowing()) {
+            if (modalWindow.isShowing()) {
                 userNameField.requestFocus();
                 userNameField.selectAll();
             }
@@ -167,17 +148,15 @@ public final class UserNameSetupWindow {
     }
 
     public void hide() {
-        if (stage.isShowing()) {
-            stage.hide();
-        }
+        modalWindow.hide();
     }
 
     public boolean isShowing() {
-        return stage.isShowing();
+        return modalWindow.isShowing();
     }
 
     public Stage stage() {
-        return stage;
+        return modalWindow.stage();
     }
 
     public Scene scene() {
@@ -203,7 +182,7 @@ public final class UserNameSetupWindow {
 
     public void refresh(Messages messages) {
         this.messages = Objects.requireNonNull(messages, "messages");
-        stage.setTitle(messages.userNameWindowTitle());
+        stage().setTitle(messages.userNameWindowTitle());
         headerLabel.setText(messages.userNameWindowTitle());
         headingLabel.setText(messages.userNameHeading());
         introLabel.setText(messages.userNameIntro());
@@ -213,7 +192,7 @@ public final class UserNameSetupWindow {
         if (errorLabel.isVisible()) {
             errorLabel.setText(messages.userNameError());
         }
-        if (stage.isShowing()) {
+        if (modalWindow.isShowing()) {
             root.applyCss();
             root.layout();
         }
@@ -237,7 +216,7 @@ public final class UserNameSetupWindow {
         errorLabel.setText(messages.userNameError());
         errorLabel.setVisible(true);
         errorLabel.setManaged(true);
-        if (stage.isShowing()) {
+        if (modalWindow.isShowing()) {
             root.applyCss();
             root.layout();
         }
@@ -248,45 +227,5 @@ public final class UserNameSetupWindow {
     private void hideError() {
         errorLabel.setVisible(false);
         errorLabel.setManaged(false);
-    }
-
-    private void copyOwnerStylesheets(Window owner) {
-        if (owner.getScene() == null) {
-            return;
-        }
-        for (String stylesheet : owner.getScene().getStylesheets()) {
-            if (!scene.getStylesheets().contains(stylesheet)) {
-                scene.getStylesheets().add(stylesheet);
-            }
-        }
-    }
-
-    private void centerOnOwner(Window owner) {
-        double ownerX = owner.getX();
-        double ownerY = owner.getY();
-        double ownerWidth = owner.getWidth();
-        double ownerHeight = owner.getHeight();
-        if (ownerWidth <= 0.0 || ownerHeight <= 0.0) {
-            stage.centerOnScreen();
-            return;
-        }
-        stage.setX(ownerX + (ownerWidth - stage.getWidth()) * 0.5);
-        stage.setY(ownerY + (ownerHeight - stage.getHeight()) * 0.5);
-    }
-
-    private void handleHeaderMousePressed(MouseEvent event) {
-        if (event.getButton() != MouseButton.PRIMARY) {
-            return;
-        }
-        dragOffsetX = stage.getX() - event.getScreenX();
-        dragOffsetY = stage.getY() - event.getScreenY();
-    }
-
-    private void handleHeaderMouseDragged(MouseEvent event) {
-        if (event.getButton() != MouseButton.PRIMARY || !stage.isShowing()) {
-            return;
-        }
-        stage.setX(event.getScreenX() + dragOffsetX);
-        stage.setY(event.getScreenY() + dragOffsetY);
     }
 }

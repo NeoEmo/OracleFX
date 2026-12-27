@@ -1,14 +1,19 @@
 package org.fxstudy.oraclefx.logic.service.i18n;
 
+import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 import java.util.ResourceBundle;
 import java.util.Set;
 import org.fxstudy.oraclefx.logic.model.deck.DeckKind;
 import org.fxstudy.oraclefx.logic.model.prediction.DailyPredictionVariant;
+import org.fxstudy.oraclefx.logic.model.prediction.OracleTextVariants;
 import org.fxstudy.oraclefx.logic.model.prediction.ReadingId;
+import org.fxstudy.oraclefx.logic.model.prediction.SpreadPosition;
 import org.fxstudy.oraclefx.logic.model.prediction.SpreadSize;
+import org.fxstudy.oraclefx.logic.service.content.TarotContentLoader;
 import org.fxstudy.oraclefx.logic.service.link.ExternalLink;
 import org.fxstudy.oraclefx.logic.service.settings.KeyBindingAction;
 import org.fxstudy.oraclefx.logic.service.settings.MusicTheme;
@@ -104,11 +109,54 @@ class MessagesTest {
                 new Messages(InterfaceLanguage.EN).applyUserName("{name}, you have come to me once again...")
         );
         Assertions.assertEquals("Без плейсхолдера", russian.applyUserName("Без плейсхолдера"));
+        Assertions.assertEquals(
+                "Я слышу твоё дыхание... Позволь картам заговорить.",
+                new Messages(InterfaceLanguage.RU).applyUserName(
+                        "Я слышу твоё дыхание, {name}... Позволь картам заговорить."
+                )
+        );
+        Assertions.assertEquals(
+                "I can hear your breath... Let the cards speak.",
+                new Messages(InterfaceLanguage.EN).applyUserName(
+                        "I can hear your breath, {name}... Let the cards speak."
+                )
+        );
         Assertions.assertThrows(IllegalArgumentException.class, () -> new Messages(
                 InterfaceLanguage.RU,
                 Optional.of("   ")
         ));
         Assertions.assertThrows(NullPointerException.class, () -> new Messages(InterfaceLanguage.RU, null));
+    }
+
+    @Test
+    void removesUserNamePlaceholderWithoutDanglingPunctuationInAllOracleVariants() {
+        for (InterfaceLanguage language : InterfaceLanguage.values()) {
+            Messages messages = new Messages(language);
+            OracleTextVariants variants = TarotContentLoader.loadOracleText(language);
+            List<String> templates = new ArrayList<>();
+            templates.addAll(variants.welcome());
+            templates.addAll(variants.intro());
+            templates.addAll(variants.drawPrompt());
+            templates.addAll(variants.reshufflePhrase());
+            for (SpreadPosition position : SpreadPosition.values()) {
+                templates.addAll(variants.promptsForPosition(position));
+            }
+            for (String template : templates) {
+                String applied = messages.applyUserName(template);
+                Assertions.assertFalse(applied.contains("{name}"), applied);
+                Assertions.assertFalse(applied.matches(".*\\s+[,.;:!?…].*"), applied);
+                Assertions.assertFalse(applied.contains(", ..."), applied);
+                Assertions.assertFalse(applied.contains(",, "), applied);
+                Assertions.assertFalse(applied.contains("  "), applied);
+                Assertions.assertEquals(applied.strip(), applied, applied);
+                Assertions.assertFalse(applied.isBlank(), template);
+            }
+            for (String welcome : variants.welcome()) {
+                String applied = messages.applyUserName(welcome);
+                Assertions.assertFalse(applied.contains("{name}"), applied);
+                Assertions.assertFalse(applied.matches(".*[,;:]\\s*\\.{3}.*"), applied);
+            }
+        }
     }
 
     @Test
