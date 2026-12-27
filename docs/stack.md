@@ -128,11 +128,16 @@
 
 - Единая CLI-точка входа — `engine.pipe.AssetPipelineCli`
   (`org.fxstudy.oraclefx.engine.pipe.AssetPipelineCli`):
-  `AssetPipelineCli [preview|cursors|mockups|all] [output-directory] [options]`
-  или `AssetPipelineCli --assets=preview,cursors --output=DIR [options]`.
+  `AssetPipelineCli [preview|cursors|mockups|all] [output-directory] [options]`,
+  `AssetPipelineCli --assets=preview,cursors --output=DIR [options]` или
+  `AssetPipelineCli --output=DIR [options]` для режима `preview` по умолчанию.
   Без аргументов выбран `preview` в `tarot-preview` (совместимо с
   `make preview`); при нескольких наборах без `--output` используется
-  `target/generated-assets`. Для `mockups` сохранены прежние флаги `--root=`,
+  `target/generated-assets`. Режим указывается только первым аргументом или
+  через `--assets=`, а позиционный каталог вывода допустим только после явно
+  указанного режима (иначе используется `--output=DIR`), поэтому опечатка в
+  режиме вроде `mockup` отклоняется, а не трактуется как каталог. Для `mockups`
+  сохранены прежние флаги `--root=`,
   `--input=`, `--ids=`, `--overwrite`, `--textless`, `--overview`,
   `--no-overview`; для всех режимов доступны `--output=` и `--assets=`.
 - `AssetPipeline` последовательно запускает выбранные `AssetGenerator` в одном
@@ -159,8 +164,8 @@
   делегирует `withAlpha` в `ScenePalette` для обратной совместимости UI-слоя.
 - `CardPalette` не наследует `AppPalette`, а композиционно использует её как
   источник брендовых цветов: алиасы и операции `goldColor`/`withAlpha`
-  делегируют в `AppPalette`, а в `CardPalette` остаются только карточные
-  оттенки и смешивание цветов.
+  делегируют в `AppPalette`, а `rgbaColor`/`mixColors` — в `ScenePalette`;
+  в `CardPalette` остаются только карточные оттенки.
 - В CSS темы `Theme.css` корневой блок `.root` объявляет looked-up colors
   `-app-gold`, `-app-teal`, `-app-cream`, `-app-text-gold`, `-app-violet` и
   семантические alpha-токены для повторяющихся брендовых `rgba`; правила
@@ -415,8 +420,9 @@
   `MagicButtonLayout`; `controller`:
   `TarotControllerDependencies`, `OracleBlipSpeaker`,
   `RevealCoordinator`; `engine.pipe`: `AssetPipelineCliTest` — CLI, размеры и
-  побайтная повторяемость курсоров, превью и mockup-карт во временных
-  каталогах; `engine.scene`: геометрия, точки, границы, палитра, кисти, формы,
+  побайтная повторяемость курсоров, превью и mockup-карт, совпадение курсоров
+  с committed-ресурсами, и `PngWriterTest` — структура PNG и пиксели во
+  временных каталогах; `engine.scene`: геометрия, точки, границы, палитра, кисти, формы,
   слои, кадр и `SceneEngine`; `engine.sdk`: неизменяемость контрактов,
   отсутствие запрещённых зависимостей и ошибки валидатора). FX-сценарии, не
   выразимые модульными тестами, проверяются `UiSmoke` (меню, окно настроек,
