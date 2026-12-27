@@ -62,13 +62,13 @@ class SceneGeometryTest {
         ScenePoint left = SceneGeometry.pointOnCircle(10.0, 20.0, 5.0, 180.0);
         ScenePoint up = SceneGeometry.pointOnCircle(10.0, 20.0, 5.0, 270.0);
 
-        Assertions.assertEquals(15.0, right.x(), 1.0e-9);
-        Assertions.assertEquals(20.0, right.y(), 1.0e-9);
-        Assertions.assertEquals(10.0, down.x(), 1.0e-9);
-        Assertions.assertEquals(25.0, down.y(), 1.0e-9);
-        Assertions.assertEquals(5.0, left.x(), 1.0e-9);
-        Assertions.assertEquals(20.0, left.y(), 1.0e-9);
-        Assertions.assertEquals(10.0, up.x(), 1.0e-9);
-        Assertions.assertEquals(15.0, up.y(), 1.0e-9);
+        Assertions.assertEquals(15.0, right.pointX(), 1.0e-9);
+        Assertions.assertEquals(20.0, right.pointY(), 1.0e-9);
+        Assertions.assertEquals(10.0, down.pointX(), 1.0e-9);
+        Assertions.assertEquals(25.0, down.pointY(), 1.0e-9);
+        Assertions.assertEquals(5.0, left.pointX(), 1.0e-9);
+        Assertions.assertEquals(20.0, left.pointY(), 1.0e-9);
+        Assertions.assertEquals(10.0, up.pointX(), 1.0e-9);
+        Assertions.assertEquals(15.0, up.pointY(), 1.0e-9);
     }
 }

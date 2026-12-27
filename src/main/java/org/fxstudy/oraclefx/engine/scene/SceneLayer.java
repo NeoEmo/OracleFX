@@ -30,7 +30,7 @@ public record SceneLayer(String name, boolean visible, double opacity, SceneDraw
         return new SceneLayer(name, visible, opacity, drawable);
     }
 
-    public boolean participates() {
+    public boolean isParticipating() {
         return visible && opacity > 0.0;
     }
 }

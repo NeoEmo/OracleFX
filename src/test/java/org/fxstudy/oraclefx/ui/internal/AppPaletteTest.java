@@ -1,6 +1,7 @@
 package org.fxstudy.oraclefx.ui.internal;
 
 import javafx.scene.paint.Color;
+import org.fxstudy.oraclefx.engine.scene.ScenePalette;
 import org.fxstudy.oraclefx.ui.internal.art.CardPalette;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
@@ -48,5 +49,16 @@ class AppPaletteTest {
         );
         Assertions.assertEquals(0.0, CardPalette.goldColor(-1.0).getOpacity());
         Assertions.assertEquals(1.0, CardPalette.goldColor(2.0).getOpacity());
+    }
+
+    @Test
+    void cardPaletteColorConversionsDelegateToScenePalette() {
+        Assertions.assertEquals(ScenePalette.rgba(10, 20, 30, 0.4), CardPalette.rgbaColor(10, 20, 30, 0.4));
+        Assertions.assertEquals(
+                ScenePalette.mix(Color.BLACK, Color.WHITE, 0.25),
+                CardPalette.mixColors(Color.BLACK, Color.WHITE, 0.25)
+        );
+        Assertions.assertEquals(1.0, CardPalette.rgbaColor(10, 20, 30, 2.0).getOpacity());
+        Assertions.assertEquals(Color.WHITE, CardPalette.mixColors(Color.BLACK, Color.WHITE, 2.0));
     }
 }
