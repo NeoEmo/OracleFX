@@ -1,6 +1,7 @@
 package org.fxstudy.oraclefx.ui.internal.art;
 
 import javafx.scene.paint.Color;
+import org.fxstudy.oraclefx.engine.scene.ScenePalette;
 import org.fxstudy.oraclefx.ui.internal.AppPalette;
 
 /**
@@ -69,7 +70,7 @@ public final class CardPalette {
     }
 
     public static Color rgbaColor(int red, int green, int blue, double alpha) {
-        return Color.rgb(red, green, blue, clampColorValue(alpha));
+        return ScenePalette.rgba(red, green, blue, alpha);
     }
 
     public static Color withAlpha(Color color, double alpha) {
@@ -77,16 +78,6 @@ public final class CardPalette {
     }
 
     public static Color mixColors(Color firstColor, Color secondColor, double mixAmount) {
-        double clampedAmount = clampColorValue(mixAmount);
-        return new Color(
-                firstColor.getRed() + (secondColor.getRed() - firstColor.getRed()) * clampedAmount,
-                firstColor.getGreen() + (secondColor.getGreen() - firstColor.getGreen()) * clampedAmount,
-                firstColor.getBlue() + (secondColor.getBlue() - firstColor.getBlue()) * clampedAmount,
-                firstColor.getOpacity() + (secondColor.getOpacity() - firstColor.getOpacity()) * clampedAmount
-        );
-    }
-
-    private static double clampColorValue(double value) {
-        return Math.max(0.0, Math.min(1.0, value));
+        return ScenePalette.mix(firstColor, secondColor, mixAmount);
     }
 }

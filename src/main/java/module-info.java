@@ -8,6 +8,8 @@ module org.fxstudy.oraclefx {
     requires java.prefs;
     exports org.fxstudy.oraclefx.audio;
     exports org.fxstudy.oraclefx.controller;
+    exports org.fxstudy.oraclefx.engine.sdk;
+    exports org.fxstudy.oraclefx.engine.scene;
     exports org.fxstudy.oraclefx.launcher;
     exports org.fxstudy.oraclefx.logic.model.card;
     exports org.fxstudy.oraclefx.logic.model.deck;

@@ -18,7 +18,8 @@ class UiSmokeScenariosStructureTest {
             "org.fxstudy.oraclefx.utils.uismoke.scenarios.MagicKeyboardScenario",
             "org.fxstudy.oraclefx.utils.uismoke.scenarios.Stage8IntegrationScenario",
             "org.fxstudy.oraclefx.utils.uismoke.scenarios.SpeechBubbleScenario",
-            "org.fxstudy.oraclefx.utils.uismoke.scenarios.YesNoScenario"
+            "org.fxstudy.oraclefx.utils.uismoke.scenarios.YesNoScenario",
+            "org.fxstudy.oraclefx.utils.uismoke.scenarios.EngineSceneScenario"
     );
 
     @Test
