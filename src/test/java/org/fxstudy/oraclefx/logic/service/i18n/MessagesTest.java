@@ -331,6 +331,53 @@ class MessagesTest {
     }
 
     @Test
+    void exposesLocalizedInteractionToggleLabels() {
+        Messages russian = new Messages(InterfaceLanguage.RU);
+        Messages english = new Messages(InterfaceLanguage.EN);
+
+        Assertions.assertEquals("Интерактивные объекты", russian.interactiveObjectsLabel());
+        Assertions.assertEquals("Interactive objects", english.interactiveObjectsLabel());
+        Assertions.assertEquals("Фоновые события", russian.backgroundEventsLabel());
+        Assertions.assertEquals("Background events", english.backgroundEventsLabel());
+    }
+
+    @Test
+    void exposesThreeLocalizedInteractionReactionsPerSubject() {
+        Messages russian = new Messages(InterfaceLanguage.RU);
+        Messages english = new Messages(InterfaceLanguage.EN);
+
+        for (OracleInteractionSubject subject : OracleInteractionSubject.values()) {
+            Set<String> russianVariants = new HashSet<>();
+            Set<String> englishVariants = new HashSet<>();
+            for (int variantIndex = 0; variantIndex < OracleInteractionSubject.VARIANT_COUNT; variantIndex++) {
+                String russianText = russian.interactionReaction(subject, variantIndex);
+                String englishText = english.interactionReaction(subject, variantIndex);
+                Assertions.assertFalse(russianText.isBlank(), "RU реакция " + subject + " #" + variantIndex);
+                Assertions.assertFalse(englishText.isBlank(), "EN реакция " + subject + " #" + variantIndex);
+                Assertions.assertNotEquals(russianText, englishText, "перевод " + subject + " #" + variantIndex);
+                russianVariants.add(russianText);
+                englishVariants.add(englishText);
+            }
+            Assertions.assertEquals(
+                    OracleInteractionSubject.VARIANT_COUNT,
+                    russianVariants.size(),
+                    "RU варианты " + subject
+            );
+            Assertions.assertEquals(
+                    OracleInteractionSubject.VARIANT_COUNT,
+                    englishVariants.size(),
+                    "EN варианты " + subject
+            );
+            Assertions.assertThrows(IllegalArgumentException.class, () -> russian.interactionReaction(subject, -1));
+            Assertions.assertThrows(IllegalArgumentException.class, () -> russian.interactionReaction(
+                    subject,
+                    OracleInteractionSubject.VARIANT_COUNT
+            ));
+            Assertions.assertThrows(NullPointerException.class, () -> russian.interactionReaction(null, 0));
+        }
+    }
+
+    @Test
     void exposesLocalizedWindowModeStrings() {
         Messages russian = new Messages(InterfaceLanguage.RU);
         Messages english = new Messages(InterfaceLanguage.EN);

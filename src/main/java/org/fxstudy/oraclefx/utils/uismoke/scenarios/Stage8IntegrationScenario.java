@@ -1686,6 +1686,8 @@ public final class Stage8IntegrationScenario {
                 ScenarioSupport.settingsCheckBoxInFx(controller, SettingsWindow.ORACLE_ANIMATIONS_TOGGLE_ID),
                 ScenarioSupport.settingsCheckBoxInFx(controller, SettingsWindow.MAGIC_BUTTON_FLOAT_TOGGLE_ID),
                 ScenarioSupport.settingsCheckBoxInFx(controller, SettingsWindow.SMOOTH_SCROLL_TOGGLE_ID),
+                ScenarioSupport.settingsCheckBoxInFx(controller, SettingsWindow.INTERACTIVE_OBJECTS_TOGGLE_ID),
+                ScenarioSupport.settingsCheckBoxInFx(controller, SettingsWindow.BACKGROUND_EVENTS_TOGGLE_ID),
                 ScenarioSupport.settingsRadioButtonInFx(controller, SettingsWindow.ORACLE_VARIANT_FAST_ID),
                 ScenarioSupport.settingsRadioButtonInFx(controller, SettingsWindow.ORACLE_VARIANT_DETAILED_ID),
                 ScenarioSupport.settingsCheckBoxInFx(controller, SettingsWindow.MAGIC_BUTTONS_TOGGLE_ID),

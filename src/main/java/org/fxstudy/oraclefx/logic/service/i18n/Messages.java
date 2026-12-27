@@ -322,6 +322,20 @@ public final class Messages {
         return text("settings.graphics.particles");
     }
 
+    public String interactiveObjectsLabel() {
+        return text("settings.graphics.interactiveObjects");
+    }
+
+    public String backgroundEventsLabel() {
+        return text("settings.graphics.backgroundEvents");
+    }
+
+    public String interactionReaction(OracleInteractionSubject subject, int variantIndex) {
+        Objects.requireNonNull(subject, "subject");
+        int validVariantIndex = OracleInteractionSubject.requireValidVariantIndex(variantIndex);
+        return text(subject.messageKeyPrefix() + "." + (validVariantIndex + 1));
+    }
+
     public String windowModeLabel(WindowMode mode) {
         Objects.requireNonNull(mode, "mode");
         return text(

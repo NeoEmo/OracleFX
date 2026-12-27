@@ -26,6 +26,49 @@ class GraphicsSettingsTest {
         Assertions.assertEquals(OracleVariant.FAST, defaults.oracleVariant());
         Assertions.assertEquals(WindowMode.MAXIMIZED, GraphicsSettings.DEFAULT_WINDOW_MODE);
         Assertions.assertEquals(WindowMode.MAXIMIZED, defaults.windowMode());
+        Assertions.assertTrue(GraphicsSettings.DEFAULT_INTERACTIVE_OBJECTS_ENABLED);
+        Assertions.assertTrue(defaults.interactiveObjectsEnabled());
+        Assertions.assertTrue(GraphicsSettings.DEFAULT_BACKGROUND_EVENTS_ENABLED);
+        Assertions.assertTrue(defaults.backgroundEventsEnabled());
+    }
+
+    @Test
+    void interactiveObjectsAndBackgroundEventsAreIndependentFlags() {
+        GraphicsSettings original = GraphicsSettings.defaults();
+
+        GraphicsSettings withoutObjects = original.withInteractiveObjectsEnabled(false);
+        GraphicsSettings withoutBackground = original.withBackgroundEventsEnabled(false);
+        GraphicsSettings none = withoutObjects.withBackgroundEventsEnabled(false);
+
+        Assertions.assertFalse(withoutObjects.interactiveObjectsEnabled());
+        Assertions.assertTrue(withoutObjects.backgroundEventsEnabled());
+        Assertions.assertTrue(withoutBackground.interactiveObjectsEnabled());
+        Assertions.assertFalse(withoutBackground.backgroundEventsEnabled());
+        Assertions.assertFalse(none.interactiveObjectsEnabled());
+        Assertions.assertFalse(none.backgroundEventsEnabled());
+        Assertions.assertTrue(original.interactiveObjectsEnabled());
+        Assertions.assertTrue(original.backgroundEventsEnabled());
+        Assertions.assertTrue(withoutObjects.particlesEnabled());
+        Assertions.assertTrue(withoutObjects.oracleAnimationsEnabled());
+        Assertions.assertTrue(withoutBackground.particlesEnabled());
+        Assertions.assertTrue(withoutBackground.oracleAnimationsEnabled());
+    }
+
+    @Test
+    void keepsInteractionFlagsWhenOtherSettingsChange() {
+        GraphicsSettings custom =
+                GraphicsSettings.defaults().withInteractiveObjectsEnabled(false).withBackgroundEventsEnabled(false);
+
+        GraphicsSettings particlesRestored = custom.withParticlesEnabled(true);
+        GraphicsSettings oracleRestored = custom.withOracleAnimationsEnabled(true);
+        GraphicsSettings variantChanged = custom.withOracleVariant(OracleVariant.DETAILED);
+        GraphicsSettings windowChanged = custom.withWindowMode(WindowMode.FULLSCREEN);
+
+        for (GraphicsSettings updated :
+                new GraphicsSettings[] {particlesRestored, oracleRestored, variantChanged, windowChanged}) {
+            Assertions.assertFalse(updated.interactiveObjectsEnabled());
+            Assertions.assertFalse(updated.backgroundEventsEnabled());
+        }
     }
 
     @Test
@@ -56,6 +99,12 @@ class GraphicsSettingsTest {
         Assertions.assertEquals(WindowMode.MAXIMIZED, particlesOnly.windowMode());
         Assertions.assertEquals(WindowMode.MAXIMIZED, legacy.windowMode());
         Assertions.assertEquals(WindowMode.MAXIMIZED, legacyFiveArgs.windowMode());
+        Assertions.assertTrue(particlesOnly.interactiveObjectsEnabled());
+        Assertions.assertTrue(particlesOnly.backgroundEventsEnabled());
+        Assertions.assertTrue(legacy.interactiveObjectsEnabled());
+        Assertions.assertTrue(legacy.backgroundEventsEnabled());
+        Assertions.assertTrue(legacyFiveArgs.interactiveObjectsEnabled());
+        Assertions.assertTrue(legacyFiveArgs.backgroundEventsEnabled());
     }
 
     @Test

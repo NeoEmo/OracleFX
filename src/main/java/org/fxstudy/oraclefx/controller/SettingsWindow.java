@@ -32,6 +32,8 @@ import javafx.scene.control.Tooltip;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
 import javafx.scene.input.MouseEvent;
+import javafx.scene.layout.ColumnConstraints;
+import javafx.scene.layout.GridPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
@@ -105,6 +107,7 @@ public final class SettingsWindow {
     private static final String SLIDER_STYLE_CLASS = "settings-slider";
     private static final String SECTION_CAPTION_STYLE_CLASS = "settings-section-caption";
     private static final String GRAPHICS_SECTION_STYLE_CLASS = "settings-section";
+    private static final String ANIMATIONS_GRID_STYLE_CLASS = "settings-animations-grid";
     private static final String FOOTER_STYLE_CLASS = "settings-window-footer";
     private static final String EXIT_BUTTON_STYLE_CLASS = "settings-exit-button";
     private static final String READING_ROW_STYLE_CLASS = "settings-reading-row";
@@ -125,6 +128,9 @@ public final class SettingsWindow {
     public static final String ORACLE_ANIMATIONS_TOGGLE_ID = "oracleAnimationsToggle";
     public static final String MAGIC_BUTTON_FLOAT_TOGGLE_ID = "magicButtonFloatToggle";
     public static final String SMOOTH_SCROLL_TOGGLE_ID = "smoothScrollToggle";
+    public static final String INTERACTIVE_OBJECTS_TOGGLE_ID = "interactiveObjectsToggle";
+    public static final String BACKGROUND_EVENTS_TOGGLE_ID = "backgroundEventsToggle";
+    public static final String ANIMATIONS_TOGGLE_GRID_ID = "animationsToggleGrid";
     public static final String ANIMATIONS_SECTION_CAPTION_ID = "animationsSectionCaption";
     public static final String ORACLE_SECTION_CAPTION_ID = "oracleSectionCaption";
     public static final String ORACLE_VARIANT_FAST_ID = "oracleVariantFast";
@@ -232,6 +238,8 @@ public final class SettingsWindow {
     private final CheckBox oracleAnimationsCheckBox;
     private final CheckBox magicButtonFloatCheckBox;
     private final CheckBox smoothScrollCheckBox;
+    private final CheckBox interactiveObjectsCheckBox;
+    private final CheckBox backgroundEventsCheckBox;
     private final Label animationsSectionCaption;
     private final Label oracleSectionCaption;
     private final Label magicButtonsSectionCaption;
@@ -375,6 +383,18 @@ public final class SettingsWindow {
         smoothScrollCheckBox.setSelected(graphicsSettings.smoothScrollEnabled());
         smoothScrollCheckBox.setOnAction(event -> actions.onSmoothScrollToggleRequested());
         AppCursors.applyInteractiveCursor(smoothScrollCheckBox);
+        interactiveObjectsCheckBox = new CheckBox();
+        interactiveObjectsCheckBox.setId(INTERACTIVE_OBJECTS_TOGGLE_ID);
+        interactiveObjectsCheckBox.getStyleClass().add(CHECK_STYLE_CLASS);
+        interactiveObjectsCheckBox.setSelected(graphicsSettings.interactiveObjectsEnabled());
+        interactiveObjectsCheckBox.setOnAction(event -> actions.onInteractiveObjectsToggleRequested());
+        AppCursors.applyInteractiveCursor(interactiveObjectsCheckBox);
+        backgroundEventsCheckBox = new CheckBox();
+        backgroundEventsCheckBox.setId(BACKGROUND_EVENTS_TOGGLE_ID);
+        backgroundEventsCheckBox.getStyleClass().add(CHECK_STYLE_CLASS);
+        backgroundEventsCheckBox.setSelected(graphicsSettings.backgroundEventsEnabled());
+        backgroundEventsCheckBox.setOnAction(event -> actions.onBackgroundEventsToggleRequested());
+        AppCursors.applyInteractiveCursor(backgroundEventsCheckBox);
         magicButtonsCheckBox = new CheckBox();
         magicButtonsCheckBox.setId(MAGIC_BUTTONS_TOGGLE_ID);
         magicButtonsCheckBox.getStyleClass().add(CHECK_STYLE_CLASS);
@@ -785,6 +805,8 @@ public final class SettingsWindow {
         oracleAnimationsCheckBox.setText(localizedText(language, ORACLE_ANIMATIONS_LABEL_KEY));
         magicButtonFloatCheckBox.setText(localizedText(language, MAGIC_BUTTON_FLOAT_LABEL_KEY));
         smoothScrollCheckBox.setText(localizedText(language, SMOOTH_SCROLL_LABEL_KEY));
+        interactiveObjectsCheckBox.setText(messages.interactiveObjectsLabel());
+        backgroundEventsCheckBox.setText(messages.backgroundEventsLabel());
         animationsSectionCaption.setText(localizedText(language, ANIMATIONS_SECTION_LABEL_KEY));
         oracleSectionCaption.setText(localizedText(language, ORACLE_SECTION_LABEL_KEY));
         for (Map.Entry<OracleVariant, RadioButton> entry : oracleVariantButtons.entrySet()) {
@@ -813,6 +835,8 @@ public final class SettingsWindow {
         refreshOracleAnimationsSelection(graphicsSettings.oracleAnimationsEnabled());
         refreshMagicButtonFloatSelection(graphicsSettings.magicButtonFloatEnabled());
         refreshSmoothScrollSelection(graphicsSettings.smoothScrollEnabled());
+        refreshInteractiveObjectsSelection(graphicsSettings.interactiveObjectsEnabled());
+        refreshBackgroundEventsSelection(graphicsSettings.backgroundEventsEnabled());
         refreshOracleVariantSelection(graphicsSettings.oracleVariant());
         refreshWindowModeSelection(graphicsSettings.windowMode());
         refreshMagicButtonsSelection(graphicsSettings.magicButtonsVisible());
@@ -876,6 +900,14 @@ public final class SettingsWindow {
 
     void refreshSmoothScrollSelection(boolean smoothScrollEnabled) {
         smoothScrollCheckBox.setSelected(smoothScrollEnabled);
+    }
+
+    void refreshInteractiveObjectsSelection(boolean interactiveObjectsEnabled) {
+        interactiveObjectsCheckBox.setSelected(interactiveObjectsEnabled);
+    }
+
+    void refreshBackgroundEventsSelection(boolean backgroundEventsEnabled) {
+        backgroundEventsCheckBox.setSelected(backgroundEventsEnabled);
     }
 
     void refreshOracleVariantSelection(OracleVariant oracleVariant) {
@@ -1053,6 +1085,8 @@ public final class SettingsWindow {
                 focusTargets.add(oracleAnimationsCheckBox);
                 focusTargets.add(magicButtonFloatCheckBox);
                 focusTargets.add(smoothScrollCheckBox);
+                focusTargets.add(interactiveObjectsCheckBox);
+                focusTargets.add(backgroundEventsCheckBox);
                 focusTargets.add(oracleVariantButtons.get(OracleVariant.FAST));
                 focusTargets.add(oracleVariantButtons.get(OracleVariant.DETAILED));
                 focusTargets.add(magicButtonsCheckBox);
@@ -1148,18 +1182,9 @@ public final class SettingsWindow {
                             windowModeButtons.get(WindowMode.FULLSCREEN)
                     )
             );
-        content
-            .getChildren()
-            .add(
-                    createGraphicsSection(
-                            animationsSectionCaption,
-                            particlesCheckBox,
-                            cardAnimationsCheckBox,
-                            oracleAnimationsCheckBox,
-                            magicButtonFloatCheckBox,
-                            smoothScrollCheckBox
-                    )
-            );
+        VBox animationsSection = createGraphicsSection(animationsSectionCaption);
+        animationsSection.getChildren().add(createAnimationsToggleGrid());
+        content.getChildren().add(animationsSection);
         createOracleVariantButtons();
         content
             .getChildren()
@@ -1451,6 +1476,34 @@ public final class SettingsWindow {
         section.getChildren().add(caption);
         section.getChildren().addAll(controls);
         return section;
+    }
+
+    private GridPane createAnimationsToggleGrid() {
+        GridPane grid = new GridPane();
+        grid.setId(ANIMATIONS_TOGGLE_GRID_ID);
+        grid.getStyleClass().add(ANIMATIONS_GRID_STYLE_CLASS);
+        for (int columnIndex = 0; columnIndex < 2; columnIndex++) {
+            ColumnConstraints column = new ColumnConstraints();
+            column.setPercentWidth(50.0);
+            column.setHgrow(Priority.ALWAYS);
+            grid.getColumnConstraints().add(column);
+        }
+        List<CheckBox> toggles = List.of(
+                particlesCheckBox,
+                cardAnimationsCheckBox,
+                oracleAnimationsCheckBox,
+                magicButtonFloatCheckBox,
+                smoothScrollCheckBox,
+                interactiveObjectsCheckBox,
+                backgroundEventsCheckBox
+        );
+        for (int toggleIndex = 0; toggleIndex < toggles.size(); toggleIndex++) {
+            CheckBox toggle = toggles.get(toggleIndex);
+            toggle.setMaxWidth(Double.MAX_VALUE);
+            GridPane.setHgrow(toggle, Priority.ALWAYS);
+            grid.add(toggle, toggleIndex % 2, toggleIndex / 2);
+        }
+        return grid;
     }
 
     private Label createVolumeCaption(String captionId) {

@@ -242,6 +242,8 @@ public final class StartupMenuSettingsScenario {
             Scene settingsScene = settingsWindow.scene();
             settingsScene.getRoot().applyCss();
             settingsScene.getRoot().layout();
+            // Снимок делается прямо на FX-потоке: вложенный FxDriver.snapshot/onFxThread
+            // заблокировал бы FX-поток на ожидании собственного завершения.
             return settingsScene.snapshot(null);
         });
         FxDriver.save(settingsMenuFrame, outputDirectory.resolve("17-settings-menu.png"));
@@ -810,6 +812,9 @@ public final class StartupMenuSettingsScenario {
                 SettingsWindow.ORACLE_ANIMATIONS_TOGGLE_ID,
                 SettingsWindow.MAGIC_BUTTON_FLOAT_TOGGLE_ID,
                 SettingsWindow.SMOOTH_SCROLL_TOGGLE_ID,
+                SettingsWindow.INTERACTIVE_OBJECTS_TOGGLE_ID,
+                SettingsWindow.BACKGROUND_EVENTS_TOGGLE_ID,
+                SettingsWindow.ANIMATIONS_TOGGLE_GRID_ID,
                 SettingsWindow.ORACLE_SECTION_CAPTION_ID,
                 SettingsWindow.ORACLE_VARIANT_FAST_ID,
                 SettingsWindow.ORACLE_VARIANT_DETAILED_ID,
