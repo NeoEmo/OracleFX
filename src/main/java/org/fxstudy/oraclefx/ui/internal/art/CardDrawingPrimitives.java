@@ -9,11 +9,11 @@ import javafx.scene.paint.Paint;
 import javafx.scene.paint.RadialGradient;
 import javafx.scene.paint.Stop;
 import javafx.scene.shape.ArcType;
-import javafx.scene.shape.FillRule;
 import javafx.scene.text.Font;
 import javafx.scene.text.FontWeight;
 import javafx.scene.text.Text;
 import javafx.scene.text.TextAlignment;
+import org.fxstudy.oraclefx.engine.scene.SceneShapes;
 import org.fxstudy.oraclefx.logic.model.card.Suit;
 
 /**
@@ -298,15 +298,7 @@ public final class CardDrawingPrimitives {
             double height,
             double cornerRadius
     ) {
-        graphics.moveTo(left + cornerRadius, top);
-        graphics.lineTo(left + width - cornerRadius, top);
-        graphics.quadraticCurveTo(left + width, top, left + width, top + cornerRadius);
-        graphics.lineTo(left + width, top + height - cornerRadius);
-        graphics.quadraticCurveTo(left + width, top + height, left + width - cornerRadius, top + height);
-        graphics.lineTo(left + cornerRadius, top + height);
-        graphics.quadraticCurveTo(left, top + height, left, top + height - cornerRadius);
-        graphics.lineTo(left, top + cornerRadius);
-        graphics.quadraticCurveTo(left, top, left + cornerRadius, top);
+        SceneShapes.traceRoundRectPath(graphics, left, top, width, height, cornerRadius);
     }
 
     public static void strokeRoundRect(
@@ -320,9 +312,7 @@ public final class CardDrawingPrimitives {
             Color color,
             double lineWidth
     ) {
-        graphics.setStroke(color);
-        graphics.setLineWidth(lineWidth);
-        graphics.strokeRoundRect(left, top, width, height, arcWidth, arcHeight);
+        SceneShapes.strokeRoundRect(graphics, left, top, width, height, arcWidth, arcHeight, color, lineWidth);
     }
 
     public static void drawRing(
@@ -333,14 +323,11 @@ public final class CardDrawingPrimitives {
             Color color,
             double lineWidth
     ) {
-        graphics.setStroke(color);
-        graphics.setLineWidth(lineWidth);
-        graphics.strokeOval(centerX - radius, centerY - radius, radius * 2, radius * 2);
+        SceneShapes.drawRing(graphics, centerX, centerY, radius, color, lineWidth);
     }
 
     public static void drawDot(GraphicsContext graphics, double centerX, double centerY, double radius, Color color) {
-        graphics.setFill(color);
-        graphics.fillOval(centerX - radius, centerY - radius, radius * 2, radius * 2);
+        SceneShapes.drawDot(graphics, centerX, centerY, radius, color);
     }
 
     public static void drawLine(
@@ -352,9 +339,7 @@ public final class CardDrawingPrimitives {
             double lineWidth,
             Color color
     ) {
-        graphics.setStroke(color);
-        graphics.setLineWidth(lineWidth);
-        graphics.strokeLine(startX, startY, endX, endY);
+        SceneShapes.drawLine(graphics, startX, startY, endX, endY, lineWidth, color);
     }
 
     public static void drawDiamond(
@@ -365,10 +350,7 @@ public final class CardDrawingPrimitives {
             double halfHeight,
             Color color
     ) {
-        graphics.setFill(color);
-        double[] xCoordinates = {centerX, centerX + halfWidth, centerX, centerX - halfWidth};
-        double[] yCoordinates = {centerY - halfHeight, centerY, centerY + halfHeight, centerY};
-        graphics.fillPolygon(xCoordinates, yCoordinates, 4);
+        SceneShapes.drawDiamond(graphics, centerX, centerY, halfWidth, halfHeight, color);
     }
 
     public static void drawStar(
@@ -381,17 +363,7 @@ public final class CardDrawingPrimitives {
             double rotationDegrees,
             Color color
     ) {
-        int vertexCount = pointCount * 2;
-        double[] xCoordinates = new double[vertexCount];
-        double[] yCoordinates = new double[vertexCount];
-        for (int vertexIndex = 0; vertexIndex < vertexCount; vertexIndex++) {
-            double pointRadius = (vertexIndex % 2 == 0) ? outerRadius : innerRadius;
-            double angle = Math.toRadians(rotationDegrees - 90 + vertexIndex * 180.0 / pointCount);
-            xCoordinates[vertexIndex] = centerX + Math.cos(angle) * pointRadius;
-            yCoordinates[vertexIndex] = centerY + Math.sin(angle) * pointRadius;
-        }
-        graphics.setFill(color);
-        graphics.fillPolygon(xCoordinates, yCoordinates, vertexCount);
+        SceneShapes.drawStar(graphics, centerX, centerY, pointCount, outerRadius, innerRadius, rotationDegrees, color);
     }
 
     public static void drawCrescent(
@@ -402,19 +374,7 @@ public final class CardDrawingPrimitives {
             double rotationDegrees,
             Color color
     ) {
-        graphics.save();
-        graphics.translate(centerX, centerY);
-        graphics.rotate(rotationDegrees);
-        graphics.setFillRule(FillRule.EVEN_ODD);
-        graphics.beginPath();
-        graphics.arc(0, 0, radius, radius, 0, 360);
-        graphics.closePath();
-        graphics.arc(radius * 0.42, -radius * 0.12, radius * 0.86, radius * 0.86, 0, 360);
-        graphics.closePath();
-        graphics.setFill(color);
-        graphics.fill();
-        graphics.setFillRule(FillRule.NON_ZERO);
-        graphics.restore();
+        SceneShapes.drawCrescent(graphics, centerX, centerY, radius, rotationDegrees, color);
     }
 
     public static void drawGlow(
@@ -425,21 +385,7 @@ public final class CardDrawingPrimitives {
             Color color,
             double alpha
     ) {
-        graphics.setFill(
-                new RadialGradient(
-                        0,
-                        0,
-                        centerX,
-                        centerY,
-                        radius,
-                        false,
-                        CycleMethod.NO_CYCLE,
-                        new Stop(0, CardPalette.withAlpha(color, alpha)),
-                        new Stop(0.5, CardPalette.withAlpha(color, alpha * 0.35)),
-                        new Stop(1, CardPalette.withAlpha(color, 0.0))
-                )
-        );
-        graphics.fillOval(centerX - radius, centerY - radius, radius * 2, radius * 2);
+        SceneShapes.drawGlow(graphics, centerX, centerY, radius, color, alpha);
     }
 
     public static void drawWavyLine(
@@ -632,7 +578,7 @@ public final class CardDrawingPrimitives {
             double thirdX,
             double thirdY
     ) {
-        graphics.fillPolygon(new double[] {firstX, secondX, thirdX}, new double[] {firstY, secondY, thirdY}, 3);
+        SceneShapes.fillTriangle(graphics, firstX, firstY, secondX, secondY, thirdX, thirdY);
     }
 
     public static void fillMountain(GraphicsContext graphics, double[] xCoordinates, double[] yCoordinates, Color color) {
