@@ -17,13 +17,17 @@ import org.fxstudy.oraclefx.logic.model.deck.DeckKind;
 import org.fxstudy.oraclefx.logic.model.prediction.MajorPredictionVariant;
 import org.fxstudy.oraclefx.logic.model.prediction.QuestionText;
 import org.fxstudy.oraclefx.logic.model.prediction.Reading;
+import org.fxstudy.oraclefx.logic.model.prediction.ReadingId;
 import org.fxstudy.oraclefx.logic.model.prediction.SpreadPosition;
 import org.fxstudy.oraclefx.logic.model.prediction.SpreadSize;
 import org.fxstudy.oraclefx.logic.model.prediction.VariantIndices;
 import org.fxstudy.oraclefx.logic.model.spread.SpreadSession;
+import org.fxstudy.oraclefx.logic.service.content.ReadingRegistry;
 import org.fxstudy.oraclefx.logic.service.content.TarotCatalog;
 import org.fxstudy.oraclefx.logic.service.i18n.InterfaceLanguage;
 import org.fxstudy.oraclefx.logic.service.i18n.Messages;
+import org.fxstudy.oraclefx.logic.service.settings.ReadingButtonBinding;
+import org.fxstudy.oraclefx.logic.service.settings.ReadingButtonBindings;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 
@@ -69,6 +73,58 @@ class TarotServiceTest {
             Reading secondQuestion = askAndComplete(second, question, RUSSIAN);
             Assertions.assertEquals(firstQuestion, secondQuestion);
         }
+    }
+
+    @Test
+    void startReadingRoutesDailyAndThreeCardToExistingContentForBothDecks() {
+        Assertions.assertEquals(
+                drawAndComplete(service(11L), DeckKind.FULL, SpreadSize.ONE),
+                completeReading(service(11L).startReading(ReadingId.DAILY, DeckKind.FULL))
+        );
+        Assertions.assertEquals(
+                drawAndComplete(service(11L), DeckKind.MAJOR_ARCANA, SpreadSize.ONE),
+                completeReading(service(11L).startReading(ReadingId.DAILY, DeckKind.MAJOR_ARCANA))
+        );
+        Assertions.assertEquals(
+                drawAndComplete(service(11L), DeckKind.FULL, SpreadSize.THREE),
+                completeReading(service(11L).startReading(ReadingId.THREE_CARD, DeckKind.FULL))
+        );
+        Assertions.assertEquals(
+                drawAndComplete(service(11L), DeckKind.MAJOR_ARCANA, SpreadSize.THREE),
+                completeReading(service(11L).startReading(ReadingId.THREE_CARD, DeckKind.MAJOR_ARCANA))
+        );
+
+        SpreadSession daily = service(5L).startReading(ReadingId.DAILY, DeckKind.MAJOR_ARCANA);
+        Assertions.assertEquals(DeckKind.MAJOR_ARCANA, daily.deckKind());
+        Assertions.assertEquals(1, daily.totalPositions());
+        Assertions.assertFalse(daily.isQuestion());
+        SpreadSession three = service(5L).startReading(ReadingId.THREE_CARD, DeckKind.FULL);
+        Assertions.assertEquals(3, three.totalPositions());
+        Assertions.assertFalse(three.isQuestion());
+    }
+
+    @Test
+    void defaultButtonBindingsRouteAllFourSlotsThroughRegistry() {
+        for (ReadingButtonBinding binding : ReadingButtonBindings.defaults().all()) {
+            SpreadSession session = service(17L).startReading(binding.readingId(), binding.deckKind());
+            Assertions.assertEquals(binding.deckKind(), session.deckKind());
+            Assertions.assertEquals(
+                    ReadingRegistry.standard().require(binding.readingId()).cardCount(),
+                    session.totalPositions()
+            );
+        }
+    }
+
+    @Test
+    void startReadingRejectsNullArguments() {
+        TarotService service = service(1L);
+        Assertions.assertThrows(NullPointerException.class, () -> service.startReading(null, DeckKind.FULL));
+        Assertions.assertThrows(NullPointerException.class, () -> service.startReading(ReadingId.DAILY, null));
+    }
+
+    private static Reading completeReading(SpreadSession session) {
+        drawAll(session);
+        return session.complete();
     }
 
     @Test

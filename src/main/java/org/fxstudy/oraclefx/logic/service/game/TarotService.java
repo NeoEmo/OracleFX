@@ -14,12 +14,14 @@ import org.fxstudy.oraclefx.logic.model.deck.DeckKind;
 import org.fxstudy.oraclefx.logic.model.deck.TarotDeck;
 import org.fxstudy.oraclefx.logic.model.prediction.QuestionText;
 import org.fxstudy.oraclefx.logic.model.prediction.Reading;
+import org.fxstudy.oraclefx.logic.model.prediction.ReadingId;
 import org.fxstudy.oraclefx.logic.model.prediction.SpreadPosition;
 import org.fxstudy.oraclefx.logic.model.prediction.SpreadSize;
 import org.fxstudy.oraclefx.logic.model.prediction.VariantIndices;
 import org.fxstudy.oraclefx.logic.model.spread.ReadingComposer;
 import org.fxstudy.oraclefx.logic.model.spread.SpreadSession;
 import org.fxstudy.oraclefx.logic.service.content.RandomVariantSelector;
+import org.fxstudy.oraclefx.logic.service.content.ReadingRegistry;
 import org.fxstudy.oraclefx.logic.service.content.TarotCatalog;
 import org.fxstudy.oraclefx.logic.service.i18n.InterfaceLanguage;
 import org.fxstudy.oraclefx.logic.service.i18n.Messages;
@@ -84,6 +86,22 @@ public final class TarotService {
         deckMap.put(DeckKind.FULL, new TarotDeck(DeckKind.FULL, sharedRandom));
         deckMap.put(DeckKind.MAJOR_ARCANA, new TarotDeck(DeckKind.MAJOR_ARCANA, sharedRandom));
         this.decks = Map.copyOf(deckMap);
+    }
+
+    /**
+     * Начинает гадание из реестра на совместимой колоде. Пока новые модели
+     * гаданий не введены, {@code daily} и {@code three_card} используют
+     * существующие расклады и контент.
+     */
+    public SpreadSession startReading(ReadingId readingId, DeckKind kind) {
+        Objects.requireNonNull(readingId, "readingId");
+        Objects.requireNonNull(kind, "kind");
+        ReadingRegistry registry = ReadingRegistry.standard();
+        registry.requireCompatible(readingId, kind);
+        return switch (readingId) {
+            case DAILY -> startSpread(kind, SpreadSize.ONE);
+            case THREE_CARD -> startSpread(kind, SpreadSize.THREE);
+        };
     }
 
     /**

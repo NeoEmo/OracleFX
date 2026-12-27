@@ -13,16 +13,19 @@ import org.fxstudy.oraclefx.logic.model.deck.DeckKind;
 import org.fxstudy.oraclefx.logic.model.prediction.OracleTextVariants;
 import org.fxstudy.oraclefx.logic.model.prediction.QuestionText;
 import org.fxstudy.oraclefx.logic.model.prediction.Reading;
+import org.fxstudy.oraclefx.logic.model.prediction.ReadingDefinition;
 import org.fxstudy.oraclefx.logic.model.prediction.SpreadPosition;
 import org.fxstudy.oraclefx.logic.model.prediction.SpreadSize;
 import org.fxstudy.oraclefx.logic.model.spread.SpreadSession;
 import org.fxstudy.oraclefx.logic.service.audio.SoundEffects;
 import org.fxstudy.oraclefx.logic.service.content.OracleTextService;
+import org.fxstudy.oraclefx.logic.service.content.ReadingRegistry;
 import org.fxstudy.oraclefx.logic.service.game.TarotService;
 import org.fxstudy.oraclefx.logic.service.history.ReadingHistoryService;
 import org.fxstudy.oraclefx.logic.service.history.ReadingKind;
 import org.fxstudy.oraclefx.logic.service.i18n.InterfaceLanguage;
 import org.fxstudy.oraclefx.logic.service.i18n.Messages;
+import org.fxstudy.oraclefx.logic.service.settings.ReadingButtonBinding;
 import org.fxstudy.oraclefx.ui.OracleSpeechBubble;
 import org.fxstudy.oraclefx.ui.OracleView;
 import org.fxstudy.oraclefx.ui.TarotView;
@@ -153,14 +156,17 @@ final class ReadingFlowCoordinator {
         actions.refreshReadingExportAvailability();
     }
 
-    void launchSpread(DeckKind deckKind, SpreadSize spreadSize) {
+    void launchReading(ReadingButtonBinding binding) {
+        Objects.requireNonNull(binding, "binding");
+        ReadingDefinition definition = ReadingRegistry.standard().require(binding.readingId());
+        DeckKind deckKind = binding.deckKind();
         selectActiveDeck(deckKind);
         beginNewInteraction();
-        SpreadSession session = tarotService.startSpread(deckKind, spreadSize);
+        SpreadSession session = tarotService.startReading(binding.readingId(), deckKind);
         currentSession = session;
         actions.refreshDeckCounter(activeDeck);
-        SpeechPart firstPrompt = selectFirstPrompt(spreadSize);
-        presentSession(session, spreadSize.count(), firstPrompt);
+        SpeechPart firstPrompt = selectFirstPrompt(definition.cardCount());
+        presentSession(session, definition.cardCount(), firstPrompt);
     }
 
     void askQuestion(QuestionText question) {
@@ -423,8 +429,8 @@ final class ReadingFlowCoordinator {
         }
     }
 
-    private SpeechPart selectFirstPrompt(SpreadSize spreadSize) {
-        return spreadSize == SpreadSize.THREE
+    private SpeechPart selectFirstPrompt(int cardCount) {
+        return cardCount > SpreadSize.ONE.count()
                 ? pickSpeechPart(SpeechKind.POSITION_PROMPT, SpreadPosition.PAST)
                 : pickSpeechPart(SpeechKind.DRAW_PROMPT, null);
     }

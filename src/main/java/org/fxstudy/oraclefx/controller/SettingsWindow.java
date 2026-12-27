@@ -10,14 +10,17 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.ResourceBundle;
 import javafx.application.Platform;
+import javafx.collections.FXCollections;
 import javafx.geometry.Bounds;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
 import javafx.scene.control.CheckBox;
+import javafx.scene.control.ComboBox;
 import javafx.scene.control.ContentDisplay;
 import javafx.scene.control.Label;
+import javafx.scene.control.ListCell;
 import javafx.scene.control.RadioButton;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.control.Slider;
@@ -42,6 +45,11 @@ import javafx.stage.Modality;
 import javafx.stage.Stage;
 import javafx.stage.StageStyle;
 import javafx.stage.Window;
+import javafx.util.StringConverter;
+import org.fxstudy.oraclefx.logic.model.deck.DeckKind;
+import org.fxstudy.oraclefx.logic.model.prediction.ReadingDefinition;
+import org.fxstudy.oraclefx.logic.model.prediction.ReadingId;
+import org.fxstudy.oraclefx.logic.service.content.ReadingRegistry;
 import org.fxstudy.oraclefx.logic.service.i18n.InterfaceLanguage;
 import org.fxstudy.oraclefx.logic.service.i18n.Messages;
 import org.fxstudy.oraclefx.logic.service.settings.ApplicationSettings;
@@ -49,6 +57,8 @@ import org.fxstudy.oraclefx.logic.service.settings.GraphicsSettings;
 import org.fxstudy.oraclefx.logic.service.settings.KeyBindings;
 import org.fxstudy.oraclefx.logic.service.settings.MusicTheme;
 import org.fxstudy.oraclefx.logic.service.settings.OracleVariant;
+import org.fxstudy.oraclefx.logic.service.settings.ReadingButtonBinding;
+import org.fxstudy.oraclefx.logic.service.settings.ReadingButtonBindings;
 import org.fxstudy.oraclefx.logic.service.settings.SoundSettings;
 import org.fxstudy.oraclefx.logic.service.settings.WindowMode;
 import org.fxstudy.oraclefx.resources.ResourcePaths;
@@ -99,6 +109,10 @@ public final class SettingsWindow {
     private static final String GRAPHICS_SECTION_STYLE_CLASS = "settings-section";
     private static final String FOOTER_STYLE_CLASS = "settings-window-footer";
     private static final String EXIT_BUTTON_STYLE_CLASS = "settings-exit-button";
+    private static final String READING_ROW_STYLE_CLASS = "settings-reading-row";
+    private static final String READING_LABEL_STYLE_CLASS = "settings-reading-slot-label";
+    private static final String COMBO_STYLE_CLASS = "settings-combo-box";
+    private static final double READING_SLOT_LABEL_MIN_WIDTH = 86.0;
     private static final String TAB_ID_PREFIX = "settings-tab-";
     private static final String TAB_CONTENT_ID_PREFIX = "settings-content-";
     public static final String TAB_SCROLL_ID_PREFIX = "settings-scroll-";
@@ -127,6 +141,10 @@ public final class SettingsWindow {
     public static final String TYPING_SPEED_CAPTION_ID = "typingSpeedCaption";
     public static final String TYPING_SPEED_SLIDER_ID = "typingSpeedSlider";
     public static final String TYPING_SPEED_VALUE_ID = "typingSpeedValue";
+    public static final String READING_BUTTONS_CAPTION_ID = "readingButtonsCaption";
+    public static final String READING_SLOT_LABEL_ID_PREFIX = "readingSlotLabel-";
+    public static final String READING_SLOT_READING_COMBO_ID_PREFIX = "readingSlotReading-";
+    public static final String READING_SLOT_DECK_COMBO_ID_PREFIX = "readingSlotDeck-";
     public static final String CLEAR_HISTORY_BUTTON_ID = "settings-clear-history-button";
     public static final String CLEAR_HISTORY_CONFIRM_OVERLAY_ID = "settings-clear-history-confirm-overlay";
     public static final String CLEAR_HISTORY_CONFIRM_TITLE_ID = "settings-clear-history-confirm-title";
@@ -221,6 +239,10 @@ public final class SettingsWindow {
     private final Label typingSpeedCaption;
     private final Label typingSpeedValue;
     private final Slider typingSpeedSlider;
+    private final Label readingButtonsCaption;
+    private final List<Label> readingSlotLabels = new ArrayList<>();
+    private final List<ComboBox<ReadingId>> readingSlotCombos = new ArrayList<>();
+    private final List<ComboBox<DeckKind>> deckSlotCombos = new ArrayList<>();
     private final Button clearHistoryButton;
     private final StackPane clearHistoryConfirmOverlay;
     private final Label clearHistoryConfirmTitle;
@@ -236,6 +258,7 @@ public final class SettingsWindow {
     private double dragOffsetX;
     private double dragOffsetY;
     private boolean smoothScrollEnabled;
+    private Messages messages;
     private Runnable onHidden = () -> {};
 
     SettingsWindow(
@@ -251,6 +274,7 @@ public final class SettingsWindow {
         ApplicationSettings applicationSettings =
                 Objects.requireNonNull(initialApplicationSettings, "initialApplicationSettings");
         Messages initialMessages = new Messages(Objects.requireNonNull(initialLanguage, "initialLanguage"));
+        this.messages = initialMessages;
         KeyBindingsActions panelActions = actions::onKeyBindingsChanged;
         this.smoothScrollEnabled = graphicsSettings.smoothScrollEnabled();
         this.keyBindingsPanel = new KeyBindingsPanel(panelActions, initialMessages, initialKeyBindings);
@@ -389,6 +413,8 @@ public final class SettingsWindow {
             .valueProperty()
             .addListener((observable, oldValue, newValue) -> notifyTypingSpeedChanged(newValue.doubleValue()));
         AppCursors.applyInteractiveCursor(typingSpeedSlider);
+        readingButtonsCaption = createSectionCaption(READING_BUTTONS_CAPTION_ID);
+        createReadingSlotControls(initialApplicationSettings, initialMessages);
         clearHistoryButton = new Button();
         clearHistoryButton.setId(CLEAR_HISTORY_BUTTON_ID);
         clearHistoryButton.getStyleClass().add("settings-clear-history-button");
@@ -713,6 +739,7 @@ public final class SettingsWindow {
         Objects.requireNonNull(graphicsSettings, "graphicsSettings");
         Objects.requireNonNull(applicationSettings, "applicationSettings");
         Objects.requireNonNull(keyBindings, "keyBindings");
+        this.messages = messages;
         stage.setTitle(messages.settingsWindowTitle());
         headerLabel.setText(messages.settingsWindowTitle());
         closeButton.setAccessibleText(messages.settingsCloseLabel());
@@ -780,6 +807,7 @@ public final class SettingsWindow {
         }
         refreshMagicButtonsSize(messages, graphicsSettings.magicButtonsSizePercent());
         refreshTypingSpeed(messages, applicationSettings.typingFrameMillis());
+        refreshReadingButtonControls(applicationSettings);
         if (stage.isShowing()) {
             relayoutContent();
         }
@@ -1014,6 +1042,10 @@ public final class SettingsWindow {
                     focusTargets.add(languageButtons.get(language));
                 }
                 focusTargets.add(typingSpeedSlider);
+                for (int slotIndex = 0; slotIndex < ReadingButtonBindings.SLOT_COUNT; slotIndex++) {
+                    focusTargets.add(readingSlotCombos.get(slotIndex));
+                    focusTargets.add(deckSlotCombos.get(slotIndex));
+                }
                 focusTargets.add(clearHistoryButton);
             }
         }
@@ -1178,7 +1210,208 @@ public final class SettingsWindow {
             content.getChildren().add(button);
         }
         content.getChildren().add(createVolumeControl(typingSpeedCaption, typingSpeedSlider, typingSpeedValue));
+        content.getChildren().add(readingButtonsCaption);
+        for (int slotIndex = 0; slotIndex < ReadingButtonBindings.SLOT_COUNT; slotIndex++) {
+            HBox row = new HBox(
+                    10.0,
+                    readingSlotLabels.get(slotIndex),
+                    readingSlotCombos.get(slotIndex),
+                    deckSlotCombos.get(slotIndex)
+            );
+            row.setAlignment(Pos.CENTER_LEFT);
+            row.getStyleClass().add(READING_ROW_STYLE_CLASS);
+            HBox.setHgrow(readingSlotCombos.get(slotIndex), Priority.ALWAYS);
+            HBox.setHgrow(deckSlotCombos.get(slotIndex), Priority.ALWAYS);
+            content.getChildren().add(row);
+        }
         content.getChildren().add(clearHistoryButton);
+    }
+
+    private void createReadingSlotControls(ApplicationSettings initialApplicationSettings, Messages initialMessages) {
+        for (int slotIndex = 0; slotIndex < ReadingButtonBindings.SLOT_COUNT; slotIndex++) {
+            int slot = slotIndex;
+            Label label = new Label(initialMessages.readingSlotLabel(slot));
+            label.setId(READING_SLOT_LABEL_ID_PREFIX + slot);
+            label.getStyleClass().add(READING_LABEL_STYLE_CLASS);
+            label.setMinWidth(READING_SLOT_LABEL_MIN_WIDTH);
+            ComboBox<ReadingId> readingCombo = createReadingCombo(slot);
+            ComboBox<DeckKind> deckCombo = createDeckCombo(slot);
+            ReadingButtonBinding binding = initialApplicationSettings.buttonBindings().binding(slot);
+            readingCombo.setItems(FXCollections.observableArrayList(readingIds()));
+            readingCombo.setValue(binding.readingId());
+            deckCombo.setItems(FXCollections.observableArrayList(ReadingRegistry
+                .standard()
+                .supportedDecks(binding.readingId())
+            ));
+            deckCombo.setValue(binding.deckKind());
+            readingCombo.setOnAction(event -> {
+                if (!isRefreshing) {
+                    handleReadingSelectionChanged(slot);
+                }
+            });
+            deckCombo.setOnAction(event -> {
+                if (!isRefreshing) {
+                    handleDeckSelectionChanged(slot);
+                }
+            });
+            refreshReadingComboDisplay(readingCombo);
+            refreshDeckComboDisplay(deckCombo);
+            readingSlotLabels.add(label);
+            readingSlotCombos.add(readingCombo);
+            deckSlotCombos.add(deckCombo);
+        }
+    }
+
+    private static List<ReadingId> readingIds() {
+        return ReadingRegistry.standard().definitions().stream().map(ReadingDefinition::id).toList();
+    }
+
+    private ComboBox<ReadingId> createReadingCombo(int slotIndex) {
+        ComboBox<ReadingId> combo = new ComboBox<>();
+        combo.setId(READING_SLOT_READING_COMBO_ID_PREFIX + slotIndex);
+        combo.getStyleClass().add(COMBO_STYLE_CLASS);
+        combo.setMaxWidth(Double.MAX_VALUE);
+        combo.setFocusTraversable(true);
+        combo.setVisibleRowCount(4);
+        combo.setConverter(new StringConverter<>() {
+            @Override
+            public String toString(ReadingId readingId) {
+                return readingId == null ? "" : messages.readingName(readingId);
+            }
+
+            @Override
+            public ReadingId fromString(String text) {
+                return null;
+            }
+        });
+        combo.setCellFactory(listView -> createReadingCell());
+        combo.setButtonCell(createReadingCell());
+        AppCursors.applyInteractiveCursor(combo);
+        return combo;
+    }
+
+    private ComboBox<DeckKind> createDeckCombo(int slotIndex) {
+        ComboBox<DeckKind> combo = new ComboBox<>();
+        combo.setId(READING_SLOT_DECK_COMBO_ID_PREFIX + slotIndex);
+        combo.getStyleClass().add(COMBO_STYLE_CLASS);
+        combo.setMaxWidth(Double.MAX_VALUE);
+        combo.setFocusTraversable(true);
+        combo.setVisibleRowCount(4);
+        combo.setConverter(new StringConverter<>() {
+            @Override
+            public String toString(DeckKind deckKind) {
+                return deckKind == null ? "" : messages.deckName(deckKind);
+            }
+
+            @Override
+            public DeckKind fromString(String text) {
+                return null;
+            }
+        });
+        combo.setCellFactory(listView -> createDeckCell());
+        combo.setButtonCell(createDeckCell());
+        AppCursors.applyInteractiveCursor(combo);
+        return combo;
+    }
+
+    private ListCell<ReadingId> createReadingCell() {
+        return new ListCell<>() {
+            @Override
+            protected void updateItem(ReadingId item, boolean empty) {
+                super.updateItem(item, empty);
+                setText(empty || item == null ? null : messages.readingName(item));
+                setCursor(AppCursors.interactiveCursor());
+            }
+        };
+    }
+
+    private ListCell<DeckKind> createDeckCell() {
+        return new ListCell<>() {
+            @Override
+            protected void updateItem(DeckKind item, boolean empty) {
+                super.updateItem(item, empty);
+                setText(empty || item == null ? null : messages.deckName(item));
+                setCursor(AppCursors.interactiveCursor());
+            }
+        };
+    }
+
+    private void refreshReadingComboDisplay(ComboBox<ReadingId> combo) {
+        ListCell<ReadingId> buttonCell = combo.getButtonCell();
+        if (buttonCell != null) {
+            ReadingId value = combo.getValue();
+            buttonCell.setText(value == null ? "" : messages.readingName(value));
+        }
+    }
+
+    private void refreshDeckComboDisplay(ComboBox<DeckKind> combo) {
+        ListCell<DeckKind> buttonCell = combo.getButtonCell();
+        if (buttonCell != null) {
+            DeckKind value = combo.getValue();
+            buttonCell.setText(value == null ? "" : messages.deckName(value));
+        }
+    }
+
+    private void refreshReadingButtonControls(ApplicationSettings applicationSettings) {
+        isRefreshing = true;
+        try {
+            readingButtonsCaption.setText(messages.readingButtonsLabel());
+            ReadingButtonBindings bindings = applicationSettings.buttonBindings();
+            List<ReadingId> availableReadings = readingIds();
+            for (int slotIndex = 0; slotIndex < ReadingButtonBindings.SLOT_COUNT; slotIndex++) {
+                ReadingButtonBinding binding = bindings.binding(slotIndex);
+                readingSlotLabels.get(slotIndex).setText(messages.readingSlotLabel(slotIndex));
+                ComboBox<ReadingId> readingCombo = readingSlotCombos.get(slotIndex);
+                ComboBox<DeckKind> deckCombo = deckSlotCombos.get(slotIndex);
+                readingCombo.setItems(FXCollections.observableArrayList(availableReadings));
+                readingCombo.setValue(binding.readingId());
+                deckCombo.setItems(FXCollections.observableArrayList(ReadingRegistry
+                    .standard()
+                    .supportedDecks(binding.readingId())
+                ));
+                deckCombo.setValue(binding.deckKind());
+                refreshReadingComboDisplay(readingCombo);
+                refreshDeckComboDisplay(deckCombo);
+            }
+        } finally {
+            isRefreshing = false;
+        }
+    }
+
+    private void handleReadingSelectionChanged(int slotIndex) {
+        ComboBox<ReadingId> readingCombo = readingSlotCombos.get(slotIndex);
+        ReadingId readingId = readingCombo.getValue();
+        if (readingId == null) {
+            return;
+        }
+        ComboBox<DeckKind> deckCombo = deckSlotCombos.get(slotIndex);
+        List<DeckKind> supportedDecks = ReadingRegistry.standard().supportedDecks(readingId);
+        DeckKind currentDeck = deckCombo.getValue();
+        DeckKind selectedDeck =
+                currentDeck != null && supportedDecks.contains(currentDeck) ? currentDeck : supportedDecks.getFirst();
+        isRefreshing = true;
+        try {
+            deckCombo.setItems(FXCollections.observableArrayList(supportedDecks));
+            deckCombo.setValue(selectedDeck);
+            refreshDeckComboDisplay(deckCombo);
+        } finally {
+            isRefreshing = false;
+        }
+        notifyReadingButtonBindingChanged(slotIndex, readingId, selectedDeck);
+    }
+
+    private void handleDeckSelectionChanged(int slotIndex) {
+        ReadingId readingId = readingSlotCombos.get(slotIndex).getValue();
+        DeckKind deckKind = deckSlotCombos.get(slotIndex).getValue();
+        if (readingId == null || deckKind == null) {
+            return;
+        }
+        refreshDeckComboDisplay(deckSlotCombos.get(slotIndex));
+        notifyReadingButtonBindingChanged(slotIndex, readingId, deckKind);
+    }
+
+    private void notifyReadingButtonBindingChanged(int slotIndex, ReadingId readingId, DeckKind deckKind) {
+        actions.onReadingButtonBindingChanged(slotIndex, new ReadingButtonBinding(readingId, deckKind));
     }
 
     private RadioButton createRadioButton(String buttonId) {
