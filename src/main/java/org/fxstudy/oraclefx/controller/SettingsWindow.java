@@ -26,6 +26,7 @@ import javafx.scene.control.ScrollPane;
 import javafx.scene.control.Slider;
 import javafx.scene.control.Tab;
 import javafx.scene.control.TabPane;
+import javafx.scene.control.TextField;
 import javafx.scene.control.ToggleGroup;
 import javafx.scene.control.Tooltip;
 import javafx.scene.input.KeyCode;
@@ -141,6 +142,9 @@ public final class SettingsWindow {
     public static final String TYPING_SPEED_CAPTION_ID = "typingSpeedCaption";
     public static final String TYPING_SPEED_SLIDER_ID = "typingSpeedSlider";
     public static final String TYPING_SPEED_VALUE_ID = "typingSpeedValue";
+    public static final String USER_NAME_CAPTION_ID = "userNameCaption";
+    public static final String USER_NAME_FIELD_ID = "settingsUserNameField";
+    public static final String USER_NAME_ERROR_ID = "settingsUserNameError";
     public static final String READING_BUTTONS_CAPTION_ID = "readingButtonsCaption";
     public static final String READING_SLOT_LABEL_ID_PREFIX = "readingSlotLabel-";
     public static final String READING_SLOT_READING_COMBO_ID_PREFIX = "readingSlotReading-";
@@ -239,6 +243,9 @@ public final class SettingsWindow {
     private final Label typingSpeedCaption;
     private final Label typingSpeedValue;
     private final Slider typingSpeedSlider;
+    private final Label userNameCaption;
+    private final TextField userNameField;
+    private final Label userNameError;
     private final Label readingButtonsCaption;
     private final List<Label> readingSlotLabels = new ArrayList<>();
     private final List<ComboBox<ReadingId>> readingSlotCombos = new ArrayList<>();
@@ -413,6 +420,33 @@ public final class SettingsWindow {
             .valueProperty()
             .addListener((observable, oldValue, newValue) -> notifyTypingSpeedChanged(newValue.doubleValue()));
         AppCursors.applyInteractiveCursor(typingSpeedSlider);
+        userNameCaption = new Label();
+        userNameCaption.setId(USER_NAME_CAPTION_ID);
+        userNameCaption.getStyleClass().add(SECTION_CAPTION_STYLE_CLASS);
+        userNameField = new TextField();
+        userNameField.setId(USER_NAME_FIELD_ID);
+        userNameField.setMaxWidth(Double.MAX_VALUE);
+        userNameField.setFocusTraversable(true);
+        userNameField.getStyleClass().add("settings-user-name-field");
+        userNameField.setOnAction(event -> {
+            commitUserNameField();
+            event.consume();
+        });
+        userNameField
+            .focusedProperty()
+            .addListener((observable, wasFocused, isFocused) -> {
+                if (!isFocused && !isRefreshing) {
+                    handleUserNameFocusLost();
+                }
+            });
+        AppCursors.applyTextCursor(userNameField);
+        userNameError = new Label();
+        userNameError.setId(USER_NAME_ERROR_ID);
+        userNameError.getStyleClass().add("settings-inline-error");
+        userNameError.setWrapText(true);
+        userNameError.setMaxWidth(Double.MAX_VALUE);
+        userNameError.setVisible(false);
+        userNameError.setManaged(false);
         readingButtonsCaption = createSectionCaption(READING_BUTTONS_CAPTION_ID);
         createReadingSlotControls(initialApplicationSettings, initialMessages);
         clearHistoryButton = new Button();
@@ -758,6 +792,7 @@ public final class SettingsWindow {
         oracleSpeechCheckBox.setText(messages.oracleSpeechLabel());
         languageCaption.setText(messages.languageLabel());
         typingSpeedCaption.setText(messages.typingSpeedLabel());
+        refreshUserNameSection(messages, applicationSettings);
         particlesCheckBox.setText(messages.particlesLabel());
         cardAnimationsCheckBox.setText(localizedText(language, CARD_ANIMATIONS_LABEL_KEY));
         oracleAnimationsCheckBox.setText(localizedText(language, ORACLE_ANIMATIONS_LABEL_KEY));
@@ -1038,6 +1073,7 @@ public final class SettingsWindow {
             }
             case CONTROLS -> focusTargets.addAll(keyBindingsPanel.focusTargets());
             case APPLICATION -> {
+                focusTargets.add(userNameField);
                 for (InterfaceLanguage language : InterfaceLanguage.values()) {
                     focusTargets.add(languageButtons.get(language));
                 }
@@ -1201,6 +1237,9 @@ public final class SettingsWindow {
     }
 
     private void populateApplicationTab(VBox content) {
+        content.getChildren().add(userNameCaption);
+        content.getChildren().add(userNameField);
+        content.getChildren().add(userNameError);
         content.getChildren().add(languageCaption);
         for (InterfaceLanguage language : InterfaceLanguage.values()) {
             RadioButton button = createRadioButton(LANGUAGE_ITEM_ID_PREFIX + language.code());
@@ -1495,6 +1534,53 @@ public final class SettingsWindow {
         if (!isRefreshing) {
             actions.onTypingSpeedChanged(frameMillis);
         }
+    }
+
+    void refreshUserNameSection(Messages messages, ApplicationSettings applicationSettings) {
+        Objects.requireNonNull(messages, "messages");
+        Objects.requireNonNull(applicationSettings, "applicationSettings");
+        userNameCaption.setText(messages.settingsUserNameLabel());
+        userNameField.setPromptText(messages.userNamePlaceholder());
+        String userName = applicationSettings.userName().orElse("");
+        if (!userNameField.isFocused() && !userName.equals(userNameField.getText())) {
+            userNameField.setText(userName);
+        }
+        clearUserNameError();
+    }
+
+    private void handleUserNameFocusLost() {
+        if (stage != null && stage.isShowing()) {
+            commitUserNameField();
+        }
+    }
+
+    private void commitUserNameField() {
+        String normalized;
+        try {
+            normalized = ApplicationSettings.normalizeUserName(userNameField.getText());
+        } catch (IllegalArgumentException exception) {
+            showUserNameError(messages.userNameError());
+            return;
+        }
+        userNameField.setText(normalized);
+        clearUserNameError();
+        actions.onUserNameChanged(normalized);
+    }
+
+    private void showUserNameError(String message) {
+        userNameError.setText(message);
+        userNameError.setVisible(true);
+        userNameError.setManaged(true);
+        if (stage.isShowing()) {
+            root.applyCss();
+            root.layout();
+        }
+    }
+
+    private void clearUserNameError() {
+        userNameError.setText("");
+        userNameError.setVisible(false);
+        userNameError.setManaged(false);
     }
 
     private void copyOwnerStylesheets(Window owner) {
