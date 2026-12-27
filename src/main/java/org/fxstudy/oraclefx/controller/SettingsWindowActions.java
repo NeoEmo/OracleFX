@@ -35,6 +35,10 @@ interface SettingsWindowActions extends KeyBindingsActions {
 
     void onMagicButtonFloatToggleRequested();
 
+    void onInteractiveObjectsToggleRequested();
+
+    void onBackgroundEventsToggleRequested();
+
     void onOracleVariantSelected(OracleVariant selectedVariant);
 
     void onWindowModeSelected(WindowMode selectedMode);

@@ -15,6 +15,7 @@ import org.fxstudy.oraclefx.resources.ResourcePaths;
  * Пользовательские строки приложения для выбранного языка интерфейса.
  */
 public final class Messages {
+    public static final int INTERACTION_VARIANT_COUNT = 3;
     private final InterfaceLanguage language;
     private final ResourceBundle bundle;
 
@@ -212,6 +213,22 @@ public final class Messages {
 
     public String particlesLabel() {
         return text("settings.graphics.particles");
+    }
+
+    public String interactiveObjectsLabel() {
+        return text("settings.graphics.interactiveObjects");
+    }
+
+    public String backgroundEventsLabel() {
+        return text("settings.graphics.backgroundEvents");
+    }
+
+    public String interactionReaction(OracleInteractionSubject subject, int variantIndex) {
+        Objects.requireNonNull(subject, "subject");
+        if (variantIndex < 0 || variantIndex >= INTERACTION_VARIANT_COUNT) {
+            throw new IllegalArgumentException("Недопустимый индекс реплики взаимодействия: " + variantIndex);
+        }
+        return text(subject.messageKeyPrefix() + "." + (variantIndex + 1));
     }
 
     public String windowModeLabel(WindowMode mode) {

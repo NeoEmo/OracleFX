@@ -10,6 +10,7 @@ import java.util.Locale;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.function.Consumer;
+import java.util.random.RandomGenerator;
 import javafx.application.Platform;
 import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
@@ -37,6 +38,7 @@ import org.fxstudy.oraclefx.logic.service.export.ReadingTextFormatter;
 import org.fxstudy.oraclefx.logic.service.history.ReadingHistoryService;
 import org.fxstudy.oraclefx.logic.service.i18n.InterfaceLanguage;
 import org.fxstudy.oraclefx.logic.service.i18n.Messages;
+import org.fxstudy.oraclefx.logic.service.i18n.OracleInteractionSubject;
 import org.fxstudy.oraclefx.logic.service.link.ExternalLink;
 import org.fxstudy.oraclefx.logic.service.link.ResilientLinkOpener;
 import org.fxstudy.oraclefx.logic.service.settings.ApplicationSettings;
@@ -51,6 +53,9 @@ import org.fxstudy.oraclefx.ui.OracleView;
 import org.fxstudy.oraclefx.ui.TarotView;
 import org.fxstudy.oraclefx.ui.internal.AppCursors;
 import org.fxstudy.oraclefx.ui.internal.AutoHeightTextArea;
+import org.fxstudy.oraclefx.ui.internal.interaction.OracleHitTester;
+import org.fxstudy.oraclefx.ui.internal.interaction.OracleInteractionLogic;
+import org.fxstudy.oraclefx.ui.internal.interaction.OracleReaction;
 import org.fxstudy.oraclefx.ui.internal.magic.KeyboardNavigationService;
 import org.fxstudy.oraclefx.ui.internal.magic.MagicButtonOverlay;
 
@@ -92,6 +97,7 @@ public class TarotController implements AppMenuActions, SettingsWindowActions, R
     private HistoryWindow historyWindow;
     private ReadingHistoryService historyService;
     private ReadingFlowCoordinator readingFlow;
+    private OracleInteractionLogic interactionLogic;
     private MainMagicContext magicContext;
     private MagicButtonOverlay magicOverlay;
     private WindowModeApplier windowModeApplier;
@@ -124,6 +130,7 @@ public class TarotController implements AppMenuActions, SettingsWindowActions, R
         dependencies.soundEffects().applySettings(soundSettings);
         dependencies.musicEngine().start(soundSettings);
         messages = new Messages(language);
+        interactionLogic = new OracleInteractionLogic(dependencies.clock()::millis, RandomGenerator.getDefault());
         dependencies.tarotService().setLanguage(language);
         if (tarot != null) {
             tarot.setLanguage(language);
@@ -428,6 +435,18 @@ public class TarotController implements AppMenuActions, SettingsWindowActions, R
     }
 
     @Override
+    public void onInteractiveObjectsToggleRequested() {
+        dependencies.soundEffects().playUiClick();
+        changeInteractiveObjectsEnabled(!graphicsSettings.interactiveObjectsEnabled());
+    }
+
+    @Override
+    public void onBackgroundEventsToggleRequested() {
+        dependencies.soundEffects().playUiClick();
+        changeBackgroundEventsEnabled(!graphicsSettings.backgroundEventsEnabled());
+    }
+
+    @Override
     public void onOracleVariantSelected(OracleVariant selectedVariant) {
         dependencies.soundEffects().playUiClick();
         changeOracleVariant(selectedVariant);
@@ -600,6 +619,20 @@ public class TarotController implements AppMenuActions, SettingsWindowActions, R
         settingsWindow.refreshSmoothScrollSelection(graphicsSettings.smoothScrollEnabled());
     }
 
+    private void changeInteractiveObjectsEnabled(boolean interactiveObjectsEnabled) {
+        if (interactiveObjectsEnabled != graphicsSettings.interactiveObjectsEnabled()) {
+            updateGraphicsSettings(graphicsSettings.withInteractiveObjectsEnabled(interactiveObjectsEnabled));
+        }
+        settingsWindow.refreshInteractiveObjectsSelection(graphicsSettings.interactiveObjectsEnabled());
+    }
+
+    private void changeBackgroundEventsEnabled(boolean backgroundEventsEnabled) {
+        if (backgroundEventsEnabled != graphicsSettings.backgroundEventsEnabled()) {
+            updateGraphicsSettings(graphicsSettings.withBackgroundEventsEnabled(backgroundEventsEnabled));
+        }
+        settingsWindow.refreshBackgroundEventsSelection(graphicsSettings.backgroundEventsEnabled());
+    }
+
     private void changeOracleVariant(OracleVariant oracleVariant) {
         Objects.requireNonNull(oracleVariant, "oracleVariant");
         if (oracleVariant != graphicsSettings.oracleVariant()) {
@@ -679,6 +712,8 @@ public class TarotController implements AppMenuActions, SettingsWindowActions, R
             oracle.setParticlesEnabled(settings.particlesEnabled());
             oracle.setOracleAnimationsEnabled(settings.oracleAnimationsEnabled());
             oracle.setOracleVariant(settings.oracleVariant());
+            oracle.setInteractiveObjectsEnabled(settings.interactiveObjectsEnabled());
+            oracle.setBackgroundEventsEnabled(settings.backgroundEventsEnabled());
         }
         if (chat != null) {
             chat.setAnimationsEnabled(settings.oracleAnimationsEnabled());
@@ -939,7 +974,61 @@ public class TarotController implements AppMenuActions, SettingsWindowActions, R
         if (!isFreeSpaceClickTarget(event.getTarget())) {
             return;
         }
-        readingFlow.skipActiveTypewriters();
+        if (isModalWindowShowing()) {
+            return;
+        }
+        if (readingFlow == null) {
+            return;
+        }
+        if (readingFlow.isTyping()) {
+            readingFlow.skipActiveTypewriters();
+            return;
+        }
+        if (readingFlow.hasActiveReading()) {
+            return;
+        }
+        handleOracleSceneInteraction(event);
+    }
+
+    private boolean isModalWindowShowing() {
+        return (settingsWindow != null && settingsWindow.isShowing())
+                || (historyWindow != null && historyWindow.isShowing());
+    }
+
+    private void handleOracleSceneInteraction(MouseEvent event) {
+        if (oracle == null || graphicsSettings == null || interactionLogic == null) {
+            return;
+        }
+        Point2D localPoint = oracle.sceneToLocal(event.getSceneX(), event.getSceneY());
+        Optional<OracleInteractionSubject> target =
+                OracleHitTester.targetAtLocal(
+                        localPoint.getX(),
+                        localPoint.getY(),
+                        oracle.getWidth(),
+                        oracle.getHeight()
+        );
+        if (target.isPresent()) {
+            Optional<OracleReaction> reaction = interactionLogic.tryReaction(
+                    target.get(),
+                    graphicsSettings.interactiveObjectsEnabled(),
+                    false,
+                    Messages.INTERACTION_VARIANT_COUNT
+            );
+            if (reaction.isEmpty()) {
+                return;
+            }
+            OracleReaction chosenReaction = reaction.get();
+            String reactionText = messages.interactionReaction(chosenReaction.subject(), chosenReaction.variantIndex());
+            readingFlow.showInteractionReaction(chosenReaction, reactionText);
+            if (chosenReaction.subject() == OracleInteractionSubject.CRYSTAL_BALL) {
+                oracle.vision();
+            }
+            return;
+        }
+        if (!interactionLogic.tryComet(graphicsSettings.backgroundEventsEnabled(), false)) {
+            return;
+        }
+        oracle.launchComet();
     }
 
     private boolean isFreeSpaceClickTarget(Object eventTarget) {

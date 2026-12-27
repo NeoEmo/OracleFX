@@ -27,6 +27,7 @@ import org.fxstudy.oraclefx.ui.OracleSpeechBubble;
 import org.fxstudy.oraclefx.ui.OracleView;
 import org.fxstudy.oraclefx.ui.TarotView;
 import org.fxstudy.oraclefx.ui.internal.Typewriter;
+import org.fxstudy.oraclefx.ui.internal.interaction.OracleReaction;
 
 /**
  * Сценарий гадания: активная колода, текущий ход, поколение взаимодействия,
@@ -56,6 +57,7 @@ final class ReadingFlowCoordinator {
     private long interactionGeneration;
     private boolean isQuestionPromptAccepted;
     private List<SpeechPart> currentSpeech = List.of();
+    private OracleReaction activeReaction;
     private PendingCardReveal pendingCardReveal;
 
     ReadingFlowCoordinator(
@@ -289,6 +291,29 @@ final class ReadingFlowCoordinator {
     }
 
     /**
+     * Идёт ли сейчас печать любой из трёх текстовых машин (реплика Оракула,
+     * название карты или предсказание).
+     */
+    boolean isTyping() {
+        return chatTypewriter.isTyping() || cardTypewriter.isTyping() || predictionTypewriter.isTyping();
+    }
+
+    /**
+     * Показывает короткую реакцию объекта сцены в существующем речевом облаке
+     * с печатью, blip-речью и таймером скрытия. Обычная реплика сценария
+     * уступает место реакции до следующей реплики Оракула.
+     */
+    void showInteractionReaction(OracleReaction reaction, String text) {
+        Objects.requireNonNull(reaction, "reaction");
+        Objects.requireNonNull(text, "text");
+        currentSpeech = List.of();
+        activeReaction = reaction;
+        blipSpeaker.reset();
+        speechBubble.beginSpeech(text);
+        chatTypewriter.type(text, speechBubble::completeSpeech);
+    }
+
+    /**
      * Применяет новый интервал печати ко всем трём печатным машинам, включая
      * активные: идущая печать продолжается с новым темпом без сброса прогресса.
      */
@@ -299,7 +324,7 @@ final class ReadingFlowCoordinator {
     }
 
     private void updateChatForLanguage(boolean wasChatTyping) {
-        String chatText = currentSpeech.isEmpty() ? "" : renderSpeech(currentSpeech);
+        String chatText = renderCurrentChatText();
         if (chatText == null) {
             chatText = "";
         }
@@ -349,8 +374,16 @@ final class ReadingFlowCoordinator {
         blipSpeaker.onTypedCharacter();
     }
 
+    private String renderCurrentChatText() {
+        if (activeReaction != null) {
+            return messages.interactionReaction(activeReaction.subject(), activeReaction.variantIndex());
+        }
+        return currentSpeech.isEmpty() ? "" : renderSpeech(currentSpeech);
+    }
+
     private void startOracleSpeech(List<SpeechPart> speechParts) {
         currentSpeech = List.copyOf(Objects.requireNonNull(speechParts, "speechParts"));
+        activeReaction = null;
         blipSpeaker.reset();
         String speechText = renderSpeech(currentSpeech);
         speechBubble.beginSpeech(speechText);
@@ -359,6 +392,7 @@ final class ReadingFlowCoordinator {
 
     private void clearTypewriters() {
         chatTypewriter.clear();
+        activeReaction = null;
         speechBubble.hideImmediately();
         cardTypewriter.clear();
         predictionTypewriter.clear();
@@ -416,6 +450,7 @@ final class ReadingFlowCoordinator {
             chatTypewriter.clear();
             speechBubble.hideImmediately();
             currentSpeech = List.of();
+            activeReaction = null;
             blipSpeaker.reset();
         } else {
             SpreadPosition nextPosition = SpreadPosition.byIndex(session.nextPositionIndex());
@@ -466,6 +501,7 @@ final class ReadingFlowCoordinator {
         chatTypewriter.clear();
         speechBubble.hideImmediately();
         currentSpeech = List.of();
+        activeReaction = null;
         blipSpeaker.reset();
         cardTypewriter.clear();
         predictionTypewriter.clear();
