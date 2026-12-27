@@ -27,6 +27,7 @@ import javafx.scene.control.Separator;
 import javafx.scene.control.Slider;
 import javafx.scene.control.Tab;
 import javafx.scene.control.TextArea;
+import javafx.scene.control.TextField;
 import javafx.scene.image.Image;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
@@ -50,6 +51,8 @@ import org.fxstudy.oraclefx.logic.service.history.ReadingHistoryService;
 import org.fxstudy.oraclefx.logic.service.i18n.InterfaceLanguage;
 import org.fxstudy.oraclefx.logic.service.i18n.Messages;
 import org.fxstudy.oraclefx.logic.service.link.ExternalLink;
+import org.fxstudy.oraclefx.logic.service.settings.ApplicationSettings;
+import org.fxstudy.oraclefx.logic.service.settings.ApplicationSettingsPreferences;
 import org.fxstudy.oraclefx.logic.service.settings.KeyBindingAction;
 import org.fxstudy.oraclefx.logic.service.settings.KeyBindings;
 import org.fxstudy.oraclefx.logic.service.settings.MusicTheme;
@@ -91,6 +94,7 @@ public final class ScenarioSupport {
     public static final int THREE_CARD_COUNT = 3;
     public static final int FULL_DECK_SIZE = 78;
     public static final int MAJOR_DECK_SIZE = 22;
+    public static final String SMOKE_USER_NAME = "Даня";
     public static final double LABEL_OVER_SLOT_TOLERANCE_PIXELS = 80.0;
     public static final double FREE_SPACE_POINT_INSET_PIXELS = 4.0;
     public static final long TYPING_PROGRESS_DELAY_MS = 100L;
@@ -447,6 +451,16 @@ public final class ScenarioSupport {
                 description + ": подпись скорости печати"
         );
         UiSmokeAssert.assertEquals(
+                messages.settingsUserNameLabel(),
+                labelInFx(controller, SettingsWindow.USER_NAME_CAPTION_ID).getText(),
+                description + ": подпись имени пользователя"
+        );
+        UiSmokeAssert.assertEquals(
+                messages.userNamePlaceholder(),
+                ((TextField) settingsNodeInFx(controller, SettingsWindow.USER_NAME_FIELD_ID)).getPromptText(),
+                description + ": подсказка поля имени пользователя"
+        );
+        UiSmokeAssert.assertEquals(
                 messages.readingButtonsLabel(),
                 labelInFx(controller, SettingsWindow.READING_BUTTONS_CAPTION_ID).getText(),
                 description + ": заголовок кнопок гаданий"
@@ -622,7 +636,8 @@ public final class ScenarioSupport {
     ) throws Exception {
         FxDriver.waitUntil(
                 description + ": приветствие снова напечатано",
-                () -> oracleText.welcome().contains(FxDriver.onFxThread(() -> controller.chat.getText())),
+                () -> personalizedVariants(messages, oracleText.welcome())
+                    .contains(FxDriver.onFxThread(() -> controller.chat.getText())),
                 FxDriver.SCENARIO_TIMEOUT_MS
         );
         FxDriver.waitUntil(
@@ -768,11 +783,17 @@ public final class ScenarioSupport {
     }
 
     public static void waitForWelcomeText(TarotController controller, OracleTextVariants oracleText) throws Exception {
+        waitForWelcomeText(controller, oracleText, new Messages(InterfaceLanguage.RU));
+    }
+
+    public static void waitForWelcomeText(TarotController controller, OracleTextVariants oracleText, Messages messages)
+            throws Exception {
         FxDriver.waitUntil(
                 "приветствие Оракула напечатано",
                 () -> FxDriver.onFxThread(() -> {
                     String chatText = controller.chat.getText();
-                    return !chatText.isBlank() && oracleText.welcome().contains(chatText);
+                    return !chatText.isBlank()
+                    && personalizedVariants(messages, oracleText.welcome()).contains(chatText);
                 }),
                 FxDriver.SCENARIO_TIMEOUT_MS
         );
@@ -952,6 +973,18 @@ public final class ScenarioSupport {
 
     public static OracleTextService deterministicOracleService() {
         return new OracleTextService(new Random(RANDOM_SEED));
+    }
+
+    public static ApplicationSettingsPreferences fixedSmokeApplicationPreferences() {
+        return ApplicationSettingsPreferences.fixed(ApplicationSettings.defaults().withUserName(SMOKE_USER_NAME));
+    }
+
+    public static List<String> personalizedVariants(Messages messages, List<String> templates) {
+        List<String> personalized = new ArrayList<>(templates.size());
+        for (String template : templates) {
+            personalized.add(messages.applyUserName(template));
+        }
+        return List.copyOf(personalized);
     }
 
     public static boolean isPartialOracleVariant(String text, List<String> variants) {

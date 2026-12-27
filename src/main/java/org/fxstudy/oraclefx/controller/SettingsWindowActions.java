@@ -44,6 +44,8 @@ interface SettingsWindowActions extends KeyBindingsActions {
 
     void onReadingButtonBindingChanged(int slotIndex, ReadingButtonBinding binding);
 
+    void onUserNameChanged(String userName);
+
     void onClearHistoryRequested();
 
     void onExitRequested();

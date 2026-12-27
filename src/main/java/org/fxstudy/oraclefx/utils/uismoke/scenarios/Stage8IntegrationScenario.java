@@ -87,8 +87,8 @@ import org.fxstudy.oraclefx.utils.uismoke.UiSmokeContext;
 public final class Stage8IntegrationScenario {
     private static void runStage8IntegrationFlow(Path outputDirectory) throws Exception {
         assertStartupModelSafe();
-        Messages russian = new Messages(InterfaceLanguage.RU);
-        Messages english = new Messages(InterfaceLanguage.EN);
+        Messages russian = new Messages(InterfaceLanguage.RU, Optional.of(ScenarioSupport.SMOKE_USER_NAME));
+        Messages english = new Messages(InterfaceLanguage.EN, Optional.of(ScenarioSupport.SMOKE_USER_NAME));
         OracleTextService oracleService = ScenarioSupport.deterministicOracleService();
         OracleTextVariants russianOracle = oracleService.variants(InterfaceLanguage.RU);
         Path stageDirectory = Files.createDirectories(outputDirectory.resolve("stage8-" + UUID.randomUUID()));
@@ -100,6 +100,7 @@ public final class Stage8IntegrationScenario {
         KeyBindingsPreferences keyBindingsPreferences = new KeyBindingsPreferences(node);
         GraphicsSettingsPreferences graphicsPreferences = new GraphicsSettingsPreferences(node);
         ApplicationSettingsPreferences applicationPreferences = new ApplicationSettingsPreferences(node);
+        applicationPreferences.save(ApplicationSettings.defaults().withUserName(ScenarioSupport.SMOKE_USER_NAME));
         ClipboardWriterRecorder clipboardWriter = new ClipboardWriterRecorder();
         ExportChooserRecorder exportChooser = new ExportChooserRecorder();
         Instant exportTimestamp = Instant.parse("2026-12-26T10:15:30Z");
@@ -169,7 +170,7 @@ public final class Stage8IntegrationScenario {
             Scene scene = sceneReference.get();
             TarotController controller = controllerReference.get();
             UiSmokeAssert.assertEquals(
-                    ApplicationSettings.defaults(),
+                    ApplicationSettings.defaults().withUserName(ScenarioSupport.SMOKE_USER_NAME),
                     applicationPreferences.load(),
                     "настройки приложения по умолчанию"
             );
@@ -220,7 +221,10 @@ public final class Stage8IntegrationScenario {
 
             FxDriver.waitUntil("приветствие этапа 8 печатается", () -> {
                 String chatText = FxDriver.onFxThread(() -> controller.chat.getText());
-                return ScenarioSupport.isPartialOracleVariant(chatText, russianOracle.welcome());
+                return ScenarioSupport.isPartialOracleVariant(
+                        chatText,
+                        ScenarioSupport.personalizedVariants(russian, russianOracle.welcome())
+                );
             }, FxDriver.SCENARIO_TIMEOUT_MS);
             ScenarioSupport.openSettingsWindowViaMenu(controller);
             FxDriver.onFxThread(() -> {
@@ -261,8 +265,10 @@ public final class Stage8IntegrationScenario {
                 }
                 return null;
             });
-            ApplicationSettings fasterTyping =
-                    ApplicationSettings.defaults().withTypingFrameMillis(ApplicationSettings.MIN_TYPING_FRAME_MILLIS);
+            ApplicationSettings fasterTyping = ApplicationSettings
+                .defaults()
+                .withUserName(ScenarioSupport.SMOKE_USER_NAME)
+                .withTypingFrameMillis(ApplicationSettings.MIN_TYPING_FRAME_MILLIS);
             UiSmokeAssert.assertEquals(
                     fasterTyping,
                     FxDriver.onFxThread(controller::applicationSettings),
@@ -287,7 +293,7 @@ public final class Stage8IntegrationScenario {
                     () -> FxDriver.onFxThread(() -> !controller.settingsWindow().isShowing()),
                     FxDriver.SCENARIO_TIMEOUT_MS
             );
-            ScenarioSupport.waitForWelcomeText(controller, russianOracle);
+            ScenarioSupport.waitForWelcomeText(controller, russianOracle, russian);
 
             openHistoryWindowViaMenu(controller);
             FxDriver.onFxThread(() -> {

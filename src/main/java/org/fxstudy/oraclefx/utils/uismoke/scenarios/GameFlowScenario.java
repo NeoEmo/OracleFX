@@ -1049,7 +1049,8 @@ public final class GameFlowScenario {
         if (!questionPrediction.contains(QUESTION)) {
             throw new IllegalStateException("Текст предсказания не содержит заданный вопрос: " + questionPrediction);
         }
-        String expectedEnglishQuestionLead = "For the question \"" + QUESTION + "\" the cards answer: ";
+        String expectedEnglishQuestionLead =
+                english.applyUserName("{name}, for the question \"" + QUESTION + "\" the cards answer: ");
         if (!questionPrediction.startsWith(expectedEnglishQuestionLead)) {
             throw new IllegalStateException("Ответ на вопрос не на активном английском языке: " + questionPrediction);
         }
@@ -1303,7 +1304,10 @@ public final class GameFlowScenario {
                 "печать приветствия после сброса",
                 () -> FxDriver.onFxThread(() -> {
                     String chatText = controller.chat.getText();
-                    return ScenarioSupport.isPartialOracleVariant(chatText, oracleText.welcome());
+                    return ScenarioSupport.isPartialOracleVariant(
+                            chatText,
+                            ScenarioSupport.personalizedVariants(russian, oracleText.welcome())
+                    );
                 }),
                 FxDriver.SCENARIO_TIMEOUT_MS
         );
@@ -1730,7 +1734,9 @@ public final class GameFlowScenario {
         ScenarioSupport.waitForCompletedSpread(controller, oracleText, "");
         String nextQuestionPrediction = FxDriver.onFxThread(() -> controller.prediction.getText());
         if (!nextQuestionPrediction.contains(QUESTION)
-                || !nextQuestionPrediction.startsWith("На вопрос \"" + QUESTION + "\" карты отвечают: ")) {
+                || !nextQuestionPrediction.startsWith(russian.applyUserName(
+                        "{name}, на вопрос \"" + QUESTION + "\" карты отвечают: "
+        ))) {
             throw new IllegalStateException(
                     "Вопрос после сброса не сформировал предсказание: " + nextQuestionPrediction
             );
