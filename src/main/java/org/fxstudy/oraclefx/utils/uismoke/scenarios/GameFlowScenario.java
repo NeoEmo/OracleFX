@@ -961,7 +961,7 @@ public final class GameFlowScenario {
         UiSmokeAssert.assertEquals(
                 expectedEnglishMajorPrediction,
                 FxDriver.onFxThread(() -> controller.prediction.getText()),
-                "пара энергия/совет старшего аркана переведена с сохранением варианта"
+                "дневное предсказание старшего аркана переведено с сохранением варианта"
         );
         UiSmokeAssert.assertEquals(
                 expectedEnglishMajorChat,
