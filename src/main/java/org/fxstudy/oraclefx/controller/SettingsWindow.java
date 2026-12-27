@@ -10,24 +10,27 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.ResourceBundle;
 import javafx.application.Platform;
+import javafx.collections.FXCollections;
 import javafx.geometry.Bounds;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
 import javafx.scene.control.CheckBox;
+import javafx.scene.control.ComboBox;
 import javafx.scene.control.ContentDisplay;
 import javafx.scene.control.Label;
+import javafx.scene.control.ListCell;
 import javafx.scene.control.RadioButton;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.control.Slider;
 import javafx.scene.control.Tab;
 import javafx.scene.control.TabPane;
+import javafx.scene.control.TextField;
 import javafx.scene.control.ToggleGroup;
 import javafx.scene.control.Tooltip;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
-import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
@@ -38,10 +41,13 @@ import javafx.scene.paint.Color;
 import javafx.scene.shape.SVGPath;
 import javafx.scene.shape.StrokeLineCap;
 import javafx.scene.shape.StrokeLineJoin;
-import javafx.stage.Modality;
 import javafx.stage.Stage;
-import javafx.stage.StageStyle;
 import javafx.stage.Window;
+import javafx.util.StringConverter;
+import org.fxstudy.oraclefx.logic.model.deck.DeckKind;
+import org.fxstudy.oraclefx.logic.model.prediction.ReadingDefinition;
+import org.fxstudy.oraclefx.logic.model.prediction.ReadingId;
+import org.fxstudy.oraclefx.logic.service.content.ReadingRegistry;
 import org.fxstudy.oraclefx.logic.service.i18n.InterfaceLanguage;
 import org.fxstudy.oraclefx.logic.service.i18n.Messages;
 import org.fxstudy.oraclefx.logic.service.settings.ApplicationSettings;
@@ -49,6 +55,8 @@ import org.fxstudy.oraclefx.logic.service.settings.GraphicsSettings;
 import org.fxstudy.oraclefx.logic.service.settings.KeyBindings;
 import org.fxstudy.oraclefx.logic.service.settings.MusicTheme;
 import org.fxstudy.oraclefx.logic.service.settings.OracleVariant;
+import org.fxstudy.oraclefx.logic.service.settings.ReadingButtonBinding;
+import org.fxstudy.oraclefx.logic.service.settings.ReadingButtonBindings;
 import org.fxstudy.oraclefx.logic.service.settings.SoundSettings;
 import org.fxstudy.oraclefx.logic.service.settings.WindowMode;
 import org.fxstudy.oraclefx.resources.ResourcePaths;
@@ -99,6 +107,14 @@ public final class SettingsWindow {
     private static final String GRAPHICS_SECTION_STYLE_CLASS = "settings-section";
     private static final String FOOTER_STYLE_CLASS = "settings-window-footer";
     private static final String EXIT_BUTTON_STYLE_CLASS = "settings-exit-button";
+    private static final String READING_ROW_STYLE_CLASS = "settings-reading-row";
+    private static final String READING_LABEL_STYLE_CLASS = "settings-reading-slot-label";
+    private static final String COMBO_STYLE_CLASS = "settings-combo-box";
+    private static final double READING_SLOT_LABEL_MIN_WIDTH = 86.0;
+    private static final double READING_ROW_SPACING = 10.0;
+    private static final double CONFIRM_BUTTONS_SPACING = 10.0;
+    private static final double CONFIRM_CARD_SPACING = 12.0;
+    private static final int COMBO_VISIBLE_ROW_COUNT = 4;
     private static final String TAB_ID_PREFIX = "settings-tab-";
     private static final String TAB_CONTENT_ID_PREFIX = "settings-content-";
     public static final String TAB_SCROLL_ID_PREFIX = "settings-scroll-";
@@ -127,6 +143,13 @@ public final class SettingsWindow {
     public static final String TYPING_SPEED_CAPTION_ID = "typingSpeedCaption";
     public static final String TYPING_SPEED_SLIDER_ID = "typingSpeedSlider";
     public static final String TYPING_SPEED_VALUE_ID = "typingSpeedValue";
+    public static final String USER_NAME_CAPTION_ID = "userNameCaption";
+    public static final String USER_NAME_FIELD_ID = "settingsUserNameField";
+    public static final String USER_NAME_ERROR_ID = "settingsUserNameError";
+    public static final String READING_BUTTONS_CAPTION_ID = "readingButtonsCaption";
+    public static final String READING_SLOT_LABEL_ID_PREFIX = "readingSlotLabel-";
+    public static final String READING_SLOT_READING_COMBO_ID_PREFIX = "readingSlotReading-";
+    public static final String READING_SLOT_DECK_COMBO_ID_PREFIX = "readingSlotDeck-";
     public static final String CLEAR_HISTORY_BUTTON_ID = "settings-clear-history-button";
     public static final String CLEAR_HISTORY_CONFIRM_OVERLAY_ID = "settings-clear-history-confirm-overlay";
     public static final String CLEAR_HISTORY_CONFIRM_TITLE_ID = "settings-clear-history-confirm-title";
@@ -174,7 +197,7 @@ public final class SettingsWindow {
     private static final double VOLUME_VALUE_MIN_WIDTH = 44.0;
     private static final double VOLUME_ROW_SPACING = 8.0;
     private final SettingsWindowActions actions;
-    private final Stage stage;
+    private final TransparentModalWindow modalWindow;
     private final Scene scene;
     private final VBox root;
     private final StackPane headerBar;
@@ -221,6 +244,13 @@ public final class SettingsWindow {
     private final Label typingSpeedCaption;
     private final Label typingSpeedValue;
     private final Slider typingSpeedSlider;
+    private final Label userNameCaption;
+    private final TextField userNameField;
+    private final Label userNameError;
+    private final Label readingButtonsCaption;
+    private final List<Label> readingSlotLabels = new ArrayList<>();
+    private final List<ComboBox<ReadingId>> readingSlotCombos = new ArrayList<>();
+    private final List<ComboBox<DeckKind>> deckSlotCombos = new ArrayList<>();
     private final Button clearHistoryButton;
     private final StackPane clearHistoryConfirmOverlay;
     private final Label clearHistoryConfirmTitle;
@@ -229,13 +259,10 @@ public final class SettingsWindow {
     private final Button clearHistoryCancelButton;
     private final Button exitButton;
     private final KeyBindingsPanel keyBindingsPanel;
-    private boolean ownerInitialized;
-    private boolean positionInitialized;
     private boolean isRefreshing;
     private boolean isConfirmingClearHistory;
-    private double dragOffsetX;
-    private double dragOffsetY;
     private boolean smoothScrollEnabled;
+    private Messages messages;
     private Runnable onHidden = () -> {};
 
     SettingsWindow(
@@ -251,6 +278,7 @@ public final class SettingsWindow {
         ApplicationSettings applicationSettings =
                 Objects.requireNonNull(initialApplicationSettings, "initialApplicationSettings");
         Messages initialMessages = new Messages(Objects.requireNonNull(initialLanguage, "initialLanguage"));
+        this.messages = initialMessages;
         KeyBindingsActions panelActions = actions::onKeyBindingsChanged;
         this.smoothScrollEnabled = graphicsSettings.smoothScrollEnabled();
         this.keyBindingsPanel = new KeyBindingsPanel(panelActions, initialMessages, initialKeyBindings);
@@ -281,8 +309,6 @@ public final class SettingsWindow {
         headerBar.setAlignment(Pos.CENTER);
         StackPane.setAlignment(headerLabel, Pos.CENTER);
         StackPane.setAlignment(closeButton, Pos.TOP_RIGHT);
-        headerBar.setOnMousePressed(this::handleHeaderMousePressed);
-        headerBar.setOnMouseDragged(this::handleHeaderMouseDragged);
         tabPane = new TabPane();
         tabPane.setId(TAB_PANE_ID);
         tabPane.getStyleClass().add(TAB_PANE_STYLE_CLASS);
@@ -389,6 +415,35 @@ public final class SettingsWindow {
             .valueProperty()
             .addListener((observable, oldValue, newValue) -> notifyTypingSpeedChanged(newValue.doubleValue()));
         AppCursors.applyInteractiveCursor(typingSpeedSlider);
+        userNameCaption = new Label();
+        userNameCaption.setId(USER_NAME_CAPTION_ID);
+        userNameCaption.getStyleClass().add(SECTION_CAPTION_STYLE_CLASS);
+        userNameField = new TextField();
+        userNameField.setId(USER_NAME_FIELD_ID);
+        userNameField.setMaxWidth(Double.MAX_VALUE);
+        userNameField.setFocusTraversable(true);
+        userNameField.getStyleClass().add("settings-user-name-field");
+        userNameField.setOnAction(event -> {
+            commitUserNameField();
+            event.consume();
+        });
+        userNameField
+            .focusedProperty()
+            .addListener((observable, wasFocused, isFocused) -> {
+                if (!isFocused && !isRefreshing) {
+                    handleUserNameFocusLost();
+                }
+            });
+        AppCursors.applyTextCursor(userNameField);
+        userNameError = new Label();
+        userNameError.setId(USER_NAME_ERROR_ID);
+        userNameError.getStyleClass().add("settings-inline-error");
+        userNameError.setWrapText(true);
+        userNameError.setMaxWidth(Double.MAX_VALUE);
+        userNameError.setVisible(false);
+        userNameError.setManaged(false);
+        readingButtonsCaption = createSectionCaption(READING_BUTTONS_CAPTION_ID);
+        createReadingSlotControls();
         clearHistoryButton = new Button();
         clearHistoryButton.setId(CLEAR_HISTORY_BUTTON_ID);
         clearHistoryButton.getStyleClass().add("settings-clear-history-button");
@@ -414,11 +469,16 @@ public final class SettingsWindow {
         clearHistoryConfirmButton.getStyleClass().add("settings-confirm-accept");
         clearHistoryConfirmButton.setOnAction(event -> confirmClearHistory());
         AppCursors.applyInteractiveCursor(clearHistoryConfirmButton);
-        HBox clearHistoryConfirmButtons = new HBox(10.0, clearHistoryCancelButton, clearHistoryConfirmButton);
+        HBox clearHistoryConfirmButtons =
+                new HBox(CONFIRM_BUTTONS_SPACING, clearHistoryCancelButton, clearHistoryConfirmButton);
         clearHistoryConfirmButtons.setAlignment(Pos.CENTER_RIGHT);
         clearHistoryConfirmButtons.getStyleClass().add("settings-confirm-buttons");
-        VBox clearHistoryConfirmCard =
-                new VBox(12.0, clearHistoryConfirmTitle, clearHistoryConfirmMessage, clearHistoryConfirmButtons);
+        VBox clearHistoryConfirmCard = new VBox(
+                CONFIRM_CARD_SPACING,
+                clearHistoryConfirmTitle,
+                clearHistoryConfirmMessage,
+                clearHistoryConfirmButtons
+        );
         clearHistoryConfirmCard.getStyleClass().add("settings-confirm-card");
         clearHistoryConfirmCard.setMaxWidth(440.0);
         clearHistoryConfirmCard.setMaxHeight(Region.USE_PREF_SIZE);
@@ -488,13 +548,8 @@ public final class SettingsWindow {
                 event.consume();
             }
         });
-        stage = new Stage(StageStyle.TRANSPARENT);
-        stage.setScene(scene);
-        stage.setWidth(WINDOW_WIDTH);
-        stage.setHeight(WINDOW_HEIGHT);
-        stage.setMinWidth(MIN_WINDOW_WIDTH);
-        stage.setMinHeight(MIN_WINDOW_HEIGHT);
-        stage.setOnCloseRequest(event -> hide());
+        modalWindow = new TransparentModalWindow(scene, WINDOW_WIDTH, WINDOW_HEIGHT, MIN_WINDOW_WIDTH, MIN_WINDOW_HEIGHT, event -> hide());
+        modalWindow.installHeaderDrag(headerBar, closeButton);
         SettingsKeyboardContext keyboardContext = new SettingsKeyboardContext(this, keyBindingsPanel);
         new KeyboardNavigationService(scene, keyBindingsPanel::keyBindings, slotIndex -> false, () -> isConfirmingClearHistory()
                 ? clearHistoryConfirmFocusTargets()
@@ -511,21 +566,13 @@ public final class SettingsWindow {
 
     public void show(Window owner) {
         Objects.requireNonNull(owner, "owner");
-        if (!ownerInitialized) {
-            stage.initOwner(owner);
-            stage.initModality(Modality.WINDOW_MODAL);
-            ownerInitialized = true;
-        }
-        copyOwnerStylesheets(owner);
-        if (!stage.isShowing()) {
+        boolean wasShowing = modalWindow.isShowing();
+        if (!wasShowing) {
             keyBindingsPanel.resetScrollPosition();
             resetTabScrollPositions();
-            if (!positionInitialized) {
-                centerOnOwner(owner);
-                positionInitialized = true;
-            }
-            stage.show();
-            stage.toFront();
+        }
+        modalWindow.show(owner);
+        if (!wasShowing) {
             relayoutContent();
             applyTabCursors();
             tabPane.requestFocus();
@@ -535,8 +582,8 @@ public final class SettingsWindow {
     public void hide() {
         resetClearHistoryConfirmation();
         keyBindingsPanel.cancelPendingInteraction();
-        if (stage.isShowing()) {
-            stage.hide();
+        if (modalWindow.isShowing()) {
+            modalWindow.hide();
             onHidden.run();
         }
     }
@@ -565,7 +612,7 @@ public final class SettingsWindow {
             return;
         }
         resetClearHistoryConfirmation();
-        if (stage.isShowing() && clearHistoryButton.getScene() != null) {
+        if (modalWindow.isShowing() && clearHistoryButton.getScene() != null) {
             clearHistoryButton.requestFocus();
         }
     }
@@ -574,7 +621,7 @@ public final class SettingsWindow {
         isConfirmingClearHistory = true;
         clearHistoryConfirmOverlay.setVisible(true);
         clearHistoryConfirmOverlay.setManaged(true);
-        if (stage.isShowing()) {
+        if (modalWindow.isShowing()) {
             root.applyCss();
             root.layout();
         }
@@ -592,7 +639,7 @@ public final class SettingsWindow {
         }
         resetClearHistoryConfirmation();
         actions.onClearHistoryRequested();
-        if (stage.isShowing() && clearHistoryButton.getScene() != null) {
+        if (modalWindow.isShowing() && clearHistoryButton.getScene() != null) {
             clearHistoryButton.requestFocus();
         }
     }
@@ -604,11 +651,11 @@ public final class SettingsWindow {
     }
 
     public boolean isShowing() {
-        return stage.isShowing();
+        return modalWindow.isShowing();
     }
 
     public Stage stage() {
-        return stage;
+        return modalWindow.stage();
     }
 
     public Scene scene() {
@@ -685,7 +732,7 @@ public final class SettingsWindow {
         } else {
             resetTabScroll(tab);
         }
-        if (stage.isShowing()) {
+        if (modalWindow.isShowing()) {
             relayoutContent();
         }
     }
@@ -694,7 +741,7 @@ public final class SettingsWindow {
         Objects.requireNonNull(tab, "tab");
         selectTab(tab);
         Node tabHeader = tabHeaderNodes.get(tab);
-        if (tabHeader != null && stage.isShowing()) {
+        if (tabHeader != null && modalWindow.isShowing()) {
             tabHeader.requestFocus();
         }
     }
@@ -713,7 +760,8 @@ public final class SettingsWindow {
         Objects.requireNonNull(graphicsSettings, "graphicsSettings");
         Objects.requireNonNull(applicationSettings, "applicationSettings");
         Objects.requireNonNull(keyBindings, "keyBindings");
-        stage.setTitle(messages.settingsWindowTitle());
+        this.messages = messages;
+        stage().setTitle(messages.settingsWindowTitle());
         headerLabel.setText(messages.settingsWindowTitle());
         closeButton.setAccessibleText(messages.settingsCloseLabel());
         closeButton.setTooltip(new Tooltip(messages.settingsCloseLabel()));
@@ -731,6 +779,7 @@ public final class SettingsWindow {
         oracleSpeechCheckBox.setText(messages.oracleSpeechLabel());
         languageCaption.setText(messages.languageLabel());
         typingSpeedCaption.setText(messages.typingSpeedLabel());
+        refreshUserNameSection(messages, applicationSettings);
         particlesCheckBox.setText(messages.particlesLabel());
         cardAnimationsCheckBox.setText(localizedText(language, CARD_ANIMATIONS_LABEL_KEY));
         oracleAnimationsCheckBox.setText(localizedText(language, ORACLE_ANIMATIONS_LABEL_KEY));
@@ -780,7 +829,8 @@ public final class SettingsWindow {
         }
         refreshMagicButtonsSize(messages, graphicsSettings.magicButtonsSizePercent());
         refreshTypingSpeed(messages, applicationSettings.typingFrameMillis());
-        if (stage.isShowing()) {
+        refreshReadingButtonControls(applicationSettings);
+        if (modalWindow.isShowing()) {
             relayoutContent();
         }
     }
@@ -1010,10 +1060,15 @@ public final class SettingsWindow {
             }
             case CONTROLS -> focusTargets.addAll(keyBindingsPanel.focusTargets());
             case APPLICATION -> {
+                focusTargets.add(userNameField);
                 for (InterfaceLanguage language : InterfaceLanguage.values()) {
                     focusTargets.add(languageButtons.get(language));
                 }
                 focusTargets.add(typingSpeedSlider);
+                for (int slotIndex = 0; slotIndex < ReadingButtonBindings.SLOT_COUNT; slotIndex++) {
+                    focusTargets.add(readingSlotCombos.get(slotIndex));
+                    focusTargets.add(deckSlotCombos.get(slotIndex));
+                }
                 focusTargets.add(clearHistoryButton);
             }
         }
@@ -1169,6 +1224,9 @@ public final class SettingsWindow {
     }
 
     private void populateApplicationTab(VBox content) {
+        content.getChildren().add(userNameCaption);
+        content.getChildren().add(userNameField);
+        content.getChildren().add(userNameError);
         content.getChildren().add(languageCaption);
         for (InterfaceLanguage language : InterfaceLanguage.values()) {
             RadioButton button = createRadioButton(LANGUAGE_ITEM_ID_PREFIX + language.code());
@@ -1178,7 +1236,198 @@ public final class SettingsWindow {
             content.getChildren().add(button);
         }
         content.getChildren().add(createVolumeControl(typingSpeedCaption, typingSpeedSlider, typingSpeedValue));
+        content.getChildren().add(readingButtonsCaption);
+        for (int slotIndex = 0; slotIndex < ReadingButtonBindings.SLOT_COUNT; slotIndex++) {
+            HBox row = new HBox(
+                    READING_ROW_SPACING,
+                    readingSlotLabels.get(slotIndex),
+                    readingSlotCombos.get(slotIndex),
+                    deckSlotCombos.get(slotIndex)
+            );
+            row.setAlignment(Pos.CENTER_LEFT);
+            row.getStyleClass().add(READING_ROW_STYLE_CLASS);
+            HBox.setHgrow(readingSlotCombos.get(slotIndex), Priority.ALWAYS);
+            HBox.setHgrow(deckSlotCombos.get(slotIndex), Priority.ALWAYS);
+            content.getChildren().add(row);
+        }
         content.getChildren().add(clearHistoryButton);
+    }
+
+    private void createReadingSlotControls() {
+        for (int slotIndex = 0; slotIndex < ReadingButtonBindings.SLOT_COUNT; slotIndex++) {
+            int slot = slotIndex;
+            Label label = new Label();
+            label.setId(READING_SLOT_LABEL_ID_PREFIX + slot);
+            label.getStyleClass().add(READING_LABEL_STYLE_CLASS);
+            label.setMinWidth(READING_SLOT_LABEL_MIN_WIDTH);
+            ComboBox<ReadingId> readingCombo = createReadingCombo(slot);
+            ComboBox<DeckKind> deckCombo = createDeckCombo(slot);
+            readingCombo.setOnAction(event -> {
+                if (!isRefreshing) {
+                    handleReadingSelectionChanged(slot);
+                }
+            });
+            deckCombo.setOnAction(event -> {
+                if (!isRefreshing) {
+                    handleDeckSelectionChanged(slot);
+                }
+            });
+            readingSlotLabels.add(label);
+            readingSlotCombos.add(readingCombo);
+            deckSlotCombos.add(deckCombo);
+        }
+    }
+
+    private static List<ReadingId> readingIds() {
+        return ReadingRegistry.standard().definitions().stream().map(ReadingDefinition::readingId).toList();
+    }
+
+    private ComboBox<ReadingId> createReadingCombo(int slotIndex) {
+        ComboBox<ReadingId> combo = new ComboBox<>();
+        combo.setId(READING_SLOT_READING_COMBO_ID_PREFIX + slotIndex);
+        combo.getStyleClass().add(COMBO_STYLE_CLASS);
+        combo.setMaxWidth(Double.MAX_VALUE);
+        combo.setFocusTraversable(true);
+        combo.setVisibleRowCount(COMBO_VISIBLE_ROW_COUNT);
+        combo.setConverter(new StringConverter<>() {
+            @Override
+            public String toString(ReadingId readingId) {
+                return readingId == null ? "" : messages.readingName(readingId);
+            }
+
+            @Override
+            public ReadingId fromString(String text) {
+                return null;
+            }
+        });
+        combo.setCellFactory(listView -> createReadingCell());
+        combo.setButtonCell(createReadingCell());
+        AppCursors.applyInteractiveCursor(combo);
+        return combo;
+    }
+
+    private ComboBox<DeckKind> createDeckCombo(int slotIndex) {
+        ComboBox<DeckKind> combo = new ComboBox<>();
+        combo.setId(READING_SLOT_DECK_COMBO_ID_PREFIX + slotIndex);
+        combo.getStyleClass().add(COMBO_STYLE_CLASS);
+        combo.setMaxWidth(Double.MAX_VALUE);
+        combo.setFocusTraversable(true);
+        combo.setVisibleRowCount(COMBO_VISIBLE_ROW_COUNT);
+        combo.setConverter(new StringConverter<>() {
+            @Override
+            public String toString(DeckKind deckKind) {
+                return deckKind == null ? "" : messages.deckName(deckKind);
+            }
+
+            @Override
+            public DeckKind fromString(String text) {
+                return null;
+            }
+        });
+        combo.setCellFactory(listView -> createDeckCell());
+        combo.setButtonCell(createDeckCell());
+        AppCursors.applyInteractiveCursor(combo);
+        return combo;
+    }
+
+    private ListCell<ReadingId> createReadingCell() {
+        return new ListCell<>() {
+            @Override
+            protected void updateItem(ReadingId item, boolean empty) {
+                super.updateItem(item, empty);
+                setText(empty || item == null ? null : messages.readingName(item));
+                setCursor(AppCursors.interactiveCursor());
+            }
+        };
+    }
+
+    private ListCell<DeckKind> createDeckCell() {
+        return new ListCell<>() {
+            @Override
+            protected void updateItem(DeckKind item, boolean empty) {
+                super.updateItem(item, empty);
+                setText(empty || item == null ? null : messages.deckName(item));
+                setCursor(AppCursors.interactiveCursor());
+            }
+        };
+    }
+
+    private void refreshReadingComboDisplay(ComboBox<ReadingId> combo) {
+        ListCell<ReadingId> buttonCell = combo.getButtonCell();
+        if (buttonCell != null) {
+            ReadingId value = combo.getValue();
+            buttonCell.setText(value == null ? "" : messages.readingName(value));
+        }
+    }
+
+    private void refreshDeckComboDisplay(ComboBox<DeckKind> combo) {
+        ListCell<DeckKind> buttonCell = combo.getButtonCell();
+        if (buttonCell != null) {
+            DeckKind value = combo.getValue();
+            buttonCell.setText(value == null ? "" : messages.deckName(value));
+        }
+    }
+
+    private void refreshReadingButtonControls(ApplicationSettings applicationSettings) {
+        isRefreshing = true;
+        try {
+            readingButtonsCaption.setText(messages.readingButtonsLabel());
+            ReadingButtonBindings bindings = applicationSettings.buttonBindings();
+            List<ReadingId> availableReadings = readingIds();
+            for (int slotIndex = 0; slotIndex < ReadingButtonBindings.SLOT_COUNT; slotIndex++) {
+                ReadingButtonBinding binding = bindings.binding(slotIndex);
+                readingSlotLabels.get(slotIndex).setText(messages.readingSlotLabel(slotIndex));
+                ComboBox<ReadingId> readingCombo = readingSlotCombos.get(slotIndex);
+                ComboBox<DeckKind> deckCombo = deckSlotCombos.get(slotIndex);
+                readingCombo.setItems(FXCollections.observableArrayList(availableReadings));
+                readingCombo.setValue(binding.readingId());
+                deckCombo.setItems(FXCollections.observableArrayList(ReadingRegistry
+                    .standard()
+                    .supportedDecks(binding.readingId())
+                ));
+                deckCombo.setValue(binding.deckKind());
+                refreshReadingComboDisplay(readingCombo);
+                refreshDeckComboDisplay(deckCombo);
+            }
+        } finally {
+            isRefreshing = false;
+        }
+    }
+
+    private void handleReadingSelectionChanged(int slotIndex) {
+        ComboBox<ReadingId> readingCombo = readingSlotCombos.get(slotIndex);
+        ReadingId readingId = readingCombo.getValue();
+        if (readingId == null) {
+            return;
+        }
+        ComboBox<DeckKind> deckCombo = deckSlotCombos.get(slotIndex);
+        List<DeckKind> supportedDecks = ReadingRegistry.standard().supportedDecks(readingId);
+        DeckKind currentDeck = deckCombo.getValue();
+        DeckKind selectedDeck =
+                currentDeck != null && supportedDecks.contains(currentDeck) ? currentDeck : supportedDecks.getFirst();
+        isRefreshing = true;
+        try {
+            deckCombo.setItems(FXCollections.observableArrayList(supportedDecks));
+            deckCombo.setValue(selectedDeck);
+            refreshDeckComboDisplay(deckCombo);
+        } finally {
+            isRefreshing = false;
+        }
+        notifyReadingButtonBindingChanged(slotIndex, readingId, selectedDeck);
+    }
+
+    private void handleDeckSelectionChanged(int slotIndex) {
+        ReadingId readingId = readingSlotCombos.get(slotIndex).getValue();
+        DeckKind deckKind = deckSlotCombos.get(slotIndex).getValue();
+        if (readingId == null || deckKind == null) {
+            return;
+        }
+        refreshDeckComboDisplay(deckSlotCombos.get(slotIndex));
+        notifyReadingButtonBindingChanged(slotIndex, readingId, deckKind);
+    }
+
+    private void notifyReadingButtonBindingChanged(int slotIndex, ReadingId readingId, DeckKind deckKind) {
+        actions.onReadingButtonBindingChanged(slotIndex, new ReadingButtonBinding(readingId, deckKind));
     }
 
     private RadioButton createRadioButton(String buttonId) {
@@ -1264,15 +1513,51 @@ public final class SettingsWindow {
         }
     }
 
-    private void copyOwnerStylesheets(Window owner) {
-        if (owner.getScene() == null) {
+    void refreshUserNameSection(Messages messages, ApplicationSettings applicationSettings) {
+        Objects.requireNonNull(messages, "messages");
+        Objects.requireNonNull(applicationSettings, "applicationSettings");
+        userNameCaption.setText(messages.settingsUserNameLabel());
+        userNameField.setPromptText(messages.userNamePlaceholder());
+        String userName = applicationSettings.userName().orElse("");
+        if (!userNameField.isFocused() && !userName.equals(userNameField.getText())) {
+            userNameField.setText(userName);
+        }
+        clearUserNameError();
+    }
+
+    private void handleUserNameFocusLost() {
+        if (modalWindow != null && modalWindow.isShowing()) {
+            commitUserNameField();
+        }
+    }
+
+    private void commitUserNameField() {
+        String normalized;
+        try {
+            normalized = ApplicationSettings.normalizeUserName(userNameField.getText());
+        } catch (IllegalArgumentException exception) {
+            showUserNameError(messages.userNameError());
             return;
         }
-        for (String stylesheet : owner.getScene().getStylesheets()) {
-            if (!scene.getStylesheets().contains(stylesheet)) {
-                scene.getStylesheets().add(stylesheet);
-            }
+        userNameField.setText(normalized);
+        clearUserNameError();
+        actions.onUserNameChanged(normalized);
+    }
+
+    private void showUserNameError(String message) {
+        userNameError.setText(message);
+        userNameError.setVisible(true);
+        userNameError.setManaged(true);
+        if (modalWindow.isShowing()) {
+            root.applyCss();
+            root.layout();
         }
+    }
+
+    private void clearUserNameError() {
+        userNameError.setText("");
+        userNameError.setVisible(false);
+        userNameError.setManaged(false);
     }
 
     private void relayoutContent() {
@@ -1326,35 +1611,6 @@ public final class SettingsWindow {
             tabForHeaderNode(header).ifPresent(this::selectTab);
             event.consume();
         });
-    }
-
-    private void centerOnOwner(Window owner) {
-        double ownerX = owner.getX();
-        double ownerY = owner.getY();
-        double ownerWidth = owner.getWidth();
-        double ownerHeight = owner.getHeight();
-        if (ownerWidth <= 0.0 || ownerHeight <= 0.0) {
-            stage.centerOnScreen();
-            return;
-        }
-        stage.setX(ownerX + (ownerWidth - stage.getWidth()) * 0.5);
-        stage.setY(ownerY + (ownerHeight - stage.getHeight()) * 0.5);
-    }
-
-    private void handleHeaderMousePressed(MouseEvent event) {
-        if (event.getButton() != MouseButton.PRIMARY || event.getTarget() == closeButton) {
-            return;
-        }
-        dragOffsetX = stage.getX() - event.getScreenX();
-        dragOffsetY = stage.getY() - event.getScreenY();
-    }
-
-    private void handleHeaderMouseDragged(MouseEvent event) {
-        if (event.getButton() != MouseButton.PRIMARY || !stage.isShowing()) {
-            return;
-        }
-        stage.setX(event.getScreenX() + dragOffsetX);
-        stage.setY(event.getScreenY() + dragOffsetY);
     }
 
     private static String localizedText(InterfaceLanguage language, String key) {

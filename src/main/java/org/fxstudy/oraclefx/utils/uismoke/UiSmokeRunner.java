@@ -5,6 +5,7 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.Random;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -35,6 +36,7 @@ import org.fxstudy.oraclefx.logic.service.content.OracleTextService;
 import org.fxstudy.oraclefx.logic.service.game.TarotService;
 import org.fxstudy.oraclefx.logic.service.i18n.InterfaceLanguage;
 import org.fxstudy.oraclefx.logic.service.i18n.Messages;
+import org.fxstudy.oraclefx.logic.service.settings.ApplicationSettings;
 import org.fxstudy.oraclefx.logic.service.settings.GraphicsSettingsPreferences;
 import org.fxstudy.oraclefx.logic.service.settings.InterfaceLanguagePreferences;
 import org.fxstudy.oraclefx.logic.service.settings.KeyBindingAction;
@@ -56,7 +58,9 @@ import org.fxstudy.oraclefx.utils.uismoke.scenarios.SpeechBubbleScenario;
 import org.fxstudy.oraclefx.utils.uismoke.scenarios.Stage8IntegrationScenario;
 import org.fxstudy.oraclefx.utils.uismoke.scenarios.StartupMenuSettingsScenario;
 import org.fxstudy.oraclefx.utils.uismoke.scenarios.TypingShuffleScenario;
+import org.fxstudy.oraclefx.utils.uismoke.scenarios.UserNameScenario;
 import org.fxstudy.oraclefx.utils.uismoke.scenarios.WindowMinimumScenario;
+import org.fxstudy.oraclefx.utils.uismoke.scenarios.YesNoScenario;
 
 /**
  * Оркестратор UI-smoke: подготовка runtime, порядок групп сценариев и финальные проверки.
@@ -71,6 +75,9 @@ public final class UiSmokeRunner {
         Thread.setDefaultUncaughtExceptionHandler((thread, uncaughtError) -> FxDriver.recordUncaughtError(uncaughtError));
         AtomicReference<Exception> failure = new AtomicReference<>();
         UiSmokeContext context = UiSmokeContext.open(outputDirectory);
+        context
+            .applicationPreferences()
+            .save(ApplicationSettings.defaults().withTypingFrameMillis(ApplicationSettings.MIN_TYPING_FRAME_MILLIS));
         CountDownLatch startupCompleted = new CountDownLatch(1);
         Exception scenarioFailure = null;
         try {
@@ -87,6 +94,7 @@ public final class UiSmokeRunner {
             }
         } finally {
             context.restoreHistoryFileProperty();
+            context.restoreContentFileProperty();
             context.deleteIsolatedHistoryDirectory();
         }
         Platform.exit();
@@ -103,6 +111,7 @@ public final class UiSmokeRunner {
             CountDownLatch startupCompleted
     ) {
         Platform.startup(() -> {
+            Platform.setImplicitExit(false);
             Thread
                 .currentThread()
                 .setUncaughtExceptionHandler((thread, uncaughtError) -> FxDriver.recordUncaughtError(uncaughtError));
@@ -111,9 +120,21 @@ public final class UiSmokeRunner {
                 loader.setControllerFactory(controllerType -> {
                     if (controllerType == TarotController.class) {
                         TarotService tarotService = new TarotService(new Random(ScenarioSupport.RANDOM_SEED));
-                        TarotControllerDependencies dependencies = new TarotControllerDependencies(context.languagePreferences(), context.soundPreferences(), context.keyBindingsPreferences(), context.graphicsPreferences(), tarotService, ScenarioSupport.deterministicOracleService(), ScenarioSupport.TYPING_FRAME_MILLIS, context.linkOpenerRecorder(), context.linkOpenerRecorder(), context.soundEffects(), context.musicEngine(), () -> context
-                            .exitRequests()
-                            .incrementAndGet());
+                        TarotControllerDependencies dependencies = new TarotControllerDependencies(
+                                context.languagePreferences(),
+                                context.soundPreferences(),
+                                context.keyBindingsPreferences(),
+                                context.graphicsPreferences(),
+                                tarotService,
+                                ScenarioSupport.deterministicOracleService(),
+                                ScenarioSupport.TYPING_FRAME_MILLIS,
+                                context.linkOpenerRecorder(),
+                                context.linkOpenerRecorder(),
+                                context.soundEffects(),
+                                context.musicEngine(),
+                                () -> context.exitRequests().incrementAndGet(),
+                                context.applicationPreferences()
+                        );
                         return new TarotController(dependencies);
                     }
                     throw new IllegalStateException("Неожиданный контроллер FXML: " + controllerType.getName());
@@ -179,8 +200,8 @@ public final class UiSmokeRunner {
         LinkOpenerRecorder linkOpenerRecorder = context.linkOpenerRecorder();
         RecordingSoundEffects soundEffects = context.soundEffects();
         AtomicInteger exitRequests = context.exitRequests();
-        Messages russian = new Messages(InterfaceLanguage.RU);
-        Messages english = new Messages(InterfaceLanguage.EN);
+        Messages russian = new Messages(InterfaceLanguage.RU, Optional.of(ScenarioSupport.SMOKE_USER_NAME));
+        Messages english = new Messages(InterfaceLanguage.EN, Optional.of(ScenarioSupport.SMOKE_USER_NAME));
         OracleTextService oracleService = ScenarioSupport.deterministicOracleService();
         OracleTextVariants oracleText = oracleService.variants(InterfaceLanguage.RU);
         Preferences realPreferences = Preferences.userNodeForPackage(SoundSettingsPreferences.class);
@@ -193,10 +214,16 @@ public final class UiSmokeRunner {
         List<String> realKeyBindingPreferenceKeys = keyBindingPreferenceKeys();
         List<String> realKeyBindingsBefore =
                 ScenarioSupport.preferenceValues(realPreferences, realKeyBindingPreferenceKeys);
+        ScenarioFixture fixture =
+                new ScenarioFixture(scene, controller, outputDirectory, russian, english, oracleService, context);
+
+        UserNameScenario.runFirstRun(fixture);
 
         FxDriver.waitUntil(
                 "приветствие в облаке Оракула",
-                () -> oracleText.welcome().contains(FxDriver.onFxThread(() -> controller.chat.getText())),
+                () -> ScenarioSupport
+                    .personalizedVariants(russian, oracleText.welcome())
+                    .contains(FxDriver.onFxThread(() -> controller.chat.getText())),
                 FxDriver.STARTUP_TIMEOUT_MS
         );
         int welcomeLength = FxDriver.onFxThread(() -> controller.chat.getText().length());
@@ -223,8 +250,6 @@ public final class UiSmokeRunner {
         FxDriver.save(initialFrameLater, outputDirectory.resolve("01-start-b.png"));
         UiSmokeAssert.assertHasContent(initialFrame, "стартовая сцена");
         UiSmokeAssert.assertFramesDiffer(initialFrame, initialFrameLater, "анимация стартовой сцены");
-        ScenarioFixture fixture =
-                new ScenarioFixture(scene, controller, outputDirectory, russian, english, oracleService, context);
 
         StartupMenuSettingsScenario.runSettingsMenu(fixture, realPreferenceBefore);
         UiSmokeAssert.assertEquals(
@@ -255,6 +280,10 @@ public final class UiSmokeRunner {
                 "реальные настройки клавиш не изменены"
         );
 
+        StartupMenuSettingsScenario.runReadingButtons(fixture);
+
+        UserNameScenario.runSettingsEdit(fixture);
+
         GraphicsParticlesScenario.run(fixture);
         UiSmokeAssert.assertEquals(
                 realParticlesBefore,
@@ -281,6 +310,7 @@ public final class UiSmokeRunner {
         MagicKeyboardScenario.runMagicButtonsAndKeyboard(fixture);
         MagicKeyboardScenario.runSettingsMagicAndKeyboard(fixture);
         TypingShuffleScenario.runOracleSpeechToggle(fixture);
+        YesNoScenario.run(fixture);
         Stage8IntegrationScenario.run(fixture);
         SpeechBubbleScenario.run(fixture);
         ScenarioSupport.LOGGER.log(

@@ -1,9 +1,12 @@
 package org.fxstudy.oraclefx.logic.service.settings;
 
+import java.util.Optional;
 import java.util.UUID;
 import java.util.prefs.BackingStoreException;
 import java.util.prefs.Preferences;
 import javafx.scene.input.KeyCode;
+import org.fxstudy.oraclefx.logic.model.deck.DeckKind;
+import org.fxstudy.oraclefx.logic.model.prediction.ReadingId;
 import org.fxstudy.oraclefx.logic.service.i18n.InterfaceLanguage;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Assertions;
@@ -132,5 +135,148 @@ class ApplicationSettingsPreferencesTest {
         Assertions.assertEquals(fixedSettings, preferences.load());
         Assertions.assertNull(node.get(ApplicationSettingsPreferences.TYPING_FRAME_MILLIS_KEY, null));
         Assertions.assertNull(otherNode.get(ApplicationSettingsPreferences.TYPING_FRAME_MILLIS_KEY, null));
+    }
+
+    @Test
+    void savesAndLoadsReadingButtonBindingsAcrossInstancesIncludingDuplicates() {
+        ReadingButtonBinding duplicate = new ReadingButtonBinding(ReadingId.THREE_CARD, DeckKind.FULL);
+        ApplicationSettings selected = ApplicationSettings
+            .defaults()
+            .withTypingFrameMillis(75)
+            .withButtonBinding(0, duplicate)
+            .withButtonBinding(2, duplicate);
+        ApplicationSettingsPreferences firstLaunch = new ApplicationSettingsPreferences(node);
+        firstLaunch.save(selected);
+
+        ApplicationSettingsPreferences nextLaunch = new ApplicationSettingsPreferences(node);
+        Assertions.assertEquals(selected, nextLaunch.load());
+        Assertions.assertEquals(duplicate, nextLaunch.load().buttonBindings().binding(0));
+        Assertions.assertEquals(duplicate, nextLaunch.load().buttonBindings().binding(2));
+        Assertions.assertEquals(
+                "three_card",
+                node.get(ApplicationSettingsPreferences.BUTTON_READING_KEY_PREFIX + "0", null)
+        );
+        Assertions.assertEquals("FULL", node.get(ApplicationSettingsPreferences.BUTTON_DECK_KEY_PREFIX + "0", null));
+        Assertions.assertEquals("daily", node.get(ApplicationSettingsPreferences.BUTTON_READING_KEY_PREFIX + "1", null));
+        Assertions.assertEquals(
+                "MAJOR_ARCANA",
+                node.get(ApplicationSettingsPreferences.BUTTON_DECK_KEY_PREFIX + "1", null)
+        );
+    }
+
+    @Test
+    void missingOrCorruptedReadingBindingsFallBackPerSlot() {
+        ApplicationSettingsPreferences preferences = new ApplicationSettingsPreferences(node);
+        Assertions.assertEquals(ReadingButtonBindings.defaults(), preferences.load().buttonBindings());
+
+        node.put(ApplicationSettingsPreferences.TYPING_FRAME_MILLIS_KEY, "65");
+        node.put(ApplicationSettingsPreferences.BUTTON_READING_KEY_PREFIX + "0", "three_card");
+        node.put(ApplicationSettingsPreferences.BUTTON_DECK_KEY_PREFIX + "0", " major_arcana ");
+        Assertions.assertEquals(
+                new ReadingButtonBinding(ReadingId.THREE_CARD, DeckKind.MAJOR_ARCANA),
+                preferences.load().buttonBindings().binding(0)
+        );
+        Assertions.assertEquals(65, preferences.load().typingFrameMillis());
+
+        node.put(ApplicationSettingsPreferences.BUTTON_READING_KEY_PREFIX + "0", "unknown");
+        node.put(ApplicationSettingsPreferences.BUTTON_DECK_KEY_PREFIX + "1", "not-a-deck");
+        node.put(ApplicationSettingsPreferences.BUTTON_READING_KEY_PREFIX + "2", "future_reading");
+        node.put(ApplicationSettingsPreferences.BUTTON_DECK_KEY_PREFIX + "2", "FULL");
+        ApplicationSettings loaded = preferences.load();
+        Assertions.assertEquals(ReadingButtonBindings.defaults(), loaded.buttonBindings());
+        Assertions.assertEquals(65, loaded.typingFrameMillis());
+
+        node.put(ApplicationSettingsPreferences.BUTTON_READING_KEY_PREFIX + "2", "yes_no");
+        node.put(ApplicationSettingsPreferences.BUTTON_DECK_KEY_PREFIX + "2", "MAJOR_ARCANA");
+        Assertions.assertEquals(
+                new ReadingButtonBinding(ReadingId.YES_NO, DeckKind.MAJOR_ARCANA),
+                preferences.load().buttonBindings().binding(2)
+        );
+        node.put(ApplicationSettingsPreferences.BUTTON_READING_KEY_PREFIX + "2", "future_reading");
+
+        node.remove(ApplicationSettingsPreferences.BUTTON_DECK_KEY_PREFIX + "3");
+        Assertions.assertEquals(ReadingButtonBindings.defaults(), preferences.load().buttonBindings());
+    }
+
+    @Test
+    void applicationSettingsDoNotOverwriteReadingBindingsOfOtherStores() {
+        SoundSettingsPreferences soundPreferences = new SoundSettingsPreferences(node);
+        GraphicsSettingsPreferences graphicsPreferences = new GraphicsSettingsPreferences(node);
+        ApplicationSettingsPreferences applicationPreferences = new ApplicationSettingsPreferences(node);
+        ApplicationSettings application = ApplicationSettings
+            .defaults()
+            .withButtonBinding(3, new ReadingButtonBinding(ReadingId.DAILY, DeckKind.FULL));
+        SoundSettings sound = SoundSettings.defaults().withMuted(true);
+
+        applicationPreferences.save(application);
+        soundPreferences.save(sound);
+
+        Assertions.assertEquals(application, applicationPreferences.load());
+        Assertions.assertEquals(sound, soundPreferences.load());
+        graphicsPreferences.save(GraphicsSettings.defaults());
+        Assertions.assertEquals(application, applicationPreferences.load());
+    }
+
+    @Test
+    void savesAndLoadsUserNameAcrossInstances() {
+        ApplicationSettings selected = ApplicationSettings.defaults().withUserName("  Анна  ");
+        ApplicationSettingsPreferences firstLaunch = new ApplicationSettingsPreferences(node);
+        firstLaunch.save(selected);
+
+        Assertions.assertEquals("Анна", node.get(ApplicationSettingsPreferences.USER_NAME_KEY, null));
+        ApplicationSettingsPreferences nextLaunch = new ApplicationSettingsPreferences(node);
+        Assertions.assertEquals(selected, nextLaunch.load());
+        Assertions.assertEquals(Optional.of("Анна"), nextLaunch.load().userName());
+    }
+
+    @Test
+    void missingCorruptedOrBlankUserNameFallsBackToEmptyWithoutAffectingOtherSettings() {
+        ApplicationSettingsPreferences preferences = new ApplicationSettingsPreferences(node);
+        node.put(ApplicationSettingsPreferences.TYPING_FRAME_MILLIS_KEY, "65");
+        node.put(ApplicationSettingsPreferences.BUTTON_READING_KEY_PREFIX + "0", "three_card");
+        node.put(ApplicationSettingsPreferences.BUTTON_DECK_KEY_PREFIX + "0", "major_arcana");
+
+        Assertions.assertEquals(Optional.empty(), preferences.load().userName());
+        Assertions.assertEquals(65, preferences.load().typingFrameMillis());
+        Assertions.assertEquals(
+                new ReadingButtonBinding(ReadingId.THREE_CARD, DeckKind.MAJOR_ARCANA),
+                preferences.load().buttonBindings().binding(0)
+        );
+
+        for (String corruptedValue : new String[] {"", "   ", "\t", "x".repeat(33)}) {
+            node.put(ApplicationSettingsPreferences.USER_NAME_KEY, corruptedValue);
+            ApplicationSettings loaded = preferences.load();
+            Assertions.assertEquals(Optional.empty(), loaded.userName(), "повреждённое имя: '" + corruptedValue + "'");
+            Assertions.assertEquals(65, loaded.typingFrameMillis());
+            Assertions.assertEquals(
+                    new ReadingButtonBinding(ReadingId.THREE_CARD, DeckKind.MAJOR_ARCANA),
+                    loaded.buttonBindings().binding(0)
+            );
+        }
+
+        node.put(ApplicationSettingsPreferences.USER_NAME_KEY, "  Борис  ");
+        Assertions.assertEquals(Optional.of("Борис"), preferences.load().userName());
+    }
+
+    @Test
+    void removingUserNameClearsStoredKey() {
+        ApplicationSettingsPreferences preferences = new ApplicationSettingsPreferences(node);
+        preferences.save(ApplicationSettings.defaults().withUserName("Анна"));
+        Assertions.assertNotNull(node.get(ApplicationSettingsPreferences.USER_NAME_KEY, null));
+
+        preferences.save(ApplicationSettings.defaults());
+        Assertions.assertNull(node.get(ApplicationSettingsPreferences.USER_NAME_KEY, null));
+        Assertions.assertEquals(Optional.empty(), preferences.load().userName());
+    }
+
+    @Test
+    void fixedPreferencesKeepUserNameWithoutTouchingSystemStore() {
+        ApplicationSettings fixedSettings = ApplicationSettings.defaults().withUserName("Анна");
+        ApplicationSettingsPreferences preferences = ApplicationSettingsPreferences.fixed(fixedSettings);
+
+        Assertions.assertEquals(Optional.of("Анна"), preferences.load().userName());
+        preferences.save(ApplicationSettings.defaults().withUserName("Борис"));
+        Assertions.assertEquals(Optional.of("Анна"), preferences.load().userName());
+        Assertions.assertNull(node.get(ApplicationSettingsPreferences.USER_NAME_KEY, null));
     }
 }

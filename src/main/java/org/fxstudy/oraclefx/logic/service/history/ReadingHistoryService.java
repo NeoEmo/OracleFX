@@ -7,17 +7,18 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
-import java.util.Locale;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.stream.Collectors;
 import org.fxstudy.oraclefx.logic.model.card.Card;
 import org.fxstudy.oraclefx.logic.model.deck.DeckKind;
 import org.fxstudy.oraclefx.logic.model.prediction.Reading;
+import org.fxstudy.oraclefx.logic.model.prediction.ReadingId;
 import org.fxstudy.oraclefx.logic.model.prediction.SpreadSize;
 import org.fxstudy.oraclefx.logic.service.game.TarotService;
 import org.fxstudy.oraclefx.logic.service.i18n.InterfaceLanguage;
 import org.fxstudy.oraclefx.logic.service.i18n.Messages;
+import org.fxstudy.oraclefx.logic.service.storage.ApplicationDataDirectory;
 
 /**
  * Сервис истории гаданий: хранит последние {@value #MAX_ENTRIES} завершённых
@@ -27,9 +28,6 @@ import org.fxstudy.oraclefx.logic.service.i18n.Messages;
 public final class ReadingHistoryService {
     public static final int MAX_ENTRIES = 100;
     public static final String FILE_OVERRIDE_PROPERTY = "oraclefx.history.file";
-    private static final String WINDOWS_APP_DIRECTORY = "OracleFX";
-    private static final String LINUX_APP_DIRECTORY = "oraclefx";
-    private static final String FALLBACK_APP_DIRECTORY = ".oraclefx";
     private final Path filePath;
     private final Clock clock;
     private final ReadingHistoryStore store;
@@ -59,46 +57,7 @@ public final class ReadingHistoryService {
     }
 
     public static Path defaultFilePath() {
-        return resolveDefaultPath(
-                System.getProperty(FILE_OVERRIDE_PROPERTY),
-                System.getProperty("os.name", ""),
-                System.getenv("APPDATA"),
-                System.getenv("XDG_DATA_HOME"),
-                System.getProperty("user.home")
-        );
-    }
-
-    static Path resolveDefaultPath(
-            String propertyOverride,
-            String osName,
-            String appData,
-            String xdgDataHome,
-            String userHome
-    ) {
-        if (propertyOverride != null && !propertyOverride.isBlank()) {
-            return Path.of(propertyOverride.trim());
-        }
-        String normalizedOs = osName == null ? "" : osName.toLowerCase(Locale.ROOT);
-        boolean windows = normalizedOs.contains("win");
-        if (windows) {
-            if (appData != null && !appData.isBlank()) {
-                return Path.of(appData.trim(), WINDOWS_APP_DIRECTORY, ReadingHistoryStore.HISTORY_FILE_NAME);
-            }
-        } else if (xdgDataHome != null && !xdgDataHome.isBlank()) {
-            return Path.of(xdgDataHome.trim(), LINUX_APP_DIRECTORY, ReadingHistoryStore.HISTORY_FILE_NAME);
-        }
-        if (userHome != null && !userHome.isBlank()) {
-            Path home = Path.of(userHome.trim());
-            if (!windows && !normalizedOs.contains("mac")) {
-                return home
-                    .resolve(".local")
-                    .resolve("share")
-                    .resolve(LINUX_APP_DIRECTORY)
-                    .resolve(ReadingHistoryStore.HISTORY_FILE_NAME);
-            }
-            return home.resolve(FALLBACK_APP_DIRECTORY).resolve(ReadingHistoryStore.HISTORY_FILE_NAME);
-        }
-        return Path.of(FALLBACK_APP_DIRECTORY, ReadingHistoryStore.HISTORY_FILE_NAME);
+        return ApplicationDataDirectory.resolveFile(FILE_OVERRIDE_PROPERTY, ReadingHistoryStore.HISTORY_FILE_NAME);
     }
 
     public Path filePath() {
@@ -132,7 +91,9 @@ public final class ReadingHistoryService {
     }
 
     /**
-     * Создаёт запись завершённого гадания с меткой времени внедрённых часов.
+     * Создаёт запись завершённого гадания с меткой времени внедрённых часов,
+     * явным идентификатором из реестра (для новых записей; legacy-записи могут
+     * не иметь его).
      */
     public synchronized ReadingHistoryEntry recordCompletedReading(
             ReadingKind kind,
@@ -140,9 +101,11 @@ public final class ReadingHistoryService {
             SpreadSize spreadSize,
             Optional<String> question,
             Reading reading,
-            InterfaceLanguage snapshotLanguage
+            InterfaceLanguage snapshotLanguage,
+            Optional<ReadingId> readingId
     ) {
         Objects.requireNonNull(kind, "kind");
+        Objects.requireNonNull(readingId, "readingId");
         Objects.requireNonNull(deckKind, "deckKind");
         Objects.requireNonNull(spreadSize, "spreadSize");
         Objects.requireNonNull(question, "question");
@@ -152,6 +115,7 @@ public final class ReadingHistoryService {
         ReadingHistoryEntry entry = new ReadingHistoryEntry(
                 Instant.now(clock),
                 kind,
+                readingId,
                 deckKind,
                 spreadSize,
                 question,
@@ -171,14 +135,20 @@ public final class ReadingHistoryService {
 
     /**
      * Восстанавливает текст записи на языке сообщений через доменный сервис;
-     * при несовместимых данных или ошибке возвращает сохранённый снимок.
+     * новые расклады восстанавливаются по {@code readingId}, legacy-расклады
+     * без него показываются из сохранённого снимка, а вопросы — по тексту
+     * вопроса. При несовместимых данных или ошибке возвращает снимок.
      */
     public ReadingHistoryView viewOf(ReadingHistoryEntry entry, TarotService tarotService, Messages messages) {
         Objects.requireNonNull(entry, "entry");
         Objects.requireNonNull(tarotService, "tarotService");
         Objects.requireNonNull(messages, "messages");
+        if (entry.kind() == ReadingKind.SPREAD && entry.readingId().isEmpty()) {
+            return snapshotView(entry, tarotService, messages);
+        }
         try {
             Reading restored = tarotService.restoreReading(
+                    entry.readingId(),
                     entry.deckKind(),
                     entry.spreadSize(),
                     entry.question(),
@@ -188,13 +158,21 @@ public final class ReadingHistoryService {
             );
             return new ReadingHistoryView(entry, restored.cardsText(), restored.prediction(), false);
         } catch (RuntimeException exception) {
-            return new ReadingHistoryView(
-                    entry,
-                    fallbackCardsText(entry.cardIds(), tarotService, messages),
-                    entry.predictionSnapshot(),
-                    true
-            );
+            return snapshotView(entry, tarotService, messages);
         }
+    }
+
+    private static ReadingHistoryView snapshotView(
+            ReadingHistoryEntry entry,
+            TarotService tarotService,
+            Messages messages
+    ) {
+        return new ReadingHistoryView(
+                entry,
+                fallbackCardsText(entry.cardIds(), tarotService, messages),
+                entry.predictionSnapshot(),
+                true
+        );
     }
 
     private void persist() {

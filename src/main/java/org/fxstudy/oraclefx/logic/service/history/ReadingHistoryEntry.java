@@ -6,17 +6,20 @@ import java.util.Objects;
 import java.util.Optional;
 import org.fxstudy.oraclefx.logic.model.deck.DeckKind;
 import org.fxstudy.oraclefx.logic.model.prediction.QuestionText;
+import org.fxstudy.oraclefx.logic.model.prediction.ReadingId;
 import org.fxstudy.oraclefx.logic.model.prediction.SpreadSize;
 import org.fxstudy.oraclefx.logic.model.prediction.VariantIndices;
 import org.fxstudy.oraclefx.logic.service.i18n.InterfaceLanguage;
 
 /**
- * Неизменяемая запись завершённого гадания: время, вид, карты, индексы
- * вариантов и снимок предсказания с языком для безопасного fallback.
+ * Неизменяемая запись завершённого гадания: время, вид, идентификатор гадания
+ * из реестра (для новых записей), карты, индексы вариантов и снимок
+ * предсказания с языком для безопасного fallback.
  */
 public record ReadingHistoryEntry(
         Instant timestamp,
         ReadingKind kind,
+        Optional<ReadingId> readingId,
         DeckKind deckKind,
         SpreadSize spreadSize,
         Optional<String> question,
@@ -31,6 +34,7 @@ public record ReadingHistoryEntry(
     public ReadingHistoryEntry {
         Objects.requireNonNull(timestamp, "timestamp");
         Objects.requireNonNull(kind, "kind");
+        Objects.requireNonNull(readingId, "readingId");
         Objects.requireNonNull(deckKind, "deckKind");
         Objects.requireNonNull(spreadSize, "spreadSize");
         question = Objects
@@ -59,5 +63,41 @@ public record ReadingHistoryEntry(
             throw new IllegalArgumentException("Снимок предсказания не должен быть пустым");
         }
         Objects.requireNonNull(snapshotLanguage, "snapshotLanguage");
+        if (readingId.filter(ReadingId.YES_NO::equals).isPresent()) {
+            if (kind != ReadingKind.SPREAD || spreadSize != SpreadSize.THREE || question.isPresent()) {
+                throw new IllegalArgumentException("Запись «Да или Нет» должна быть раскладом из трёх карт без вопроса");
+            }
+            if (cardIds.size() != 3) {
+                throw new IllegalArgumentException("Запись «Да или Нет» должна содержать три карты");
+            }
+        }
+    }
+
+    /**
+     * Конструктор legacy-записи без идентификатора гадания.
+     */
+    public ReadingHistoryEntry(
+            Instant timestamp,
+            ReadingKind kind,
+            DeckKind deckKind,
+            SpreadSize spreadSize,
+            Optional<String> question,
+            List<Integer> cardIds,
+            VariantIndices variantIndices,
+            String predictionSnapshot,
+            InterfaceLanguage snapshotLanguage
+    ) {
+        this(
+                timestamp,
+                kind,
+                Optional.empty(),
+                deckKind,
+                spreadSize,
+                question,
+                cardIds,
+                variantIndices,
+                predictionSnapshot,
+                snapshotLanguage
+        );
     }
 }

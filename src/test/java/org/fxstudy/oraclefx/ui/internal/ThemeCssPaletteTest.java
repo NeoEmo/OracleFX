@@ -30,7 +30,13 @@ class ThemeCssPaletteTest {
             "rgba(50, 24, 101, 0.96)",
             "#efe6ff",
             "rgba(12, 8, 30, 0.92)",
-            "rgba(12, 8, 30, 0.42)"
+            "rgba(12, 8, 30, 0.42)",
+            "#dcd0ff",
+            "rgba(20, 11, 46, 0.78)",
+            "rgba(38, 20, 78, 0.98)",
+            "rgba(16, 9, 36, 0.98)",
+            "rgba(4, 2, 14, 0.5)",
+            "rgba(4, 2, 14, 0.65)"
     );
     private static final Pattern APP_TOKEN_PATTERN = Pattern.compile("-app-[a-z0-9-]+");
 

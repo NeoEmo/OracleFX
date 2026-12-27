@@ -11,6 +11,7 @@ import javafx.event.EventHandler;
 import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.control.ButtonBase;
+import javafx.scene.control.ComboBoxBase;
 import javafx.scene.control.Slider;
 import javafx.scene.control.TextInputControl;
 import javafx.scene.input.KeyCode;
@@ -143,6 +144,9 @@ public final class KeyboardNavigationService {
         }
         if (focusOwner instanceof Slider) {
             return true;
+        }
+        if (focusOwner instanceof ComboBoxBase<?>) {
+            return false;
         }
         if (focusOwner instanceof ButtonBase buttonBase) {
             buttonBase.fire();

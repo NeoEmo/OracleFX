@@ -30,7 +30,6 @@ import org.fxstudy.oraclefx.launcher.WindowModeApplier;
 import org.fxstudy.oraclefx.logic.model.deck.DeckKind;
 import org.fxstudy.oraclefx.logic.model.prediction.QuestionText;
 import org.fxstudy.oraclefx.logic.model.prediction.Reading;
-import org.fxstudy.oraclefx.logic.model.prediction.SpreadSize;
 import org.fxstudy.oraclefx.logic.service.content.OracleTextService;
 import org.fxstudy.oraclefx.logic.service.export.ReadingExportWriter;
 import org.fxstudy.oraclefx.logic.service.export.ReadingTextFormatter;
@@ -44,6 +43,8 @@ import org.fxstudy.oraclefx.logic.service.settings.GraphicsSettings;
 import org.fxstudy.oraclefx.logic.service.settings.KeyBindings;
 import org.fxstudy.oraclefx.logic.service.settings.MusicTheme;
 import org.fxstudy.oraclefx.logic.service.settings.OracleVariant;
+import org.fxstudy.oraclefx.logic.service.settings.ReadingButtonBinding;
+import org.fxstudy.oraclefx.logic.service.settings.ReadingButtonBindings;
 import org.fxstudy.oraclefx.logic.service.settings.SoundSettings;
 import org.fxstudy.oraclefx.logic.service.settings.WindowMode;
 import org.fxstudy.oraclefx.ui.OracleSpeechBubble;
@@ -90,6 +91,7 @@ public class TarotController implements AppMenuActions, SettingsWindowActions, R
     private AppMenu appMenu;
     private SettingsWindow settingsWindow;
     private HistoryWindow historyWindow;
+    private UserNameSetupWindow userNameSetupWindow;
     private ReadingHistoryService historyService;
     private ReadingFlowCoordinator readingFlow;
     private MainMagicContext magicContext;
@@ -123,7 +125,7 @@ public class TarotController implements AppMenuActions, SettingsWindowActions, R
         applicationSettings = dependencies.applicationPreferences().load();
         dependencies.soundEffects().applySettings(soundSettings);
         dependencies.musicEngine().start(soundSettings);
-        messages = new Messages(language);
+        messages = new Messages(language, applicationSettings.userName());
         dependencies.tarotService().setLanguage(language);
         if (tarot != null) {
             tarot.setLanguage(language);
@@ -188,7 +190,9 @@ public class TarotController implements AppMenuActions, SettingsWindowActions, R
         refreshInterfaceTexts();
         AutoHeightTextArea cardAutoHeight = new AutoHeightTextArea(card);
         cardAutoHeight.install();
+        userNameSetupWindow = new UserNameSetupWindow(messages, this::confirmUserName);
         welcome();
+        scheduleUserNameSetupIfNeeded();
     }
 
     public MagicButtonOverlay magicOverlay() {
@@ -279,6 +283,10 @@ public class TarotController implements AppMenuActions, SettingsWindowActions, R
 
     public HistoryWindow historyWindow() {
         return historyWindow;
+    }
+
+    public UserNameSetupWindow userNameSetupWindow() {
+        return userNameSetupWindow;
     }
 
     public ReadingHistoryService historyService() {
@@ -466,6 +474,28 @@ public class TarotController implements AppMenuActions, SettingsWindowActions, R
     }
 
     @Override
+    public void onReadingButtonBindingChanged(int slotIndex, ReadingButtonBinding binding) {
+        Objects.requireNonNull(binding, "binding");
+        ApplicationSettings updatedSettings = applicationSettings.withButtonBinding(slotIndex, binding);
+        if (updatedSettings.equals(applicationSettings)) {
+            return;
+        }
+        applicationSettings = updatedSettings;
+        dependencies.applicationPreferences().save(applicationSettings);
+        refreshReadingButtonLabels();
+    }
+
+    @Override
+    public void onUserNameChanged(String userName) {
+        Objects.requireNonNull(userName, "userName");
+        String normalized = ApplicationSettings.normalizeUserName(userName);
+        if (applicationSettings.userName().filter(normalized::equals).isPresent()) {
+            return;
+        }
+        applyUserName(normalized);
+    }
+
+    @Override
     public void onKeyBindingsChanged(KeyBindings updatedKeyBindings) {
         Objects.requireNonNull(updatedKeyBindings, "updatedKeyBindings");
         keyBindings = updatedKeyBindings;
@@ -511,7 +541,7 @@ public class TarotController implements AppMenuActions, SettingsWindowActions, R
             return;
         }
         language = selectedLanguage;
-        messages = new Messages(language);
+        messages = new Messages(language, applicationSettings.userName());
         dependencies.languagePreferences().save(language);
         dependencies.tarotService().setLanguage(language);
         if (tarot != null) {
@@ -519,6 +549,9 @@ public class TarotController implements AppMenuActions, SettingsWindowActions, R
         }
         readingFlow.relocalize(messages);
         refreshInterfaceTexts();
+        if (userNameSetupWindow != null && userNameSetupWindow.isShowing()) {
+            userNameSetupWindow.refresh(messages);
+        }
     }
 
     private void changeMusicTheme(MusicTheme selectedTheme) {
@@ -666,6 +699,87 @@ public class TarotController implements AppMenuActions, SettingsWindowActions, R
         }
     }
 
+    private void confirmUserName(String userName) {
+        String normalized = ApplicationSettings.normalizeUserName(userName);
+        if (applicationSettings.userName().filter(normalized::equals).isEmpty()) {
+            applyUserName(normalized);
+        }
+        if (userNameSetupWindow != null) {
+            userNameSetupWindow.hide();
+        }
+    }
+
+    private void applyUserName(String normalizedUserName) {
+        applicationSettings = applicationSettings.withUserName(normalizedUserName);
+        dependencies.applicationPreferences().save(applicationSettings);
+        messages = new Messages(language, applicationSettings.userName());
+        if (readingFlow != null) {
+            readingFlow.relocalize(messages);
+        }
+        refreshInterfaceTexts();
+    }
+
+    private void scheduleUserNameSetupIfNeeded() {
+        if (applicationSettings.hasUserName() || settingsMenu == null) {
+            return;
+        }
+        Runnable watchCurrentScene =
+                () -> {
+            Scene controllerScene = settingsMenu.getScene();
+            if (controllerScene == null) {
+                return;
+            }
+            if (controllerScene.getWindow() != null) {
+                watchWindowForUserNameSetup(controllerScene.getWindow());
+            }
+            controllerScene
+                .windowProperty()
+                .addListener((observable, previousWindow, newWindow) -> {
+                    if (newWindow != null) {
+                        watchWindowForUserNameSetup(newWindow);
+                    }
+                });
+        };
+        if (settingsMenu.getScene() != null) {
+            watchCurrentScene.run();
+        }
+        settingsMenu
+            .sceneProperty()
+            .addListener((observable, previousScene, newScene) -> {
+                if (newScene != null) {
+                    watchCurrentScene.run();
+                }
+            });
+    }
+
+    private void watchWindowForUserNameSetup(Window window) {
+        Runnable showWhenReady = () -> Platform.runLater(this::showUserNameSetupIfNeeded);
+        if (window.isShowing()) {
+            showWhenReady.run();
+            return;
+        }
+        window
+            .showingProperty()
+            .addListener((observable, wasShowing, isShowing) -> {
+                if (isShowing) {
+                    showWhenReady.run();
+                }
+            });
+    }
+
+    private void showUserNameSetupIfNeeded() {
+        if (applicationSettings.hasUserName() || userNameSetupWindow == null || userNameSetupWindow.isShowing()) {
+            return;
+        }
+        Scene controllerScene = settingsMenu == null ? null : settingsMenu.getScene();
+        Window owner = controllerScene == null ? null : controllerScene.getWindow();
+        if (owner == null || !owner.isShowing()) {
+            return;
+        }
+        userNameSetupWindow.refresh(messages);
+        userNameSetupWindow.show(owner);
+    }
+
     private void updateGraphicsSettings(GraphicsSettings updatedSettings) {
         WindowMode previousWindowMode = graphicsSettings.windowMode();
         graphicsSettings = updatedSettings;
@@ -717,10 +831,7 @@ public class TarotController implements AppMenuActions, SettingsWindowActions, R
     }
 
     private void refreshInterfaceTexts() {
-        fullDeckOneButton.setText(messages.fullDeckOneLabel());
-        majorArcanaOneButton.setText(messages.majorArcanaOneLabel());
-        fullDeckThreeButton.setText(messages.fullDeckThreeLabel());
-        majorArcanaThreeButton.setText(messages.majorArcanaThreeLabel());
+        refreshReadingButtonLabels();
         resetDeckButton.setText(messages.resetDeckLabel());
         if (copyPredictionButton != null) {
             copyPredictionButton.setText(messages.predictionCopyLabel());
@@ -737,6 +848,16 @@ public class TarotController implements AppMenuActions, SettingsWindowActions, R
             historyWindow.refresh(messages);
         }
         refreshQuestionPrompt();
+        refreshMagicOverlay();
+    }
+
+    private void refreshReadingButtonLabels() {
+        ReadingButtonBindings bindings = applicationSettings.buttonBindings();
+        Button[] readingButtons =
+                {fullDeckOneButton, majorArcanaOneButton, fullDeckThreeButton, majorArcanaThreeButton};
+        for (int slotIndex = 0; slotIndex < readingButtons.length; slotIndex++) {
+            readingButtons[slotIndex].setText(messages.readingButtonLabel(bindings.binding(slotIndex)));
+        }
         refreshMagicOverlay();
     }
 
@@ -899,26 +1020,27 @@ public class TarotController implements AppMenuActions, SettingsWindowActions, R
 
     @FXML
     protected void pressFullOne() {
-        dependencies.soundEffects().playUiClick();
-        readingFlow.launchSpread(DeckKind.FULL, SpreadSize.ONE);
+        pressReadingSlot(0);
     }
 
     @FXML
     protected void pressMajorArcanaOne() {
-        dependencies.soundEffects().playUiClick();
-        readingFlow.launchSpread(DeckKind.MAJOR_ARCANA, SpreadSize.ONE);
+        pressReadingSlot(1);
     }
 
     @FXML
     protected void pressFullThree() {
-        dependencies.soundEffects().playUiClick();
-        readingFlow.launchSpread(DeckKind.FULL, SpreadSize.THREE);
+        pressReadingSlot(2);
     }
 
     @FXML
     protected void pressMajorArcanaThree() {
+        pressReadingSlot(3);
+    }
+
+    private void pressReadingSlot(int slotIndex) {
         dependencies.soundEffects().playUiClick();
-        readingFlow.launchSpread(DeckKind.MAJOR_ARCANA, SpreadSize.THREE);
+        readingFlow.launchReading(applicationSettings.buttonBindings().binding(slotIndex));
     }
 
     @FXML

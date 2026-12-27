@@ -10,13 +10,15 @@ import org.junit.jupiter.api.Test;
 class UiSmokeScenariosStructureTest {
     private static final List<String> SCENARIO_CLASSES = List.of(
             "org.fxstudy.oraclefx.utils.uismoke.scenarios.StartupMenuSettingsScenario",
+            "org.fxstudy.oraclefx.utils.uismoke.scenarios.UserNameScenario",
             "org.fxstudy.oraclefx.utils.uismoke.scenarios.GraphicsParticlesScenario",
             "org.fxstudy.oraclefx.utils.uismoke.scenarios.GameFlowScenario",
             "org.fxstudy.oraclefx.utils.uismoke.scenarios.TypingShuffleScenario",
             "org.fxstudy.oraclefx.utils.uismoke.scenarios.WindowMinimumScenario",
             "org.fxstudy.oraclefx.utils.uismoke.scenarios.MagicKeyboardScenario",
             "org.fxstudy.oraclefx.utils.uismoke.scenarios.Stage8IntegrationScenario",
-            "org.fxstudy.oraclefx.utils.uismoke.scenarios.SpeechBubbleScenario"
+            "org.fxstudy.oraclefx.utils.uismoke.scenarios.SpeechBubbleScenario",
+            "org.fxstudy.oraclefx.utils.uismoke.scenarios.YesNoScenario"
     );
 
     @Test

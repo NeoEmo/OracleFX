@@ -5,11 +5,21 @@ import java.net.URL;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashSet;
 import java.util.List;
 import java.util.jar.JarFile;
 import org.fxstudy.oraclefx.logic.model.deck.DeckKind;
+import org.fxstudy.oraclefx.logic.model.prediction.DailyPredictionVariant;
+import org.fxstudy.oraclefx.logic.model.prediction.YesNoCardMeaning;
+import org.fxstudy.oraclefx.logic.model.prediction.YesNoComposition;
 import org.fxstudy.oraclefx.logic.service.content.TarotCatalog;
 import org.fxstudy.oraclefx.logic.service.content.TarotContentLoader;
+import org.fxstudy.oraclefx.logic.service.content.YesNoComposer;
+import org.fxstudy.oraclefx.logic.service.content.YesNoContent;
+import org.fxstudy.oraclefx.logic.service.content.YesNoContentRepository;
+import org.fxstudy.oraclefx.logic.service.content.YesNoSeed;
+import org.fxstudy.oraclefx.logic.service.content.YesNoSeedLoader;
 import org.fxstudy.oraclefx.logic.service.i18n.InterfaceLanguage;
 import org.fxstudy.oraclefx.resources.ResourcePaths;
 
@@ -25,9 +35,8 @@ public final class DistributionSmoke {
     private static final int VARIANT_COUNT = 3;
     private static final List<String> FIXTURE_FILES = List.of(
             "cards.json",
+            "predictions/daily.json",
             "predictions/question.json",
-            "predictions/full-one.json",
-            "predictions/major-one.json",
             "predictions/three-card.json",
             "text/oracle.json"
     );
@@ -45,6 +54,7 @@ public final class DistributionSmoke {
             }
         }
         entries.addAll(List.of(
+                classpathEntry(ResourcePaths.YES_NO_SEED),
                 messagesEntry(""),
                 messagesEntry("_en"),
                 classpathEntry(ResourcePaths.font("PT_Serif-Web-Regular.ttf")),
@@ -97,6 +107,7 @@ public final class DistributionSmoke {
             checkJarEntries(codeLocationPath);
         }
         checkCatalogContent();
+        checkYesNoContent();
         LOGGER.log(System.Logger.Level.INFO, "Distribution smoke OK: {0}", codeLocation);
     }
 
@@ -142,21 +153,41 @@ public final class DistributionSmoke {
             if (catalog.cardName(cardId).isBlank()) {
                 throw new IllegalStateException("Пустое название карты " + cardId);
             }
-            checkVariants(catalog.predictionVariants(cardId), "Пустое предсказание карты " + cardId);
+            checkDailyContent(catalog, cardId);
             checkVariants(catalog.userPredictionVariants(cardId), "Пустое толкование вопроса карты " + cardId);
             checkThreeCardContent(catalog, cardId);
         }
         for (int cardId = 0; cardId < MAJOR_ARCANA_COUNT; cardId++) {
-            if (catalog.majorPredictionVariants(cardId).size() != VARIANT_COUNT) {
-                throw new IllegalStateException("Неверное число вариантов старшего аркана " + cardId);
+            checkDailyContent(catalog, cardId);
+        }
+    }
+
+    private static void checkDailyContent(TarotCatalog catalog, int cardId) {
+        List<DailyPredictionVariant> variants = catalog.dailyPredictionVariants(cardId);
+        if (variants.size() != VARIANT_COUNT) {
+            throw new IllegalStateException("Неверное число дневных вариантов карты " + cardId);
+        }
+        if (new HashSet<>(variants).size() != VARIANT_COUNT) {
+            throw new IllegalStateException("Дневные варианты карты должны различаться: " + cardId);
+        }
+        for (int variantIndex = 0; variantIndex < variants.size(); variantIndex++) {
+            DailyPredictionVariant variant = variants.get(variantIndex);
+            if (variant == null) {
+                throw new IllegalStateException("Пустой дневной вариант карты " + cardId + " вариант " + variantIndex);
             }
-            for (int variantIndex = 0; variantIndex < VARIANT_COUNT; variantIndex++) {
-                if (catalog.majorPrediction(cardId, variantIndex).isBlank()) {
-                    throw new IllegalStateException(
-                            "Пустое предсказание старшего аркана " + cardId + " вариант " + variantIndex
-                    );
-                }
-            }
+            checkDailyField(variant.energy(), cardId, variantIndex, "energy");
+            checkDailyField(variant.attention(), cardId, variantIndex, "attention");
+            checkDailyField(variant.advice(), cardId, variantIndex, "advice");
+            checkDailyField(variant.possibilities(), cardId, variantIndex, "possibilities");
+            checkDailyField(variant.lesson(), cardId, variantIndex, "lesson");
+        }
+    }
+
+    private static void checkDailyField(String value, int cardId, int variantIndex, String field) {
+        if (value == null || value.isBlank()) {
+            throw new IllegalStateException(
+                    "Пустое дневное поле " + field + " карты " + cardId + " вариант " + variantIndex
+            );
         }
     }
 
@@ -177,6 +208,53 @@ public final class DistributionSmoke {
             if (variant.isBlank()) {
                 throw new IllegalStateException(message);
             }
+        }
+    }
+
+    private static void checkYesNoContent() throws IOException {
+        YesNoSeed seed = YesNoSeedLoader.loadStandard();
+        YesNoComposer composer = new YesNoComposer();
+        for (InterfaceLanguage language : InterfaceLanguage.values()) {
+            YesNoContent content = seed.content(language);
+            if (content.cardMeanings().size() != YesNoContent.CARD_COUNT) {
+                throw new IllegalStateException("Неполный глоссарий «Да или Нет»: " + language);
+            }
+            for (YesNoCardMeaning meaning : content.cardMeanings().values()) {
+                checkVariants(meaning.yesVariants(), "Пустой вариант «Да» карты " + meaning.cardId());
+                checkVariants(meaning.noVariants(), "Пустой вариант «Нет» карты " + meaning.cardId());
+                checkVariants(meaning.recommendationVariants(), "Пустой вариант рекомендации карты "
+                        + meaning.cardId());
+            }
+            YesNoComposition composition = composer.compose(content, List.of(0, 1, 2), 0);
+            if (composition.fullText().isBlank() || !composition.fullText().contains(composition.outcomeLine())) {
+                throw new IllegalStateException("Пустая композиция «Да или Нет»: " + language);
+            }
+        }
+        Path temporaryDirectory = Files.createTempDirectory("oraclefx-content-smoke-");
+        try {
+            Path databaseFile = temporaryDirectory.resolve("content.mv.db");
+            YesNoContentRepository repository = YesNoContentRepository.embedded(databaseFile);
+            for (InterfaceLanguage language : InterfaceLanguage.values()) {
+                if (!seed.content(language).equals(repository.content(language))) {
+                    throw new IllegalStateException("H2-репозиторий вернул неполный контент «Да или Нет»: "
+                            + language);
+                }
+            }
+            if (!Files.isRegularFile(databaseFile)) {
+                throw new IllegalStateException("H2-база контента не создана: " + databaseFile);
+            }
+        } finally {
+            deleteRecursively(temporaryDirectory);
+        }
+    }
+
+    private static void deleteRecursively(Path root) {
+        try (var paths = Files.walk(root)) {
+            for (Path path : paths.sorted(Comparator.reverseOrder()).toList()) {
+                Files.deleteIfExists(path);
+            }
+        } catch (IOException ignored) {
+            // Временный каталог distribution-smoke мог остаться занятым на Windows.
         }
     }
 }

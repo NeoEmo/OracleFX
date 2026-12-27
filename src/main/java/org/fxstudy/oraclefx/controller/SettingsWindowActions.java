@@ -3,6 +3,7 @@ package org.fxstudy.oraclefx.controller;
 import org.fxstudy.oraclefx.logic.service.i18n.InterfaceLanguage;
 import org.fxstudy.oraclefx.logic.service.settings.MusicTheme;
 import org.fxstudy.oraclefx.logic.service.settings.OracleVariant;
+import org.fxstudy.oraclefx.logic.service.settings.ReadingButtonBinding;
 import org.fxstudy.oraclefx.logic.service.settings.WindowMode;
 
 /**
@@ -40,6 +41,10 @@ interface SettingsWindowActions extends KeyBindingsActions {
     void onWindowModeSelected(WindowMode selectedMode);
 
     void onTypingSpeedChanged(double frameMillis);
+
+    void onReadingButtonBindingChanged(int slotIndex, ReadingButtonBinding binding);
+
+    void onUserNameChanged(String userName);
 
     void onClearHistoryRequested();
 

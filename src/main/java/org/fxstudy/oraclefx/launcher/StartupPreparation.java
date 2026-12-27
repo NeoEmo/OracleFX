@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import org.fxstudy.oraclefx.logic.service.content.TarotCatalog;
+import org.fxstudy.oraclefx.logic.service.content.YesNoContentRepository;
 import org.fxstudy.oraclefx.logic.service.history.ReadingHistoryEntry;
 import org.fxstudy.oraclefx.logic.service.history.ReadingHistoryService;
 import org.fxstudy.oraclefx.logic.service.i18n.Messages;
@@ -65,6 +66,7 @@ final class StartupPreparation {
     private void warmContentCatalogs() {
         var language = context.language();
         TarotCatalog.standard(language);
+        YesNoContentRepository.applicationDefaults().content(language);
         context.setMessages(new Messages(language));
     }
 

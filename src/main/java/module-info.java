@@ -1,5 +1,7 @@
 module org.fxstudy.oraclefx {
     requires com.google.gson;
+    requires com.h2database;
+    requires java.sql;
     requires javafx.controls;
     requires javafx.fxml;
     requires javafx.media;
