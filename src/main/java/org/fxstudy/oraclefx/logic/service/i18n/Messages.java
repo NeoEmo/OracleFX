@@ -2,6 +2,7 @@ package org.fxstudy.oraclefx.logic.service.i18n;
 
 import java.util.Locale;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.ResourceBundle;
 import org.fxstudy.oraclefx.logic.model.deck.DeckKind;
 import org.fxstudy.oraclefx.logic.model.prediction.ReadingId;
@@ -11,6 +12,7 @@ import org.fxstudy.oraclefx.logic.service.settings.KeyBindingAction;
 import org.fxstudy.oraclefx.logic.service.settings.MusicTheme;
 import org.fxstudy.oraclefx.logic.service.settings.ReadingButtonBinding;
 import org.fxstudy.oraclefx.logic.service.settings.ReadingButtonBindings;
+import org.fxstudy.oraclefx.logic.service.settings.UserName;
 import org.fxstudy.oraclefx.logic.service.settings.WindowMode;
 import org.fxstudy.oraclefx.resources.ResourcePaths;
 
@@ -20,14 +22,35 @@ import org.fxstudy.oraclefx.resources.ResourcePaths;
 public final class Messages {
     private final InterfaceLanguage language;
     private final ResourceBundle bundle;
+    private final Optional<String> userName;
 
     public Messages(InterfaceLanguage language) {
+        this(language, Optional.empty());
+    }
+
+    public Messages(InterfaceLanguage language, Optional<String> userName) {
         this.language = Objects.requireNonNull(language, "language");
         this.bundle = loadBundle(language);
+        this.userName = UserName.normalizeOptional(Objects.requireNonNull(userName, "userName"));
     }
 
     public InterfaceLanguage language() {
         return language;
+    }
+
+    public Optional<String> userName() {
+        return userName;
+    }
+
+    public Messages withUserName(String updatedUserName) {
+        return new Messages(language, Optional.of(updatedUserName));
+    }
+
+    /**
+     * Подставляет имя пользователя в локализованный шаблон с {@code {name}}.
+     */
+    public String applyUserName(String template) {
+        return UserNamePlaceholder.apply(template, userName);
     }
 
     public String questionPlaceholder() {
@@ -39,7 +62,7 @@ public final class Messages {
     }
 
     public String questionAnswer(String question, String prediction) {
-        return String.format(bundle.getString("question.answer"), question, prediction);
+        return applyUserName(String.format(bundle.getString("question.answer"), question, prediction));
     }
 
     public String oracleError() {
@@ -283,6 +306,34 @@ public final class Messages {
 
     public String typingSpeedValue(int frameMillis) {
         return String.format(bundle.getString("settings.typingSpeed.value"), frameMillis);
+    }
+
+    public String settingsUserNameLabel() {
+        return text("settings.userName");
+    }
+
+    public String userNameWindowTitle() {
+        return text("userName.window.title");
+    }
+
+    public String userNameHeading() {
+        return text("userName.heading");
+    }
+
+    public String userNameIntro() {
+        return text("userName.intro");
+    }
+
+    public String userNamePlaceholder() {
+        return text("userName.placeholder");
+    }
+
+    public String userNameConfirmLabel() {
+        return text("userName.confirm");
+    }
+
+    public String userNameError() {
+        return text("userName.error");
     }
 
     public String keyBindingActionLabel(KeyBindingAction action) {
