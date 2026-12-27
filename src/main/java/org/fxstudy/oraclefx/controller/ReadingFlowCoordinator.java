@@ -578,12 +578,13 @@ final class ReadingFlowCoordinator {
     }
 
     private String renderSpeechPart(SpeechPart part, InterfaceLanguage language) {
-        return switch (part.kind()) {
+        String template = switch (part.kind()) {
             case WELCOME -> oracleTextService.welcome(language, part.variantIndex());
             case INTRO -> oracleTextService.intro(language, part.variantIndex());
             case DRAW_PROMPT -> oracleTextService.drawPrompt(language, part.variantIndex());
             case POSITION_PROMPT -> oracleTextService.positionPrompt(language, part.position(), part.variantIndex());
             case RESHUFFLE -> oracleTextService.reshufflePhrase(language, part.variantIndex());
         };
+        return messages.applyUserName(template);
     }
 }
