@@ -11,10 +11,13 @@ import java.util.List;
 import java.util.Optional;
 import java.util.Random;
 import org.fxstudy.oraclefx.logic.model.deck.DeckKind;
+import org.fxstudy.oraclefx.logic.model.prediction.DailyPredictionVariant;
 import org.fxstudy.oraclefx.logic.model.prediction.Reading;
+import org.fxstudy.oraclefx.logic.model.prediction.ReadingId;
 import org.fxstudy.oraclefx.logic.model.prediction.SpreadSize;
 import org.fxstudy.oraclefx.logic.model.prediction.VariantIndices;
 import org.fxstudy.oraclefx.logic.model.spread.SpreadSession;
+import org.fxstudy.oraclefx.logic.service.content.TarotCatalog;
 import org.fxstudy.oraclefx.logic.service.game.TarotService;
 import org.fxstudy.oraclefx.logic.service.i18n.InterfaceLanguage;
 import org.fxstudy.oraclefx.logic.service.i18n.Messages;
@@ -58,8 +61,130 @@ class ReadingHistoryServiceTest {
         Assertions.assertEquals(reading.variantIndices(), entry.variantIndices());
         Assertions.assertEquals(reading.prediction(), entry.predictionSnapshot());
         Assertions.assertEquals(InterfaceLanguage.RU, entry.snapshotLanguage());
+        Assertions.assertEquals(Optional.of(ReadingId.THREE_CARD), entry.readingId());
         Assertions.assertEquals(List.of(entry), service.entries());
         Assertions.assertTrue(Files.isRegularFile(historyFile));
+    }
+
+    @Test
+    void recordsNewEntriesWithReadingIdAndPersistsItInHistoryJson() throws IOException {
+        Path historyFile = tempDir.resolve("history.json");
+        ReadingHistoryService service = new ReadingHistoryService(historyFile, FIXED_CLOCK);
+        TarotService tarotService = new TarotService(new Random(7L));
+        Reading daily = completeSpread(tarotService, DeckKind.MAJOR_ARCANA, SpreadSize.ONE);
+        Reading threeCard = completeSpread(tarotService, DeckKind.FULL, SpreadSize.THREE);
+        Reading question = completeQuestion(tarotService, "Будет ли успех?", RUSSIAN);
+
+        ReadingHistoryEntry dailyEntry = service.recordCompletedReading(
+                ReadingKind.SPREAD,
+                DeckKind.MAJOR_ARCANA,
+                SpreadSize.ONE,
+                Optional.empty(),
+                daily,
+                InterfaceLanguage.RU
+        );
+        ReadingHistoryEntry threeCardEntry = service.recordCompletedReading(
+                ReadingKind.SPREAD,
+                DeckKind.FULL,
+                SpreadSize.THREE,
+                Optional.empty(),
+                threeCard,
+                InterfaceLanguage.RU
+        );
+        ReadingHistoryEntry questionEntry = service.recordCompletedReading(
+                ReadingKind.QUESTION,
+                DeckKind.FULL,
+                SpreadSize.ONE,
+                Optional.of("Будет ли успех?"),
+                question,
+                InterfaceLanguage.RU
+        );
+
+        Assertions.assertEquals(Optional.of(ReadingId.DAILY), dailyEntry.readingId());
+        Assertions.assertEquals(Optional.of(ReadingId.THREE_CARD), threeCardEntry.readingId());
+        Assertions.assertEquals(Optional.empty(), questionEntry.readingId());
+
+        String persisted = Files.readString(historyFile, StandardCharsets.UTF_8);
+        Assertions.assertTrue(persisted.contains("\"readingId\": \"daily\""));
+        Assertions.assertTrue(persisted.contains("\"readingId\": \"three_card\""));
+
+        ReadingHistoryService restarted = new ReadingHistoryService(historyFile, FIXED_CLOCK);
+        Assertions.assertEquals(List.of(questionEntry, threeCardEntry, dailyEntry), restarted.entries());
+    }
+
+    @Test
+    void readsLegacyHistoryWithoutReadingIdAndShowsSnapshotWithoutRestoringByNewFixtures() throws IOException {
+        Path historyFile = tempDir.resolve("legacy-history.json");
+        String legacyJson =
+                """
+                {
+                  "version": 1,
+                  "entries": [
+                    {
+                      "timestamp": "2026-12-26T10:15:30Z",
+                      "kind": "SPREAD",
+                      "deckKind": "FULL",
+                      "spreadSize": "ONE",
+                      "question": null,
+                      "cardIds": [0],
+                      "variantIndices": [0],
+                      "prediction": "Старый снимок дневного гадания",
+                      "snapshotLanguage": "RU"
+                    }
+                  ]
+                }
+                """;
+        Files.writeString(historyFile, legacyJson, StandardCharsets.UTF_8);
+        ReadingHistoryService service = new ReadingHistoryService(historyFile, FIXED_CLOCK);
+        ReadingHistoryEntry legacyEntry = service.entries().getFirst();
+        Assertions.assertEquals(Optional.empty(), legacyEntry.readingId());
+        Assertions.assertEquals("Старый снимок дневного гадания", legacyEntry.predictionSnapshot());
+
+        TarotService tarotService = new TarotService(new Random(13L));
+        ReadingHistoryView view = service.viewOf(legacyEntry, tarotService, ENGLISH);
+
+        Assertions.assertTrue(view.predictionFromSnapshot());
+        Assertions.assertEquals("Старый снимок дневного гадания", view.prediction());
+        Assertions.assertEquals(TarotCatalog.standard(InterfaceLanguage.EN).cardName(0), view.cardsText());
+        Assertions.assertNotEquals(
+                ENGLISH.dailyPrediction(TarotCatalog.standard(InterfaceLanguage.EN).dailyPrediction(0, 0)),
+                view.prediction()
+        );
+        ReadingHistoryView russianView = service.viewOf(legacyEntry, tarotService, RUSSIAN);
+        Assertions.assertTrue(russianView.predictionFromSnapshot());
+        Assertions.assertEquals("Старый снимок дневного гадания", russianView.prediction());
+    }
+
+    @Test
+    void restoresNewDailyReadingOnAnotherLanguageByReadingIdForBothDecks() {
+        Path historyFile = tempDir.resolve("history.json");
+        ReadingHistoryService service = new ReadingHistoryService(historyFile, FIXED_CLOCK);
+        for (DeckKind deckKind : DeckKind.values()) {
+            TarotService russianTarot = new TarotService(new Random(19L));
+            Reading russianReading = completeSpread(russianTarot, deckKind, SpreadSize.ONE);
+            ReadingHistoryEntry entry = service.recordCompletedReading(
+                    ReadingKind.SPREAD,
+                    deckKind,
+                    SpreadSize.ONE,
+                    Optional.empty(),
+                    russianReading,
+                    InterfaceLanguage.RU
+            );
+            Assertions.assertEquals(Optional.of(ReadingId.DAILY), entry.readingId());
+
+            ReadingHistoryView view = service.viewOf(entry, russianTarot, ENGLISH);
+
+            int cardId = entry.cardIds().getFirst();
+            int variantIndex = entry.variantIndices().at(0);
+            TarotCatalog englishCatalog = TarotCatalog.standard(InterfaceLanguage.EN);
+            DailyPredictionVariant englishVariant = englishCatalog.dailyPrediction(cardId, variantIndex);
+            Assertions.assertFalse(view.predictionFromSnapshot());
+            Assertions.assertEquals(ENGLISH.dailyPrediction(englishVariant), view.prediction());
+            Assertions.assertEquals(englishCatalog.cardName(cardId), view.cardsText());
+            Assertions.assertTrue(view.prediction().contains(ENGLISH.dailyEnergyLabel() + ": "));
+            Assertions.assertTrue(view.prediction().contains(ENGLISH.dailyLessonLabel() + ": "));
+            Assertions.assertNotEquals(russianReading.prediction(), view.prediction());
+        }
     }
 
     @Test
@@ -173,6 +298,7 @@ class ReadingHistoryServiceTest {
         ReadingHistoryView view = service.viewOf(entry, russianTarot, ENGLISH);
         ReadingHistoryView repeatedView = service.viewOf(entry, russianTarot, ENGLISH);
 
+        Assertions.assertEquals(Optional.empty(), entry.readingId());
         Assertions.assertFalse(view.predictionFromSnapshot());
         Assertions.assertNotEquals(entry.predictionSnapshot(), view.prediction());
         Assertions.assertEquals(englishReading.prediction(), view.prediction());
@@ -201,6 +327,7 @@ class ReadingHistoryServiceTest {
 
         ReadingHistoryView view = service.viewOf(entry, russianTarot, ENGLISH);
 
+        Assertions.assertEquals(Optional.of(ReadingId.THREE_CARD), entry.readingId());
         Assertions.assertFalse(view.predictionFromSnapshot());
         Assertions.assertEquals(englishReading.prediction(), view.prediction());
         Assertions.assertEquals(englishReading.cardsText(), view.cardsText());
@@ -234,11 +361,12 @@ class ReadingHistoryServiceTest {
         ReadingHistoryEntry incompatibleSpread = new ReadingHistoryEntry(
                 Instant.parse("2026-12-26T10:16:00Z"),
                 ReadingKind.SPREAD,
+                Optional.of(ReadingId.DAILY),
                 DeckKind.FULL,
-                SpreadSize.THREE,
+                SpreadSize.ONE,
                 Optional.empty(),
                 List.of(1),
-                VariantIndices.of(0),
+                VariantIndices.of(99),
                 "Снимок расклада",
                 InterfaceLanguage.RU
         );

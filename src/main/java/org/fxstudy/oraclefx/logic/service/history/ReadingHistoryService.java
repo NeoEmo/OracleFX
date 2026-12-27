@@ -14,6 +14,7 @@ import java.util.stream.Collectors;
 import org.fxstudy.oraclefx.logic.model.card.Card;
 import org.fxstudy.oraclefx.logic.model.deck.DeckKind;
 import org.fxstudy.oraclefx.logic.model.prediction.Reading;
+import org.fxstudy.oraclefx.logic.model.prediction.ReadingId;
 import org.fxstudy.oraclefx.logic.model.prediction.SpreadSize;
 import org.fxstudy.oraclefx.logic.service.game.TarotService;
 import org.fxstudy.oraclefx.logic.service.i18n.InterfaceLanguage;
@@ -148,10 +149,37 @@ public final class ReadingHistoryService {
         Objects.requireNonNull(question, "question");
         Objects.requireNonNull(reading, "reading");
         Objects.requireNonNull(snapshotLanguage, "snapshotLanguage");
+        Optional<ReadingId> readingId = kind == ReadingKind.QUESTION
+                ? Optional.empty()
+                : Optional.of(spreadSize == SpreadSize.THREE ? ReadingId.THREE_CARD : ReadingId.DAILY);
+        return recordCompletedReading(kind, readingId, deckKind, spreadSize, question, reading, snapshotLanguage);
+    }
+
+    /**
+     * Создаёт запись завершённого гадания с явным идентификатором из реестра
+     * (для новых записей; legacy-записи могут не иметь его).
+     */
+    public synchronized ReadingHistoryEntry recordCompletedReading(
+            ReadingKind kind,
+            Optional<ReadingId> readingId,
+            DeckKind deckKind,
+            SpreadSize spreadSize,
+            Optional<String> question,
+            Reading reading,
+            InterfaceLanguage snapshotLanguage
+    ) {
+        Objects.requireNonNull(kind, "kind");
+        Objects.requireNonNull(readingId, "readingId");
+        Objects.requireNonNull(deckKind, "deckKind");
+        Objects.requireNonNull(spreadSize, "spreadSize");
+        Objects.requireNonNull(question, "question");
+        Objects.requireNonNull(reading, "reading");
+        Objects.requireNonNull(snapshotLanguage, "snapshotLanguage");
         List<Integer> cardIds = reading.cards().stream().map(Card::id).toList();
         ReadingHistoryEntry entry = new ReadingHistoryEntry(
                 Instant.now(clock),
                 kind,
+                readingId,
                 deckKind,
                 spreadSize,
                 question,
@@ -171,30 +199,51 @@ public final class ReadingHistoryService {
 
     /**
      * Восстанавливает текст записи на языке сообщений через доменный сервис;
-     * при несовместимых данных или ошибке возвращает сохранённый снимок.
+     * новые расклады восстанавливаются по {@code readingId}, legacy-расклады
+     * без него показываются из сохранённого снимка, а вопросы — по тексту
+     * вопроса. При несовместимых данных или ошибке возвращает снимок.
      */
     public ReadingHistoryView viewOf(ReadingHistoryEntry entry, TarotService tarotService, Messages messages) {
         Objects.requireNonNull(entry, "entry");
         Objects.requireNonNull(tarotService, "tarotService");
         Objects.requireNonNull(messages, "messages");
+        if (entry.kind() == ReadingKind.SPREAD && entry.readingId().isEmpty()) {
+            return snapshotView(entry, tarotService, messages);
+        }
         try {
-            Reading restored = tarotService.restoreReading(
-                    entry.deckKind(),
-                    entry.spreadSize(),
-                    entry.question(),
-                    entry.cardIds(),
-                    entry.variantIndices(),
-                    messages
+            Reading restored = entry.readingId().isPresent()
+                    ? tarotService.restoreReading(
+                            entry.readingId().get(),
+                            entry.deckKind(),
+                            entry.cardIds(),
+                            entry.variantIndices(),
+                            messages
+            )
+                    : tarotService.restoreReading(
+                            entry.deckKind(),
+                            entry.spreadSize(),
+                            entry.question(),
+                            entry.cardIds(),
+                            entry.variantIndices(),
+                            messages
             );
             return new ReadingHistoryView(entry, restored.cardsText(), restored.prediction(), false);
         } catch (RuntimeException exception) {
-            return new ReadingHistoryView(
-                    entry,
-                    fallbackCardsText(entry.cardIds(), tarotService, messages),
-                    entry.predictionSnapshot(),
-                    true
-            );
+            return snapshotView(entry, tarotService, messages);
         }
+    }
+
+    private static ReadingHistoryView snapshotView(
+            ReadingHistoryEntry entry,
+            TarotService tarotService,
+            Messages messages
+    ) {
+        return new ReadingHistoryView(
+                entry,
+                fallbackCardsText(entry.cardIds(), tarotService, messages),
+                entry.predictionSnapshot(),
+                true
+        );
     }
 
     private void persist() {
