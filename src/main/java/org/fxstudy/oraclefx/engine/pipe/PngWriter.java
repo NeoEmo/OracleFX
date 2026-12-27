@@ -1,4 +1,4 @@
-package org.fxstudy.oraclefx.utils;
+package org.fxstudy.oraclefx.engine.pipe;
 
 import java.io.ByteArrayOutputStream;
 import java.io.DataOutputStream;
@@ -16,7 +16,7 @@ import javafx.scene.image.PixelReader;
 /**
  * Записывает изображение JavaFX в PNG без зависимости от java.desktop.
  */
-final class PngWriter {
+public final class PngWriter {
     private static final byte[] PNG_SIGNATURE = {(byte) 0x89, 'P', 'N', 'G', 0x0D, 0x0A, 0x1A, 0x0A};
     private static final int BYTES_PER_PIXEL = 4;
     private static final int PNG_BIT_DEPTH = 8;
@@ -27,7 +27,7 @@ final class PngWriter {
     private PngWriter() {
     }
 
-    static void write(Path outputPath, Image image) throws IOException {
+    public static void write(Path outputPath, Image image) throws IOException {
         int imageWidth = (int) image.getWidth();
         int imageHeight = (int) image.getHeight();
         PixelReader pixelReader = image.getPixelReader();
@@ -38,8 +38,8 @@ final class PngWriter {
             for (int rowIndex = 0; rowIndex < imageHeight; rowIndex++) {
                 scanline[0] = PNG_FILTER_NONE;
                 int offset = 1;
-                for (int column = 0; column < imageWidth; column++) {
-                    int pixelColor = pixelReader.getArgb(column, rowIndex);
+                for (int columnIndex = 0; columnIndex < imageWidth; columnIndex++) {
+                    int pixelColor = pixelReader.getArgb(columnIndex, rowIndex);
                     scanline[offset++] = (byte) (pixelColor >>> 16);
                     scanline[offset++] = (byte) (pixelColor >>> 8);
                     scanline[offset++] = (byte) pixelColor;

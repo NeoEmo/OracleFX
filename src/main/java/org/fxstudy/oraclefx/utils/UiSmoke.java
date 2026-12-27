@@ -3,6 +3,7 @@ package org.fxstudy.oraclefx.utils;
 import java.io.IOException;
 import java.nio.file.Path;
 import javafx.scene.image.WritableImage;
+import org.fxstudy.oraclefx.engine.pipe.PngWriter;
 import org.fxstudy.oraclefx.utils.uismoke.UiSmokeRunner;
 
 /**
@@ -18,7 +19,8 @@ public final class UiSmoke {
     }
 
     /**
-     * Мост к пакетному {@link PngWriter} для harness-пакета {@code utils.uismoke}.
+     * Мост к пакетному {@link PngWriter} из {@code engine.pipe} для harness-пакета
+     * {@code utils.uismoke}.
      */
     public static void writeFrame(WritableImage image, Path path) throws IOException {
         PngWriter.write(path, image);
