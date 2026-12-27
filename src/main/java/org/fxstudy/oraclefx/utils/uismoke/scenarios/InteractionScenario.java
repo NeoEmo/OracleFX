@@ -39,10 +39,12 @@ import org.fxstudy.oraclefx.logic.service.settings.GraphicsSettings;
 import org.fxstudy.oraclefx.logic.service.settings.GraphicsSettingsPreferences;
 import org.fxstudy.oraclefx.logic.service.settings.InterfaceLanguagePreferences;
 import org.fxstudy.oraclefx.logic.service.settings.KeyBindingsPreferences;
+import org.fxstudy.oraclefx.logic.service.settings.OracleVariant;
 import org.fxstudy.oraclefx.logic.service.settings.SoundSettingsPreferences;
 import org.fxstudy.oraclefx.resources.ResourcePaths;
 import org.fxstudy.oraclefx.ui.OracleView;
 import org.fxstudy.oraclefx.ui.internal.AppCursors;
+import org.fxstudy.oraclefx.ui.internal.interaction.OracleSpiderLogic;
 import org.fxstudy.oraclefx.ui.internal.oracle.OracleMetrics;
 import org.fxstudy.oraclefx.utils.LinkOpenerRecorder;
 import org.fxstudy.oraclefx.utils.RecordingSoundEffects;
@@ -57,6 +59,10 @@ import org.fxstudy.oraclefx.utils.uismoke.UiSmokeAssert;
 public final class InteractionScenario {
     private static final long LONG_HIDE_DELAY_MILLIS = 30_000L;
     private static final long COOLDOWN_ADVANCE_MILLIS = 2_000L;
+    private static final long SPIDER_RANDOM_SEED = 152L;
+    private static final long SPIDER_FADE_MILLIS = 300L;
+    private static final long SPIDER_RUN_AWAY_SAMPLE_MILLIS = 350L;
+    private static final long SPIDER_FRAME_SETTLE_MILLIS = 180L;
     private static final double ORACLE_POINT_X = 380.0;
     private static final double ORACLE_POINT_Y = 300.0;
     private static final double CRYSTAL_BALL_POINT_X = 380.0;
@@ -160,6 +166,7 @@ public final class InteractionScenario {
             verifyComet(scene, controller, outputDirectory);
             verifyBlockedByMenuModalsAndReading(scene, controller, russian, russianOracle, clock);
             verifyTogglesAndTwoColumnLayout(scene, controller, russian, english, clock, graphicsPreferences, node);
+            verifyDetailedSpider(scene, controller, clock, graphicsPreferences, outputDirectory);
         } finally {
             FxDriver.onFxThread(() -> {
                 stage.setScene(null);
@@ -613,6 +620,236 @@ public final class InteractionScenario {
                 "ru",
                 node.get(InterfaceLanguagePreferences.LANGUAGE_KEY, null),
                 "язык сохранён в изолированном хранилище"
+        );
+    }
+
+    private static void verifyDetailedSpider(
+            Scene scene,
+            TarotController controller,
+            MutableClock clock,
+            GraphicsSettingsPreferences graphicsPreferences,
+            Path outputDirectory
+    ) throws Exception {
+        FxDriver.onFxThread(() -> {
+            UiSmokeAssert.assertEquals(
+                    OracleVariant.FAST,
+                    controller.oracle.oracleVariant(),
+                    "к проверке паука Оракул в быстром варианте"
+            );
+            controller.oracle.configureAmbientEventDependencies(clock::millis, new Random(SPIDER_RANDOM_SEED));
+            return null;
+        });
+
+        clock.advance(OracleSpiderLogic.MAX_APPEARANCE_INTERVAL_MILLIS);
+        Thread.sleep(SPIDER_FRAME_SETTLE_MILLIS);
+        FxDriver.onFxThread(() -> {
+            UiSmokeAssert.assertEquals(false, controller.oracle.isSpiderVisible(), "в FAST паука нет");
+            UiSmokeAssert.assertEquals(0, controller.oracle.activeSpiderCount(), "в FAST нет активного паука");
+            return null;
+        });
+
+        selectOracleVariant(controller, SettingsWindow.ORACLE_VARIANT_DETAILED_ID);
+        FxDriver.onFxThread(() -> {
+            UiSmokeAssert.assertEquals(
+                    OracleVariant.DETAILED,
+                    controller.oracle.oracleVariant(),
+                    "Оракул переключён на детальный перед появлением паука"
+            );
+            return null;
+        });
+        clock.advance(OracleSpiderLogic.MAX_APPEARANCE_INTERVAL_MILLIS);
+        FxDriver.waitUntil(
+                "паук появился в детальном Оракуле через управляемый интервал",
+                () -> FxDriver.onFxThread(controller.oracle::isSpiderVisible),
+                FxDriver.SCENARIO_TIMEOUT_MS
+        );
+        FxDriver.onFxThread(() -> {
+            UiSmokeAssert.assertEquals(1, controller.oracle.activeSpiderCount(), "одновременно не более одного паука");
+            UiSmokeAssert.assertEquals(false, controller.oracle.isSpiderRunningAway(), "до клика паук спокоен");
+            return null;
+        });
+        clock.advance(SPIDER_FADE_MILLIS);
+        Thread.sleep(SPIDER_FRAME_SETTLE_MILLIS);
+        uiFrame(scene, controller, outputDirectory.resolve("19-interaction-spider.png"));
+
+        double[] spiderCenter = FxDriver.onFxThread(() -> new double[] {
+                controller.oracle.spiderLogicalX(),
+                controller.oracle.spiderLogicalY(),
+        });
+        clickOraclePoint(
+                scene,
+                controller,
+                spiderCenter[0],
+                spiderCenter[1] - OracleSpiderLogic.HIT_RADIUS_LOGICAL - 16.0
+        );
+        FxDriver.onFxThread(() -> {
+            UiSmokeAssert.assertEquals(true, controller.oracle.isSpiderVisible(), "клик вне области паука его не скрыл");
+            UiSmokeAssert.assertEquals(
+                    false,
+                    controller.oracle.isSpiderRunningAway(),
+                    "клик вне области паука не запустил убегание"
+            );
+            UiSmokeAssert.assertEquals(
+                    true,
+                    controller.oracle.isCometActive(),
+                    "клик вне паука остался свободным кликом"
+            );
+            controller.oracle.cancelComet();
+            return null;
+        });
+
+        clickOraclePoint(scene, controller, spiderCenter[0], spiderCenter[1]);
+        FxDriver.onFxThread(() -> {
+            UiSmokeAssert.assertEquals(true, controller.oracle.isSpiderRunningAway(), "клик по пауку запустил убегание");
+            UiSmokeAssert.assertEquals(1, controller.oracle.activeSpiderCount(), "убегающий паук остаётся один");
+            return null;
+        });
+        clock.advance(SPIDER_RUN_AWAY_SAMPLE_MILLIS);
+        Thread.sleep(SPIDER_FRAME_SETTLE_MILLIS);
+        uiFrame(scene, controller, outputDirectory.resolve("19-interaction-spider-escape.png"));
+        clock.advance(OracleSpiderLogic.RUN_AWAY_DURATION_MILLIS);
+        FxDriver.waitUntil(
+                "паук убежал после клика",
+                () -> FxDriver.onFxThread(() -> !controller.oracle.isSpiderVisible()
+                && !controller.oracle.isSpiderRunningAway()),
+                FxDriver.SCENARIO_TIMEOUT_MS
+        );
+        Thread.sleep(SPIDER_FRAME_SETTLE_MILLIS);
+        FxDriver.onFxThread(() -> {
+            UiSmokeAssert.assertEquals(0, controller.oracle.activeSpiderCount(), "после побега паука нет");
+            return null;
+        });
+
+        clock.advance(OracleSpiderLogic.MAX_APPEARANCE_INTERVAL_MILLIS);
+        FxDriver.waitUntil(
+                "паук появился снова через следующий интервал",
+                () -> FxDriver.onFxThread(controller.oracle::isSpiderVisible),
+                FxDriver.SCENARIO_TIMEOUT_MS
+        );
+
+        toggleBackgroundEvents(controller, false);
+        FxDriver.onFxThread(() -> {
+            UiSmokeAssert.assertEquals(
+                    false,
+                    controller.oracle.isSpiderVisible(),
+                    "выключение фоновых событий скрыло паука"
+            );
+            UiSmokeAssert.assertEquals(
+                    GraphicsSettings.defaults().withOracleVariant(OracleVariant.DETAILED).withBackgroundEventsEnabled(
+                            false
+                    ),
+                    graphicsPreferences.load(),
+                    "выключение фоновых событий сохранено"
+            );
+            return null;
+        });
+        clock.advance(OracleSpiderLogic.MAX_APPEARANCE_INTERVAL_MILLIS);
+        Thread.sleep(SPIDER_FRAME_SETTLE_MILLIS);
+        FxDriver.onFxThread(() -> {
+            UiSmokeAssert.assertEquals(
+                    false,
+                    controller.oracle.isSpiderVisible(),
+                    "при выключенных фоновых событиях паук не появляется"
+            );
+            UiSmokeAssert.assertEquals(
+                    0,
+                    controller.oracle.activeSpiderCount(),
+                    "при выключенных фоновых событиях паук отсутствует"
+            );
+            return null;
+        });
+
+        toggleBackgroundEvents(controller, true);
+        clock.advance(OracleSpiderLogic.MAX_APPEARANCE_INTERVAL_MILLIS);
+        FxDriver.waitUntil(
+                "после включения фоновых событий паук вернулся",
+                () -> FxDriver.onFxThread(controller.oracle::isSpiderVisible),
+                FxDriver.SCENARIO_TIMEOUT_MS
+        );
+
+        ScenarioSupport.openAppMenu(controller);
+        FxDriver.waitUntil(
+                "открытое меню скрывает паука",
+                () -> FxDriver.onFxThread(() -> !controller.oracle.isSpiderVisible()),
+                FxDriver.SCENARIO_TIMEOUT_MS
+        );
+        clock.advance(OracleSpiderLogic.MAX_APPEARANCE_INTERVAL_MILLIS);
+        Thread.sleep(SPIDER_FRAME_SETTLE_MILLIS);
+        FxDriver.onFxThread(() -> {
+            UiSmokeAssert.assertEquals(false, controller.oracle.isSpiderVisible(), "в открытом меню паук не появляется");
+            controller.appMenu().hide();
+            return null;
+        });
+        FxDriver.onFxThread(() -> {
+            UiSmokeAssert.assertEquals(
+                    false,
+                    controller.oracle.isSpiderVisible(),
+                    "сразу после закрытия меню паук не появляется"
+            );
+            return null;
+        });
+        clock.advance(OracleSpiderLogic.MAX_APPEARANCE_INTERVAL_MILLIS);
+        FxDriver.waitUntil(
+                "после закрытия меню паук вернулся",
+                () -> FxDriver.onFxThread(controller.oracle::isSpiderVisible),
+                FxDriver.SCENARIO_TIMEOUT_MS
+        );
+        UiSmokeAssert.assertEquals(
+                GraphicsSettings.defaults().withOracleVariant(OracleVariant.DETAILED),
+                graphicsPreferences.load(),
+                "возврат фоновых событий сохранён перед завершением сценария"
+        );
+    }
+
+    private static void selectOracleVariant(TarotController controller, String radioButtonId) throws Exception {
+        ScenarioSupport.openSettingsWindowViaMenu(controller);
+        FxDriver.onFxThread(() -> {
+            controller.settingsWindow().selectTab(SettingsTab.GRAPHICS);
+            FxDriver.forceSettingsLayoutInFx(controller.settingsWindow());
+            ScenarioSupport.settingsRadioButtonInFx(controller, radioButtonId).fire();
+            return null;
+        });
+        ScenarioSupport.pressSettingsKey(controller, KeyCode.ESCAPE);
+        waitSettingsClosed(controller, "окно настроек закрыто после выбора варианта Оракула");
+    }
+
+    private static void toggleBackgroundEvents(TarotController controller, boolean expectedEnabled) throws Exception {
+        ScenarioSupport.openSettingsWindowViaMenu(controller);
+        FxDriver.onFxThread(() -> {
+            controller.settingsWindow().selectTab(SettingsTab.GRAPHICS);
+            FxDriver.forceSettingsLayoutInFx(controller.settingsWindow());
+            CheckBox background =
+                    ScenarioSupport.settingsCheckBoxInFx(controller, SettingsWindow.BACKGROUND_EVENTS_TOGGLE_ID);
+            UiSmokeAssert.assertEquals(
+                    !expectedEnabled,
+                    background.isSelected(),
+                    "исходное состояние тумблера фоновых событий"
+            );
+            background.fire();
+            return null;
+        });
+        FxDriver.onFxThread(() -> {
+            UiSmokeAssert.assertEquals(
+                    expectedEnabled,
+                    controller.graphicsSettings().backgroundEventsEnabled(),
+                    "тумблер фоновых событий применён сразу"
+            );
+            UiSmokeAssert.assertEquals(
+                    expectedEnabled,
+                    controller.oracle.isBackgroundEventsEnabled(),
+                    "флаг фоновых событий применён к сцене Оракула"
+            );
+            return null;
+        });
+        ScenarioSupport.pressSettingsKey(controller, KeyCode.ESCAPE);
+        waitSettingsClosed(controller, "окно настроек закрыто после переключения фоновых событий");
+    }
+
+    private static void waitSettingsClosed(TarotController controller, String description) throws Exception {
+        FxDriver.waitUntil(
+                description,
+                () -> FxDriver.onFxThread(() -> !controller.settingsWindow().isShowing()),
+                FxDriver.SCENARIO_TIMEOUT_MS
         );
     }
 
