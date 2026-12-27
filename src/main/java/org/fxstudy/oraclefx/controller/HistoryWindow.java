@@ -406,18 +406,22 @@ public final class HistoryWindow {
 
     private String entryListText(ReadingHistoryEntry entry) {
         String timestamp = formatTimestamp(entry.timestamp());
-        String shortTitle = entry.kind() == ReadingKind.QUESTION
-                ? entry.question().orElse("")
-                : messages.historySpreadTitle(entry.deckKind(), entry.spreadSize());
-        return timestamp + " · " + shorten(shortTitle, SHORT_TITLE_LIMIT);
+        return timestamp + " · " + shorten(entryTitle(entry), SHORT_TITLE_LIMIT);
     }
 
     private String entryTooltipText(ReadingHistoryEntry entry) {
         String timestamp = formatTimestamp(entry.timestamp());
+        return timestamp + "\n" + entryTitle(entry);
+    }
+
+    private String entryTitle(ReadingHistoryEntry entry) {
         if (entry.kind() == ReadingKind.QUESTION) {
-            return timestamp + "\n" + entry.question().orElse("");
+            return entry.question().orElse("");
         }
-        return timestamp + "\n" + messages.historySpreadTitle(entry.deckKind(), entry.spreadSize());
+        if (entry.readingId().isPresent()) {
+            return messages.historyReadingTitle(entry.readingId().get(), entry.deckKind());
+        }
+        return messages.historySpreadTitle(entry.deckKind(), entry.spreadSize());
     }
 
     private List<Node> focusTargets() {

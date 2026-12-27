@@ -49,6 +49,10 @@ public record ScenarioFixture(
         return context.applicationPreferences();
     }
 
+    public Path contentFile() {
+        return context.contentFile();
+    }
+
     public LinkOpenerRecorder linkOpenerRecorder() {
         return context.linkOpenerRecorder();
     }

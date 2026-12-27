@@ -12,10 +12,13 @@ import org.junit.jupiter.api.Test;
 
 class ReadingRegistryTest {
     @Test
-    void standardRegistryContainsDailyAndThreeCardReadings() {
+    void standardRegistryContainsDailyThreeCardAndYesNoReadings() {
         ReadingRegistry registry = ReadingRegistry.standard();
 
-        Assertions.assertEquals(List.of(ReadingId.DAILY, ReadingId.THREE_CARD), ids(registry.definitions()));
+        Assertions.assertEquals(
+                List.of(ReadingId.DAILY, ReadingId.THREE_CARD, ReadingId.YES_NO),
+                ids(registry.definitions())
+        );
 
         ReadingDefinition daily = registry.require(ReadingId.DAILY);
         Assertions.assertEquals("daily", daily.id().code());
@@ -31,10 +34,19 @@ class ReadingRegistryTest {
         Assertions.assertEquals(List.of(DeckKind.FULL, DeckKind.MAJOR_ARCANA), threeCard.supportedDecks());
         Assertions.assertEquals(ReadingContentSource.JSON_FIXTURES, threeCard.contentSource());
 
+        ReadingDefinition yesNo = registry.require(ReadingId.YES_NO);
+        Assertions.assertEquals("yes_no", yesNo.id().code());
+        Assertions.assertEquals(3, yesNo.cardCount());
+        Assertions.assertEquals(List.of(DeckKind.FULL, DeckKind.MAJOR_ARCANA), yesNo.supportedDecks());
+        Assertions.assertEquals(ReadingContentSource.EMBEDDED_H2, yesNo.contentSource());
+        Assertions.assertTrue(yesNo.supports(DeckKind.FULL));
+        Assertions.assertTrue(yesNo.supports(DeckKind.MAJOR_ARCANA));
+
         Assertions.assertEquals(ReadingId.DAILY, ReadingId.fromCode("daily"));
         Assertions.assertEquals(ReadingId.THREE_CARD, ReadingId.fromCode("three_card"));
+        Assertions.assertEquals(ReadingId.YES_NO, ReadingId.fromCode("yes_no"));
         Assertions.assertEquals(ReadingId.DAILY, registry.findIdByCode("daily").orElseThrow());
-        Assertions.assertTrue(registry.findIdByCode("yes_no").isEmpty());
+        Assertions.assertEquals(ReadingId.YES_NO, registry.findIdByCode("yes_no").orElseThrow());
     }
 
     @Test

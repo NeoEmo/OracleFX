@@ -143,16 +143,10 @@ public final class ReadingHistoryService {
             Reading reading,
             InterfaceLanguage snapshotLanguage
     ) {
-        Objects.requireNonNull(kind, "kind");
-        Objects.requireNonNull(deckKind, "deckKind");
-        Objects.requireNonNull(spreadSize, "spreadSize");
-        Objects.requireNonNull(question, "question");
-        Objects.requireNonNull(reading, "reading");
-        Objects.requireNonNull(snapshotLanguage, "snapshotLanguage");
         Optional<ReadingId> readingId = kind == ReadingKind.QUESTION
                 ? Optional.empty()
                 : Optional.of(spreadSize == SpreadSize.THREE ? ReadingId.THREE_CARD : ReadingId.DAILY);
-        return recordCompletedReading(kind, readingId, deckKind, spreadSize, question, reading, snapshotLanguage);
+        return recordCompletedReading(kind, deckKind, spreadSize, question, reading, snapshotLanguage, readingId);
     }
 
     /**
@@ -161,12 +155,12 @@ public final class ReadingHistoryService {
      */
     public synchronized ReadingHistoryEntry recordCompletedReading(
             ReadingKind kind,
-            Optional<ReadingId> readingId,
             DeckKind deckKind,
             SpreadSize spreadSize,
             Optional<String> question,
             Reading reading,
-            InterfaceLanguage snapshotLanguage
+            InterfaceLanguage snapshotLanguage,
+            Optional<ReadingId> readingId
     ) {
         Objects.requireNonNull(kind, "kind");
         Objects.requireNonNull(readingId, "readingId");
@@ -211,21 +205,14 @@ public final class ReadingHistoryService {
             return snapshotView(entry, tarotService, messages);
         }
         try {
-            Reading restored = entry.readingId().isPresent()
-                    ? tarotService.restoreReading(
-                            entry.readingId().get(),
-                            entry.deckKind(),
-                            entry.cardIds(),
-                            entry.variantIndices(),
-                            messages
-            )
-                    : tarotService.restoreReading(
-                            entry.deckKind(),
-                            entry.spreadSize(),
-                            entry.question(),
-                            entry.cardIds(),
-                            entry.variantIndices(),
-                            messages
+            Reading restored = tarotService.restoreReading(
+                    entry.readingId(),
+                    entry.deckKind(),
+                    entry.spreadSize(),
+                    entry.question(),
+                    entry.cardIds(),
+                    entry.variantIndices(),
+                    messages
             );
             return new ReadingHistoryView(entry, restored.cardsText(), restored.prediction(), false);
         } catch (RuntimeException exception) {

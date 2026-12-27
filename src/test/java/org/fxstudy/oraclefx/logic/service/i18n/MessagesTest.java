@@ -155,12 +155,16 @@ class MessagesTest {
 
         Assertions.assertEquals("Гадание на день", russian.readingName(ReadingId.DAILY));
         Assertions.assertEquals("Три карты", russian.readingName(ReadingId.THREE_CARD));
+        Assertions.assertEquals("Да или Нет", russian.readingName(ReadingId.YES_NO));
         Assertions.assertEquals("Daily Reading", english.readingName(ReadingId.DAILY));
         Assertions.assertEquals("Three Cards", english.readingName(ReadingId.THREE_CARD));
+        Assertions.assertEquals("Yes or No", english.readingName(ReadingId.YES_NO));
         Assertions.assertEquals("День", russian.readingShortName(ReadingId.DAILY));
         Assertions.assertEquals("3 карты", russian.readingShortName(ReadingId.THREE_CARD));
+        Assertions.assertEquals("Да/Нет", russian.readingShortName(ReadingId.YES_NO));
         Assertions.assertEquals("Day", english.readingShortName(ReadingId.DAILY));
         Assertions.assertEquals("3 cards", english.readingShortName(ReadingId.THREE_CARD));
+        Assertions.assertEquals("Yes/No", english.readingShortName(ReadingId.YES_NO));
         Assertions.assertEquals("Полная", russian.deckShortName(DeckKind.FULL));
         Assertions.assertEquals("Старшие", russian.deckShortName(DeckKind.MAJOR_ARCANA));
         Assertions.assertEquals("Full", english.deckShortName(DeckKind.FULL));
@@ -326,6 +330,14 @@ class MessagesTest {
         Assertions.assertEquals(
                 "Major arcana · 1 card",
                 english.historySpreadTitle(DeckKind.MAJOR_ARCANA, SpreadSize.ONE)
+        );
+        Assertions.assertEquals(
+                "Да или Нет · Полная колода",
+                russian.historyReadingTitle(ReadingId.YES_NO, DeckKind.FULL)
+        );
+        Assertions.assertEquals(
+                "Yes or No · Major arcana",
+                english.historyReadingTitle(ReadingId.YES_NO, DeckKind.MAJOR_ARCANA)
         );
         Assertions.assertEquals("Очистить историю", russian.clearHistoryLabel());
         Assertions.assertEquals("Clear history", english.clearHistoryLabel());

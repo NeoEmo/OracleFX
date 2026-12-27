@@ -180,11 +180,19 @@ class ApplicationSettingsPreferencesTest {
 
         node.put(ApplicationSettingsPreferences.BUTTON_READING_KEY_PREFIX + "0", "unknown");
         node.put(ApplicationSettingsPreferences.BUTTON_DECK_KEY_PREFIX + "1", "not-a-deck");
-        node.put(ApplicationSettingsPreferences.BUTTON_READING_KEY_PREFIX + "2", "yes_no");
+        node.put(ApplicationSettingsPreferences.BUTTON_READING_KEY_PREFIX + "2", "future_reading");
         node.put(ApplicationSettingsPreferences.BUTTON_DECK_KEY_PREFIX + "2", "FULL");
         ApplicationSettings loaded = preferences.load();
         Assertions.assertEquals(ReadingButtonBindings.defaults(), loaded.buttonBindings());
         Assertions.assertEquals(65, loaded.typingFrameMillis());
+
+        node.put(ApplicationSettingsPreferences.BUTTON_READING_KEY_PREFIX + "2", "yes_no");
+        node.put(ApplicationSettingsPreferences.BUTTON_DECK_KEY_PREFIX + "2", "MAJOR_ARCANA");
+        Assertions.assertEquals(
+                new ReadingButtonBinding(ReadingId.YES_NO, DeckKind.MAJOR_ARCANA),
+                preferences.load().buttonBindings().binding(2)
+        );
+        node.put(ApplicationSettingsPreferences.BUTTON_READING_KEY_PREFIX + "2", "future_reading");
 
         node.remove(ApplicationSettingsPreferences.BUTTON_DECK_KEY_PREFIX + "3");
         Assertions.assertEquals(ReadingButtonBindings.defaults(), preferences.load().buttonBindings());

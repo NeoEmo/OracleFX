@@ -60,6 +60,7 @@ import org.fxstudy.oraclefx.utils.uismoke.scenarios.StartupMenuSettingsScenario;
 import org.fxstudy.oraclefx.utils.uismoke.scenarios.TypingShuffleScenario;
 import org.fxstudy.oraclefx.utils.uismoke.scenarios.UserNameScenario;
 import org.fxstudy.oraclefx.utils.uismoke.scenarios.WindowMinimumScenario;
+import org.fxstudy.oraclefx.utils.uismoke.scenarios.YesNoScenario;
 
 /**
  * Оркестратор UI-smoke: подготовка runtime, порядок групп сценариев и финальные проверки.
@@ -93,6 +94,7 @@ public final class UiSmokeRunner {
             }
         } finally {
             context.restoreHistoryFileProperty();
+            context.restoreContentFileProperty();
             context.deleteIsolatedHistoryDirectory();
         }
         Platform.exit();
@@ -308,6 +310,7 @@ public final class UiSmokeRunner {
         MagicKeyboardScenario.runMagicButtonsAndKeyboard(fixture);
         MagicKeyboardScenario.runSettingsMagicAndKeyboard(fixture);
         TypingShuffleScenario.runOracleSpeechToggle(fixture);
+        YesNoScenario.run(fixture);
         Stage8IntegrationScenario.run(fixture);
         SpeechBubbleScenario.run(fixture);
         ScenarioSupport.LOGGER.log(

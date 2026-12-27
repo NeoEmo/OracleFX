@@ -32,6 +32,9 @@ if ($LASTEXITCODE -ne 0) {
 if ($moduleDescription -notmatch "org\.fxstudy\.oraclefx" -or $moduleDescription -notmatch "com\.google\.gson") {
     throw "Дескриптор модуля не содержит ожидаемых зависимостей:`n$moduleDescription"
 }
+if ($moduleDescription -notmatch "requires com\.h2database") {
+    throw "Дескриптор модуля должен требовать com.h2database:`n$moduleDescription"
+}
 if ($moduleDescription -notmatch "requires javafx\.media") {
     throw "Дескриптор модуля должен требовать javafx.media:`n$moduleDescription"
 }
@@ -52,6 +55,7 @@ $required = @(
     "org/fxstudy/oraclefx/fixtures/en/predictions/three-card.json",
     "org/fxstudy/oraclefx/fixtures/ru/text/oracle.json",
     "org/fxstudy/oraclefx/fixtures/en/text/oracle.json",
+    "org/fxstudy/oraclefx/content/yes_no_seed.json",
     "org/fxstudy/oraclefx/messages.properties",
     "org/fxstudy/oraclefx/messages_en.properties",
     "org/fxstudy/oraclefx/fonts/PT_Serif-Web-Regular.ttf",
@@ -103,6 +107,9 @@ $modules = & $jlinkJava --list-modules
 if ($LASTEXITCODE -ne 0 -or -not ($modules -match "com\.google\.gson")) {
     throw "В jlink-образе нет модуля com.google.gson"
 }
+if (-not ($modules -match "com\.h2database")) {
+    throw "В jlink-образе нет модуля com.h2database"
+}
 if (-not ($modules -match "javafx\.media")) {
     throw "В jlink-образе нет модуля javafx.media"
 }
@@ -114,7 +121,13 @@ $gson = Get-ChildItem "$env:USERPROFILE\.m2\repository\com\google\code\gson\gson
 if (-not $gson) {
     throw "Не найден Gson в локальном Maven-репозитории"
 }
-& java -cp "$($jar.FullName);$($gson.FullName)" org.fxstudy.oraclefx.utils.DistributionSmoke
+$h2 = Get-ChildItem "$env:USERPROFILE\.m2\repository\com\h2database\h2" -Recurse -Filter "h2-*.jar" |
+    Where-Object { $_.Name -notlike "*-sources.jar" -and $_.Name -notlike "*-javadoc.jar" }
+$h2 = $h2 | Sort-Object { [version]($_.BaseName -replace "^h2-", "") } | Select-Object -Last 1
+if (-not $h2) {
+    throw "Не найден H2 в локальном Maven-репозитории"
+}
+& java -cp "$($jar.FullName);$($gson.FullName);$($h2.FullName)" org.fxstudy.oraclefx.utils.DistributionSmoke
 if ($LASTEXITCODE -ne 0) {
     throw "DistributionSmoke завершился с ошибкой"
 }
@@ -130,6 +143,9 @@ if (-not (Test-Path $packagedRuntimeJava)) {
 $packagedModules = & $packagedRuntimeJava --list-modules
 if ($LASTEXITCODE -ne 0 -or -not ($packagedModules -match "javafx\.media")) {
     throw "В runtime упакованного приложения нет модуля javafx.media"
+}
+if (-not ($packagedModules -match "com\.h2database")) {
+    throw "В runtime упакованного приложения нет модуля com.h2database"
 }
 if (-not ($packagedModules -match "org\.fxstudy\.oraclefx")) {
     throw "В runtime упакованного приложения нет модуля org.fxstudy.oraclefx"

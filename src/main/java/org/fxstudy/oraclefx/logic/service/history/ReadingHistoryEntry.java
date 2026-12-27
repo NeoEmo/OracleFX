@@ -63,6 +63,14 @@ public record ReadingHistoryEntry(
             throw new IllegalArgumentException("Снимок предсказания не должен быть пустым");
         }
         Objects.requireNonNull(snapshotLanguage, "snapshotLanguage");
+        if (readingId.filter(ReadingId.YES_NO::equals).isPresent()) {
+            if (kind != ReadingKind.SPREAD || spreadSize != SpreadSize.THREE || question.isPresent()) {
+                throw new IllegalArgumentException("Запись «Да или Нет» должна быть раскладом из трёх карт без вопроса");
+            }
+            if (cardIds.size() != 3) {
+                throw new IllegalArgumentException("Запись «Да или Нет» должна содержать три карты");
+            }
+        }
     }
 
     /**

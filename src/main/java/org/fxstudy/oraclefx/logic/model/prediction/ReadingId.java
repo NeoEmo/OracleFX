@@ -7,7 +7,8 @@ import java.util.Objects;
  */
 public enum ReadingId {
     DAILY("daily", "reading.daily.name", "reading.daily.short"),
-    THREE_CARD("three_card", "reading.threeCard.name", "reading.threeCard.short"),;
+    THREE_CARD("three_card", "reading.threeCard.name", "reading.threeCard.short"),
+    YES_NO("yes_no", "reading.yesNo.name", "reading.yesNo.short"),;
     private final String code;
     private final String nameMessageKey;
     private final String shortNameMessageKey;
