@@ -380,6 +380,16 @@ public final class ScenarioSupport {
                 description + ": подпись тумблера частиц"
         );
         UiSmokeAssert.assertEquals(
+                messages.interactiveObjectsLabel(),
+                settingsCheckBoxInFx(controller, SettingsWindow.INTERACTIVE_OBJECTS_TOGGLE_ID).getText(),
+                description + ": подпись тумблера интерактивных объектов"
+        );
+        UiSmokeAssert.assertEquals(
+                messages.backgroundEventsLabel(),
+                settingsCheckBoxInFx(controller, SettingsWindow.BACKGROUND_EVENTS_TOGGLE_ID).getText(),
+                description + ": подпись тумблера фоновых событий"
+        );
+        UiSmokeAssert.assertEquals(
                 messages.magicButtonsLabel(),
                 settingsCheckBoxInFx(controller, SettingsWindow.MAGIC_BUTTONS_TOGGLE_ID).getText(),
                 description + ": подпись магических кнопок"
