@@ -47,10 +47,13 @@ OracleFX/
 `app/` (или `lib/app/`) содержит конфигурацию и метаданные launcher
 (например, `OracleFX.cfg` и `.jpackage.xml`). Runtime (`runtime/` или
 `lib/runtime/`) —
-это урезанный jlink-runtime с JavaFX, `javafx.media`, Gson и модулем
-`org.fxstudy.oraclefx` вместе с ресурсами приложения, включая музыку, SFX и
-все три PNG-курсора (`default.png`, `interactive.png`, `text.png`); модули и
-ресурсы находятся внутри runtime (`lib/modules`), а не в `app/`.
+это урезанный jlink-runtime с JavaFX, `javafx.media`, Gson, H2
+(`com.h2database`) и модулем `org.fxstudy.oraclefx` вместе с ресурсами
+приложения, включая музыку, SFX, все три PNG-курсора (`default.png`,
+`interactive.png`, `text.png`), 10 локализованных JSON-фикстур и сид
+`content/yes_no_seed.json`; модули и ресурсы находятся внутри runtime
+(`lib/modules`), а не в `app/`. Бинарная база `content.mv.db` в архив не
+входит: она создаётся на машине пользователя при запуске.
 В Linux-архиве сохраняются исполняемые права на `bin/OracleFX` и
 `runtime/bin/java`.
 
@@ -90,9 +93,12 @@ OracleFX/
    (Spotless, тесты, JaCoCo, JAR, jlink, jpackage app-image), затем запускает
    `verify-distribution.ps1` / `verify-distribution.sh` из `ci/scripts` с
    каталогом проекта (tagged checkout): проверяются JAR, jlink-runtime,
-   модули, все 10 локализованных JSON-файлов контента RU/EN, аудиоресурсы и
+   модули (включая `com.h2database` и `javafx.media`), все 10 локализованных
+   JSON-файлов контента RU/EN, сид `content/yes_no_seed.json`, аудиоресурсы и
    три PNG-курсора app-image (`default.png`, `interactive.png`, `text.png`).
-   После этого app-image
+   `DistributionSmoke` также проверяет загрузку каталогов и «Да или Нет»,
+   непустоту/различимость вариантов и создание/чтение H2-базы из сида во
+   временном каталоге. После этого app-image
    упаковывается скриптами `scripts/package-distribution.ps1` /
    `scripts/package-distribution.sh` из `ci/scripts`. Каждый архив
    загружается как промежуточный artifact (`OracleFX-windows-x64`,
@@ -196,6 +202,26 @@ chmod +x OracleFX/bin/OracleFX OracleFX/lib/runtime/bin/java
 chmod +x OracleFX/bin/OracleFX OracleFX/runtime/bin/java
 ```
 
+## База контента H2 и пользовательские данные
+
+В архив не входит готовая база `content.mv.db`: при запуске приложение
+создаёт или обновляет её из встроенного сида `content/yes_no_seed.json` в
+пользовательской папке данных (рядом с `history.json`):
+
+- **Windows:** `%APPDATA%\OracleFX\content.mv.db`;
+- **Linux:** `$XDG_DATA_HOME/oraclefx/content.mv.db` (обычно
+  `~/.local/share/oraclefx/content.mv.db`), fallback — `~/.oraclefx/content.mv.db`;
+- путь можно подменить системным свойством `oraclefx.content.file` (используется
+  тестами и UI-smoke).
+
+Если файл отсутствует, повреждён, создан другой версией схемы/контента или не
+читается, он безопасно пересоздаётся из сида; если папка недоступна для записи
+или H2 не может открыть базу, приложение не падает и продолжает работу на
+валидированном сиде в памяти. Сейчас в H2 хранится только контент «Да или
+Нет»; для записи истории, H2-базы и других пользовательских данных нужна
+доступная на запись папка данных пользователя. Старые записи истории без
+`readingId` открываются из сохранённого снимка и не ломают историю.
+
 ## SmartScreen в Windows
 
 Приложение пока не подписано сертификатом Authenticode, поэтому при первом
@@ -229,14 +255,20 @@ MP3-декодером (`gstreamer1.0-plugins-bad` или `gstreamer1.0-plugins-
 - [ ] **Windows x64:** скачать zip и `SHA256SUMS.txt` с GitHub Release,
       проверить SHA256 через `Get-FileHash`, распаковать, запустить
       `OracleFX.exe` (при предупреждении SmartScreen — More info → Run
-      anyway), убедиться, что открывается окно и работают расклад, вопрос,
+      anyway), убедиться, что открывается окно и первым запуском показывается
+      обязательное окно знакомства с именем (без него интерфейс недоступен),
+      затем работают расклад, вопрос, единое «Гадание на день» из пяти секций,
+      «Да или Нет» с тремя картами и созданием `content.mv.db` в папке данных,
       сброс, «Меню», история, копирование/экспорт `.txt`, окно настроек
-      (язык, тема, громкости, mute, ссылки, скорость печати, тумблеры анимаций,
-      вариант Оракула, режим окна), курсоры и магические кнопки; проверить,
-      что `text.png` отображается в поле вопроса.
+      (имя пользователя, язык, тема, громкости, mute, ссылки, скорость печати,
+      четыре привязки кнопок гаданий, тумблеры анимаций, вариант Оракула,
+      режим окна), курсоры и магические кнопки; проверить, что `text.png`
+      отображается в поле вопроса и что повреждённый `content.mv.db`
+      пересоздаётся из сида.
 - [ ] **Linux x64:** скачать tar.gz и `SHA256SUMS.txt`, проверить
       `sha256sum -c --ignore-missing SHA256SUMS.txt`, распаковать, запустить
-      `./OracleFX/bin/OracleFX`, пройти тот же базовый сценарий.
+      `./OracleFX/bin/OracleFX`, пройти тот же базовый сценарий и проверить
+      запись `content.mv.db`/`history.json` в `$XDG_DATA_HOME/oraclefx/`.
 - [ ] **Linux-звук:** при установленных GStreamer-плагинах проверить
       реальное воспроизведение музыки и SFX, работу громкости, mute и смены
       темы; отдельно отметить, если звук недоступен из-за окружения VM.
@@ -248,8 +280,10 @@ MP3-декодером (`gstreamer1.0-plugins-bad` или `gstreamer1.0-plugins-
   JAR, jlink и jpackage app-image (`target/installer/OracleFX`).
 - `make ui-smoke` — сквозные сценарии UI без реального аудиоустройства.
 - `make distribution-check` — проверяет JAR, jlink-runtime, упакованный
-  app-image и smoke-запуск приложения (`ORACLEFX_AUDIO_DISABLED=1`; на Linux
-  GUI-запуск выполняется при наличии `xvfb-run`).
+  app-image (включая модуль `com.h2database`, 10 JSON-фикстур, сид
+  `content/yes_no_seed.json`, `DistributionSmoke` с H2) и smoke-запуск
+  приложения (`ORACLEFX_AUDIO_DISABLED=1`; на Linux GUI-запуск выполняется при
+  наличии `xvfb-run`).
 - Локальная упаковка уже собранного app-image:
   - Windows:
     `powershell -NoProfile -ExecutionPolicy Bypass -File scripts/package-distribution.ps1 0.7.0`
