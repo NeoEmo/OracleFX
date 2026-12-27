@@ -39,6 +39,22 @@ class AssetPipelineCliTest {
     }
 
     @Test
+    void generatedCursorsMatchCommittedResources(@TempDir Path tempDir) throws Exception {
+        runCli("cursors", tempDir.toString());
+
+        List<String> cursorFiles = List.of("default.png", "interactive.png", "text.png");
+        for (String cursorFile : cursorFiles) {
+            Path committedFile = Path.of("src/main/resources" + ResourcePaths.CURSORS_DIRECTORY, cursorFile);
+            Assertions.assertTrue(Files.isRegularFile(committedFile), committedFile.toString());
+            Assertions.assertArrayEquals(
+                    Files.readAllBytes(committedFile),
+                    Files.readAllBytes(tempDir.resolve(cursorFile)),
+                    cursorFile
+            );
+        }
+    }
+
+    @Test
     void generatesPreviewIntoOutputDirectoryDeterministically(@TempDir Path tempDir) throws Exception {
         Path firstOutput = tempDir.resolve("first");
         Path secondOutput = tempDir.resolve("second");
@@ -121,6 +137,36 @@ class AssetPipelineCliTest {
         CliOptions cursors = AssetPipelineCli.parseOptions(new String[] {"cursors", "custom/cursors"});
         Assertions.assertEquals(List.of(AssetKind.CURSORS), cursors.assets());
         Assertions.assertEquals(Path.of("custom/cursors"), cursors.outputDirectory());
+
+        CliOptions explicitPreviewOutput = AssetPipelineCli.parseOptions(new String[] {"--output=build/preview"});
+        Assertions.assertEquals(List.of(AssetKind.PREVIEW), explicitPreviewOutput.assets());
+        Assertions.assertEquals(Path.of("build/preview"), explicitPreviewOutput.outputDirectory());
+    }
+
+    @Test
+    void rejectsUnknownModeAndOptionsBeforeSubcommand() {
+        assertInvalid(new String[] {"mockup"}, "Неизвестный режим: mockup");
+        assertInvalid(new String[] {"mockup", "--output=build/preview"}, "Неизвестный режим: mockup");
+        assertInvalid(
+                new String[] {"--output=build/preview", "mockups"},
+                "Режим должен быть первым аргументом: mockups"
+        );
+        assertInvalid(new String[] {"preview", "out", "extra"}, "Лишний аргумент: extra");
+    }
+
+    @Test
+    void cardMockupOptionsDefensivelyCopiesCardIds() {
+        List<Integer> mutableIds = new ArrayList<>(List.of(0, 1));
+        CardMockupOptions options = new CardMockupOptions(Path.of("in"), Path.of("out"), false, false, true, mutableIds);
+        mutableIds.add(2);
+
+        Assertions.assertEquals(List.of(0, 1), options.cardIds());
+        Assertions.assertThrows(UnsupportedOperationException.class, () -> options.cardIds().add(3));
+        Assertions.assertEquals(78, CardMockupOptions.defaults().cardIds().size());
+        Assertions.assertThrows(UnsupportedOperationException.class, () -> CardMockupOptions
+            .defaults()
+            .cardIds()
+            .add(78));
     }
 
     @Test
@@ -134,7 +180,6 @@ class AssetPipelineCliTest {
         assertInvalid(new String[] {"--ids=1,1"}, "Дублируется id карты в --ids: 1");
         assertInvalid(new String[] {"--overview", "--no-overview"}, "Конфликт флагов: --overview и --no-overview");
         assertInvalid(new String[] {"--no-overview", "--overview"}, "Конфликт флагов: --overview и --no-overview");
-        assertInvalid(new String[] {"out", "extra"}, "Лишний аргумент: extra");
         assertInvalid(new String[] {"--output=a", "--output=b"}, "Повторно указан выходной каталог");
     }
 

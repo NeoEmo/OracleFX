@@ -2,8 +2,8 @@ package org.fxstudy.oraclefx.engine.pipe;
 
 import java.nio.file.Path;
 import java.util.ArrayList;
-import java.util.EnumSet;
 import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 import org.fxstudy.oraclefx.logic.model.deck.DeckKind;
@@ -15,12 +15,16 @@ import org.fxstudy.oraclefx.logic.model.deck.DeckKind;
  * <pre>
  * AssetPipelineCli [preview|cursors|mockups|all] [output-directory] [options]
  * AssetPipelineCli --assets=preview,cursors --output=DIR [options]
+ * AssetPipelineCli --output=DIR [options]
  * </pre>
  *
  * <p>Без аргументов генерирует превью в {@code tarot-preview} (совместимо с
- * {@code make preview}). Для режима {@code mockups} поддерживаются прежние
- * флаги {@code --root=}, {@code --input=}, {@code --ids=}, {@code --overwrite},
- * {@code --textless}, {@code --overview}, {@code --no-overview}.
+ * {@code make preview}). Режим можно указать только первым аргументом или
+ * через {@code --assets=}; позиционный выходной каталог допустим только после
+ * явно указанного режима, иначе для каталога вывода нужен {@code --output=DIR}.
+ * Для режима {@code mockups} поддерживаются прежние флаги {@code --root=},
+ * {@code --input=}, {@code --ids=}, {@code --overwrite}, {@code --textless},
+ * {@code --overview}, {@code --no-overview}.
  */
 public final class AssetPipelineCli {
     private static final System.Logger LOGGER = System.getLogger(AssetPipelineCli.class.getName());
@@ -47,15 +51,16 @@ public final class AssetPipelineCli {
         CliOptions options = parseOptions(arguments);
         List<AssetGenerator> generators = new ArrayList<>();
         for (AssetKind kind : options.assets()) {
-            generators.add(createGenerator(kind, options.mockupOptions()));
+            generators.add(kind.createGenerator(options.mockupOptions()));
         }
         LOGGER.log(System.Logger.Level.INFO, "Генерация ассетов {0} в {1}", options.assets(), options.outputDirectory());
         new AssetPipeline(generators).generate(options.outputDirectory());
     }
 
     static CliOptions parseOptions(String[] arguments) {
-        EnumSet<AssetKind> selectedAssets = EnumSet.noneOf(AssetKind.class);
+        Set<AssetKind> selectedAssets = new LinkedHashSet<>();
         boolean assetsExplicit = false;
+        boolean positionalOutputAllowed = false;
         Path output = null;
         Path root = CardMockupOptions.DEFAULT_ROOT;
         Path input = null;
@@ -70,13 +75,16 @@ public final class AssetPipelineCli {
                 if (subcommand != null) {
                     selectedAssets.add(subcommand);
                     assetsExplicit = true;
+                    positionalOutputAllowed = true;
                     continue;
                 }
                 if ("all".equals(argument)) {
-                    selectedAssets.addAll(EnumSet.allOf(AssetKind.class));
+                    selectedAssets.addAll(AssetKind.values());
                     assetsExplicit = true;
+                    positionalOutputAllowed = true;
                     continue;
                 }
+                throw new IllegalArgumentException("Неизвестный режим: " + argument);
             }
             if (argument.startsWith("--root=")) {
                 root = Path.of(argument.substring("--root=".length()));
@@ -110,6 +118,12 @@ public final class AssetPipelineCli {
                 }
                 explicitOverview = true;
             } else if (!argument.startsWith("--")) {
+                if (AssetKind.fromCliName(argument) != null || "all".equals(argument)) {
+                    throw new IllegalArgumentException("Режим должен быть первым аргументом: " + argument);
+                }
+                if (!positionalOutputAllowed) {
+                    throw new IllegalArgumentException("Лишний аргумент: " + argument);
+                }
                 if (output != null) {
                     throw new IllegalArgumentException("Лишний аргумент: " + argument);
                 }
@@ -123,21 +137,13 @@ public final class AssetPipelineCli {
         }
         Path resolvedOutput = resolveOutputDirectory(output, selectedAssets, root);
         if (ids == null) {
-            ids = allCardIds();
+            ids = CardMockupOptions.fullDeckCardIds();
         }
         Path resolvedInput = input != null ? input : root.resolve("generated");
         boolean renderOverview = explicitOverview != null ? explicitOverview : !textless;
         CardMockupOptions mockupOptions =
                 new CardMockupOptions(resolvedInput, resolvedOutput, overwrite, textless, renderOverview, ids);
         return new CliOptions(List.copyOf(selectedAssets), resolvedOutput, mockupOptions);
-    }
-
-    private static AssetGenerator createGenerator(AssetKind kind, CardMockupOptions mockupOptions) {
-        return switch (kind) {
-            case PREVIEW -> new PreviewGenerator();
-            case CURSORS -> new CursorAssetGenerator();
-            case MOCKUPS -> new CardMockupGenerator(mockupOptions);
-        };
     }
 
     private static void parseAssetSelection(String value, Set<AssetKind> selectedAssets) {
@@ -147,7 +153,7 @@ public final class AssetPipelineCli {
                 throw new IllegalArgumentException("Пустой набор ассетов в --assets: " + value);
             }
             if ("all".equals(part)) {
-                selectedAssets.addAll(EnumSet.allOf(AssetKind.class));
+                selectedAssets.addAll(AssetKind.values());
                 continue;
             }
             AssetKind kind = AssetKind.fromCliName(part);
@@ -164,21 +170,9 @@ public final class AssetPipelineCli {
         }
         if (selectedAssets.size() == 1) {
             AssetKind onlyAsset = selectedAssets.iterator().next();
-            return switch (onlyAsset) {
-                case PREVIEW -> PreviewGenerator.DEFAULT_OUTPUT_DIRECTORY;
-                case CURSORS -> CursorAssetGenerator.DEFAULT_OUTPUT_DIRECTORY;
-                case MOCKUPS -> root.resolve("mockups");
-            };
+            return onlyAsset.resolveDefaultOutputDirectory(root);
         }
         return DEFAULT_MULTI_ASSET_OUTPUT;
-    }
-
-    private static List<Integer> allCardIds() {
-        List<Integer> ids = new ArrayList<>();
-        for (int cardId = 0; cardId < DeckKind.FULL.size(); cardId++) {
-            ids.add(cardId);
-        }
-        return ids;
     }
 
     private static List<Integer> parseIds(String value) {

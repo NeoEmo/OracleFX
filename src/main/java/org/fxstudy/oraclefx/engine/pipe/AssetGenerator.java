@@ -4,13 +4,9 @@ import java.nio.file.Path;
 
 /**
  * Единый контракт генератора ассетов: записывает результат в заданный каталог.
+ * Генераторы запускаются {@link AssetPipeline} на JavaFX Application Thread.
  */
 public interface AssetGenerator {
-    /**
-     * Идентификатор генератора для выбора в CLI и логах.
-     */
-    String id();
-
     /**
      * Генерирует ассеты в {@code outputDirectory}, создавая каталог при необходимости.
      */

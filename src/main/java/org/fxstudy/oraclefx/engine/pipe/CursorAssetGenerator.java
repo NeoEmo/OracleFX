@@ -1,5 +1,6 @@
 package org.fxstudy.oraclefx.engine.pipe;
 
+import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import javafx.scene.SnapshotParameters;
@@ -39,19 +40,11 @@ public final class CursorAssetGenerator implements AssetGenerator {
     private static final double INNER_OUTLINE_ALPHA = 0.55;
 
     @Override
-    public String id() {
-        return "cursors";
-    }
-
-    @Override
     public void generate(Path outputDirectory) throws Exception {
-        JavaFxToolkit.run(() -> {
-            render(outputDirectory);
-            return null;
-        });
+        render(outputDirectory);
     }
 
-    private static void render(Path outputDirectory) throws java.io.IOException {
+    private static void render(Path outputDirectory) throws IOException {
         Files.createDirectories(outputDirectory);
         PngWriter.write(outputDirectory.resolve(ResourcePaths.DEFAULT_CURSOR_FILE), renderDefaultCursor());
         PngWriter.write(outputDirectory.resolve(ResourcePaths.INTERACTIVE_CURSOR_FILE), renderInteractiveCursor());

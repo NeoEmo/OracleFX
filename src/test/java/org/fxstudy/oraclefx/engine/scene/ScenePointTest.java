@@ -9,8 +9,8 @@ class ScenePointTest {
         ScenePoint origin = new ScenePoint(10.0, 20.0);
         ScenePoint moved = origin.translated(-4.5, 7.25);
 
-        Assertions.assertEquals(10.0, origin.x());
-        Assertions.assertEquals(20.0, origin.y());
+        Assertions.assertEquals(10.0, origin.pointX());
+        Assertions.assertEquals(20.0, origin.pointY());
         Assertions.assertEquals(new ScenePoint(5.5, 27.25), moved);
     }
 

@@ -20,6 +20,7 @@ public final class SceneShapes {
     private static final double CRESCENT_OFFSET_Y_RATIO = -0.12;
     private static final double CRESCENT_INNER_RADIUS_RATIO = 0.86;
     private static final int DIAMOND_VERTEX_COUNT = 4;
+    private static final int TRIANGLE_VERTEX_COUNT = 3;
 
     private SceneShapes() {
     }
@@ -99,8 +100,8 @@ public final class SceneShapes {
         double[] xCoordinates = new double[DIAMOND_VERTEX_COUNT];
         double[] yCoordinates = new double[DIAMOND_VERTEX_COUNT];
         for (int vertexIndex = 0; vertexIndex < DIAMOND_VERTEX_COUNT; vertexIndex++) {
-            xCoordinates[vertexIndex] = vertices.get(vertexIndex).x();
-            yCoordinates[vertexIndex] = vertices.get(vertexIndex).y();
+            xCoordinates[vertexIndex] = vertices.get(vertexIndex).pointX();
+            yCoordinates[vertexIndex] = vertices.get(vertexIndex).pointY();
         }
         graphics.setFill(color);
         graphics.fillPolygon(xCoordinates, yCoordinates, DIAMOND_VERTEX_COUNT);
@@ -122,8 +123,8 @@ public final class SceneShapes {
         double[] xCoordinates = new double[vertexCount];
         double[] yCoordinates = new double[vertexCount];
         for (int vertexIndex = 0; vertexIndex < vertexCount; vertexIndex++) {
-            xCoordinates[vertexIndex] = vertices.get(vertexIndex).x();
-            yCoordinates[vertexIndex] = vertices.get(vertexIndex).y();
+            xCoordinates[vertexIndex] = vertices.get(vertexIndex).pointX();
+            yCoordinates[vertexIndex] = vertices.get(vertexIndex).pointY();
         }
         graphics.setFill(color);
         graphics.fillPolygon(xCoordinates, yCoordinates, vertexCount);
@@ -155,25 +156,7 @@ public final class SceneShapes {
             double radius,
             Color color
     ) {
-        double innerRadius = radius * CRESCENT_INNER_RADIUS_RATIO;
-        graphics.save();
-        graphics.setFillRule(FillRule.EVEN_ODD);
-        graphics.beginPath();
-        graphics.arc(centerX, centerY, radius, radius, 0.0, FULL_CIRCLE_DEGREES);
-        graphics.closePath();
-        graphics.arc(
-                centerX + radius * CRESCENT_OFFSET_X_RATIO,
-                centerY + radius * CRESCENT_OFFSET_Y_RATIO,
-                innerRadius,
-                innerRadius,
-                0.0,
-                FULL_CIRCLE_DEGREES
-        );
-        graphics.closePath();
-        graphics.setFill(color);
-        graphics.fill();
-        graphics.setFillRule(FillRule.NON_ZERO);
-        graphics.restore();
+        drawCrescent(graphics, centerX, centerY, radius, 0.0, color);
     }
 
     public static void drawCrescent(
@@ -263,6 +246,10 @@ public final class SceneShapes {
             double thirdX,
             double thirdY
     ) {
-        graphics.fillPolygon(new double[] {firstX, secondX, thirdX}, new double[] {firstY, secondY, thirdY}, 3);
+        graphics.fillPolygon(
+                new double[] {firstX, secondX, thirdX},
+                new double[] {firstY, secondY, thirdY},
+                TRIANGLE_VERTEX_COUNT
+        );
     }
 }

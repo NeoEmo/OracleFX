@@ -32,10 +32,7 @@ public final class SceneGeometry {
     }
 
     public static double smoothStep(double edgeStart, double edgeEnd, double value) {
-        if (edgeEnd <= edgeStart) {
-            return value >= edgeEnd ? 1.0 : 0.0;
-        }
-        return smoothStep((value - edgeStart) / (edgeEnd - edgeStart));
+        return smoothStep(inverseLerp(edgeStart, edgeEnd, value));
     }
 
     public static ScenePoint pointOnCircle(double centerX, double centerY, double radius, double angleDegrees) {

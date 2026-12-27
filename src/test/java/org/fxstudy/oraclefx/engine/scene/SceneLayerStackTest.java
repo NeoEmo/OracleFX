@@ -18,7 +18,7 @@ class SceneLayerStackTest {
         Assertions.assertEquals("background", layer.name());
         Assertions.assertTrue(layer.visible());
         Assertions.assertEquals(1.0, layer.opacity(), 1.0e-9);
-        Assertions.assertTrue(layer.participates());
+        Assertions.assertTrue(layer.isParticipating());
         Assertions.assertSame(NO_OP_DRAWABLE, layer.drawable());
 
         SceneLayer hidden = layer.withVisible(false);
@@ -28,8 +28,8 @@ class SceneLayerStackTest {
         Assertions.assertTrue(layer.visible());
         Assertions.assertEquals(0.25, translucent.opacity(), 1.0e-9);
         Assertions.assertEquals(1.0, layer.opacity(), 1.0e-9);
-        Assertions.assertFalse(translucent.withOpacity(0.0).participates());
-        Assertions.assertFalse(hidden.participates());
+        Assertions.assertFalse(translucent.withOpacity(0.0).isParticipating());
+        Assertions.assertFalse(hidden.isParticipating());
     }
 
     @Test

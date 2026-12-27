@@ -68,26 +68,14 @@ public final class CardMockupGenerator implements AssetGenerator {
     private static final String[] ILLUSTRATION_EXTENSIONS = {".png", ".jpg", ".jpeg", ".bmp", ".gif"};
     private final CardMockupOptions options;
 
-    public CardMockupGenerator() {
-        this(CardMockupOptions.defaults());
-    }
-
     public CardMockupGenerator(CardMockupOptions options) {
         this.options = options;
     }
 
     @Override
-    public String id() {
-        return "mockups";
-    }
-
-    @Override
     public void generate(Path outputDirectory) throws Exception {
         CardMockupOptions effectiveOptions = options.withOutputDirectory(outputDirectory);
-        JavaFxToolkit.run(() -> {
-            renderAll(effectiveOptions);
-            return null;
-        });
+        renderAll(effectiveOptions);
     }
 
     private static void renderAll(CardMockupOptions options) throws Exception {

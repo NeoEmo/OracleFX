@@ -43,7 +43,7 @@ public final class SceneLayerStack {
     }
 
     public List<SceneLayer> visibleLayers() {
-        return layers.stream().filter(SceneLayer::participates).toList();
+        return layers.stream().filter(SceneLayer::isParticipating).toList();
     }
 
     public SceneLayerStack withLayer(SceneLayer layer) {

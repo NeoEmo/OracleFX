@@ -15,12 +15,12 @@ class SceneShapesTest {
         List<ScenePoint> vertices = SceneShapes.starVertices(10.0, 20.0, 4, 10.0, 4.0, 0.0);
 
         Assertions.assertEquals(8, vertices.size());
-        Assertions.assertEquals(10.0, vertices.get(0).x(), 1.0e-9);
-        Assertions.assertEquals(10.0, vertices.get(0).y(), 1.0e-9);
-        Assertions.assertEquals(10.0 + 4.0 * Math.sqrt(0.5), vertices.get(1).x(), 1.0e-9);
-        Assertions.assertEquals(20.0 - 4.0 * Math.sqrt(0.5), vertices.get(1).y(), 1.0e-9);
-        Assertions.assertEquals(20.0, vertices.get(2).x(), 1.0e-9);
-        Assertions.assertEquals(20.0, vertices.get(2).y(), 1.0e-9);
+        Assertions.assertEquals(10.0, vertices.get(0).pointX(), 1.0e-9);
+        Assertions.assertEquals(10.0, vertices.get(0).pointY(), 1.0e-9);
+        Assertions.assertEquals(10.0 + 4.0 * Math.sqrt(0.5), vertices.get(1).pointX(), 1.0e-9);
+        Assertions.assertEquals(20.0 - 4.0 * Math.sqrt(0.5), vertices.get(1).pointY(), 1.0e-9);
+        Assertions.assertEquals(20.0, vertices.get(2).pointX(), 1.0e-9);
+        Assertions.assertEquals(20.0, vertices.get(2).pointY(), 1.0e-9);
         for (int vertexIndex = 0; vertexIndex < vertices.size(); vertexIndex++) {
             double expectedRadius = vertexIndex % 2 == 0 ? 10.0 : 4.0;
             Assertions.assertEquals(
@@ -37,8 +37,8 @@ class SceneShapesTest {
         List<ScenePoint> rotated = SceneShapes.starVertices(0.0, 0.0, 5, 8.0, 3.0, 90.0);
 
         Assertions.assertEquals(10, rotated.size());
-        Assertions.assertEquals(8.0, rotated.get(0).x(), 1.0e-9);
-        Assertions.assertEquals(0.0, rotated.get(0).y(), 1.0e-9);
+        Assertions.assertEquals(8.0, rotated.get(0).pointX(), 1.0e-9);
+        Assertions.assertEquals(0.0, rotated.get(0).pointY(), 1.0e-9);
         Assertions.assertThrows(IllegalArgumentException.class, () -> SceneShapes.starVertices(
                 0.0,
                 0.0,
