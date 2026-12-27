@@ -43,16 +43,8 @@ public final class PreviewGenerator implements AssetGenerator {
     private static final System.Logger LOGGER = System.getLogger(PreviewGenerator.class.getName());
 
     @Override
-    public String id() {
-        return "preview";
-    }
-
-    @Override
     public void generate(Path outputDirectory) throws Exception {
-        JavaFxToolkit.run(() -> {
-            render(outputDirectory);
-            return null;
-        });
+        render(outputDirectory);
     }
 
     private static void render(Path outputDirectory) throws IOException {
