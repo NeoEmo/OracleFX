@@ -802,6 +802,78 @@
     -fx-effect: dropshadow(gaussian, -app-teal-thumb-glow, 10, 0.25, 0, 0);
 }
 
+/* ---- Вкладка Приложение: кнопки гаданий ---- */
+
+.settings-reading-row {
+    -fx-alignment: center-left;
+    -fx-spacing: 10;
+    -fx-padding: 2 4 2 4;
+}
+
+.settings-reading-slot-label {
+    -fx-text-fill: #dcd0ff;
+    -fx-font-family: "PT Serif", serif;
+    -fx-font-size: 13px;
+}
+
+.settings-combo-box {
+    -fx-background-color: -app-control-background;
+    -fx-background-radius: 10;
+    -fx-border-color: -app-gold-border-soft;
+    -fx-border-radius: 10;
+    -fx-border-width: 1;
+    -fx-padding: 2 4 2 4;
+    -fx-font-family: "PT Serif", serif;
+    -fx-font-size: 13px;
+}
+
+.settings-combo-box:focused {
+    -fx-border-color: -app-teal-focus-border;
+    -fx-effect: dropshadow(gaussian, -app-teal-focus-glow, 10, 0.2, 0, 0);
+}
+
+.settings-combo-box .list-cell {
+    -fx-text-fill: -app-text-soft;
+    -fx-background-color: transparent;
+    -fx-font-family: "PT Serif", serif;
+    -fx-font-size: 13px;
+    -fx-padding: 3 6 3 6;
+}
+
+.settings-combo-box .arrow-button {
+    -fx-background-color: transparent;
+    -fx-padding: 0 4 0 4;
+}
+
+.settings-combo-box .arrow {
+    -fx-background-color: -app-gold;
+}
+
+.combo-box-popup .list-view {
+    -fx-background-color: linear-gradient(to bottom, rgba(38, 20, 78, 0.98), rgba(16, 9, 36, 0.98));
+    -fx-background-radius: 10;
+    -fx-border-color: -app-gold-menu-border-soft;
+    -fx-border-radius: 10;
+    -fx-border-width: 1;
+    -fx-padding: 4;
+    -fx-effect: dropshadow(gaussian, rgba(4, 2, 14, 0.65), 16, 0.2, 0, 4);
+}
+
+.combo-box-popup .list-view .list-cell {
+    -fx-background-color: transparent;
+    -fx-text-fill: -app-text-soft;
+    -fx-font-family: "PT Serif", serif;
+    -fx-font-size: 13px;
+    -fx-padding: 6 10 6 10;
+    -fx-background-radius: 6;
+}
+
+.combo-box-popup .list-view .list-cell:hover,
+.combo-box-popup .list-view .list-cell:selected {
+    -fx-background-color: -app-teal-menu-highlight;
+    -fx-text-fill: -app-cream;
+}
+
 /* ---- Вкладка Управление: раскладка клавиш ---- */
 
 .keybinding-controls-panel {

@@ -12,6 +12,7 @@ import java.util.prefs.Preferences;
 import javafx.scene.Scene;
 import org.fxstudy.oraclefx.controller.TarotController;
 import org.fxstudy.oraclefx.logic.service.history.ReadingHistoryService;
+import org.fxstudy.oraclefx.logic.service.settings.ApplicationSettingsPreferences;
 import org.fxstudy.oraclefx.logic.service.settings.GraphicsSettingsPreferences;
 import org.fxstudy.oraclefx.logic.service.settings.InterfaceLanguagePreferences;
 import org.fxstudy.oraclefx.logic.service.settings.KeyBindingsPreferences;
@@ -31,6 +32,7 @@ public final class UiSmokeContext {
     private final SoundSettingsPreferences soundPreferences;
     private final KeyBindingsPreferences keyBindingsPreferences;
     private final GraphicsSettingsPreferences graphicsPreferences;
+    private final ApplicationSettingsPreferences applicationPreferences;
     private final LinkOpenerRecorder linkOpenerRecorder = new LinkOpenerRecorder();
     private final RecordingSoundEffects soundEffects = new RecordingSoundEffects();
     private final RecordingMusicEngine musicEngine = new RecordingMusicEngine();
@@ -48,6 +50,7 @@ public final class UiSmokeContext {
         this.soundPreferences = new SoundSettingsPreferences(isolatedPreferencesNode);
         this.keyBindingsPreferences = new KeyBindingsPreferences(isolatedPreferencesNode);
         this.graphicsPreferences = new GraphicsSettingsPreferences(isolatedPreferencesNode);
+        this.applicationPreferences = new ApplicationSettingsPreferences(isolatedPreferencesNode);
         this.previousHistoryFile = System.getProperty(ReadingHistoryService.FILE_OVERRIDE_PROPERTY);
         this.isolatedHistoryDirectory = Files.createDirectories(outputDirectory.resolve("history-"
                 + UUID.randomUUID()));
@@ -77,6 +80,10 @@ public final class UiSmokeContext {
 
     public GraphicsSettingsPreferences graphicsPreferences() {
         return graphicsPreferences;
+    }
+
+    public ApplicationSettingsPreferences applicationPreferences() {
+        return applicationPreferences;
     }
 
     public LinkOpenerRecorder linkOpenerRecorder() {

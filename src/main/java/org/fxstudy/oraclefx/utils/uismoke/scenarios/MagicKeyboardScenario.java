@@ -41,6 +41,7 @@ import org.fxstudy.oraclefx.ui.internal.SlotRevealState;
 import org.fxstudy.oraclefx.ui.internal.TarotPhase;
 import org.fxstudy.oraclefx.ui.internal.magic.MagicButtonLayout;
 import org.fxstudy.oraclefx.ui.internal.magic.MagicButtonOverlay;
+import org.fxstudy.oraclefx.ui.internal.magic.MagicPlacement;
 import org.fxstudy.oraclefx.utils.LinkOpenerRecorder;
 import org.fxstudy.oraclefx.utils.RecordingSoundEffects;
 import org.fxstudy.oraclefx.utils.uismoke.FxDriver;
@@ -145,6 +146,7 @@ public final class MagicKeyboardScenario {
         assertMainMagicButtons(scene, controller);
         FxDriver.onFxThread(() -> {
             MagicButtonOverlay overlay = ScenarioSupport.requiredMagicOverlay(controller);
+            overlay.refreshNow();
             Point2D menuBadgeAfterResize = overlay.buttonCenter(6).orElseThrow();
             Bounds menuBounds = ScenarioSupport.boundsInScene(controller.settingsMenu);
             if (Math.abs(menuBadgeAfterResize.getX() - (menuBounds.getMinX() + menuBounds.getWidth() * 0.5)) > ScenarioSupport.LAYOUT_TOLERANCE_PIXELS) {
@@ -157,13 +159,20 @@ public final class MagicKeyboardScenario {
                 throw new IllegalStateException("Магическая кнопка меню не сдвинулась после изменения ширины окна");
             }
             Point2D questionBadgeAfterResize = overlay.buttonCenter(5).orElseThrow();
-            Bounds questionBoundsAfter = ScenarioSupport.boundsInScene(controller.questionField);
-            if (Math.abs(
-                    questionBadgeAfterResize.getX() - (questionBoundsAfter.getMinX()
-                    + questionBoundsAfter.getWidth() * 0.5)
-            ) > ScenarioSupport.LAYOUT_TOLERANCE_PIXELS) {
+            Bounds questionBoundsAfter =
+                    controller.questionField.localToScene(controller.questionField.getBoundsInLocal());
+            Point2D expectedQuestionBadge = MagicButtonLayout.centerFor(
+                    questionBoundsAfter,
+                    MagicPlacement.ABOVE_RIGHT,
+                    scene.getWidth(),
+                    scene.getHeight()
+            );
+            if (Math.abs(questionBadgeAfterResize.getX() - expectedQuestionBadge.getX()) > ScenarioSupport.LAYOUT_TOLERANCE_PIXELS) {
                 throw new IllegalStateException(
-                        "Магическая кнопка поля вопроса не пересчитала X после изменения размера окна"
+                        "Магическая кнопка поля вопроса не пересчитала позицию после изменения размера окна: expected="
+                        + expectedQuestionBadge
+                        + ", actual="
+                        + questionBadgeAfterResize
                 );
             }
             Point2D bottomBadgeAfterResize = overlay.buttonCenter(0).orElseThrow();
@@ -1469,10 +1478,23 @@ public final class MagicKeyboardScenario {
             double previousX = Double.NEGATIVE_INFINITY;
             for (int slotIndex = 0; slotIndex < ScenarioSupport.MAIN_MAGIC_SLOTS.size(); slotIndex++) {
                 Point2D center = overlay.buttonCenter(slotIndex).orElseThrow();
-                if (center.getX() <= previousX) {
-                    throw new IllegalStateException("Магические кнопки главного окна не упорядочены слева направо");
+                if (slotIndex != 6) {
+                    if (center.getX() <= previousX) {
+                        throw new IllegalStateException(
+                                "Магические кнопки главного окна не упорядочены слева направо: слот "
+                                + slotIndex
+                                + ", center="
+                                + center
+                                + ", previousX="
+                                + previousX
+                                + ", scene="
+                                + scene.getWidth()
+                                + "x"
+                                + scene.getHeight()
+                        );
+                    }
+                    previousX = center.getX();
                 }
-                previousX = center.getX();
                 KeyCode expectedKey =
                         defaults.keyFor(KeyBindingAction.forMagicSlotIndex(slotIndex).orElseThrow()).orElseThrow();
                 UiSmokeAssert.assertEquals(

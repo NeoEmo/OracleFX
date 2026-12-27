@@ -1,15 +1,23 @@
 package org.fxstudy.oraclefx.logic.service.settings;
 
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
 import java.util.Objects;
 import java.util.prefs.Preferences;
+import org.fxstudy.oraclefx.logic.model.deck.DeckKind;
+import org.fxstudy.oraclefx.logic.model.prediction.ReadingId;
+import org.fxstudy.oraclefx.logic.service.content.ReadingRegistry;
 
 /**
  * Сохраняет настройки приложения в пользовательских настройках через {@link Preferences}
- * под отдельным ключом. Отсутствующие, повреждённые или недоступные значения
+ * под отдельными ключами. Отсутствующие, повреждённые или недоступные значения
  * откатываются к значениям по умолчанию и не затрагивают остальные хранилища настроек.
  */
 public final class ApplicationSettingsPreferences {
     public static final String TYPING_FRAME_MILLIS_KEY = "application.typing.frameMillis";
+    public static final String BUTTON_READING_KEY_PREFIX = "application.button.reading.";
+    public static final String BUTTON_DECK_KEY_PREFIX = "application.button.deck.";
     private final Preferences preferences;
     private final ApplicationSettings fixedSettings;
 
@@ -45,13 +53,14 @@ public final class ApplicationSettingsPreferences {
         }
         ApplicationSettings defaults = ApplicationSettings.defaults();
         try {
-            return new ApplicationSettings(PreferenceValues.loadInt(
+            int typingFrameMillis = PreferenceValues.loadInt(
                     preferences,
                     TYPING_FRAME_MILLIS_KEY,
                     defaults.typingFrameMillis(),
                     ApplicationSettings.MIN_TYPING_FRAME_MILLIS,
                     ApplicationSettings.MAX_TYPING_FRAME_MILLIS
-            ));
+            );
+            return new ApplicationSettings(typingFrameMillis, loadButtonBindings(defaults.buttonBindings()));
         } catch (IllegalStateException | IllegalArgumentException | SecurityException _) {
             return defaults;
         }
@@ -62,10 +71,43 @@ public final class ApplicationSettingsPreferences {
         if (fixedSettings != null) {
             return;
         }
-        PreferenceValues.saveSafely(() -> PreferenceValues.putInt(
-                preferences,
-                TYPING_FRAME_MILLIS_KEY,
-                settings.typingFrameMillis()
-        ));
+        PreferenceValues.saveSafely(() -> {
+            PreferenceValues.putInt(preferences, TYPING_FRAME_MILLIS_KEY, settings.typingFrameMillis());
+            ReadingButtonBindings bindings = settings.buttonBindings();
+            for (int slotIndex = 0; slotIndex < ReadingButtonBindings.SLOT_COUNT; slotIndex++) {
+                ReadingButtonBinding binding = bindings.binding(slotIndex);
+                preferences.put(BUTTON_READING_KEY_PREFIX + slotIndex, binding.readingId().code());
+                preferences.put(BUTTON_DECK_KEY_PREFIX + slotIndex, binding.deckKind().name());
+            }
+        });
+    }
+
+    private ReadingButtonBindings loadButtonBindings(ReadingButtonBindings defaults) {
+        ReadingRegistry registry = ReadingRegistry.standard();
+        List<ReadingButtonBinding> loaded = new ArrayList<>(ReadingButtonBindings.SLOT_COUNT);
+        for (int slotIndex = 0; slotIndex < ReadingButtonBindings.SLOT_COUNT; slotIndex++) {
+            loaded.add(loadButtonBinding(slotIndex, defaults.binding(slotIndex), registry));
+        }
+        return new ReadingButtonBindings(loaded);
+    }
+
+    private ReadingButtonBinding loadButtonBinding(
+            int slotIndex,
+            ReadingButtonBinding fallback,
+            ReadingRegistry registry
+    ) {
+        String storedReading = preferences.get(BUTTON_READING_KEY_PREFIX + slotIndex, null);
+        String storedDeck = preferences.get(BUTTON_DECK_KEY_PREFIX + slotIndex, null);
+        if (storedReading == null || storedDeck == null) {
+            return fallback;
+        }
+        try {
+            ReadingId readingId = ReadingId.fromCode(storedReading);
+            registry.require(readingId);
+            DeckKind deckKind = DeckKind.valueOf(storedDeck.trim().toUpperCase(Locale.ROOT));
+            return new ReadingButtonBinding(readingId, deckKind);
+        } catch (IllegalArgumentException _) {
+            return fallback;
+        }
     }
 }

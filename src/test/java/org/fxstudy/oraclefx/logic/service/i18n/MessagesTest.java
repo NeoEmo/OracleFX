@@ -5,10 +5,12 @@ import java.util.Locale;
 import java.util.ResourceBundle;
 import java.util.Set;
 import org.fxstudy.oraclefx.logic.model.deck.DeckKind;
+import org.fxstudy.oraclefx.logic.model.prediction.ReadingId;
 import org.fxstudy.oraclefx.logic.model.prediction.SpreadSize;
 import org.fxstudy.oraclefx.logic.service.link.ExternalLink;
 import org.fxstudy.oraclefx.logic.service.settings.KeyBindingAction;
 import org.fxstudy.oraclefx.logic.service.settings.MusicTheme;
+import org.fxstudy.oraclefx.logic.service.settings.ReadingButtonBinding;
 import org.fxstudy.oraclefx.logic.service.settings.WindowMode;
 import org.fxstudy.oraclefx.resources.ResourcePaths;
 import org.junit.jupiter.api.Assertions;
@@ -51,6 +53,54 @@ class MessagesTest {
         Assertions.assertEquals("Major arcana", english.deckName(DeckKind.MAJOR_ARCANA));
         Assertions.assertEquals("Full deck: 76 / 78", english.deckCounter(DeckKind.FULL, 76, 78));
         Assertions.assertEquals("Major arcana: 21 / 22", english.deckCounter(DeckKind.MAJOR_ARCANA, 21, 22));
+    }
+
+    @Test
+    void exposesLocalizedReadingRegistryAndButtonLabels() {
+        Messages russian = new Messages(InterfaceLanguage.RU);
+        Messages english = new Messages(InterfaceLanguage.EN);
+
+        Assertions.assertEquals("Гадание на день", russian.readingName(ReadingId.DAILY));
+        Assertions.assertEquals("Три карты", russian.readingName(ReadingId.THREE_CARD));
+        Assertions.assertEquals("Daily Reading", english.readingName(ReadingId.DAILY));
+        Assertions.assertEquals("Three Cards", english.readingName(ReadingId.THREE_CARD));
+        Assertions.assertEquals("День", russian.readingShortName(ReadingId.DAILY));
+        Assertions.assertEquals("3 карты", russian.readingShortName(ReadingId.THREE_CARD));
+        Assertions.assertEquals("Day", english.readingShortName(ReadingId.DAILY));
+        Assertions.assertEquals("3 cards", english.readingShortName(ReadingId.THREE_CARD));
+        Assertions.assertEquals("Полная", russian.deckShortName(DeckKind.FULL));
+        Assertions.assertEquals("Старшие", russian.deckShortName(DeckKind.MAJOR_ARCANA));
+        Assertions.assertEquals("Full", english.deckShortName(DeckKind.FULL));
+        Assertions.assertEquals("Major", english.deckShortName(DeckKind.MAJOR_ARCANA));
+
+        Assertions.assertEquals(
+                "День · Полная",
+                russian.readingButtonLabel(new ReadingButtonBinding(ReadingId.DAILY, DeckKind.FULL))
+        );
+        Assertions.assertEquals(
+                "День · Старшие",
+                russian.readingButtonLabel(new ReadingButtonBinding(ReadingId.DAILY, DeckKind.MAJOR_ARCANA))
+        );
+        Assertions.assertEquals(
+                "3 карты · Полная",
+                russian.readingButtonLabel(new ReadingButtonBinding(ReadingId.THREE_CARD, DeckKind.FULL))
+        );
+        Assertions.assertEquals(
+                "Day · Full",
+                english.readingButtonLabel(new ReadingButtonBinding(ReadingId.DAILY, DeckKind.FULL))
+        );
+        Assertions.assertEquals(
+                "3 cards · Major",
+                english.readingButtonLabel(new ReadingButtonBinding(ReadingId.THREE_CARD, DeckKind.MAJOR_ARCANA))
+        );
+        Assertions.assertEquals("Кнопки гаданий", russian.readingButtonsLabel());
+        Assertions.assertEquals("Reading buttons", english.readingButtonsLabel());
+        Assertions.assertEquals("Кнопка 1", russian.readingSlotLabel(0));
+        Assertions.assertEquals("Кнопка 4", russian.readingSlotLabel(3));
+        Assertions.assertEquals("Button 1", english.readingSlotLabel(0));
+        Assertions.assertEquals("Button 4", english.readingSlotLabel(3));
+        Assertions.assertThrows(IllegalArgumentException.class, () -> russian.readingSlotLabel(-1));
+        Assertions.assertThrows(IllegalArgumentException.class, () -> russian.readingSlotLabel(4));
     }
 
     @Test
@@ -288,6 +338,29 @@ class MessagesTest {
             Assertions.assertFalse(messages.fullDeckThreeLabel().isBlank(), "fullDeckThreeLabel: " + language);
             Assertions.assertFalse(messages.majorArcanaThreeLabel().isBlank(), "majorArcanaThreeLabel: " + language);
             Assertions.assertFalse(messages.resetDeckLabel().isBlank(), "resetDeckLabel: " + language);
+            Assertions.assertFalse(messages.readingButtonsLabel().isBlank(), "readingButtonsLabel: " + language);
+            for (ReadingId readingId : ReadingId.values()) {
+                Assertions.assertFalse(
+                        messages.readingName(readingId).isBlank(),
+                        "readingName " + readingId + ": " + language
+                );
+                Assertions.assertFalse(
+                        messages.readingShortName(readingId).isBlank(),
+                        "readingShortName " + readingId + ": " + language
+                );
+                for (DeckKind deckKind : DeckKind.values()) {
+                    Assertions.assertFalse(
+                            messages.readingButtonLabel(new ReadingButtonBinding(readingId, deckKind)).isBlank(),
+                            "readingButtonLabel " + readingId + "/" + deckKind + ": " + language
+                    );
+                }
+            }
+            for (int slotIndex = 0; slotIndex < 4; slotIndex++) {
+                Assertions.assertFalse(
+                        messages.readingSlotLabel(slotIndex).isBlank(),
+                        "readingSlotLabel " + slotIndex + ": " + language
+                );
+            }
             Assertions.assertFalse(messages.menuButtonLabel().isBlank(), "menuButtonLabel: " + language);
             Assertions.assertFalse(messages.menuSettingsLabel().isBlank(), "menuSettingsLabel: " + language);
             Assertions.assertFalse(messages.exitLabel().isBlank(), "exitLabel: " + language);

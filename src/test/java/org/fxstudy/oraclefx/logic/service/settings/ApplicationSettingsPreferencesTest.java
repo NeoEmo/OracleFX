@@ -4,6 +4,8 @@ import java.util.UUID;
 import java.util.prefs.BackingStoreException;
 import java.util.prefs.Preferences;
 import javafx.scene.input.KeyCode;
+import org.fxstudy.oraclefx.logic.model.deck.DeckKind;
+import org.fxstudy.oraclefx.logic.model.prediction.ReadingId;
 import org.fxstudy.oraclefx.logic.service.i18n.InterfaceLanguage;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Assertions;
@@ -132,5 +134,77 @@ class ApplicationSettingsPreferencesTest {
         Assertions.assertEquals(fixedSettings, preferences.load());
         Assertions.assertNull(node.get(ApplicationSettingsPreferences.TYPING_FRAME_MILLIS_KEY, null));
         Assertions.assertNull(otherNode.get(ApplicationSettingsPreferences.TYPING_FRAME_MILLIS_KEY, null));
+    }
+
+    @Test
+    void savesAndLoadsReadingButtonBindingsAcrossInstancesIncludingDuplicates() {
+        ReadingButtonBinding duplicate = new ReadingButtonBinding(ReadingId.THREE_CARD, DeckKind.FULL);
+        ApplicationSettings selected = ApplicationSettings
+            .defaults()
+            .withTypingFrameMillis(75)
+            .withButtonBinding(0, duplicate)
+            .withButtonBinding(2, duplicate);
+        ApplicationSettingsPreferences firstLaunch = new ApplicationSettingsPreferences(node);
+        firstLaunch.save(selected);
+
+        ApplicationSettingsPreferences nextLaunch = new ApplicationSettingsPreferences(node);
+        Assertions.assertEquals(selected, nextLaunch.load());
+        Assertions.assertEquals(duplicate, nextLaunch.load().buttonBindings().binding(0));
+        Assertions.assertEquals(duplicate, nextLaunch.load().buttonBindings().binding(2));
+        Assertions.assertEquals(
+                "three_card",
+                node.get(ApplicationSettingsPreferences.BUTTON_READING_KEY_PREFIX + "0", null)
+        );
+        Assertions.assertEquals("FULL", node.get(ApplicationSettingsPreferences.BUTTON_DECK_KEY_PREFIX + "0", null));
+        Assertions.assertEquals("daily", node.get(ApplicationSettingsPreferences.BUTTON_READING_KEY_PREFIX + "1", null));
+        Assertions.assertEquals(
+                "MAJOR_ARCANA",
+                node.get(ApplicationSettingsPreferences.BUTTON_DECK_KEY_PREFIX + "1", null)
+        );
+    }
+
+    @Test
+    void missingOrCorruptedReadingBindingsFallBackPerSlot() {
+        ApplicationSettingsPreferences preferences = new ApplicationSettingsPreferences(node);
+        Assertions.assertEquals(ReadingButtonBindings.defaults(), preferences.load().buttonBindings());
+
+        node.put(ApplicationSettingsPreferences.TYPING_FRAME_MILLIS_KEY, "65");
+        node.put(ApplicationSettingsPreferences.BUTTON_READING_KEY_PREFIX + "0", "three_card");
+        node.put(ApplicationSettingsPreferences.BUTTON_DECK_KEY_PREFIX + "0", " major_arcana ");
+        Assertions.assertEquals(
+                new ReadingButtonBinding(ReadingId.THREE_CARD, DeckKind.MAJOR_ARCANA),
+                preferences.load().buttonBindings().binding(0)
+        );
+        Assertions.assertEquals(65, preferences.load().typingFrameMillis());
+
+        node.put(ApplicationSettingsPreferences.BUTTON_READING_KEY_PREFIX + "0", "unknown");
+        node.put(ApplicationSettingsPreferences.BUTTON_DECK_KEY_PREFIX + "1", "not-a-deck");
+        node.put(ApplicationSettingsPreferences.BUTTON_READING_KEY_PREFIX + "2", "yes_no");
+        node.put(ApplicationSettingsPreferences.BUTTON_DECK_KEY_PREFIX + "2", "FULL");
+        ApplicationSettings loaded = preferences.load();
+        Assertions.assertEquals(ReadingButtonBindings.defaults(), loaded.buttonBindings());
+        Assertions.assertEquals(65, loaded.typingFrameMillis());
+
+        node.remove(ApplicationSettingsPreferences.BUTTON_DECK_KEY_PREFIX + "3");
+        Assertions.assertEquals(ReadingButtonBindings.defaults(), preferences.load().buttonBindings());
+    }
+
+    @Test
+    void applicationSettingsDoNotOverwriteReadingBindingsOfOtherStores() {
+        SoundSettingsPreferences soundPreferences = new SoundSettingsPreferences(node);
+        GraphicsSettingsPreferences graphicsPreferences = new GraphicsSettingsPreferences(node);
+        ApplicationSettingsPreferences applicationPreferences = new ApplicationSettingsPreferences(node);
+        ApplicationSettings application = ApplicationSettings
+            .defaults()
+            .withButtonBinding(3, new ReadingButtonBinding(ReadingId.DAILY, DeckKind.FULL));
+        SoundSettings sound = SoundSettings.defaults().withMuted(true);
+
+        applicationPreferences.save(application);
+        soundPreferences.save(sound);
+
+        Assertions.assertEquals(application, applicationPreferences.load());
+        Assertions.assertEquals(sound, soundPreferences.load());
+        graphicsPreferences.save(GraphicsSettings.defaults());
+        Assertions.assertEquals(application, applicationPreferences.load());
     }
 }

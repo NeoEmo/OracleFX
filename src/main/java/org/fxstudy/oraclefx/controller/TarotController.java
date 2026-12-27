@@ -30,7 +30,6 @@ import org.fxstudy.oraclefx.launcher.WindowModeApplier;
 import org.fxstudy.oraclefx.logic.model.deck.DeckKind;
 import org.fxstudy.oraclefx.logic.model.prediction.QuestionText;
 import org.fxstudy.oraclefx.logic.model.prediction.Reading;
-import org.fxstudy.oraclefx.logic.model.prediction.SpreadSize;
 import org.fxstudy.oraclefx.logic.service.content.OracleTextService;
 import org.fxstudy.oraclefx.logic.service.export.ReadingExportWriter;
 import org.fxstudy.oraclefx.logic.service.export.ReadingTextFormatter;
@@ -44,6 +43,8 @@ import org.fxstudy.oraclefx.logic.service.settings.GraphicsSettings;
 import org.fxstudy.oraclefx.logic.service.settings.KeyBindings;
 import org.fxstudy.oraclefx.logic.service.settings.MusicTheme;
 import org.fxstudy.oraclefx.logic.service.settings.OracleVariant;
+import org.fxstudy.oraclefx.logic.service.settings.ReadingButtonBinding;
+import org.fxstudy.oraclefx.logic.service.settings.ReadingButtonBindings;
 import org.fxstudy.oraclefx.logic.service.settings.SoundSettings;
 import org.fxstudy.oraclefx.logic.service.settings.WindowMode;
 import org.fxstudy.oraclefx.ui.OracleSpeechBubble;
@@ -466,6 +467,18 @@ public class TarotController implements AppMenuActions, SettingsWindowActions, R
     }
 
     @Override
+    public void onReadingButtonBindingChanged(int slotIndex, ReadingButtonBinding binding) {
+        Objects.requireNonNull(binding, "binding");
+        ApplicationSettings updatedSettings = applicationSettings.withButtonBinding(slotIndex, binding);
+        if (updatedSettings.equals(applicationSettings)) {
+            return;
+        }
+        applicationSettings = updatedSettings;
+        dependencies.applicationPreferences().save(applicationSettings);
+        refreshReadingButtonLabels();
+    }
+
+    @Override
     public void onKeyBindingsChanged(KeyBindings updatedKeyBindings) {
         Objects.requireNonNull(updatedKeyBindings, "updatedKeyBindings");
         keyBindings = updatedKeyBindings;
@@ -717,10 +730,7 @@ public class TarotController implements AppMenuActions, SettingsWindowActions, R
     }
 
     private void refreshInterfaceTexts() {
-        fullDeckOneButton.setText(messages.fullDeckOneLabel());
-        majorArcanaOneButton.setText(messages.majorArcanaOneLabel());
-        fullDeckThreeButton.setText(messages.fullDeckThreeLabel());
-        majorArcanaThreeButton.setText(messages.majorArcanaThreeLabel());
+        refreshReadingButtonLabels();
         resetDeckButton.setText(messages.resetDeckLabel());
         if (copyPredictionButton != null) {
             copyPredictionButton.setText(messages.predictionCopyLabel());
@@ -737,6 +747,16 @@ public class TarotController implements AppMenuActions, SettingsWindowActions, R
             historyWindow.refresh(messages);
         }
         refreshQuestionPrompt();
+        refreshMagicOverlay();
+    }
+
+    private void refreshReadingButtonLabels() {
+        ReadingButtonBindings bindings = applicationSettings.buttonBindings();
+        Button[] readingButtons =
+                {fullDeckOneButton, majorArcanaOneButton, fullDeckThreeButton, majorArcanaThreeButton};
+        for (int slotIndex = 0; slotIndex < readingButtons.length; slotIndex++) {
+            readingButtons[slotIndex].setText(messages.readingButtonLabel(bindings.binding(slotIndex)));
+        }
         refreshMagicOverlay();
     }
 
@@ -899,26 +919,27 @@ public class TarotController implements AppMenuActions, SettingsWindowActions, R
 
     @FXML
     protected void pressFullOne() {
-        dependencies.soundEffects().playUiClick();
-        readingFlow.launchSpread(DeckKind.FULL, SpreadSize.ONE);
+        pressReadingSlot(0);
     }
 
     @FXML
     protected void pressMajorArcanaOne() {
-        dependencies.soundEffects().playUiClick();
-        readingFlow.launchSpread(DeckKind.MAJOR_ARCANA, SpreadSize.ONE);
+        pressReadingSlot(1);
     }
 
     @FXML
     protected void pressFullThree() {
-        dependencies.soundEffects().playUiClick();
-        readingFlow.launchSpread(DeckKind.FULL, SpreadSize.THREE);
+        pressReadingSlot(2);
     }
 
     @FXML
     protected void pressMajorArcanaThree() {
+        pressReadingSlot(3);
+    }
+
+    private void pressReadingSlot(int slotIndex) {
         dependencies.soundEffects().playUiClick();
-        readingFlow.launchSpread(DeckKind.MAJOR_ARCANA, SpreadSize.THREE);
+        readingFlow.launchReading(applicationSettings.buttonBindings().binding(slotIndex));
     }
 
     @FXML

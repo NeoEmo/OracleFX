@@ -35,6 +35,7 @@ import org.fxstudy.oraclefx.logic.service.content.OracleTextService;
 import org.fxstudy.oraclefx.logic.service.game.TarotService;
 import org.fxstudy.oraclefx.logic.service.i18n.InterfaceLanguage;
 import org.fxstudy.oraclefx.logic.service.i18n.Messages;
+import org.fxstudy.oraclefx.logic.service.settings.ApplicationSettings;
 import org.fxstudy.oraclefx.logic.service.settings.GraphicsSettingsPreferences;
 import org.fxstudy.oraclefx.logic.service.settings.InterfaceLanguagePreferences;
 import org.fxstudy.oraclefx.logic.service.settings.KeyBindingAction;
@@ -71,6 +72,9 @@ public final class UiSmokeRunner {
         Thread.setDefaultUncaughtExceptionHandler((thread, uncaughtError) -> FxDriver.recordUncaughtError(uncaughtError));
         AtomicReference<Exception> failure = new AtomicReference<>();
         UiSmokeContext context = UiSmokeContext.open(outputDirectory);
+        context
+            .applicationPreferences()
+            .save(ApplicationSettings.defaults().withTypingFrameMillis(ApplicationSettings.MIN_TYPING_FRAME_MILLIS));
         CountDownLatch startupCompleted = new CountDownLatch(1);
         Exception scenarioFailure = null;
         try {
@@ -111,9 +115,21 @@ public final class UiSmokeRunner {
                 loader.setControllerFactory(controllerType -> {
                     if (controllerType == TarotController.class) {
                         TarotService tarotService = new TarotService(new Random(ScenarioSupport.RANDOM_SEED));
-                        TarotControllerDependencies dependencies = new TarotControllerDependencies(context.languagePreferences(), context.soundPreferences(), context.keyBindingsPreferences(), context.graphicsPreferences(), tarotService, ScenarioSupport.deterministicOracleService(), ScenarioSupport.TYPING_FRAME_MILLIS, context.linkOpenerRecorder(), context.linkOpenerRecorder(), context.soundEffects(), context.musicEngine(), () -> context
-                            .exitRequests()
-                            .incrementAndGet());
+                        TarotControllerDependencies dependencies = new TarotControllerDependencies(
+                                context.languagePreferences(),
+                                context.soundPreferences(),
+                                context.keyBindingsPreferences(),
+                                context.graphicsPreferences(),
+                                tarotService,
+                                ScenarioSupport.deterministicOracleService(),
+                                ScenarioSupport.TYPING_FRAME_MILLIS,
+                                context.linkOpenerRecorder(),
+                                context.linkOpenerRecorder(),
+                                context.soundEffects(),
+                                context.musicEngine(),
+                                () -> context.exitRequests().incrementAndGet(),
+                                context.applicationPreferences()
+                        );
                         return new TarotController(dependencies);
                     }
                     throw new IllegalStateException("Неожиданный контроллер FXML: " + controllerType.getName());
@@ -254,6 +270,8 @@ public final class UiSmokeRunner {
                 ScenarioSupport.preferenceValues(realPreferences, realKeyBindingPreferenceKeys),
                 "реальные настройки клавиш не изменены"
         );
+
+        StartupMenuSettingsScenario.runReadingButtons(fixture);
 
         GraphicsParticlesScenario.run(fixture);
         UiSmokeAssert.assertEquals(
