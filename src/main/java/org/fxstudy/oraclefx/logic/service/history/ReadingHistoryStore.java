@@ -19,6 +19,7 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import org.fxstudy.oraclefx.logic.model.deck.DeckKind;
+import org.fxstudy.oraclefx.logic.model.prediction.ReadingId;
 import org.fxstudy.oraclefx.logic.model.prediction.SpreadSize;
 import org.fxstudy.oraclefx.logic.model.prediction.VariantIndices;
 import org.fxstudy.oraclefx.logic.service.i18n.InterfaceLanguage;
@@ -42,6 +43,7 @@ public final class ReadingHistoryStore {
     private static final String VARIANT_INDICES_FIELD = "variantIndices";
     private static final String PREDICTION_FIELD = "prediction";
     private static final String SNAPSHOT_LANGUAGE_FIELD = "snapshotLanguage";
+    private static final String READING_ID_FIELD = "readingId";
     private static final String TEMP_FILE_PREFIX = "history-";
     private static final String TEMP_FILE_SUFFIX = ".tmp";
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create();
@@ -131,6 +133,7 @@ public final class ReadingHistoryStore {
         VariantIndices variantIndices = new VariantIndices(intList(object, VARIANT_INDICES_FIELD));
         String prediction = requireString(object, PREDICTION_FIELD);
         InterfaceLanguage snapshotLanguage = InterfaceLanguage.valueOf(requireString(object, SNAPSHOT_LANGUAGE_FIELD));
+        Optional<ReadingId> readingId = optionalReadingId(object);
         return new ReadingHistoryEntry(
                 timestamp,
                 kind,
@@ -140,8 +143,17 @@ public final class ReadingHistoryStore {
                 cardIds,
                 variantIndices,
                 prediction,
-                snapshotLanguage
+                snapshotLanguage,
+                readingId
         );
+    }
+
+    private static Optional<ReadingId> optionalReadingId(JsonObject object) {
+        Optional<String> storedCode = optionalString(object, READING_ID_FIELD);
+        if (storedCode.isEmpty()) {
+            return Optional.empty();
+        }
+        return Optional.of(ReadingId.fromCode(storedCode.get()));
     }
 
     private static String serialize(List<ReadingHistoryEntry> entries) {
@@ -163,6 +175,11 @@ public final class ReadingHistoryStore {
             object.add(VARIANT_INDICES_FIELD, intArray(entry.variantIndices().indices()));
             object.addProperty(PREDICTION_FIELD, entry.predictionSnapshot());
             object.addProperty(SNAPSHOT_LANGUAGE_FIELD, entry.snapshotLanguage().name());
+            if (entry.readingId().isPresent()) {
+                object.addProperty(READING_ID_FIELD, entry.readingId().get().code());
+            } else {
+                object.add(READING_ID_FIELD, JsonNull.INSTANCE);
+            }
             entriesArray.add(object);
         }
         root.add(ENTRIES_FIELD, entriesArray);

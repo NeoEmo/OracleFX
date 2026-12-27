@@ -29,6 +29,12 @@ public final class ReadingRegistry {
                     3,
                     List.of(DeckKind.FULL, DeckKind.MAJOR_ARCANA),
                     ReadingContentSource.JSON_FIXTURES
+            ),
+            new ReadingDefinition(
+                    ReadingId.YES_NO,
+                    3,
+                    List.of(DeckKind.FULL, DeckKind.MAJOR_ARCANA),
+                    ReadingContentSource.EMBEDDED_H2
             )
     ));
     private final List<ReadingDefinition> definitions;

@@ -14,6 +14,7 @@ import java.util.stream.Collectors;
 import org.fxstudy.oraclefx.logic.model.card.Card;
 import org.fxstudy.oraclefx.logic.model.deck.DeckKind;
 import org.fxstudy.oraclefx.logic.model.prediction.Reading;
+import org.fxstudy.oraclefx.logic.model.prediction.ReadingId;
 import org.fxstudy.oraclefx.logic.model.prediction.SpreadSize;
 import org.fxstudy.oraclefx.logic.service.game.TarotService;
 import org.fxstudy.oraclefx.logic.service.i18n.InterfaceLanguage;
@@ -142,12 +143,28 @@ public final class ReadingHistoryService {
             Reading reading,
             InterfaceLanguage snapshotLanguage
     ) {
+        return recordCompletedReading(kind, deckKind, spreadSize, question, reading, snapshotLanguage, Optional.empty());
+    }
+
+    /**
+     * Создаёт запись завершённого гадания с идентификатором гадания из реестра.
+     */
+    public synchronized ReadingHistoryEntry recordCompletedReading(
+            ReadingKind kind,
+            DeckKind deckKind,
+            SpreadSize spreadSize,
+            Optional<String> question,
+            Reading reading,
+            InterfaceLanguage snapshotLanguage,
+            Optional<ReadingId> readingId
+    ) {
         Objects.requireNonNull(kind, "kind");
         Objects.requireNonNull(deckKind, "deckKind");
         Objects.requireNonNull(spreadSize, "spreadSize");
         Objects.requireNonNull(question, "question");
         Objects.requireNonNull(reading, "reading");
         Objects.requireNonNull(snapshotLanguage, "snapshotLanguage");
+        Objects.requireNonNull(readingId, "readingId");
         List<Integer> cardIds = reading.cards().stream().map(Card::id).toList();
         ReadingHistoryEntry entry = new ReadingHistoryEntry(
                 Instant.now(clock),
@@ -158,7 +175,8 @@ public final class ReadingHistoryService {
                 cardIds,
                 reading.variantIndices(),
                 reading.prediction(),
-                snapshotLanguage
+                snapshotLanguage,
+                readingId
         );
         add(entry);
         return entry;
@@ -179,6 +197,7 @@ public final class ReadingHistoryService {
         Objects.requireNonNull(messages, "messages");
         try {
             Reading restored = tarotService.restoreReading(
+                    entry.readingId(),
                     entry.deckKind(),
                     entry.spreadSize(),
                     entry.question(),

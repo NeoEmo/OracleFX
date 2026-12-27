@@ -212,6 +212,12 @@ public final class Messages {
         return String.format(bundle.getString("history.entry.spread"), deckName(deckKind), spreadSizeLabel(spreadSize));
     }
 
+    public String historyReadingTitle(ReadingId readingId, DeckKind deckKind) {
+        Objects.requireNonNull(readingId, "readingId");
+        Objects.requireNonNull(deckKind, "deckKind");
+        return String.format(bundle.getString("history.entry.reading"), readingName(readingId), deckName(deckKind));
+    }
+
     public String clearHistoryLabel() {
         return text("settings.history.clear");
     }

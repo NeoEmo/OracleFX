@@ -6,6 +6,7 @@ import java.util.Objects;
 import java.util.Optional;
 import org.fxstudy.oraclefx.logic.model.deck.DeckKind;
 import org.fxstudy.oraclefx.logic.model.prediction.QuestionText;
+import org.fxstudy.oraclefx.logic.model.prediction.ReadingId;
 import org.fxstudy.oraclefx.logic.model.prediction.SpreadSize;
 import org.fxstudy.oraclefx.logic.model.prediction.VariantIndices;
 import org.fxstudy.oraclefx.logic.service.i18n.InterfaceLanguage;
@@ -23,10 +24,36 @@ public record ReadingHistoryEntry(
         List<Integer> cardIds,
         VariantIndices variantIndices,
         String predictionSnapshot,
-        InterfaceLanguage snapshotLanguage
+        InterfaceLanguage snapshotLanguage,
+        Optional<ReadingId> readingId
 ) {
     public static final int FIRST_CARD_ID = 0;
     public static final int LAST_CARD_ID = 77;
+
+    public ReadingHistoryEntry(
+            Instant timestamp,
+            ReadingKind kind,
+            DeckKind deckKind,
+            SpreadSize spreadSize,
+            Optional<String> question,
+            List<Integer> cardIds,
+            VariantIndices variantIndices,
+            String predictionSnapshot,
+            InterfaceLanguage snapshotLanguage
+    ) {
+        this(
+                timestamp,
+                kind,
+                deckKind,
+                spreadSize,
+                question,
+                cardIds,
+                variantIndices,
+                predictionSnapshot,
+                snapshotLanguage,
+                Optional.empty()
+        );
+    }
 
     public ReadingHistoryEntry {
         Objects.requireNonNull(timestamp, "timestamp");
@@ -59,5 +86,14 @@ public record ReadingHistoryEntry(
             throw new IllegalArgumentException("Снимок предсказания не должен быть пустым");
         }
         Objects.requireNonNull(snapshotLanguage, "snapshotLanguage");
+        readingId = Objects.requireNonNull(readingId, "readingId");
+        if (readingId.filter(ReadingId.YES_NO::equals).isPresent()) {
+            if (kind != ReadingKind.SPREAD || spreadSize != SpreadSize.THREE || question.isPresent()) {
+                throw new IllegalArgumentException("Запись «Да или Нет» должна быть раскладом из трёх карт без вопроса");
+            }
+            if (cardIds.size() != 3) {
+                throw new IllegalArgumentException("Запись «Да или Нет» должна содержать три карты");
+            }
+        }
     }
 }

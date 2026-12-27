@@ -9,6 +9,7 @@ import org.fxstudy.oraclefx.logic.model.deck.DeckKind;
 import org.fxstudy.oraclefx.logic.model.deck.TarotDeck;
 import org.fxstudy.oraclefx.logic.model.prediction.QuestionText;
 import org.fxstudy.oraclefx.logic.model.prediction.Reading;
+import org.fxstudy.oraclefx.logic.model.prediction.ReadingId;
 
 /**
  * Интерактивный ход расклада или вопроса: карты вытягиваются по одной на клик,
@@ -19,6 +20,7 @@ public final class SpreadSession {
     private final DeckKind deckKind;
     private final int totalPositions;
     private final Optional<QuestionText> question;
+    private final Optional<ReadingId> readingId;
     private final boolean hasAutoShuffled;
     private final List<Card> drawnCards = new ArrayList<>();
     private ReadingComposer readingComposer;
@@ -32,8 +34,21 @@ public final class SpreadSession {
             boolean hasAutoShuffled,
             ReadingComposer readingComposer
     ) {
+        this(deck, deckKind, totalPositions, question, Optional.empty(), hasAutoShuffled, readingComposer);
+    }
+
+    public SpreadSession(
+            TarotDeck deck,
+            DeckKind deckKind,
+            int totalPositions,
+            Optional<QuestionText> question,
+            Optional<ReadingId> readingId,
+            boolean hasAutoShuffled,
+            ReadingComposer readingComposer
+    ) {
         this.deck = Objects.requireNonNull(deck, "deck");
         this.deckKind = Objects.requireNonNull(deckKind, "deckKind");
+        this.readingId = Objects.requireNonNull(readingId, "readingId");
         this.readingComposer = Objects.requireNonNull(readingComposer, "readingComposer");
         if (totalPositions <= 0) {
             throw new IllegalArgumentException("Число позиций расклада должно быть положительным: " + totalPositions);
@@ -90,6 +105,10 @@ public final class SpreadSession {
 
     public Optional<String> question() {
         return question.map(QuestionText::text);
+    }
+
+    public Optional<ReadingId> readingId() {
+        return readingId;
     }
 
     public boolean hasCompletedReading() {

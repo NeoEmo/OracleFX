@@ -14,8 +14,10 @@ import org.fxstudy.oraclefx.logic.model.prediction.OracleTextVariants;
 import org.fxstudy.oraclefx.logic.model.prediction.QuestionText;
 import org.fxstudy.oraclefx.logic.model.prediction.Reading;
 import org.fxstudy.oraclefx.logic.model.prediction.ReadingDefinition;
+import org.fxstudy.oraclefx.logic.model.prediction.ReadingId;
 import org.fxstudy.oraclefx.logic.model.prediction.SpreadPosition;
 import org.fxstudy.oraclefx.logic.model.prediction.SpreadSize;
+import org.fxstudy.oraclefx.logic.model.prediction.YesNoLabels;
 import org.fxstudy.oraclefx.logic.model.spread.SpreadSession;
 import org.fxstudy.oraclefx.logic.service.audio.SoundEffects;
 import org.fxstudy.oraclefx.logic.service.content.OracleTextService;
@@ -53,6 +55,7 @@ final class ReadingFlowCoordinator {
     private final OracleTextService oracleTextService;
     private final ReadingHistoryService historyService;
     private final Map<Integer, SpreadPosition> positionBySlot = new LinkedHashMap<>();
+    private final Map<Integer, Integer> yesNoPositionBySlot = new LinkedHashMap<>();
     private Messages messages;
     private DeckKind activeDeck = DeckKind.FULL;
     private SpreadSession currentSession;
@@ -165,7 +168,7 @@ final class ReadingFlowCoordinator {
         SpreadSession session = tarotService.startReading(binding.readingId(), deckKind);
         currentSession = session;
         actions.refreshDeckCounter(activeDeck);
-        SpeechPart firstPrompt = selectFirstPrompt(definition.cardCount());
+        SpeechPart firstPrompt = selectFirstPrompt(binding.readingId(), definition.cardCount());
         presentSession(session, definition.cardCount(), firstPrompt);
     }
 
@@ -245,6 +248,7 @@ final class ReadingFlowCoordinator {
         pendingCardReveal = null;
         isQuestionPromptAccepted = false;
         positionBySlot.clear();
+        yesNoPositionBySlot.clear();
         currentSpeech = List.of();
         if (tarot != null) {
             tarot.clear();
@@ -346,6 +350,19 @@ final class ReadingFlowCoordinator {
                     oracleTextService.positionLabel(messages.language(), entry.getValue())
             );
         }
+        for (Map.Entry<Integer, Integer> entry : yesNoPositionBySlot.entrySet()) {
+            tarot.updatePositionLabel(entry.getKey(), yesNoPositionLabel(messages.language(), entry.getValue()));
+        }
+    }
+
+    private String yesNoPositionLabel(InterfaceLanguage language, int positionIndex) {
+        YesNoLabels labels = tarotService.yesNoLabels(language);
+        return switch (positionIndex) {
+            case 0 -> labels.yes();
+            case 1 -> labels.no();
+            case 2 -> labels.recommendation();
+            default -> throw new IllegalArgumentException("Неизвестная позиция «Да или Нет»: " + positionIndex);
+        };
     }
 
     private void onChatTypingTick() {
@@ -423,13 +440,18 @@ final class ReadingFlowCoordinator {
             speechBubble.hideImmediately();
             currentSpeech = List.of();
             blipSpeaker.reset();
+        } else if (isYesNo(session)) {
+            startOracleSpeech(List.of(pickSpeechPart(SpeechKind.DRAW_PROMPT, null)));
         } else {
             SpreadPosition nextPosition = SpreadPosition.byIndex(session.nextPositionIndex());
             startOracleSpeech(List.of(pickSpeechPart(SpeechKind.POSITION_PROMPT, nextPosition)));
         }
     }
 
-    private SpeechPart selectFirstPrompt(int cardCount) {
+    private SpeechPart selectFirstPrompt(ReadingId readingId, int cardCount) {
+        if (readingId == ReadingId.YES_NO) {
+            return pickSpeechPart(SpeechKind.DRAW_PROMPT, null);
+        }
         return cardCount > SpreadSize.ONE.count()
                 ? pickSpeechPart(SpeechKind.POSITION_PROMPT, SpreadPosition.PAST)
                 : pickSpeechPart(SpeechKind.DRAW_PROMPT, null);
@@ -468,6 +490,7 @@ final class ReadingFlowCoordinator {
         currentSession = null;
         pendingCardReveal = null;
         positionBySlot.clear();
+        yesNoPositionBySlot.clear();
         soundEffects.stopCardShuffle();
         chatTypewriter.clear();
         speechBubble.hideImmediately();
@@ -488,7 +511,10 @@ final class ReadingFlowCoordinator {
         }
         if (tarot != null) {
             tarot.finishReveal();
-            if (session.totalPositions() == SpreadSize.THREE.count()) {
+            if (isYesNo(session)) {
+                yesNoPositionBySlot.put(slotIndex, positionIndex);
+                tarot.showPositionLabel(slotIndex, yesNoPositionLabel(messages.language(), positionIndex));
+            } else if (session.totalPositions() == SpreadSize.THREE.count()) {
                 SpreadPosition position = SpreadPosition.byIndex(positionIndex);
                 positionBySlot.put(slotIndex, position);
                 tarot.showPositionLabel(slotIndex, oracleTextService.positionLabel(messages.language(), position));
@@ -521,7 +547,8 @@ final class ReadingFlowCoordinator {
                     spreadSize,
                     session.question(),
                     reading,
-                    messages.language()
+                    messages.language(),
+                    session.readingId()
             );
         } catch (RuntimeException ignored) {
             // Ошибка сохранения истории не должна прерывать завершённое гадание.
@@ -551,6 +578,10 @@ final class ReadingFlowCoordinator {
         String cardName = tarotService.cardName(drawnCard);
         String namePrefix = pendingReveal.positionIndex() == SpreadPosition.PAST.index() ? "" : CARDS_TEXT_SEPARATOR;
         cardTypewriter.append(namePrefix + cardName, () -> markNameFinished(pendingReveal));
+    }
+
+    private static boolean isYesNo(SpreadSession session) {
+        return session.readingId().filter(ReadingId.YES_NO::equals).isPresent();
     }
 
     private boolean isStaleInteraction(SpreadSession session, long sessionGeneration) {
