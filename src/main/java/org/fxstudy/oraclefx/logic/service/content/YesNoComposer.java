@@ -5,7 +5,7 @@ import java.util.Objects;
 import java.util.stream.Collectors;
 import org.fxstudy.oraclefx.logic.model.prediction.YesNoCardMeaning;
 import org.fxstudy.oraclefx.logic.model.prediction.YesNoComposition;
-import org.fxstudy.oraclefx.logic.model.prediction.YesNoContent;
+import org.fxstudy.oraclefx.logic.model.prediction.YesNoPosition;
 import org.fxstudy.oraclefx.logic.model.prediction.YesNoVerdict;
 import org.fxstudy.oraclefx.logic.model.prediction.YesNoVerdictTemplate;
 
@@ -17,7 +17,7 @@ import org.fxstudy.oraclefx.logic.model.prediction.YesNoVerdictTemplate;
  * позволяет проверять уникальность композиции на всём пространстве троек.
  */
 public final class YesNoComposer {
-    public static final int CARD_COUNT = 3;
+    public static final int CARD_COUNT = YesNoPosition.COUNT;
     private static final String BLOCK_SEPARATOR = "\n\n";
     private static final String FRAGMENT_SEPARATOR = " ";
     private static final String BLOCK_LINE_SEPARATOR = "\n";
@@ -37,8 +37,8 @@ public final class YesNoComposer {
         int polaritySum = meanings.stream().mapToInt(YesNoCardMeaning::polarity).sum();
         YesNoVerdict verdict = YesNoVerdict.fromPolaritySum(polaritySum);
         YesNoVerdictTemplate template = content.template(verdict);
-        String yesText = meanings.get(0).yesVariants().get(variantIndex);
-        String noText = meanings.get(1).noVariants().get(variantIndex);
+        String yesText = meanings.get(YesNoPosition.YES.index()).yesVariants().get(variantIndex);
+        String noText = meanings.get(YesNoPosition.NO.index()).noVariants().get(variantIndex);
         String recommendationFragments = meanings
             .stream()
             .map(meaning -> meaning.recommendationVariants().get(variantIndex))

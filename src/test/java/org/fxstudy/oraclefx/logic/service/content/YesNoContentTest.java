@@ -10,12 +10,11 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import org.fxstudy.oraclefx.logic.model.prediction.YesNoCardMeaning;
-import org.fxstudy.oraclefx.logic.model.prediction.YesNoContent;
 import org.fxstudy.oraclefx.logic.model.prediction.YesNoLabels;
-import org.fxstudy.oraclefx.logic.model.prediction.YesNoSeed;
 import org.fxstudy.oraclefx.logic.model.prediction.YesNoVerdict;
 import org.fxstudy.oraclefx.logic.model.prediction.YesNoVerdictTemplate;
 import org.fxstudy.oraclefx.logic.service.i18n.InterfaceLanguage;
@@ -31,7 +30,7 @@ class YesNoContentTest {
         YesNoSeed seed = YesNoSeedLoader.loadStandard();
 
         Assertions.assertEquals(YesNoSeedLoader.SUPPORTED_SCHEMA_VERSION, seed.schemaVersion());
-        Assertions.assertEquals(1, seed.contentVersion());
+        Assertions.assertEquals(2, seed.contentVersion());
         Assertions.assertEquals(Set.of(InterfaceLanguage.RU, InterfaceLanguage.EN), seed.languages().keySet());
         for (InterfaceLanguage language : InterfaceLanguage.values()) {
             YesNoContent content = seed.content(language);
@@ -190,6 +189,18 @@ class YesNoContentTest {
                 "Без фрагментов"
         ));
 
+        Assertions.assertThrows(IllegalArgumentException.class, () -> new YesNoCardMeaning(
+                0,
+                0,
+                List.of(
+                        "Карта «0. ШУТ» поддерживает «да»: один и тот же смысл.",
+                        "Карта «0. ШУТ» склоняется к «да»: один и тот же смысл.",
+                        "Карта «0. ШУТ» подаёт знак согласия: один и тот же смысл."
+                ),
+                List.of("a", "b", "c"),
+                List.of("a", "b", "c")
+        ));
+
         Map<Integer, YesNoCardMeaning> duplicateAcrossCards = new HashMap<>(standard.cardMeanings());
         YesNoCardMeaning first = duplicateAcrossCards.get(0);
         YesNoCardMeaning second = duplicateAcrossCards.get(1);
@@ -217,6 +228,21 @@ class YesNoContentTest {
     }
 
     @Test
+    void everyPositionHasThreeSubstantivelyDifferentVariants() {
+        YesNoSeed seed = YesNoSeedLoader.loadStandard();
+        for (InterfaceLanguage language : InterfaceLanguage.values()) {
+            for (YesNoCardMeaning meaning : seed.content(language).cardMeanings().values()) {
+                assertSubstantiveVariants(meaning.yesVariants(), language + " yes " + meaning.cardId());
+                assertSubstantiveVariants(meaning.noVariants(), language + " no " + meaning.cardId());
+                assertSubstantiveVariants(
+                        meaning.recommendationVariants(),
+                        language + " recommendation " + meaning.cardId()
+                );
+            }
+        }
+    }
+
+    @Test
     void representsAllVariantTextsWithoutCardNamePlaceholders() {
         YesNoSeed seed = YesNoSeedLoader.loadStandard();
         for (InterfaceLanguage language : InterfaceLanguage.values()) {
@@ -239,6 +265,25 @@ class YesNoContentTest {
             Assertions.assertNotNull(variant, description);
             Assertions.assertFalse(variant.isBlank(), description);
             Assertions.assertTrue(distinct.add(variant), description + " duplicate: " + variant);
+        }
+    }
+
+    private static void assertSubstantiveVariants(List<String> variants, String description) {
+        assertVariants(variants, description);
+        Set<String> cores = new HashSet<>();
+        for (String variant : variants) {
+            int separatorIndex = variant.indexOf(':');
+            Assertions.assertTrue(separatorIndex > 0, description + ": нет префикса перед содержанием: " + variant);
+            String core = variant
+                .substring(separatorIndex + 1)
+                .strip()
+                .replaceAll("\\s+", " ")
+                .toLowerCase(Locale.ROOT);
+            Assertions.assertFalse(core.isBlank(), description + ": пустое содержание варианта");
+            Assertions.assertTrue(
+                    cores.add(core),
+                    description + ": варианты отличаются только префиксом, общее содержание: " + core
+            );
         }
     }
 

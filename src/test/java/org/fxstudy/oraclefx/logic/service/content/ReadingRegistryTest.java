@@ -4,7 +4,6 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import org.fxstudy.oraclefx.logic.model.deck.DeckKind;
-import org.fxstudy.oraclefx.logic.model.prediction.ReadingContentSource;
 import org.fxstudy.oraclefx.logic.model.prediction.ReadingDefinition;
 import org.fxstudy.oraclefx.logic.model.prediction.ReadingId;
 import org.junit.jupiter.api.Assertions;
@@ -21,32 +20,27 @@ class ReadingRegistryTest {
         );
 
         ReadingDefinition daily = registry.require(ReadingId.DAILY);
-        Assertions.assertEquals("daily", daily.id().code());
+        Assertions.assertEquals("daily", daily.readingId().code());
         Assertions.assertEquals(1, daily.cardCount());
         Assertions.assertEquals(List.of(DeckKind.FULL, DeckKind.MAJOR_ARCANA), daily.supportedDecks());
-        Assertions.assertEquals(ReadingContentSource.JSON_FIXTURES, daily.contentSource());
-        Assertions.assertTrue(daily.supports(DeckKind.FULL));
-        Assertions.assertTrue(daily.supports(DeckKind.MAJOR_ARCANA));
+        Assertions.assertTrue(daily.isDeckSupported(DeckKind.FULL));
+        Assertions.assertTrue(daily.isDeckSupported(DeckKind.MAJOR_ARCANA));
 
         ReadingDefinition threeCard = registry.require(ReadingId.THREE_CARD);
-        Assertions.assertEquals("three_card", threeCard.id().code());
+        Assertions.assertEquals("three_card", threeCard.readingId().code());
         Assertions.assertEquals(3, threeCard.cardCount());
         Assertions.assertEquals(List.of(DeckKind.FULL, DeckKind.MAJOR_ARCANA), threeCard.supportedDecks());
-        Assertions.assertEquals(ReadingContentSource.JSON_FIXTURES, threeCard.contentSource());
 
         ReadingDefinition yesNo = registry.require(ReadingId.YES_NO);
-        Assertions.assertEquals("yes_no", yesNo.id().code());
+        Assertions.assertEquals("yes_no", yesNo.readingId().code());
         Assertions.assertEquals(3, yesNo.cardCount());
         Assertions.assertEquals(List.of(DeckKind.FULL, DeckKind.MAJOR_ARCANA), yesNo.supportedDecks());
-        Assertions.assertEquals(ReadingContentSource.EMBEDDED_H2, yesNo.contentSource());
-        Assertions.assertTrue(yesNo.supports(DeckKind.FULL));
-        Assertions.assertTrue(yesNo.supports(DeckKind.MAJOR_ARCANA));
+        Assertions.assertTrue(yesNo.isDeckSupported(DeckKind.FULL));
+        Assertions.assertTrue(yesNo.isDeckSupported(DeckKind.MAJOR_ARCANA));
 
         Assertions.assertEquals(ReadingId.DAILY, ReadingId.fromCode("daily"));
         Assertions.assertEquals(ReadingId.THREE_CARD, ReadingId.fromCode("three_card"));
         Assertions.assertEquals(ReadingId.YES_NO, ReadingId.fromCode("yes_no"));
-        Assertions.assertEquals(ReadingId.DAILY, registry.findIdByCode("daily").orElseThrow());
-        Assertions.assertEquals(ReadingId.YES_NO, registry.findIdByCode("yes_no").orElseThrow());
     }
 
     @Test
@@ -54,13 +48,13 @@ class ReadingRegistryTest {
         Set<String> codes = new HashSet<>();
         Set<String> nameKeys = new HashSet<>();
         Set<String> shortKeys = new HashSet<>();
-        for (ReadingId id : ReadingId.values()) {
-            Assertions.assertFalse(id.code().isBlank(), id.name());
-            Assertions.assertTrue(codes.add(id.code()), "дублируется код " + id.code());
-            Assertions.assertFalse(id.nameMessageKey().isBlank(), id.name());
-            Assertions.assertFalse(id.shortNameMessageKey().isBlank(), id.name());
-            Assertions.assertTrue(nameKeys.add(id.nameMessageKey()), id.name());
-            Assertions.assertTrue(shortKeys.add(id.shortNameMessageKey()), id.name());
+        for (ReadingId readingId : ReadingId.values()) {
+            Assertions.assertFalse(readingId.code().isBlank(), readingId.name());
+            Assertions.assertTrue(codes.add(readingId.code()), "дублируется код " + readingId.code());
+            Assertions.assertFalse(readingId.nameMessageKey().isBlank(), readingId.name());
+            Assertions.assertFalse(readingId.shortNameMessageKey().isBlank(), readingId.name());
+            Assertions.assertTrue(nameKeys.add(readingId.nameMessageKey()), readingId.name());
+            Assertions.assertTrue(shortKeys.add(readingId.shortNameMessageKey()), readingId.name());
         }
         Assertions.assertThrows(NullPointerException.class, () -> ReadingId.fromCode(null));
         Assertions.assertThrows(IllegalArgumentException.class, () -> ReadingId.fromCode("unknown"));
@@ -68,13 +62,12 @@ class ReadingRegistryTest {
 
     @Test
     void customRegistryValidatesCompatibilityAgainstItsDefinitions() {
-        ReadingRegistry onlyFullDaily = new ReadingRegistry(List.of(
-                new ReadingDefinition(ReadingId.DAILY, 1, List.of(DeckKind.FULL), ReadingContentSource.JSON_FIXTURES)
-        ));
+        ReadingRegistry onlyFullDaily =
+                new ReadingRegistry(List.of(new ReadingDefinition(ReadingId.DAILY, 1, List.of(DeckKind.FULL))));
 
         Assertions.assertEquals(List.of(DeckKind.FULL), onlyFullDaily.supportedDecks(ReadingId.DAILY));
-        Assertions.assertTrue(onlyFullDaily.supports(ReadingId.DAILY, DeckKind.FULL));
-        Assertions.assertFalse(onlyFullDaily.supports(ReadingId.DAILY, DeckKind.MAJOR_ARCANA));
+        Assertions.assertTrue(onlyFullDaily.isCompatible(ReadingId.DAILY, DeckKind.FULL));
+        Assertions.assertFalse(onlyFullDaily.isCompatible(ReadingId.DAILY, DeckKind.MAJOR_ARCANA));
         Assertions.assertDoesNotThrow(() -> onlyFullDaily.requireCompatible(ReadingId.DAILY, DeckKind.FULL));
         Assertions.assertThrows(IllegalArgumentException.class, () -> onlyFullDaily.requireCompatible(
                 ReadingId.DAILY,
@@ -88,8 +81,7 @@ class ReadingRegistryTest {
 
     @Test
     void registryRejectsInvalidDefinitions() {
-        ReadingDefinition daily =
-                new ReadingDefinition(ReadingId.DAILY, 1, List.of(DeckKind.FULL), ReadingContentSource.JSON_FIXTURES);
+        ReadingDefinition daily = new ReadingDefinition(ReadingId.DAILY, 1, List.of(DeckKind.FULL));
         Assertions.assertThrows(NullPointerException.class, () -> new ReadingRegistry(null));
         Assertions.assertThrows(IllegalArgumentException.class, () -> new ReadingRegistry(List.of()));
         Assertions.assertThrows(IllegalArgumentException.class, () -> new ReadingRegistry(List.of(daily, daily)));
@@ -97,30 +89,23 @@ class ReadingRegistryTest {
         Assertions.assertThrows(IllegalArgumentException.class, () -> new ReadingDefinition(
                 ReadingId.DAILY,
                 0,
-                List.of(DeckKind.FULL),
-                ReadingContentSource.JSON_FIXTURES
+                List.of(DeckKind.FULL)
         ));
         Assertions.assertThrows(IllegalArgumentException.class, () -> new ReadingDefinition(
                 ReadingId.DAILY,
                 1,
-                List.of(),
-                ReadingContentSource.JSON_FIXTURES
+                List.of()
         ));
         Assertions.assertThrows(IllegalArgumentException.class, () -> new ReadingDefinition(
                 ReadingId.DAILY,
                 1,
-                List.of(DeckKind.FULL, DeckKind.FULL),
-                ReadingContentSource.JSON_FIXTURES
+                List.of(DeckKind.FULL, DeckKind.FULL)
         ));
-        Assertions.assertThrows(NullPointerException.class, () -> new ReadingDefinition(
-                ReadingId.DAILY,
-                1,
-                List.of(DeckKind.FULL),
-                null
-        ));
+        Assertions.assertThrows(NullPointerException.class, () -> new ReadingDefinition(ReadingId.DAILY, 1, null));
+        Assertions.assertThrows(NullPointerException.class, () -> new ReadingDefinition(null, 1, List.of(DeckKind.FULL)));
     }
 
     private static List<ReadingId> ids(List<ReadingDefinition> definitions) {
-        return definitions.stream().map(ReadingDefinition::id).toList();
+        return definitions.stream().map(ReadingDefinition::readingId).toList();
     }
 }

@@ -1252,6 +1252,7 @@ public final class MagicKeyboardScenario {
                     .getVvalue() < 0.05),
                 FxDriver.SCENARIO_TIMEOUT_MS
         );
+        Thread.sleep(250);
         if (controlsMiddleUpScroll <= 0.0 || controlsMiddleUpScroll >= controlsBottomScroll - 0.001) {
             throw new IllegalStateException(
                     "Page Up прокрутил список управления не плавно: middle=" + controlsMiddleUpScroll + ", start=" + controlsBottomScroll

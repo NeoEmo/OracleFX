@@ -1,4 +1,4 @@
-package org.fxstudy.oraclefx.logic.model.prediction;
+package org.fxstudy.oraclefx.logic.service.content;
 
 import java.util.EnumMap;
 import java.util.Map;

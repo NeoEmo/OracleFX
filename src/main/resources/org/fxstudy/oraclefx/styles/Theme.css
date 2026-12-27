@@ -80,6 +80,12 @@
     -app-window-background-start: #120b2b;
     -app-window-background-mid: #0a0618;
     -app-window-background-end: #100928;
+    -app-lilac-text: #dcd0ff;
+    -app-panel-background: rgba(20, 11, 46, 0.78);
+    -app-popup-background-start: rgba(38, 20, 78, 0.98);
+    -app-popup-background-end: rgba(16, 9, 36, 0.98);
+    -app-shadow-soft: rgba(4, 2, 14, 0.5);
+    -app-shadow-popup: rgba(4, 2, 14, 0.65);
     -fx-background-color: linear-gradient(to bottom right, -app-window-background-start 0%, -app-window-background-mid 55%, -app-window-background-end 100%);
     -fx-font-family: "PT Serif", serif;
     -fx-font-size: 14px;
@@ -123,7 +129,7 @@
     -fx-border-radius: 16;
     -fx-border-width: 1;
     -fx-padding: 4;
-    -fx-effect: dropshadow(gaussian, rgba(4, 2, 14, 0.65), 18, 0.15, 0, 4),
+    -fx-effect: dropshadow(gaussian, -app-shadow-popup, 18, 0.15, 0, 4),
                 dropshadow(gaussian, -app-teal-panel-glow, 16, 0.2, 0, 0);
 }
 
@@ -164,7 +170,7 @@
     -fx-font-family: "PT Serif", serif;
     -fx-font-size: 13.5px;
     -fx-font-style: italic;
-    -fx-text-fill: #dcd0ff;
+    -fx-text-fill: -app-lilac-text;
     -fx-text-alignment: left;
     -fx-padding: 0;
     -fx-background-color: transparent;
@@ -345,7 +351,7 @@
     -fx-border-width: 0 0 1 0;
     -fx-border-radius: 0 0 20 20;
     -fx-padding: 8 22 8 22;
-    -fx-effect: dropshadow(gaussian, rgba(4, 2, 14, 0.5), 14, 0.15, 0, 3);
+    -fx-effect: dropshadow(gaussian, -app-shadow-soft, 14, 0.15, 0, 3);
 }
 
 .deck-counter {
@@ -407,7 +413,7 @@
     -fx-padding: 6;
     -fx-pref-width: 230;
     -fx-min-width: 210;
-    -fx-effect: dropshadow(gaussian, rgba(4, 2, 14, 0.65), 16, 0.18, 0, 4);
+    -fx-effect: dropshadow(gaussian, -app-shadow-popup, 16, 0.18, 0, 4);
 }
 
 .app-menu-item {
@@ -478,14 +484,14 @@
 }
 
 .user-name-setup-card {
-    -fx-background-color: rgba(20, 11, 46, 0.78);
+    -fx-background-color: -app-panel-background;
     -fx-background-radius: 14;
     -fx-border-color: -app-gold-border-soft;
     -fx-border-radius: 14;
     -fx-border-width: 1;
     -fx-padding: 20;
     -fx-spacing: 12;
-    -fx-effect: dropshadow(gaussian, rgba(4, 2, 14, 0.5), 14, 0.15, 0, 3);
+    -fx-effect: dropshadow(gaussian, -app-shadow-soft, 14, 0.15, 0, 3);
 }
 
 .user-name-setup-heading {
@@ -653,7 +659,7 @@
 }
 
 .settings-tabs .tab .tab-label {
-    -fx-text-fill: #dcd0ff;
+    -fx-text-fill: -app-lilac-text;
     -fx-font-family: "PT Serif", serif;
     -fx-font-size: 14px;
     -fx-font-weight: bold;
@@ -664,13 +670,13 @@
 }
 
 .settings-tabs .tab-content-area {
-    -fx-background-color: rgba(20, 11, 46, 0.78);
+    -fx-background-color: -app-panel-background;
     -fx-background-radius: 0 14 14 14;
     -fx-border-color: -app-gold-border-soft;
     -fx-border-radius: 0 14 14 14;
     -fx-border-width: 1;
     -fx-padding: 14 14 14 14;
-    -fx-effect: dropshadow(gaussian, rgba(4, 2, 14, 0.5), 14, 0.15, 0, 3);
+    -fx-effect: dropshadow(gaussian, -app-shadow-soft, 14, 0.15, 0, 3);
 }
 
 .settings-tab-scroll {
@@ -834,7 +840,7 @@
 }
 
 .settings-volume-caption {
-    -fx-text-fill: #dcd0ff;
+    -fx-text-fill: -app-lilac-text;
     -fx-font-family: "PT Serif", serif;
     -fx-font-size: 13px;
 }
@@ -883,7 +889,7 @@
 }
 
 .settings-reading-slot-label {
-    -fx-text-fill: #dcd0ff;
+    -fx-text-fill: -app-lilac-text;
     -fx-font-family: "PT Serif", serif;
     -fx-font-size: 13px;
 }
@@ -922,13 +928,13 @@
 }
 
 .combo-box-popup .list-view {
-    -fx-background-color: linear-gradient(to bottom, rgba(38, 20, 78, 0.98), rgba(16, 9, 36, 0.98));
+    -fx-background-color: linear-gradient(to bottom, -app-popup-background-start, -app-popup-background-end);
     -fx-background-radius: 10;
     -fx-border-color: -app-gold-menu-border-soft;
     -fx-border-radius: 10;
     -fx-border-width: 1;
     -fx-padding: 4;
-    -fx-effect: dropshadow(gaussian, rgba(4, 2, 14, 0.65), 16, 0.2, 0, 4);
+    -fx-effect: dropshadow(gaussian, -app-shadow-popup, 16, 0.2, 0, 4);
 }
 
 .combo-box-popup .list-view .list-cell {
@@ -1048,7 +1054,7 @@
     -fx-padding: 18 20 16 20;
     -fx-spacing: 12;
     -fx-max-width: 440;
-    -fx-effect: dropshadow(gaussian, rgba(4, 2, 14, 0.65), 18, 0.2, 0, 4);
+    -fx-effect: dropshadow(gaussian, -app-shadow-popup, 18, 0.2, 0, 4);
 }
 
 .keybinding-conflict-title {
@@ -1137,7 +1143,7 @@
     -fx-border-width: 1.2;
     -fx-padding: 18 20 16 20;
     -fx-spacing: 12;
-    -fx-effect: dropshadow(gaussian, rgba(4, 2, 14, 0.65), 18, 0.2, 0, 4);
+    -fx-effect: dropshadow(gaussian, -app-shadow-popup, 18, 0.2, 0, 4);
 }
 
 .settings-confirm-title {
@@ -1177,13 +1183,13 @@
 }
 
 .history-list-pane {
-    -fx-background-color: rgba(20, 11, 46, 0.78);
+    -fx-background-color: -app-panel-background;
     -fx-background-radius: 14;
     -fx-border-color: -app-gold-border-soft;
     -fx-border-radius: 14;
     -fx-border-width: 1;
     -fx-padding: 12;
-    -fx-effect: dropshadow(gaussian, rgba(4, 2, 14, 0.5), 14, 0.15, 0, 3);
+    -fx-effect: dropshadow(gaussian, -app-shadow-soft, 14, 0.15, 0, 3);
 }
 
 .history-list {
@@ -1226,13 +1232,13 @@
 }
 
 .history-details-pane {
-    -fx-background-color: rgba(20, 11, 46, 0.78);
+    -fx-background-color: -app-panel-background;
     -fx-background-radius: 14;
     -fx-border-color: -app-gold-border-soft;
     -fx-border-radius: 14;
     -fx-border-width: 1;
     -fx-padding: 4;
-    -fx-effect: dropshadow(gaussian, rgba(4, 2, 14, 0.5), 14, 0.15, 0, 3);
+    -fx-effect: dropshadow(gaussian, -app-shadow-soft, 14, 0.15, 0, 3);
 }
 
 .history-details {
@@ -1262,7 +1268,7 @@
     -fx-alignment: center;
     -fx-spacing: 10;
     -fx-padding: 30;
-    -fx-background-color: rgba(20, 11, 46, 0.78);
+    -fx-background-color: -app-panel-background;
     -fx-background-radius: 14;
     -fx-border-color: -app-gold-border-soft;
     -fx-border-radius: 14;

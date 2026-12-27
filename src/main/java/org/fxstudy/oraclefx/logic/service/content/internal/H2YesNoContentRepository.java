@@ -17,15 +17,15 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import org.fxstudy.oraclefx.logic.model.prediction.YesNoCardMeaning;
-import org.fxstudy.oraclefx.logic.model.prediction.YesNoContent;
 import org.fxstudy.oraclefx.logic.model.prediction.YesNoLabels;
-import org.fxstudy.oraclefx.logic.model.prediction.YesNoSeed;
 import org.fxstudy.oraclefx.logic.model.prediction.YesNoVerdict;
 import org.fxstudy.oraclefx.logic.model.prediction.YesNoVerdictTemplate;
+import org.fxstudy.oraclefx.logic.service.content.YesNoContent;
 import org.fxstudy.oraclefx.logic.service.content.YesNoContentRepository;
+import org.fxstudy.oraclefx.logic.service.content.YesNoSeed;
 import org.fxstudy.oraclefx.logic.service.content.YesNoSeedLoader;
-import org.fxstudy.oraclefx.logic.service.history.ReadingHistoryService;
 import org.fxstudy.oraclefx.logic.service.i18n.InterfaceLanguage;
+import org.fxstudy.oraclefx.logic.service.storage.ApplicationDataDirectory;
 
 /**
  * Реализация репозитория контента «Да или Нет» на встроенной файловой H2.
@@ -83,11 +83,7 @@ public final class H2YesNoContentRepository implements YesNoContentRepository {
     }
 
     public static Path defaultDatabaseFile() {
-        String override = System.getProperty(FILE_OVERRIDE_PROPERTY);
-        if (override != null && !override.isBlank()) {
-            return Path.of(override.trim());
-        }
-        return ReadingHistoryService.defaultFilePath().resolveSibling(DATABASE_FILE_NAME);
+        return ApplicationDataDirectory.resolveFile(FILE_OVERRIDE_PROPERTY, DATABASE_FILE_NAME);
     }
 
     @Override

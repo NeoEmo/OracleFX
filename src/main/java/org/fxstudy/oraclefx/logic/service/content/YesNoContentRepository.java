@@ -1,7 +1,6 @@
 package org.fxstudy.oraclefx.logic.service.content;
 
 import java.nio.file.Path;
-import org.fxstudy.oraclefx.logic.model.prediction.YesNoContent;
 import org.fxstudy.oraclefx.logic.service.content.internal.H2YesNoContentRepository;
 import org.fxstudy.oraclefx.logic.service.i18n.InterfaceLanguage;
 

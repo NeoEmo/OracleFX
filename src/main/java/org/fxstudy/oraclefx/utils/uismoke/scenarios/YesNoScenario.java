@@ -19,11 +19,11 @@ import org.fxstudy.oraclefx.controller.TarotController;
 import org.fxstudy.oraclefx.logic.model.deck.DeckKind;
 import org.fxstudy.oraclefx.logic.model.prediction.ReadingId;
 import org.fxstudy.oraclefx.logic.model.prediction.YesNoComposition;
-import org.fxstudy.oraclefx.logic.model.prediction.YesNoContent;
-import org.fxstudy.oraclefx.logic.model.prediction.YesNoSeed;
 import org.fxstudy.oraclefx.logic.service.content.ReadingRegistry;
 import org.fxstudy.oraclefx.logic.service.content.YesNoComposer;
+import org.fxstudy.oraclefx.logic.service.content.YesNoContent;
 import org.fxstudy.oraclefx.logic.service.content.YesNoContentRepository;
+import org.fxstudy.oraclefx.logic.service.content.YesNoSeed;
 import org.fxstudy.oraclefx.logic.service.content.YesNoSeedLoader;
 import org.fxstudy.oraclefx.logic.service.history.ReadingHistoryEntry;
 import org.fxstudy.oraclefx.logic.service.i18n.InterfaceLanguage;
@@ -362,7 +362,7 @@ public final class YesNoScenario {
                         .standard()
                         .definitions()
                         .stream()
-                        .map(definition -> definition.id())
+                        .map(definition -> definition.readingId())
                         .toList(),
                     readingCombo.getItems(),
                     "в настройках слота доступно гадание «Да или Нет»"

@@ -17,8 +17,6 @@ import javafx.scene.control.ContentDisplay;
 import javafx.scene.control.Label;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.control.Tooltip;
-import javafx.scene.input.MouseButton;
-import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.StackPane;
@@ -27,9 +25,7 @@ import javafx.scene.paint.Color;
 import javafx.scene.shape.SVGPath;
 import javafx.scene.shape.StrokeLineCap;
 import javafx.scene.shape.StrokeLineJoin;
-import javafx.stage.Modality;
 import javafx.stage.Stage;
-import javafx.stage.StageStyle;
 import javafx.stage.Window;
 import org.fxstudy.oraclefx.logic.service.game.TarotService;
 import org.fxstudy.oraclefx.logic.service.history.ReadingHistoryEntry;
@@ -94,7 +90,7 @@ public final class HistoryWindow {
     private final ReadingHistoryService historyService;
     private final TarotService tarotService;
     private final Supplier<KeyBindings> keyBindingsSupplier;
-    private final Stage stage;
+    private final TransparentModalWindow modalWindow;
     private final Scene scene;
     private final VBox root;
     private final Label headerLabel;
@@ -116,10 +112,6 @@ public final class HistoryWindow {
     private final List<Button> entryButtons = new ArrayList<>();
     private Messages messages;
     private ReadingHistoryEntry selectedEntry;
-    private boolean ownerInitialized;
-    private boolean positionInitialized;
-    private double dragOffsetX;
-    private double dragOffsetY;
     private Runnable onHidden = () -> {};
 
     HistoryWindow(
@@ -155,8 +147,6 @@ public final class HistoryWindow {
         headerBar.setAlignment(Pos.CENTER);
         StackPane.setAlignment(headerLabel, Pos.CENTER);
         StackPane.setAlignment(closeButton, Pos.TOP_RIGHT);
-        headerBar.setOnMousePressed(this::handleHeaderMousePressed);
-        headerBar.setOnMouseDragged(this::handleHeaderMouseDragged);
         entriesList = new VBox();
         entriesList.setId(LIST_ID);
         entriesList.getStyleClass().add(LIST_STYLE_CLASS);
@@ -227,44 +217,27 @@ public final class HistoryWindow {
         scene.setFill(Color.TRANSPARENT);
         AppCursors.applyDefaultCursor(scene);
         new KeyboardNavigationService(scene, keyBindingsSupplier, slotIndex -> false, this::focusTargets, this::handleBack, node -> false, event -> false);
-        stage = new Stage(StageStyle.TRANSPARENT);
-        stage.setScene(scene);
-        stage.setWidth(WINDOW_WIDTH);
-        stage.setHeight(WINDOW_HEIGHT);
-        stage.setMinWidth(MIN_WINDOW_WIDTH);
-        stage.setMinHeight(MIN_WINDOW_HEIGHT);
-        stage.setOnCloseRequest(event -> hide());
+        modalWindow = new TransparentModalWindow(scene, WINDOW_WIDTH, WINDOW_HEIGHT, MIN_WINDOW_WIDTH, MIN_WINDOW_HEIGHT, event -> hide());
+        modalWindow.installHeaderDrag(headerBar, closeButton);
         refresh(messages);
     }
 
     public void show(Window owner) {
         Objects.requireNonNull(owner, "owner");
-        if (!ownerInitialized) {
-            stage.initOwner(owner);
-            stage.initModality(Modality.WINDOW_MODAL);
-            ownerInitialized = true;
-        }
-        copyOwnerStylesheets(owner);
         selectedEntry = null;
         refresh(messages);
-        if (!stage.isShowing()) {
-            if (!positionInitialized) {
-                centerOnOwner(owner);
-                positionInitialized = true;
-            }
-            stage.show();
-            stage.toFront();
+        boolean wasShowing = modalWindow.isShowing();
+        modalWindow.show(owner);
+        if (!wasShowing) {
             root.applyCss();
             root.layout();
             focusInitialTarget();
-        } else {
-            stage.toFront();
         }
     }
 
     public void hide() {
-        if (stage.isShowing()) {
-            stage.hide();
+        if (modalWindow.isShowing()) {
+            modalWindow.hide();
             onHidden.run();
         }
     }
@@ -278,11 +251,11 @@ public final class HistoryWindow {
     }
 
     public boolean isShowing() {
-        return stage.isShowing();
+        return modalWindow.isShowing();
     }
 
     public Stage stage() {
-        return stage;
+        return modalWindow.stage();
     }
 
     public Scene scene() {
@@ -307,7 +280,7 @@ public final class HistoryWindow {
      */
     public void refresh(Messages messages) {
         this.messages = Objects.requireNonNull(messages, "messages");
-        stage.setTitle(messages.historyWindowTitle());
+        stage().setTitle(messages.historyWindowTitle());
         headerLabel.setText(messages.historyWindowTitle());
         closeButton.setAccessibleText(messages.historyCloseLabel());
         closeButton.setTooltip(new Tooltip(messages.historyCloseLabel()));
@@ -317,7 +290,7 @@ public final class HistoryWindow {
         predictionCaption.setText(messages.historyPredictionLabel());
         emptyLabel.setText(messages.historyEmptyLabel());
         rebuildEntries();
-        if (stage.isShowing()) {
+        if (modalWindow.isShowing()) {
             root.applyCss();
             root.layout();
         }
@@ -334,7 +307,7 @@ public final class HistoryWindow {
             entriesPane.setManaged(false);
             emptyPane.setVisible(true);
             emptyPane.setManaged(true);
-            if (stage.isShowing() && closeButton.getScene() != null) {
+            if (modalWindow.isShowing() && closeButton.getScene() != null) {
                 closeButton.requestFocus();
             }
             return;
@@ -363,7 +336,7 @@ public final class HistoryWindow {
             item
                 .focusedProperty()
                 .addListener((observable, wasFocused, isFocused) -> {
-                    if (isFocused && stage.isShowing() && entryButtons.contains(item)) {
+                    if (isFocused && modalWindow.isShowing() && entryButtons.contains(item)) {
                         selectEntry(entry, item);
                     }
                 });
@@ -455,7 +428,7 @@ public final class HistoryWindow {
         Button targetButton = entryButtons.get(targetIndex);
         targetButton.requestFocus();
         Platform.runLater(() -> {
-            if (stage.isShowing() && entryButtons.contains(targetButton)) {
+            if (modalWindow.isShowing() && entryButtons.contains(targetButton)) {
                 targetButton.requestFocus();
                 if (targetButton.getUserData() instanceof ReadingHistoryEntry entry) {
                     selectEntry(entry, targetButton);
@@ -478,46 +451,6 @@ public final class HistoryWindow {
         value.setWrapText(true);
         value.setMaxWidth(Double.MAX_VALUE);
         return value;
-    }
-
-    private void copyOwnerStylesheets(Window owner) {
-        if (owner.getScene() == null) {
-            return;
-        }
-        for (String stylesheet : owner.getScene().getStylesheets()) {
-            if (!scene.getStylesheets().contains(stylesheet)) {
-                scene.getStylesheets().add(stylesheet);
-            }
-        }
-    }
-
-    private void centerOnOwner(Window owner) {
-        double ownerX = owner.getX();
-        double ownerY = owner.getY();
-        double ownerWidth = owner.getWidth();
-        double ownerHeight = owner.getHeight();
-        if (ownerWidth <= 0.0 || ownerHeight <= 0.0) {
-            stage.centerOnScreen();
-            return;
-        }
-        stage.setX(ownerX + (ownerWidth - stage.getWidth()) * 0.5);
-        stage.setY(ownerY + (ownerHeight - stage.getHeight()) * 0.5);
-    }
-
-    private void handleHeaderMousePressed(MouseEvent event) {
-        if (event.getButton() != MouseButton.PRIMARY || event.getTarget() == closeButton) {
-            return;
-        }
-        dragOffsetX = stage.getX() - event.getScreenX();
-        dragOffsetY = stage.getY() - event.getScreenY();
-    }
-
-    private void handleHeaderMouseDragged(MouseEvent event) {
-        if (event.getButton() != MouseButton.PRIMARY || !stage.isShowing()) {
-            return;
-        }
-        stage.setX(event.getScreenX() + dragOffsetX);
-        stage.setY(event.getScreenY() + dragOffsetY);
     }
 
     private static String formatTimestamp(Instant timestamp) {

@@ -93,11 +93,14 @@
   `make distribution-check`.
 - `src/main/resources/org/fxstudy/oraclefx/content/yes_no_seed.json` —
   версионированный JSON-сид «Да или Нет» (`schemaVersion: 1`,
-  `contentVersion: 1`): локализованные RU/EN подписи блоков (`yes`, `no`,
+  `contentVersion: 2`): локализованные RU/EN подписи блоков (`yes`, `no`,
   `outcomeLine` с `{verdict}`, `recommendation`), шаблоны пяти классов итога
   (`YES`, `PROBABLY_YES`, `UNCLEAR`, `PROBABLY_NO`, `NO` с `label` и
   `template` с `{fragments}`) и по 78 карт с `id`, полярностью `-1`/`0`/`1` и
-  тремя различимыми непустыми вариантами `yes`/`no`/`recommendation`.
+  тремя содержательно различными непустыми вариантами
+  `yes`/`no`/`recommendation` (смысловая часть после двоеточия у трёх
+  вариантов одной позиции не повторяется — простой перестановкой префикса
+  регрессия не проходит валидацию).
   Единственный источник для H2-базы `content.mv.db`: база создаётся в
   пользовательской папке данных при первом запуске (этап подготовки «каталоги
   контента») или первом обращении к «Да или Нет», пересоздаётся из сида при
@@ -160,9 +163,12 @@
   делегируют в `AppPalette`, а в `CardPalette` остаются только карточные
   оттенки и смешивание цветов.
 - В CSS темы `Theme.css` корневой блок `.root` объявляет looked-up colors
-  `-app-gold`, `-app-teal`, `-app-cream`, `-app-text-gold`, `-app-violet` и
-  семантические alpha-токены для повторяющихся брендовых `rgba`; правила
-  ссылаются на эти токены вместо повторения hex-литералов.
+  `-app-gold`, `-app-teal`, `-app-cream`, `-app-text-gold`, `-app-violet`,
+  `-app-lilac-text`, токены панелей/попапов (`-app-panel-background`,
+  `-app-popup-background-start`, `-app-popup-background-end`) и теней
+  (`-app-shadow-soft`, `-app-shadow-popup`), а также семантические
+  alpha-токены для повторяющихся брендовых `rgba`; правила ссылаются на эти
+  токены вместо повторения hex-литералов и сырых `rgba`.
 - Иллюстративные градиенты и уникальные локальные оттенки могут оставаться в
   своих рендерерах по [ADR 0004](adr/0004-mental-programming-and-naming.md);
   общие брендовые цвета берутся из `AppPalette`/`CardPalette` и корневых
@@ -194,12 +200,14 @@
   `ThreeCardPrediction`, `Reading`, `VariantIndices`, `OracleTextVariants`,
   `QuestionText`, `SpreadPosition`, `SpreadSize`; реестр и «Да или Нет»:
   `ReadingId` (`daily`, `three_card`, `yes_no` с ключами локализованных
-  названий), `ReadingDefinition` (id, число карт, совместимые колоды, источник
-  контента), `ReadingContentSource` (`JSON_FIXTURES`/`EMBEDDED_H2`),
-  `YesNoCardMeaning` (полярность и три варианта для «Да»/«Нет»/рекомендации),
-  `YesNoComposition`, `YesNoContent`, `YesNoLabels`, `YesNoSeed`,
-  `YesNoVerdict` (пять классов итога по сумме полярностей),
-  `YesNoVerdictTemplate`.
+  названий), `ReadingDefinition` (`readingId`, число карт, совместимые
+  колоды; `isDeckSupported`), `YesNoCardMeaning` (полярность и три
+  содержательно различных варианта для «Да»/«Нет»/рекомендации),
+  `YesNoPosition` (позиции `YES`/`NO`/`RECOMMENDATION` вместо «магических»
+  индексов), `YesNoComposition`, `YesNoLabels`, `YesNoVerdict` (пять классов
+  итога по сумме полярностей), `YesNoVerdictTemplate`. Модель `logic.model`
+  не зависит от `logic.service`: `YesNoContent` и `YesNoSeed` относятся к
+  сервисному слою контента.
 - `org.fxstudy.oraclefx.logic.model.spread` — доменный ход расклада
   `SpreadSession` (вытягивание по одной карте на клик, позиции по порядку
   кликов, опциональный `ReadingId`, сборка итогового предсказания) и
@@ -216,10 +224,12 @@
   (выбирает вариант перед каждой репликой и возвращает полный локализованный
   fallback выбранного языка при ошибке загрузки), реестр гаданий
   `ReadingRegistry` (описания `daily`/`three_card`/`yes_no`, проверка
-  совместимости колоды и поиск по коду), `YesNoSeedLoader` (читает и
-  валидирует `content/yes_no_seed.json`), `YesNoComposer` (чистая
-  детерминированная композиция блоков «Да»/«Нет»/итога/рекомендации по
-  упорядоченной тройке карт и индексу варианта) и `YesNoContentRepository`
+  совместимости колоды `isCompatible`), `YesNoSeedLoader` (читает и
+  валидирует `content/yes_no_seed.json`), `YesNoContent` и `YesNoSeed`
+  (валидированный локализованный глоссарий и версионированный сид),
+  `YesNoComposer` (чистая детерминированная композиция
+  блоков «Да»/«Нет»/итога/рекомендации по упорядоченной тройке карт и
+  индексу варианта) и `YesNoContentRepository`
   (интерфейс репозитория контента «Да или Нет» с фабриками
   `applicationDefaults()`/`embedded(Path)`). Неэкспортируемая реализация
   `logic.service.content.internal.H2YesNoContentRepository` создаёт/обновляет
@@ -276,13 +286,19 @@
   вопрос (без имени плейсхолдер и лишние знаки аккуратно удаляются), отдаёт
   локализованные названия/короткие подписи гаданий, подписи слотов кнопок,
   заголовки пяти секций дневного гадания и строки окна знакомства.
+- `org.fxstudy.oraclefx.logic.service.storage` — нейтральное разрешение
+  пользовательской папки данных приложения `ApplicationDataDirectory`
+  (Windows `%APPDATA%\OracleFX`, Linux `$XDG_DATA_HOME/oraclefx` или
+  `~/.local/share/oraclefx`, fallback `~/.oraclefx`, подмена файла системным
+  свойством); используется историей и контентом «Да или Нет» без цикла пакетов.
 - `org.fxstudy.oraclefx.logic.service.history` — история гаданий:
   `ReadingHistoryEntry` (новые записи хранят опциональный `ReadingId`, старые
   остаются legacy), `ReadingKind`, `ReadingHistoryService` (лимит 100 записей,
-  добавление, очистка, восстановление записи на текущем языке по `ReadingId`
-  с fallback на сохранённый снимок), `ReadingHistoryStore` (версионированный
-  JSON `history.json`, обратно совместимое чтение без `readingId`,
-  атомарная запись) и `ReadingHistoryView`.
+  добавление с явным `Optional<ReadingId>` в записи, очистка, восстановление
+  записи на текущем языке по `ReadingId` с fallback на сохранённый снимок),
+  `ReadingHistoryStore` (версионированный JSON `history.json`, обратно
+  совместимое чтение без `readingId`, атомарная запись) и
+  `ReadingHistoryView`.
 - `org.fxstudy.oraclefx.logic.service.export` — экспорт и копирование
   предсказания: `ReadingExportWriter` (запись UTF-8 и дополнение `.txt`) и
   `ReadingTextFormatter` (`.txt`-шаблон с датой, вопросом, картами и
@@ -356,6 +372,10 @@
   назначено», сброс и плавную прокрутку `Page Up`/`Page Down` через общий
   `SmoothScroller`; `SettingsTab`/`SettingsKeyboardContext` задают вкладки,
   порядок фокуса и иерархию `BACK` окна настроек без магических кнопок;
+  общую обвязку модальных окон без системной обёртки (модальность, стили
+  владельца, центрирование, перетаскиваемый заголовок) выносит
+  `TransparentModalWindow`, а `SettingsWindow` наполняет списки кнопок
+  гаданий одним путём обновления;
   `UserNameSetupWindow` строит обязательное модальное окно знакомства при
   первом запуске и у пользователей без сохранённого имени (поле имени, ошибка,
   кнопка продолжения; закрытие окна ОС заблокировано);
@@ -363,9 +383,9 @@
   blip-речи Оракула (при выключении сразу останавливает blip и не
   генерирует новые, без подмены на `oracle-voice`);
   `ReadingFlowCoordinator` хранит активную колоду, текущий ход (включая
-  опциональный `ReadingId` и позиции «Да»/«Нет»/«Рекомендация» для «Да или
-  Нет»), поколение взаимодействия и независимые `Typewriter` для
-  чата/карт/предсказания, запускает гадание по привязке кнопки
+  опциональный `ReadingId` и типизированные `YesNoPosition`
+  «Да»/«Нет»/«Рекомендация» для «Да или Нет»), поколение взаимодействия и
+  независимые `Typewriter` для чата/карт/предсказания, запускает гадание по привязке кнопки
   (`launchReading(ReadingButtonBinding)` → `TarotService.startReading`),
   раскрывает/сбрасывает расклад, отвечает на вопрос, пропускает печать и
   отменяет устаревшие колбэки, а `hasActiveReading()`/`cancelActiveReading()`
@@ -446,10 +466,12 @@
   входит в модуль `org.fxstudy.oraclefx`, но не экспортируется другим модулям,
   исключён из JaCoCo/Sonar coverage и не требует `java.desktop`.
 - `src/test/java` зеркалирует пакеты production-кода: модели и сервисы
-  (`content`: `ReadingRegistryTest`, `YesNoContentTest`, `YesNoComposerTest`
+  (`content`: `ReadingRegistryTest`, `YesNoContentTest` (включая проверку
+  содержательной различности вариантов после префикса), `YesNoComposerTest`
   (включая проверку попарной уникальности всех `474552 × 3` композиций и
   рекомендаций хешами), `H2YesNoContentRepositoryTest`, `TarotCatalogTest`;
-  `game`: `TarotServiceTest`, `YesNoReadingIntegrationTest`; `history`:
+  `game`: `TarotServiceTest`, `YesNoReadingIntegrationTest`; `storage`:
+  `ApplicationDataDirectoryTest`; `history`:
   `ReadingHistoryServiceTest`; `settings`: `GraphicsSettings*`,
   `KeyBindings*`, `SoundSettings*`, `ApplicationSettings*`,
   `ReadingButtonBindingsTest`; `audio`: звуковые и музыкальные движки;
@@ -486,7 +508,9 @@
   по единой схеме из 5 JSON-файлов; каждая динамическая запись содержит ровно
   три непустых различимых варианта. Контент «Да или Нет» (подписи, шаблоны
   классов итога и глоссарий 78 карт) лежит отдельно в версионированном сиде
-  `content/yes_no_seed.json` и загружается через `YesNoContentRepository`/H2.
+  `content/yes_no_seed.json` и загружается через `YesNoContentRepository`/H2;
+  три варианта каждой позиции карты содержательно различаются (смысловая
+  часть после префикса не повторяется).
   Языковые каталоги, текст Оракула и H2-контент загружаются лениво по
   выбранному языку; каталоги и текст Оракула возвращают полный локализованный
   fallback при ошибке или некорректном содержимом файла, а H2 при ошибке
@@ -511,7 +535,8 @@
   колоды и состояние интерфейса.
 - Контент «Да или Нет» и его H2-база изолированы интерфейсом
   `YesNoContentRepository`: приложение создаёт/обновляет `content.mv.db` в
-  пользовательской папке данных из `content/yes_no_seed.json` (схема и контент
+  пользовательской папке данных (общее разрешение пути —
+  `ApplicationDataDirectory`) из `content/yes_no_seed.json` (схема и контент
   версионированы; при повреждении/несовпадении версии файл пересоздаётся,
   ошибка записи/БД не роняет приложение), а UI-smoke и тесты подменяют путь
   свойством `oraclefx.content.file`. Бинарные файлы `*.mv.db` не коммитятся;

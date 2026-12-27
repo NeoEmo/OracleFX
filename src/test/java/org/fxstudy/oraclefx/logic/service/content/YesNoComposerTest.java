@@ -3,8 +3,7 @@ package org.fxstudy.oraclefx.logic.service.content;
 import java.util.Arrays;
 import java.util.List;
 import org.fxstudy.oraclefx.logic.model.prediction.YesNoComposition;
-import org.fxstudy.oraclefx.logic.model.prediction.YesNoContent;
-import org.fxstudy.oraclefx.logic.model.prediction.YesNoSeed;
+import org.fxstudy.oraclefx.logic.model.prediction.YesNoPosition;
 import org.fxstudy.oraclefx.logic.model.prediction.YesNoVerdict;
 import org.fxstudy.oraclefx.logic.service.i18n.InterfaceLanguage;
 import org.junit.jupiter.api.Assertions;
@@ -29,6 +28,24 @@ class YesNoComposerTest {
         Assertions.assertEquals(YesNoVerdict.PROBABLY_NO, YesNoVerdict.fromCode(" probably_no "));
         Assertions.assertThrows(IllegalArgumentException.class, () -> YesNoVerdict.fromCode("unknown"));
         Assertions.assertThrows(NullPointerException.class, () -> YesNoVerdict.fromCode(null));
+    }
+
+    @Test
+    void mapsYesNoPositionsToIndicesAndLocalizedLabels() {
+        Assertions.assertEquals(YesNoPosition.YES, YesNoPosition.fromIndex(0));
+        Assertions.assertEquals(YesNoPosition.NO, YesNoPosition.fromIndex(1));
+        Assertions.assertEquals(YesNoPosition.RECOMMENDATION, YesNoPosition.fromIndex(2));
+        Assertions.assertEquals(0, YesNoPosition.YES.index());
+        Assertions.assertEquals(1, YesNoPosition.NO.index());
+        Assertions.assertEquals(2, YesNoPosition.RECOMMENDATION.index());
+        Assertions.assertEquals(3, YesNoPosition.COUNT);
+        Assertions.assertThrows(IllegalArgumentException.class, () -> YesNoPosition.fromIndex(-1));
+        Assertions.assertThrows(IllegalArgumentException.class, () -> YesNoPosition.fromIndex(3));
+        Assertions.assertEquals(RUSSIAN.labels().yes(), YesNoPosition.YES.label(RUSSIAN.labels()));
+        Assertions.assertEquals(RUSSIAN.labels().no(), YesNoPosition.NO.label(RUSSIAN.labels()));
+        Assertions.assertEquals(RUSSIAN.labels().recommendation(), YesNoPosition.RECOMMENDATION.label(RUSSIAN.labels()));
+        Assertions.assertEquals(ENGLISH.labels().yes(), YesNoPosition.YES.label(ENGLISH.labels()));
+        Assertions.assertThrows(NullPointerException.class, () -> YesNoPosition.YES.label(null));
     }
 
     @Test

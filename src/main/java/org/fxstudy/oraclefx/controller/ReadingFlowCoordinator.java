@@ -17,7 +17,7 @@ import org.fxstudy.oraclefx.logic.model.prediction.ReadingDefinition;
 import org.fxstudy.oraclefx.logic.model.prediction.ReadingId;
 import org.fxstudy.oraclefx.logic.model.prediction.SpreadPosition;
 import org.fxstudy.oraclefx.logic.model.prediction.SpreadSize;
-import org.fxstudy.oraclefx.logic.model.prediction.YesNoLabels;
+import org.fxstudy.oraclefx.logic.model.prediction.YesNoPosition;
 import org.fxstudy.oraclefx.logic.model.spread.SpreadSession;
 import org.fxstudy.oraclefx.logic.service.audio.SoundEffects;
 import org.fxstudy.oraclefx.logic.service.content.OracleTextService;
@@ -55,7 +55,7 @@ final class ReadingFlowCoordinator {
     private final OracleTextService oracleTextService;
     private final ReadingHistoryService historyService;
     private final Map<Integer, SpreadPosition> positionBySlot = new LinkedHashMap<>();
-    private final Map<Integer, Integer> yesNoPositionBySlot = new LinkedHashMap<>();
+    private final Map<Integer, YesNoPosition> yesNoPositionBySlot = new LinkedHashMap<>();
     private Messages messages;
     private DeckKind activeDeck = DeckKind.FULL;
     private SpreadSession currentSession;
@@ -350,19 +350,13 @@ final class ReadingFlowCoordinator {
                     oracleTextService.positionLabel(messages.language(), entry.getValue())
             );
         }
-        for (Map.Entry<Integer, Integer> entry : yesNoPositionBySlot.entrySet()) {
+        for (Map.Entry<Integer, YesNoPosition> entry : yesNoPositionBySlot.entrySet()) {
             tarot.updatePositionLabel(entry.getKey(), yesNoPositionLabel(messages.language(), entry.getValue()));
         }
     }
 
-    private String yesNoPositionLabel(InterfaceLanguage language, int positionIndex) {
-        YesNoLabels labels = tarotService.yesNoLabels(language);
-        return switch (positionIndex) {
-            case 0 -> labels.yes();
-            case 1 -> labels.no();
-            case 2 -> labels.recommendation();
-            default -> throw new IllegalArgumentException("Неизвестная позиция «Да или Нет»: " + positionIndex);
-        };
+    private String yesNoPositionLabel(InterfaceLanguage language, YesNoPosition position) {
+        return position.label(tarotService.yesNoLabels(language));
     }
 
     private void onChatTypingTick() {
@@ -449,10 +443,8 @@ final class ReadingFlowCoordinator {
     }
 
     private SpeechPart selectFirstPrompt(ReadingId readingId, int cardCount) {
-        if (readingId == ReadingId.YES_NO) {
-            return pickSpeechPart(SpeechKind.DRAW_PROMPT, null);
-        }
-        return cardCount > SpreadSize.ONE.count()
+        boolean usesSpreadPositions = readingId != ReadingId.YES_NO && cardCount > SpreadSize.ONE.count();
+        return usesSpreadPositions
                 ? pickSpeechPart(SpeechKind.POSITION_PROMPT, SpreadPosition.PAST)
                 : pickSpeechPart(SpeechKind.DRAW_PROMPT, null);
     }
@@ -512,8 +504,9 @@ final class ReadingFlowCoordinator {
         if (tarot != null) {
             tarot.finishReveal();
             if (isYesNo(session)) {
-                yesNoPositionBySlot.put(slotIndex, positionIndex);
-                tarot.showPositionLabel(slotIndex, yesNoPositionLabel(messages.language(), positionIndex));
+                YesNoPosition position = YesNoPosition.fromIndex(positionIndex);
+                yesNoPositionBySlot.put(slotIndex, position);
+                tarot.showPositionLabel(slotIndex, yesNoPositionLabel(messages.language(), position));
             } else if (session.totalPositions() == SpreadSize.THREE.count()) {
                 SpreadPosition position = SpreadPosition.byIndex(positionIndex);
                 positionBySlot.put(slotIndex, position);
@@ -581,7 +574,7 @@ final class ReadingFlowCoordinator {
     }
 
     private static boolean isYesNo(SpreadSession session) {
-        return session.readingId().filter(ReadingId.YES_NO::equals).isPresent();
+        return ReadingId.YES_NO.equals(session.readingId().orElse(null));
     }
 
     private boolean isStaleInteraction(SpreadSession session, long sessionGeneration) {

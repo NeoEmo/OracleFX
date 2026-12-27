@@ -7,12 +7,12 @@ import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.ResultSet;
 import java.sql.Statement;
-import org.fxstudy.oraclefx.logic.model.prediction.YesNoContent;
-import org.fxstudy.oraclefx.logic.model.prediction.YesNoSeed;
+import org.fxstudy.oraclefx.logic.service.content.YesNoContent;
 import org.fxstudy.oraclefx.logic.service.content.YesNoContentRepository;
+import org.fxstudy.oraclefx.logic.service.content.YesNoSeed;
 import org.fxstudy.oraclefx.logic.service.content.YesNoSeedLoader;
-import org.fxstudy.oraclefx.logic.service.history.ReadingHistoryService;
 import org.fxstudy.oraclefx.logic.service.i18n.InterfaceLanguage;
+import org.fxstudy.oraclefx.logic.service.storage.ApplicationDataDirectory;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -129,7 +129,7 @@ class H2YesNoContentRepositoryTest {
 
         Assertions.assertEquals(SEED.content(InterfaceLanguage.RU), afterContentVersionChange);
         Assertions.assertNotEquals(staleText, afterContentVersionChange.meaning(0).yesVariants().getFirst());
-        Assertions.assertEquals("1", readMeta(databaseFile, "content_version"));
+        Assertions.assertEquals(String.valueOf(SEED.contentVersion()), readMeta(databaseFile, "content_version"));
 
         try (Connection connection = openDatabase(databaseFile);
                 Statement statement = connection.createStatement()
@@ -159,19 +159,19 @@ class H2YesNoContentRepositoryTest {
     }
 
     @Test
-    void defaultDatabaseFileUsesOverrideOrHistorySibling() {
+    void defaultDatabaseFileUsesOverrideOrSharedApplicationDataDirectory() {
         String previousContentFile = System.getProperty(H2YesNoContentRepository.FILE_OVERRIDE_PROPERTY);
-        String previousHistoryFile = System.getProperty(ReadingHistoryService.FILE_OVERRIDE_PROPERTY);
         try {
             Path customContent = tempDir.resolve("custom").resolve("content.mv.db");
             System.setProperty(H2YesNoContentRepository.FILE_OVERRIDE_PROPERTY, customContent.toString());
             Assertions.assertEquals(customContent, H2YesNoContentRepository.defaultDatabaseFile());
 
             System.clearProperty(H2YesNoContentRepository.FILE_OVERRIDE_PROPERTY);
-            Path historyFile = tempDir.resolve("data").resolve("history.json");
-            System.setProperty(ReadingHistoryService.FILE_OVERRIDE_PROPERTY, historyFile.toString());
             Assertions.assertEquals(
-                    historyFile.resolveSibling("content.mv.db"),
+                    ApplicationDataDirectory.resolveFile(
+                            H2YesNoContentRepository.FILE_OVERRIDE_PROPERTY,
+                            H2YesNoContentRepository.DATABASE_FILE_NAME
+                    ),
                     H2YesNoContentRepository.defaultDatabaseFile()
             );
             Assertions.assertEquals(
@@ -180,7 +180,6 @@ class H2YesNoContentRepositoryTest {
             );
         } finally {
             restoreProperty(H2YesNoContentRepository.FILE_OVERRIDE_PROPERTY, previousContentFile);
-            restoreProperty(ReadingHistoryService.FILE_OVERRIDE_PROPERTY, previousHistoryFile);
         }
     }
 
