@@ -90,7 +90,7 @@ OracleFX/
    (Spotless, тесты, JaCoCo, JAR, jlink, jpackage app-image), затем запускает
    `verify-distribution.ps1` / `verify-distribution.sh` из `ci/scripts` с
    каталогом проекта (tagged checkout): проверяются JAR, jlink-runtime,
-   модули, все 12 локализованных JSON-файлов контента RU/EN, аудиоресурсы и
+   модули, все 10 локализованных JSON-файлов контента RU/EN, аудиоресурсы и
    три PNG-курсора app-image (`default.png`, `interactive.png`, `text.png`).
    После этого app-image
    упаковывается скриптами `scripts/package-distribution.ps1` /
