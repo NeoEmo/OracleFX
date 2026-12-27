@@ -4,10 +4,13 @@ import java.util.Locale;
 import java.util.Objects;
 import java.util.ResourceBundle;
 import org.fxstudy.oraclefx.logic.model.deck.DeckKind;
+import org.fxstudy.oraclefx.logic.model.prediction.ReadingId;
 import org.fxstudy.oraclefx.logic.model.prediction.SpreadSize;
 import org.fxstudy.oraclefx.logic.service.link.ExternalLink;
 import org.fxstudy.oraclefx.logic.service.settings.KeyBindingAction;
 import org.fxstudy.oraclefx.logic.service.settings.MusicTheme;
+import org.fxstudy.oraclefx.logic.service.settings.ReadingButtonBinding;
+import org.fxstudy.oraclefx.logic.service.settings.ReadingButtonBindings;
 import org.fxstudy.oraclefx.logic.service.settings.WindowMode;
 import org.fxstudy.oraclefx.resources.ResourcePaths;
 
@@ -65,6 +68,41 @@ public final class Messages {
 
     public String resetDeckLabel() {
         return text("button.resetDeck");
+    }
+
+    public String readingName(ReadingId readingId) {
+        Objects.requireNonNull(readingId, "readingId");
+        return text(readingId.nameMessageKey());
+    }
+
+    public String readingShortName(ReadingId readingId) {
+        Objects.requireNonNull(readingId, "readingId");
+        return text(readingId.shortNameMessageKey());
+    }
+
+    public String deckShortName(DeckKind kind) {
+        Objects.requireNonNull(kind, "kind");
+        return text(kind == DeckKind.FULL ? "deck.fullShort" : "deck.majorArcanaShort");
+    }
+
+    public String readingButtonLabel(ReadingButtonBinding binding) {
+        Objects.requireNonNull(binding, "binding");
+        return String.format(
+                bundle.getString("button.readingBinding"),
+                readingShortName(binding.readingId()),
+                deckShortName(binding.deckKind())
+        );
+    }
+
+    public String readingButtonsLabel() {
+        return text("settings.readingButtons");
+    }
+
+    public String readingSlotLabel(int slotIndex) {
+        if (slotIndex < 0 || slotIndex >= ReadingButtonBindings.SLOT_COUNT) {
+            throw new IllegalArgumentException("Недопустимый слот кнопки гадания: " + slotIndex);
+        }
+        return String.format(bundle.getString("settings.readingSlot"), slotIndex + 1);
     }
 
     public String menuButtonLabel() {
