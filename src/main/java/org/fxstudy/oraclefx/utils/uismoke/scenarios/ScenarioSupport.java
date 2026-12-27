@@ -17,6 +17,7 @@ import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
 import javafx.scene.control.CheckBox;
+import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
 import javafx.scene.control.RadioButton;
 import javafx.scene.control.ScrollBar;
@@ -51,6 +52,7 @@ import org.fxstudy.oraclefx.logic.service.link.ExternalLink;
 import org.fxstudy.oraclefx.logic.service.settings.KeyBindingAction;
 import org.fxstudy.oraclefx.logic.service.settings.KeyBindings;
 import org.fxstudy.oraclefx.logic.service.settings.MusicTheme;
+import org.fxstudy.oraclefx.logic.service.settings.ReadingButtonBindings;
 import org.fxstudy.oraclefx.logic.service.settings.SoundSettings;
 import org.fxstudy.oraclefx.logic.service.settings.WindowMode;
 import org.fxstudy.oraclefx.resources.ResourcePaths;
@@ -443,6 +445,18 @@ public final class ScenarioSupport {
                 labelInFx(controller, SettingsWindow.TYPING_SPEED_CAPTION_ID).getText(),
                 description + ": подпись скорости печати"
         );
+        UiSmokeAssert.assertEquals(
+                messages.readingButtonsLabel(),
+                labelInFx(controller, SettingsWindow.READING_BUTTONS_CAPTION_ID).getText(),
+                description + ": заголовок кнопок гаданий"
+        );
+        for (int slotIndex = 0; slotIndex < ReadingButtonBindings.SLOT_COUNT; slotIndex++) {
+            UiSmokeAssert.assertEquals(
+                    messages.readingSlotLabel(slotIndex),
+                    labelInFx(controller, SettingsWindow.READING_SLOT_LABEL_ID_PREFIX + slotIndex).getText(),
+                    description + ": подпись слота кнопки " + slotIndex
+            );
+        }
         UiSmokeAssert.assertEquals(
                 messages.clearHistoryLabel(),
                 settingsButtonInFx(controller, SettingsWindow.CLEAR_HISTORY_BUTTON_ID).getText(),
@@ -1273,23 +1287,24 @@ public final class ScenarioSupport {
             String description
     ) throws Exception {
         assertDeckCounter(scene, expectedDeckCounter, description);
+        ReadingButtonBindings defaultBindings = ReadingButtonBindings.defaults();
         UiSmokeAssert.assertEquals(
-                expectedMessages.fullDeckOneLabel(),
+                expectedMessages.readingButtonLabel(defaultBindings.binding(0)),
                 buttonText(scene, FULL_DECK_ONE_BUTTON_SELECTOR),
                 description
         );
         UiSmokeAssert.assertEquals(
-                expectedMessages.majorArcanaOneLabel(),
+                expectedMessages.readingButtonLabel(defaultBindings.binding(1)),
                 buttonText(scene, MAJOR_ARCANA_ONE_BUTTON_SELECTOR),
                 description
         );
         UiSmokeAssert.assertEquals(
-                expectedMessages.fullDeckThreeLabel(),
+                expectedMessages.readingButtonLabel(defaultBindings.binding(2)),
                 buttonText(scene, FULL_DECK_THREE_BUTTON_SELECTOR),
                 description
         );
         UiSmokeAssert.assertEquals(
-                expectedMessages.majorArcanaThreeLabel(),
+                expectedMessages.readingButtonLabel(defaultBindings.binding(3)),
                 buttonText(scene, MAJOR_ARCANA_THREE_BUTTON_SELECTOR),
                 description
         );
@@ -1371,6 +1386,15 @@ public final class ScenarioSupport {
             throw new IllegalStateException("Не найден ползунок окна настроек: #" + sliderId);
         }
         return slider;
+    }
+
+    @SuppressWarnings("unchecked")
+    public static <T> ComboBox<T> comboBoxInFx(TarotController controller, String comboBoxId) {
+        Node node = settingsNodeInFx(controller, comboBoxId);
+        if (!(node instanceof ComboBox<?> comboBox)) {
+            throw new IllegalStateException("Не найден выпадающий список окна настроек: #" + comboBoxId);
+        }
+        return (ComboBox<T>) comboBox;
     }
 
     public static Label labelInFx(TarotController controller, String labelId) {

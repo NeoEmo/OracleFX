@@ -6,6 +6,7 @@ import javafx.scene.Scene;
 import org.fxstudy.oraclefx.controller.TarotController;
 import org.fxstudy.oraclefx.logic.service.content.OracleTextService;
 import org.fxstudy.oraclefx.logic.service.i18n.Messages;
+import org.fxstudy.oraclefx.logic.service.settings.ApplicationSettingsPreferences;
 import org.fxstudy.oraclefx.logic.service.settings.GraphicsSettingsPreferences;
 import org.fxstudy.oraclefx.logic.service.settings.InterfaceLanguagePreferences;
 import org.fxstudy.oraclefx.logic.service.settings.KeyBindingsPreferences;
@@ -42,6 +43,10 @@ public record ScenarioFixture(
 
     public GraphicsSettingsPreferences graphicsPreferences() {
         return context.graphicsPreferences();
+    }
+
+    public ApplicationSettingsPreferences applicationPreferences() {
+        return context.applicationPreferences();
     }
 
     public LinkOpenerRecorder linkOpenerRecorder() {
