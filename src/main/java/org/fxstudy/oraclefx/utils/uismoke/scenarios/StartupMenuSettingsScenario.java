@@ -1304,7 +1304,12 @@ public final class StartupMenuSettingsScenario {
                 "английское название выбранной колоды"
         );
         UiSmokeAssert.assertEquals(
-                List.of(english.readingName(ReadingId.DAILY), english.readingName(ReadingId.THREE_CARD)),
+                ReadingRegistry
+                    .standard()
+                    .definitions()
+                    .stream()
+                    .map(definition -> english.readingName(definition.id()))
+                    .toList(),
                 readingCombo.getItems().stream().map(english::readingName).toList(),
                 "английские названия гаданий в списке"
         );
