@@ -1,6 +1,7 @@
 package org.fxstudy.oraclefx.ui.internal.interaction;
 
 import java.util.Optional;
+import javafx.geometry.Point2D;
 import org.fxstudy.oraclefx.logic.service.i18n.OracleInteractionSubject;
 import org.fxstudy.oraclefx.ui.internal.oracle.OracleMetrics;
 import org.junit.jupiter.api.Assertions;
@@ -72,5 +73,16 @@ class OracleHitTesterTest {
         Assertions.assertEquals(Optional.empty(), OracleHitTester.targetAtLocal(4.0, 4.0, width, height));
         Assertions.assertEquals(Optional.empty(), OracleHitTester.targetAtLocal(localX, localY, 0.0, height));
         Assertions.assertEquals(Optional.empty(), OracleHitTester.targetAtLocal(localX, localY, width, -1.0));
+        Assertions.assertEquals(
+                Optional.of(new Point2D(380.0, 618.0)),
+                OracleHitTester
+                    .logicalAtLocal(localX, localY, width, height)
+                    .map(point -> new Point2D(
+                            Math.round(point.getX() * 1.0e6) / 1.0e6,
+                            Math.round(point.getY() * 1.0e6) / 1.0e6
+                    ))
+        );
+        Assertions.assertEquals(Optional.empty(), OracleHitTester.logicalAtLocal(Double.NaN, localY, width, height));
+        Assertions.assertEquals(Optional.empty(), OracleHitTester.logicalAtLocal(localX, localY, width, 0.0));
     }
 }

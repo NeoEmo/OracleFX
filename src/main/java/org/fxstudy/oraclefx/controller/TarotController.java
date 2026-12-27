@@ -131,6 +131,9 @@ public class TarotController implements AppMenuActions, SettingsWindowActions, R
         dependencies.musicEngine().start(soundSettings);
         messages = new Messages(language);
         interactionLogic = new OracleInteractionLogic(dependencies.clock()::millis, RandomGenerator.getDefault());
+        if (oracle != null) {
+            oracle.configureAmbientEventDependencies(dependencies.clock()::millis, RandomGenerator.getDefault());
+        }
         dependencies.tarotService().setLanguage(language);
         if (tarot != null) {
             tarot.setLanguage(language);
@@ -181,6 +184,9 @@ public class TarotController implements AppMenuActions, SettingsWindowActions, R
                 dependencies.initialTypingFrameMillis(applicationSettings)
         );
         readingFlow.setOracleSpeechEnabled(soundSettings.oracleSpeechEnabled());
+        if (oracle != null) {
+            oracle.setAmbientBlockedCheck(this::isAmbientSceneBlocked);
+        }
         magicContext = new MainMagicContext(this, appMenu, settingsWindow, readingFlow, this::refreshMagicOverlay);
         settingsMenu
             .sceneProperty()
@@ -995,18 +1001,38 @@ public class TarotController implements AppMenuActions, SettingsWindowActions, R
                 || (historyWindow != null && historyWindow.isShowing());
     }
 
+    /**
+     * Блокирует ambient-события (паука) во время активного гадания, печати,
+     * открытого меню и модальных окон.
+     */
+    private boolean isAmbientSceneBlocked() {
+        if (appMenu != null && appMenu.isOpen()) {
+            return true;
+        }
+        if (isModalWindowShowing()) {
+            return true;
+        }
+        return readingFlow != null && (readingFlow.isTyping() || readingFlow.hasActiveReading());
+    }
+
     private void handleOracleSceneInteraction(MouseEvent event) {
         if (oracle == null || graphicsSettings == null || interactionLogic == null) {
             return;
         }
         Point2D localPoint = oracle.sceneToLocal(event.getSceneX(), event.getSceneY());
-        Optional<OracleInteractionSubject> target =
-                OracleHitTester.targetAtLocal(
+        Optional<Point2D> logicalPoint =
+                OracleHitTester.logicalAtLocal(
                         localPoint.getX(),
                         localPoint.getY(),
                         oracle.getWidth(),
                         oracle.getHeight()
         );
+        if (logicalPoint.isPresent()
+                && oracle.tryRunSpiderAway(logicalPoint.get().getX(), logicalPoint.get().getY())) {
+            return;
+        }
+        Optional<OracleInteractionSubject> target =
+                logicalPoint.flatMap(point -> OracleHitTester.targetAtLogical(point.getX(), point.getY()));
         if (target.isPresent()) {
             Optional<OracleReaction> reaction = interactionLogic.tryReaction(
                     target.get(),
