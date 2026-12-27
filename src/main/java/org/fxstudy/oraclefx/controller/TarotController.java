@@ -428,6 +428,18 @@ public class TarotController implements AppMenuActions, SettingsWindowActions, R
     }
 
     @Override
+    public void onInteractiveObjectsToggleRequested() {
+        dependencies.soundEffects().playUiClick();
+        changeInteractiveObjectsEnabled(!graphicsSettings.interactiveObjectsEnabled());
+    }
+
+    @Override
+    public void onBackgroundEventsToggleRequested() {
+        dependencies.soundEffects().playUiClick();
+        changeBackgroundEventsEnabled(!graphicsSettings.backgroundEventsEnabled());
+    }
+
+    @Override
     public void onOracleVariantSelected(OracleVariant selectedVariant) {
         dependencies.soundEffects().playUiClick();
         changeOracleVariant(selectedVariant);
@@ -598,6 +610,20 @@ public class TarotController implements AppMenuActions, SettingsWindowActions, R
             updateGraphicsSettings(graphicsSettings.withSmoothScrollEnabled(smoothScrollEnabled));
         }
         settingsWindow.refreshSmoothScrollSelection(graphicsSettings.smoothScrollEnabled());
+    }
+
+    private void changeInteractiveObjectsEnabled(boolean interactiveObjectsEnabled) {
+        if (interactiveObjectsEnabled != graphicsSettings.interactiveObjectsEnabled()) {
+            updateGraphicsSettings(graphicsSettings.withInteractiveObjectsEnabled(interactiveObjectsEnabled));
+        }
+        settingsWindow.refreshInteractiveObjectsSelection(graphicsSettings.interactiveObjectsEnabled());
+    }
+
+    private void changeBackgroundEventsEnabled(boolean backgroundEventsEnabled) {
+        if (backgroundEventsEnabled != graphicsSettings.backgroundEventsEnabled()) {
+            updateGraphicsSettings(graphicsSettings.withBackgroundEventsEnabled(backgroundEventsEnabled));
+        }
+        settingsWindow.refreshBackgroundEventsSelection(graphicsSettings.backgroundEventsEnabled());
     }
 
     private void changeOracleVariant(OracleVariant oracleVariant) {
