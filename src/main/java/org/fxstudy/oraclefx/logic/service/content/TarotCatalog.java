@@ -21,7 +21,6 @@ import org.fxstudy.oraclefx.logic.service.i18n.InterfaceLanguage;
  */
 public final class TarotCatalog {
     private static final int CARD_COUNT = 78;
-    private static final int MAJOR_COUNT = 22;
     private static final int VARIANT_COUNT = 3;
     private static final String CARDS_RESOURCE = "cards.json";
     private static final String DAILY_RESOURCE = "predictions/daily.json";
@@ -133,19 +132,17 @@ public final class TarotCatalog {
     }
 
     private static Map<Integer, List<DailyPredictionVariant>> indexDailyPredictions(List<DailyPrediction> entries) {
-        String resource = DAILY_RESOURCE;
-        requireList(entries, resource);
+        requireList(entries, DAILY_RESOURCE);
         Map<Integer, List<DailyPredictionVariant>> result = new HashMap<>();
         for (DailyPrediction entry : entries) {
-            requireEntry(entry, resource);
-            requireId(entry.id(), CARD_COUNT, resource);
-            List<DailyPredictionVariant> variants = requireDailyVariants(entry, resource);
+            requireEntry(entry, DAILY_RESOURCE);
+            requireId(entry.id(), CARD_COUNT, DAILY_RESOURCE);
+            List<DailyPredictionVariant> variants = requireDailyVariants(entry, DAILY_RESOURCE);
             if (result.put(entry.id(), variants) != null) {
-                throw new IllegalStateException("Дублируется id " + entry.id() + " в " + resource);
+                throw new IllegalStateException("Дублируется id " + entry.id() + " в " + DAILY_RESOURCE);
             }
         }
-        requireComplete(result, CARD_COUNT, resource);
-        requireComplete(result, MAJOR_COUNT, resource);
+        requireComplete(result, CARD_COUNT, DAILY_RESOURCE);
         return Map.copyOf(result);
     }
 
@@ -192,13 +189,12 @@ public final class TarotCatalog {
     }
 
     private static Map<Integer, ThreeCardPrediction> indexThreeCardPredictions(List<ThreeCardPrediction> entries) {
-        String resource = THREE_CARD_RESOURCE;
-        requireList(entries, resource);
+        requireList(entries, THREE_CARD_RESOURCE);
         Map<Integer, ThreeCardPrediction> result = new HashMap<>();
         for (ThreeCardPrediction entry : entries) {
-            requireEntry(entry, resource);
-            requireId(entry.id(), CARD_COUNT, resource);
-            String field = resource + " id " + entry.id();
+            requireEntry(entry, THREE_CARD_RESOURCE);
+            requireId(entry.id(), CARD_COUNT, THREE_CARD_RESOURCE);
+            String field = THREE_CARD_RESOURCE + " id " + entry.id();
             ThreeCardPrediction validated = new ThreeCardPrediction(
                     entry.id(),
                     requireVariants(entry.past(), field + " past"),
@@ -206,10 +202,10 @@ public final class TarotCatalog {
                     requireVariants(entry.future(), field + " future")
             );
             if (result.put(validated.id(), validated) != null) {
-                throw new IllegalStateException("Дублируется id " + validated.id() + " в " + resource);
+                throw new IllegalStateException("Дублируется id " + validated.id() + " в " + THREE_CARD_RESOURCE);
             }
         }
-        requireComplete(result, CARD_COUNT, resource);
+        requireComplete(result, CARD_COUNT, THREE_CARD_RESOURCE);
         return Map.copyOf(result);
     }
 
@@ -252,7 +248,7 @@ public final class TarotCatalog {
     }
 
     private static void requireComplete(Map<Integer, ?> entries, int expectedCount, String resource) {
-        if (entries.size() < expectedCount) {
+        if (entries.size() != expectedCount) {
             throw new IllegalStateException(
                     "Ресурс " + resource + " содержит " + entries.size() + " записей вместо " + expectedCount
             );

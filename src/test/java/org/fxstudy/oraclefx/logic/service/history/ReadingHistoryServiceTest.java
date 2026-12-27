@@ -46,7 +46,8 @@ class ReadingHistoryServiceTest {
                 SpreadSize.THREE,
                 Optional.empty(),
                 reading,
-                InterfaceLanguage.RU
+                InterfaceLanguage.RU,
+                Optional.of(ReadingId.THREE_CARD)
         );
 
         Assertions.assertEquals(FIXED_TIME, entry.timestamp());
@@ -81,7 +82,8 @@ class ReadingHistoryServiceTest {
                 SpreadSize.ONE,
                 Optional.empty(),
                 daily,
-                InterfaceLanguage.RU
+                InterfaceLanguage.RU,
+                Optional.of(ReadingId.DAILY)
         );
         ReadingHistoryEntry threeCardEntry = service.recordCompletedReading(
                 ReadingKind.SPREAD,
@@ -89,7 +91,8 @@ class ReadingHistoryServiceTest {
                 SpreadSize.THREE,
                 Optional.empty(),
                 threeCard,
-                InterfaceLanguage.RU
+                InterfaceLanguage.RU,
+                Optional.of(ReadingId.THREE_CARD)
         );
         ReadingHistoryEntry questionEntry = service.recordCompletedReading(
                 ReadingKind.QUESTION,
@@ -97,7 +100,8 @@ class ReadingHistoryServiceTest {
                 SpreadSize.ONE,
                 Optional.of("Будет ли успех?"),
                 question,
-                InterfaceLanguage.RU
+                InterfaceLanguage.RU,
+                Optional.empty()
         );
 
         Assertions.assertEquals(Optional.of(ReadingId.DAILY), dailyEntry.readingId());
@@ -168,7 +172,8 @@ class ReadingHistoryServiceTest {
                     SpreadSize.ONE,
                     Optional.empty(),
                     russianReading,
-                    InterfaceLanguage.RU
+                    InterfaceLanguage.RU,
+                    Optional.of(ReadingId.DAILY)
             );
             Assertions.assertEquals(Optional.of(ReadingId.DAILY), entry.readingId());
 
@@ -199,7 +204,8 @@ class ReadingHistoryServiceTest {
                 SpreadSize.ONE,
                 Optional.of("Будет ли успех?"),
                 reading,
-                InterfaceLanguage.RU
+                InterfaceLanguage.RU,
+                Optional.empty()
         );
         ReadingHistoryEntry second = manualQuestionEntry(1, 1_700_000_001L);
         service.add(second);
@@ -290,7 +296,8 @@ class ReadingHistoryServiceTest {
                 SpreadSize.ONE,
                 Optional.of("Будет ли успех?"),
                 russianReading,
-                InterfaceLanguage.RU
+                InterfaceLanguage.RU,
+                Optional.empty()
         );
         TarotService englishTarot = new TarotService(new Random(13L));
         Reading englishReading = completeQuestion(englishTarot, "Будет ли успех?", ENGLISH);
@@ -320,7 +327,8 @@ class ReadingHistoryServiceTest {
                 SpreadSize.THREE,
                 Optional.empty(),
                 russianReading,
-                InterfaceLanguage.RU
+                InterfaceLanguage.RU,
+                Optional.of(ReadingId.THREE_CARD)
         );
         TarotService englishTarot = new TarotService(new Random(21L), InterfaceLanguage.EN);
         Reading englishReading = completeSpread(englishTarot, DeckKind.FULL, SpreadSize.THREE);
@@ -392,51 +400,12 @@ class ReadingHistoryServiceTest {
                 SpreadSize.ONE,
                 Optional.empty(),
                 reading,
-                InterfaceLanguage.RU
+                InterfaceLanguage.RU,
+                Optional.of(ReadingId.DAILY)
         ));
 
         Assertions.assertEquals(List.of(entry), service.entries());
         Assertions.assertTrue(Files.isDirectory(directoryInsteadOfFile));
-    }
-
-    @Test
-    void resolveDefaultPathUsesOverridePlatformLocationsAndFallback() {
-        Assertions.assertEquals(
-                Path.of("C:/custom/history.json"),
-                ReadingHistoryService.resolveDefaultPath(
-                        "C:/custom/history.json",
-                        "Windows 11",
-                        "C:/Users/test/AppData/Roaming",
-                        "/xdg",
-                        "C:/Users/test"
-                )
-        );
-        Assertions.assertEquals(
-                Path.of("C:/Users/test/AppData/Roaming").resolve("OracleFX").resolve("history.json"),
-                ReadingHistoryService.resolveDefaultPath(
-                        null,
-                        "Windows 11",
-                        "C:/Users/test/AppData/Roaming",
-                        "/xdg",
-                        "C:/Users/test"
-                )
-        );
-        Assertions.assertEquals(
-                Path.of("/xdg").resolve("oraclefx").resolve("history.json"),
-                ReadingHistoryService.resolveDefaultPath(" ", "Linux", null, "/xdg", "/home/test")
-        );
-        Assertions.assertEquals(
-                Path.of("/home/test").resolve(".local").resolve("share").resolve("oraclefx").resolve("history.json"),
-                ReadingHistoryService.resolveDefaultPath(null, "Linux", null, null, "/home/test")
-        );
-        Assertions.assertEquals(
-                Path.of("C:/Users/test").resolve(".oraclefx").resolve("history.json"),
-                ReadingHistoryService.resolveDefaultPath(null, "Windows 11", null, null, "C:/Users/test")
-        );
-        Assertions.assertEquals(
-                Path.of(".oraclefx", "history.json"),
-                ReadingHistoryService.resolveDefaultPath(null, "Windows 11", null, null, null)
-        );
     }
 
     @Test

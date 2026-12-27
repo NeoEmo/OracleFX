@@ -996,7 +996,7 @@ public final class StartupMenuSettingsScenario {
                     "заголовок кнопок гаданий в настройках"
             );
             List<ReadingId> expectedReadings =
-                    ReadingRegistry.standard().definitions().stream().map(ReadingDefinition::id).toList();
+                    ReadingRegistry.standard().definitions().stream().map(ReadingDefinition::readingId).toList();
             for (int slotIndex = 0; slotIndex < ReadingButtonBindings.SLOT_COUNT; slotIndex++) {
                 ReadingButtonBinding expectedBinding = defaultBindings.binding(slotIndex);
                 UiSmokeAssert.assertEquals(
@@ -1311,7 +1311,7 @@ public final class StartupMenuSettingsScenario {
                     .standard()
                     .definitions()
                     .stream()
-                    .map(definition -> english.readingName(definition.id()))
+                    .map(definition -> english.readingName(definition.readingId()))
                     .toList(),
                 readingCombo.getItems().stream().map(english::readingName).toList(),
                 "английские названия гаданий в списке"

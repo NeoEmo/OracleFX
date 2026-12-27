@@ -15,9 +15,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import org.fxstudy.oraclefx.logic.model.prediction.YesNoCardMeaning;
-import org.fxstudy.oraclefx.logic.model.prediction.YesNoContent;
 import org.fxstudy.oraclefx.logic.model.prediction.YesNoLabels;
-import org.fxstudy.oraclefx.logic.model.prediction.YesNoSeed;
 import org.fxstudy.oraclefx.logic.model.prediction.YesNoVerdict;
 import org.fxstudy.oraclefx.logic.model.prediction.YesNoVerdictTemplate;
 import org.fxstudy.oraclefx.logic.service.i18n.InterfaceLanguage;
@@ -26,7 +24,7 @@ import org.fxstudy.oraclefx.resources.ResourcePaths;
 /**
  * Читает и валидирует версионированный JSON-сид контента «Да или Нет» из
  * ресурсов приложения: версию схемы, полноту языков и 78 карт, непустые
- * и различимые варианты, шаблоны всех пяти классов итога.
+ * и содержательно различимые варианты, шаблоны всех пяти классов итога.
  */
 public final class YesNoSeedLoader {
     public static final int SUPPORTED_SCHEMA_VERSION = 1;

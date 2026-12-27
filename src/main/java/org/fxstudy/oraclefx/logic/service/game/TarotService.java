@@ -22,7 +22,6 @@ import org.fxstudy.oraclefx.logic.model.prediction.SpreadSize;
 import org.fxstudy.oraclefx.logic.model.prediction.VariantIndices;
 import org.fxstudy.oraclefx.logic.model.prediction.YesNoCardMeaning;
 import org.fxstudy.oraclefx.logic.model.prediction.YesNoComposition;
-import org.fxstudy.oraclefx.logic.model.prediction.YesNoContent;
 import org.fxstudy.oraclefx.logic.model.prediction.YesNoLabels;
 import org.fxstudy.oraclefx.logic.model.spread.ReadingComposer;
 import org.fxstudy.oraclefx.logic.model.spread.SpreadSession;
@@ -30,6 +29,7 @@ import org.fxstudy.oraclefx.logic.service.content.RandomVariantSelector;
 import org.fxstudy.oraclefx.logic.service.content.ReadingRegistry;
 import org.fxstudy.oraclefx.logic.service.content.TarotCatalog;
 import org.fxstudy.oraclefx.logic.service.content.YesNoComposer;
+import org.fxstudy.oraclefx.logic.service.content.YesNoContent;
 import org.fxstudy.oraclefx.logic.service.content.YesNoContentRepository;
 import org.fxstudy.oraclefx.logic.service.i18n.InterfaceLanguage;
 import org.fxstudy.oraclefx.logic.service.i18n.Messages;
@@ -108,19 +108,20 @@ public final class TarotService {
     }
 
     /**
-     * Начинает гадание из реестра на совместимой колоде: {@code daily} выводит
-     * пять секций дневного предсказания, {@code three_card} — расклад на три карты.
+     * Начинает гадание из реестра на совместимой колоде: JSON-расклады
+     * ({@code daily}, {@code three_card}) собираются из каталога, «Да или Нет» —
+     * из H2-контента.
      */
     public SpreadSession startReading(ReadingId readingId, DeckKind kind) {
         Objects.requireNonNull(readingId, "readingId");
         Objects.requireNonNull(kind, "kind");
         ReadingRegistry registry = ReadingRegistry.standard();
+        ReadingDefinition definition = registry.require(readingId);
         registry.requireCompatible(readingId, kind);
-        return switch (readingId) {
-            case DAILY -> startDaily(kind);
-            case THREE_CARD -> startSpread(kind, SpreadSize.THREE, ReadingId.THREE_CARD);
-            case YES_NO -> startYesNoSpread(kind);
-        };
+        if (readingId == ReadingId.YES_NO) {
+            return startYesNoSpread(kind);
+        }
+        return startJsonReading(readingId, kind, definition.cardCount());
     }
 
     /**
@@ -132,18 +133,14 @@ public final class TarotService {
     public SpreadSession startSpread(DeckKind kind, SpreadSize size) {
         Objects.requireNonNull(kind, "kind");
         Objects.requireNonNull(size, "size");
-        if (size == SpreadSize.ONE) {
-            return startDaily(kind);
-        }
-        return startSpread(kind, size, ReadingId.THREE_CARD);
+        ReadingId readingId = size == SpreadSize.ONE ? ReadingId.DAILY : ReadingId.THREE_CARD;
+        return startJsonReading(readingId, kind, size.count());
     }
 
-    private SpreadSession startSpread(DeckKind kind, SpreadSize size, ReadingId readingId) {
-        Objects.requireNonNull(kind, "kind");
-        Objects.requireNonNull(size, "size");
+    private SpreadSession startJsonReading(ReadingId readingId, DeckKind kind, int cardCount) {
         Objects.requireNonNull(readingId, "readingId");
+        Objects.requireNonNull(kind, "kind");
         TarotDeck deck = deckFor(kind);
-        int cardCount = size.count();
         boolean hasAutoShuffled = resetDeckIfShort(deck, cardCount);
         ReadingComposer composer = session -> composeSpread(session, catalogFor(language), new Messages(language), null);
         return new SpreadSession(
@@ -169,22 +166,6 @@ public final class TarotService {
                 cardCount,
                 Optional.empty(),
                 Optional.of(ReadingId.YES_NO),
-                hasAutoShuffled,
-                composer
-        );
-    }
-
-    private SpreadSession startDaily(DeckKind kind) {
-        Objects.requireNonNull(kind, "kind");
-        TarotDeck deck = deckFor(kind);
-        boolean hasAutoShuffled = resetDeckIfShort(deck, SpreadSize.ONE.count());
-        ReadingComposer composer = session -> composeSpread(session, catalogFor(language), new Messages(language), null);
-        return new SpreadSession(
-                deck,
-                kind,
-                SpreadSize.ONE.count(),
-                Optional.empty(),
-                Optional.of(ReadingId.DAILY),
                 hasAutoShuffled,
                 composer
         );
@@ -278,11 +259,11 @@ public final class TarotService {
             );
         }
         TarotCatalog catalog = catalogFor(messages.language());
-        return switch (readingId) {
-            case DAILY -> composeSpread(SpreadSize.ONE, cards, catalog, messages, variantIndices);
-            case THREE_CARD -> composeSpread(SpreadSize.THREE, cards, catalog, messages, variantIndices);
-            case YES_NO -> composeYesNo(cards, messages.language(), variantIndices);
-        };
+        if (readingId == ReadingId.YES_NO) {
+            return composeYesNo(cards, messages.language(), variantIndices);
+        }
+        SpreadSize spreadSize = definition.cardCount() == SpreadSize.ONE.count() ? SpreadSize.ONE : SpreadSize.THREE;
+        return composeSpread(spreadSize, cards, catalog, messages, variantIndices);
     }
 
     /**

@@ -5,37 +5,20 @@ import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
-import java.util.Optional;
 import org.fxstudy.oraclefx.logic.model.deck.DeckKind;
-import org.fxstudy.oraclefx.logic.model.prediction.ReadingContentSource;
 import org.fxstudy.oraclefx.logic.model.prediction.ReadingDefinition;
 import org.fxstudy.oraclefx.logic.model.prediction.ReadingId;
 
 /**
- * Расширяемый реестр гаданий: описания идентификаторов, совместимых колод,
- * числа карт и источника контента. Новый вид гадания добавляется описанием
- * в реестре и маршрутизацией в сервисе, без изменения слотов кнопок.
+ * Расширяемый реестр гаданий: описания идентификаторов, совместимых колод и
+ * числа карт. Новый вид гадания добавляется описанием в реестре и
+ * маршрутизацией в сервисе, без изменения слотов кнопок.
  */
 public final class ReadingRegistry {
     private static final ReadingRegistry STANDARD = new ReadingRegistry(List.of(
-            new ReadingDefinition(
-                    ReadingId.DAILY,
-                    1,
-                    List.of(DeckKind.FULL, DeckKind.MAJOR_ARCANA),
-                    ReadingContentSource.JSON_FIXTURES
-            ),
-            new ReadingDefinition(
-                    ReadingId.THREE_CARD,
-                    3,
-                    List.of(DeckKind.FULL, DeckKind.MAJOR_ARCANA),
-                    ReadingContentSource.JSON_FIXTURES
-            ),
-            new ReadingDefinition(
-                    ReadingId.YES_NO,
-                    3,
-                    List.of(DeckKind.FULL, DeckKind.MAJOR_ARCANA),
-                    ReadingContentSource.EMBEDDED_H2
-            )
+            new ReadingDefinition(ReadingId.DAILY, 1, List.of(DeckKind.FULL, DeckKind.MAJOR_ARCANA)),
+            new ReadingDefinition(ReadingId.THREE_CARD, 3, List.of(DeckKind.FULL, DeckKind.MAJOR_ARCANA)),
+            new ReadingDefinition(ReadingId.YES_NO, 3, List.of(DeckKind.FULL, DeckKind.MAJOR_ARCANA))
     ));
     private final List<ReadingDefinition> definitions;
     private final Map<ReadingId, ReadingDefinition> definitionsById;
@@ -49,8 +32,9 @@ public final class ReadingRegistry {
         List<ReadingDefinition> ordered = new ArrayList<>(definitions.size());
         for (ReadingDefinition definition : definitions) {
             Objects.requireNonNull(definition, "definition");
-            if (indexed.put(definition.id(), definition) != null) {
-                throw new IllegalArgumentException("Дублируется гадание в реестре: " + definition.id());
+            ReadingId readingId = definition.readingId();
+            if (indexed.put(readingId, definition) != null) {
+                throw new IllegalArgumentException("Дублируется гадание в реестре: " + readingId);
             }
             ordered.add(definition);
         }
@@ -66,41 +50,29 @@ public final class ReadingRegistry {
         return definitions;
     }
 
-    public ReadingDefinition require(ReadingId id) {
-        Objects.requireNonNull(id, "id");
-        ReadingDefinition definition = definitionsById.get(id);
+    public ReadingDefinition require(ReadingId readingId) {
+        Objects.requireNonNull(readingId, "readingId");
+        ReadingDefinition definition = definitionsById.get(readingId);
         if (definition == null) {
-            throw new IllegalArgumentException("Неизвестное гадание в реестре: " + id);
+            throw new IllegalArgumentException("Неизвестное гадание в реестре: " + readingId);
         }
         return definition;
     }
 
-    public List<DeckKind> supportedDecks(ReadingId id) {
-        return require(id).supportedDecks();
+    public List<DeckKind> supportedDecks(ReadingId readingId) {
+        return require(readingId).supportedDecks();
     }
 
-    public boolean supports(ReadingId id, DeckKind deckKind) {
+    public boolean isCompatible(ReadingId readingId, DeckKind deckKind) {
         Objects.requireNonNull(deckKind, "deckKind");
-        return require(id).supports(deckKind);
+        return require(readingId).isDeckSupported(deckKind);
     }
 
-    public void requireCompatible(ReadingId id, DeckKind deckKind) {
+    public void requireCompatible(ReadingId readingId, DeckKind deckKind) {
         Objects.requireNonNull(deckKind, "deckKind");
-        ReadingDefinition definition = require(id);
-        if (!definition.supports(deckKind)) {
-            throw new IllegalArgumentException("Гадание " + id.code() + " не поддерживает колоду " + deckKind);
-        }
-    }
-
-    public Optional<ReadingId> findIdByCode(String code) {
-        if (code == null || code.isBlank()) {
-            return Optional.empty();
-        }
-        try {
-            ReadingId candidate = ReadingId.fromCode(code);
-            return definitionsById.containsKey(candidate) ? Optional.of(candidate) : Optional.empty();
-        } catch (IllegalArgumentException _) {
-            return Optional.empty();
+        ReadingDefinition definition = require(readingId);
+        if (!definition.isDeckSupported(deckKind)) {
+            throw new IllegalArgumentException("Гадание " + readingId.code() + " не поддерживает колоду " + deckKind);
         }
     }
 }

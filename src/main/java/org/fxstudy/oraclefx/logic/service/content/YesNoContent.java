@@ -1,4 +1,4 @@
-package org.fxstudy.oraclefx.logic.model.prediction;
+package org.fxstudy.oraclefx.logic.service.content;
 
 import java.util.EnumMap;
 import java.util.HashSet;
@@ -6,6 +6,10 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import org.fxstudy.oraclefx.logic.model.prediction.YesNoCardMeaning;
+import org.fxstudy.oraclefx.logic.model.prediction.YesNoLabels;
+import org.fxstudy.oraclefx.logic.model.prediction.YesNoVerdict;
+import org.fxstudy.oraclefx.logic.model.prediction.YesNoVerdictTemplate;
 import org.fxstudy.oraclefx.logic.service.i18n.InterfaceLanguage;
 
 /**

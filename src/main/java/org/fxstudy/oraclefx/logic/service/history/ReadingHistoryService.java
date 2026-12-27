@@ -7,7 +7,6 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
-import java.util.Locale;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.stream.Collectors;
@@ -19,6 +18,7 @@ import org.fxstudy.oraclefx.logic.model.prediction.SpreadSize;
 import org.fxstudy.oraclefx.logic.service.game.TarotService;
 import org.fxstudy.oraclefx.logic.service.i18n.InterfaceLanguage;
 import org.fxstudy.oraclefx.logic.service.i18n.Messages;
+import org.fxstudy.oraclefx.logic.service.storage.ApplicationDataDirectory;
 
 /**
  * Сервис истории гаданий: хранит последние {@value #MAX_ENTRIES} завершённых
@@ -28,9 +28,6 @@ import org.fxstudy.oraclefx.logic.service.i18n.Messages;
 public final class ReadingHistoryService {
     public static final int MAX_ENTRIES = 100;
     public static final String FILE_OVERRIDE_PROPERTY = "oraclefx.history.file";
-    private static final String WINDOWS_APP_DIRECTORY = "OracleFX";
-    private static final String LINUX_APP_DIRECTORY = "oraclefx";
-    private static final String FALLBACK_APP_DIRECTORY = ".oraclefx";
     private final Path filePath;
     private final Clock clock;
     private final ReadingHistoryStore store;
@@ -60,46 +57,7 @@ public final class ReadingHistoryService {
     }
 
     public static Path defaultFilePath() {
-        return resolveDefaultPath(
-                System.getProperty(FILE_OVERRIDE_PROPERTY),
-                System.getProperty("os.name", ""),
-                System.getenv("APPDATA"),
-                System.getenv("XDG_DATA_HOME"),
-                System.getProperty("user.home")
-        );
-    }
-
-    static Path resolveDefaultPath(
-            String propertyOverride,
-            String osName,
-            String appData,
-            String xdgDataHome,
-            String userHome
-    ) {
-        if (propertyOverride != null && !propertyOverride.isBlank()) {
-            return Path.of(propertyOverride.trim());
-        }
-        String normalizedOs = osName == null ? "" : osName.toLowerCase(Locale.ROOT);
-        boolean windows = normalizedOs.contains("win");
-        if (windows) {
-            if (appData != null && !appData.isBlank()) {
-                return Path.of(appData.trim(), WINDOWS_APP_DIRECTORY, ReadingHistoryStore.HISTORY_FILE_NAME);
-            }
-        } else if (xdgDataHome != null && !xdgDataHome.isBlank()) {
-            return Path.of(xdgDataHome.trim(), LINUX_APP_DIRECTORY, ReadingHistoryStore.HISTORY_FILE_NAME);
-        }
-        if (userHome != null && !userHome.isBlank()) {
-            Path home = Path.of(userHome.trim());
-            if (!windows && !normalizedOs.contains("mac")) {
-                return home
-                    .resolve(".local")
-                    .resolve("share")
-                    .resolve(LINUX_APP_DIRECTORY)
-                    .resolve(ReadingHistoryStore.HISTORY_FILE_NAME);
-            }
-            return home.resolve(FALLBACK_APP_DIRECTORY).resolve(ReadingHistoryStore.HISTORY_FILE_NAME);
-        }
-        return Path.of(FALLBACK_APP_DIRECTORY, ReadingHistoryStore.HISTORY_FILE_NAME);
+        return ApplicationDataDirectory.resolveFile(FILE_OVERRIDE_PROPERTY, ReadingHistoryStore.HISTORY_FILE_NAME);
     }
 
     public Path filePath() {
@@ -133,25 +91,9 @@ public final class ReadingHistoryService {
     }
 
     /**
-     * Создаёт запись завершённого гадания с меткой времени внедрённых часов.
-     */
-    public synchronized ReadingHistoryEntry recordCompletedReading(
-            ReadingKind kind,
-            DeckKind deckKind,
-            SpreadSize spreadSize,
-            Optional<String> question,
-            Reading reading,
-            InterfaceLanguage snapshotLanguage
-    ) {
-        Optional<ReadingId> readingId = kind == ReadingKind.QUESTION
-                ? Optional.empty()
-                : Optional.of(spreadSize == SpreadSize.THREE ? ReadingId.THREE_CARD : ReadingId.DAILY);
-        return recordCompletedReading(kind, deckKind, spreadSize, question, reading, snapshotLanguage, readingId);
-    }
-
-    /**
-     * Создаёт запись завершённого гадания с явным идентификатором из реестра
-     * (для новых записей; legacy-записи могут не иметь его).
+     * Создаёт запись завершённого гадания с меткой времени внедрённых часов,
+     * явным идентификатором из реестра (для новых записей; legacy-записи могут
+     * не иметь его).
      */
     public synchronized ReadingHistoryEntry recordCompletedReading(
             ReadingKind kind,

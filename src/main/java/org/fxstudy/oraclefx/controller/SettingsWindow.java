@@ -31,7 +31,6 @@ import javafx.scene.control.ToggleGroup;
 import javafx.scene.control.Tooltip;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
-import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
@@ -42,9 +41,7 @@ import javafx.scene.paint.Color;
 import javafx.scene.shape.SVGPath;
 import javafx.scene.shape.StrokeLineCap;
 import javafx.scene.shape.StrokeLineJoin;
-import javafx.stage.Modality;
 import javafx.stage.Stage;
-import javafx.stage.StageStyle;
 import javafx.stage.Window;
 import javafx.util.StringConverter;
 import org.fxstudy.oraclefx.logic.model.deck.DeckKind;
@@ -114,6 +111,10 @@ public final class SettingsWindow {
     private static final String READING_LABEL_STYLE_CLASS = "settings-reading-slot-label";
     private static final String COMBO_STYLE_CLASS = "settings-combo-box";
     private static final double READING_SLOT_LABEL_MIN_WIDTH = 86.0;
+    private static final double READING_ROW_SPACING = 10.0;
+    private static final double CONFIRM_BUTTONS_SPACING = 10.0;
+    private static final double CONFIRM_CARD_SPACING = 12.0;
+    private static final int COMBO_VISIBLE_ROW_COUNT = 4;
     private static final String TAB_ID_PREFIX = "settings-tab-";
     private static final String TAB_CONTENT_ID_PREFIX = "settings-content-";
     public static final String TAB_SCROLL_ID_PREFIX = "settings-scroll-";
@@ -196,7 +197,7 @@ public final class SettingsWindow {
     private static final double VOLUME_VALUE_MIN_WIDTH = 44.0;
     private static final double VOLUME_ROW_SPACING = 8.0;
     private final SettingsWindowActions actions;
-    private final Stage stage;
+    private final TransparentModalWindow modalWindow;
     private final Scene scene;
     private final VBox root;
     private final StackPane headerBar;
@@ -258,12 +259,8 @@ public final class SettingsWindow {
     private final Button clearHistoryCancelButton;
     private final Button exitButton;
     private final KeyBindingsPanel keyBindingsPanel;
-    private boolean ownerInitialized;
-    private boolean positionInitialized;
     private boolean isRefreshing;
     private boolean isConfirmingClearHistory;
-    private double dragOffsetX;
-    private double dragOffsetY;
     private boolean smoothScrollEnabled;
     private Messages messages;
     private Runnable onHidden = () -> {};
@@ -312,8 +309,6 @@ public final class SettingsWindow {
         headerBar.setAlignment(Pos.CENTER);
         StackPane.setAlignment(headerLabel, Pos.CENTER);
         StackPane.setAlignment(closeButton, Pos.TOP_RIGHT);
-        headerBar.setOnMousePressed(this::handleHeaderMousePressed);
-        headerBar.setOnMouseDragged(this::handleHeaderMouseDragged);
         tabPane = new TabPane();
         tabPane.setId(TAB_PANE_ID);
         tabPane.getStyleClass().add(TAB_PANE_STYLE_CLASS);
@@ -448,7 +443,7 @@ public final class SettingsWindow {
         userNameError.setVisible(false);
         userNameError.setManaged(false);
         readingButtonsCaption = createSectionCaption(READING_BUTTONS_CAPTION_ID);
-        createReadingSlotControls(initialApplicationSettings, initialMessages);
+        createReadingSlotControls();
         clearHistoryButton = new Button();
         clearHistoryButton.setId(CLEAR_HISTORY_BUTTON_ID);
         clearHistoryButton.getStyleClass().add("settings-clear-history-button");
@@ -474,11 +469,16 @@ public final class SettingsWindow {
         clearHistoryConfirmButton.getStyleClass().add("settings-confirm-accept");
         clearHistoryConfirmButton.setOnAction(event -> confirmClearHistory());
         AppCursors.applyInteractiveCursor(clearHistoryConfirmButton);
-        HBox clearHistoryConfirmButtons = new HBox(10.0, clearHistoryCancelButton, clearHistoryConfirmButton);
+        HBox clearHistoryConfirmButtons =
+                new HBox(CONFIRM_BUTTONS_SPACING, clearHistoryCancelButton, clearHistoryConfirmButton);
         clearHistoryConfirmButtons.setAlignment(Pos.CENTER_RIGHT);
         clearHistoryConfirmButtons.getStyleClass().add("settings-confirm-buttons");
-        VBox clearHistoryConfirmCard =
-                new VBox(12.0, clearHistoryConfirmTitle, clearHistoryConfirmMessage, clearHistoryConfirmButtons);
+        VBox clearHistoryConfirmCard = new VBox(
+                CONFIRM_CARD_SPACING,
+                clearHistoryConfirmTitle,
+                clearHistoryConfirmMessage,
+                clearHistoryConfirmButtons
+        );
         clearHistoryConfirmCard.getStyleClass().add("settings-confirm-card");
         clearHistoryConfirmCard.setMaxWidth(440.0);
         clearHistoryConfirmCard.setMaxHeight(Region.USE_PREF_SIZE);
@@ -548,13 +548,8 @@ public final class SettingsWindow {
                 event.consume();
             }
         });
-        stage = new Stage(StageStyle.TRANSPARENT);
-        stage.setScene(scene);
-        stage.setWidth(WINDOW_WIDTH);
-        stage.setHeight(WINDOW_HEIGHT);
-        stage.setMinWidth(MIN_WINDOW_WIDTH);
-        stage.setMinHeight(MIN_WINDOW_HEIGHT);
-        stage.setOnCloseRequest(event -> hide());
+        modalWindow = new TransparentModalWindow(scene, WINDOW_WIDTH, WINDOW_HEIGHT, MIN_WINDOW_WIDTH, MIN_WINDOW_HEIGHT, event -> hide());
+        modalWindow.installHeaderDrag(headerBar, closeButton);
         SettingsKeyboardContext keyboardContext = new SettingsKeyboardContext(this, keyBindingsPanel);
         new KeyboardNavigationService(scene, keyBindingsPanel::keyBindings, slotIndex -> false, () -> isConfirmingClearHistory()
                 ? clearHistoryConfirmFocusTargets()
@@ -571,21 +566,13 @@ public final class SettingsWindow {
 
     public void show(Window owner) {
         Objects.requireNonNull(owner, "owner");
-        if (!ownerInitialized) {
-            stage.initOwner(owner);
-            stage.initModality(Modality.WINDOW_MODAL);
-            ownerInitialized = true;
-        }
-        copyOwnerStylesheets(owner);
-        if (!stage.isShowing()) {
+        boolean wasShowing = modalWindow.isShowing();
+        if (!wasShowing) {
             keyBindingsPanel.resetScrollPosition();
             resetTabScrollPositions();
-            if (!positionInitialized) {
-                centerOnOwner(owner);
-                positionInitialized = true;
-            }
-            stage.show();
-            stage.toFront();
+        }
+        modalWindow.show(owner);
+        if (!wasShowing) {
             relayoutContent();
             applyTabCursors();
             tabPane.requestFocus();
@@ -595,8 +582,8 @@ public final class SettingsWindow {
     public void hide() {
         resetClearHistoryConfirmation();
         keyBindingsPanel.cancelPendingInteraction();
-        if (stage.isShowing()) {
-            stage.hide();
+        if (modalWindow.isShowing()) {
+            modalWindow.hide();
             onHidden.run();
         }
     }
@@ -625,7 +612,7 @@ public final class SettingsWindow {
             return;
         }
         resetClearHistoryConfirmation();
-        if (stage.isShowing() && clearHistoryButton.getScene() != null) {
+        if (modalWindow.isShowing() && clearHistoryButton.getScene() != null) {
             clearHistoryButton.requestFocus();
         }
     }
@@ -634,7 +621,7 @@ public final class SettingsWindow {
         isConfirmingClearHistory = true;
         clearHistoryConfirmOverlay.setVisible(true);
         clearHistoryConfirmOverlay.setManaged(true);
-        if (stage.isShowing()) {
+        if (modalWindow.isShowing()) {
             root.applyCss();
             root.layout();
         }
@@ -652,7 +639,7 @@ public final class SettingsWindow {
         }
         resetClearHistoryConfirmation();
         actions.onClearHistoryRequested();
-        if (stage.isShowing() && clearHistoryButton.getScene() != null) {
+        if (modalWindow.isShowing() && clearHistoryButton.getScene() != null) {
             clearHistoryButton.requestFocus();
         }
     }
@@ -664,11 +651,11 @@ public final class SettingsWindow {
     }
 
     public boolean isShowing() {
-        return stage.isShowing();
+        return modalWindow.isShowing();
     }
 
     public Stage stage() {
-        return stage;
+        return modalWindow.stage();
     }
 
     public Scene scene() {
@@ -745,7 +732,7 @@ public final class SettingsWindow {
         } else {
             resetTabScroll(tab);
         }
-        if (stage.isShowing()) {
+        if (modalWindow.isShowing()) {
             relayoutContent();
         }
     }
@@ -754,7 +741,7 @@ public final class SettingsWindow {
         Objects.requireNonNull(tab, "tab");
         selectTab(tab);
         Node tabHeader = tabHeaderNodes.get(tab);
-        if (tabHeader != null && stage.isShowing()) {
+        if (tabHeader != null && modalWindow.isShowing()) {
             tabHeader.requestFocus();
         }
     }
@@ -774,7 +761,7 @@ public final class SettingsWindow {
         Objects.requireNonNull(applicationSettings, "applicationSettings");
         Objects.requireNonNull(keyBindings, "keyBindings");
         this.messages = messages;
-        stage.setTitle(messages.settingsWindowTitle());
+        stage().setTitle(messages.settingsWindowTitle());
         headerLabel.setText(messages.settingsWindowTitle());
         closeButton.setAccessibleText(messages.settingsCloseLabel());
         closeButton.setTooltip(new Tooltip(messages.settingsCloseLabel()));
@@ -843,7 +830,7 @@ public final class SettingsWindow {
         refreshMagicButtonsSize(messages, graphicsSettings.magicButtonsSizePercent());
         refreshTypingSpeed(messages, applicationSettings.typingFrameMillis());
         refreshReadingButtonControls(applicationSettings);
-        if (stage.isShowing()) {
+        if (modalWindow.isShowing()) {
             relayoutContent();
         }
     }
@@ -1252,7 +1239,7 @@ public final class SettingsWindow {
         content.getChildren().add(readingButtonsCaption);
         for (int slotIndex = 0; slotIndex < ReadingButtonBindings.SLOT_COUNT; slotIndex++) {
             HBox row = new HBox(
-                    10.0,
+                    READING_ROW_SPACING,
                     readingSlotLabels.get(slotIndex),
                     readingSlotCombos.get(slotIndex),
                     deckSlotCombos.get(slotIndex)
@@ -1266,23 +1253,15 @@ public final class SettingsWindow {
         content.getChildren().add(clearHistoryButton);
     }
 
-    private void createReadingSlotControls(ApplicationSettings initialApplicationSettings, Messages initialMessages) {
+    private void createReadingSlotControls() {
         for (int slotIndex = 0; slotIndex < ReadingButtonBindings.SLOT_COUNT; slotIndex++) {
             int slot = slotIndex;
-            Label label = new Label(initialMessages.readingSlotLabel(slot));
+            Label label = new Label();
             label.setId(READING_SLOT_LABEL_ID_PREFIX + slot);
             label.getStyleClass().add(READING_LABEL_STYLE_CLASS);
             label.setMinWidth(READING_SLOT_LABEL_MIN_WIDTH);
             ComboBox<ReadingId> readingCombo = createReadingCombo(slot);
             ComboBox<DeckKind> deckCombo = createDeckCombo(slot);
-            ReadingButtonBinding binding = initialApplicationSettings.buttonBindings().binding(slot);
-            readingCombo.setItems(FXCollections.observableArrayList(readingIds()));
-            readingCombo.setValue(binding.readingId());
-            deckCombo.setItems(FXCollections.observableArrayList(ReadingRegistry
-                .standard()
-                .supportedDecks(binding.readingId())
-            ));
-            deckCombo.setValue(binding.deckKind());
             readingCombo.setOnAction(event -> {
                 if (!isRefreshing) {
                     handleReadingSelectionChanged(slot);
@@ -1293,8 +1272,6 @@ public final class SettingsWindow {
                     handleDeckSelectionChanged(slot);
                 }
             });
-            refreshReadingComboDisplay(readingCombo);
-            refreshDeckComboDisplay(deckCombo);
             readingSlotLabels.add(label);
             readingSlotCombos.add(readingCombo);
             deckSlotCombos.add(deckCombo);
@@ -1302,7 +1279,7 @@ public final class SettingsWindow {
     }
 
     private static List<ReadingId> readingIds() {
-        return ReadingRegistry.standard().definitions().stream().map(ReadingDefinition::id).toList();
+        return ReadingRegistry.standard().definitions().stream().map(ReadingDefinition::readingId).toList();
     }
 
     private ComboBox<ReadingId> createReadingCombo(int slotIndex) {
@@ -1311,7 +1288,7 @@ public final class SettingsWindow {
         combo.getStyleClass().add(COMBO_STYLE_CLASS);
         combo.setMaxWidth(Double.MAX_VALUE);
         combo.setFocusTraversable(true);
-        combo.setVisibleRowCount(4);
+        combo.setVisibleRowCount(COMBO_VISIBLE_ROW_COUNT);
         combo.setConverter(new StringConverter<>() {
             @Override
             public String toString(ReadingId readingId) {
@@ -1335,7 +1312,7 @@ public final class SettingsWindow {
         combo.getStyleClass().add(COMBO_STYLE_CLASS);
         combo.setMaxWidth(Double.MAX_VALUE);
         combo.setFocusTraversable(true);
-        combo.setVisibleRowCount(4);
+        combo.setVisibleRowCount(COMBO_VISIBLE_ROW_COUNT);
         combo.setConverter(new StringConverter<>() {
             @Override
             public String toString(DeckKind deckKind) {
@@ -1549,7 +1526,7 @@ public final class SettingsWindow {
     }
 
     private void handleUserNameFocusLost() {
-        if (stage != null && stage.isShowing()) {
+        if (modalWindow != null && modalWindow.isShowing()) {
             commitUserNameField();
         }
     }
@@ -1571,7 +1548,7 @@ public final class SettingsWindow {
         userNameError.setText(message);
         userNameError.setVisible(true);
         userNameError.setManaged(true);
-        if (stage.isShowing()) {
+        if (modalWindow.isShowing()) {
             root.applyCss();
             root.layout();
         }
@@ -1581,17 +1558,6 @@ public final class SettingsWindow {
         userNameError.setText("");
         userNameError.setVisible(false);
         userNameError.setManaged(false);
-    }
-
-    private void copyOwnerStylesheets(Window owner) {
-        if (owner.getScene() == null) {
-            return;
-        }
-        for (String stylesheet : owner.getScene().getStylesheets()) {
-            if (!scene.getStylesheets().contains(stylesheet)) {
-                scene.getStylesheets().add(stylesheet);
-            }
-        }
     }
 
     private void relayoutContent() {
@@ -1645,35 +1611,6 @@ public final class SettingsWindow {
             tabForHeaderNode(header).ifPresent(this::selectTab);
             event.consume();
         });
-    }
-
-    private void centerOnOwner(Window owner) {
-        double ownerX = owner.getX();
-        double ownerY = owner.getY();
-        double ownerWidth = owner.getWidth();
-        double ownerHeight = owner.getHeight();
-        if (ownerWidth <= 0.0 || ownerHeight <= 0.0) {
-            stage.centerOnScreen();
-            return;
-        }
-        stage.setX(ownerX + (ownerWidth - stage.getWidth()) * 0.5);
-        stage.setY(ownerY + (ownerHeight - stage.getHeight()) * 0.5);
-    }
-
-    private void handleHeaderMousePressed(MouseEvent event) {
-        if (event.getButton() != MouseButton.PRIMARY || event.getTarget() == closeButton) {
-            return;
-        }
-        dragOffsetX = stage.getX() - event.getScreenX();
-        dragOffsetY = stage.getY() - event.getScreenY();
-    }
-
-    private void handleHeaderMouseDragged(MouseEvent event) {
-        if (event.getButton() != MouseButton.PRIMARY || !stage.isShowing()) {
-            return;
-        }
-        stage.setX(event.getScreenX() + dragOffsetX);
-        stage.setY(event.getScreenY() + dragOffsetY);
     }
 
     private static String localizedText(InterfaceLanguage language, String key) {
