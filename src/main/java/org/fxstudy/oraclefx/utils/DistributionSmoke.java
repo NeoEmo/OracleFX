@@ -5,9 +5,11 @@ import java.net.URL;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.jar.JarFile;
 import org.fxstudy.oraclefx.logic.model.deck.DeckKind;
+import org.fxstudy.oraclefx.logic.model.prediction.DailyPredictionVariant;
 import org.fxstudy.oraclefx.logic.service.content.TarotCatalog;
 import org.fxstudy.oraclefx.logic.service.content.TarotContentLoader;
 import org.fxstudy.oraclefx.logic.service.i18n.InterfaceLanguage;
@@ -25,9 +27,8 @@ public final class DistributionSmoke {
     private static final int VARIANT_COUNT = 3;
     private static final List<String> FIXTURE_FILES = List.of(
             "cards.json",
+            "predictions/daily.json",
             "predictions/question.json",
-            "predictions/full-one.json",
-            "predictions/major-one.json",
             "predictions/three-card.json",
             "text/oracle.json"
     );
@@ -142,21 +143,41 @@ public final class DistributionSmoke {
             if (catalog.cardName(cardId).isBlank()) {
                 throw new IllegalStateException("Пустое название карты " + cardId);
             }
-            checkVariants(catalog.predictionVariants(cardId), "Пустое предсказание карты " + cardId);
+            checkDailyContent(catalog, cardId);
             checkVariants(catalog.userPredictionVariants(cardId), "Пустое толкование вопроса карты " + cardId);
             checkThreeCardContent(catalog, cardId);
         }
         for (int cardId = 0; cardId < MAJOR_ARCANA_COUNT; cardId++) {
-            if (catalog.majorPredictionVariants(cardId).size() != VARIANT_COUNT) {
-                throw new IllegalStateException("Неверное число вариантов старшего аркана " + cardId);
+            checkDailyContent(catalog, cardId);
+        }
+    }
+
+    private static void checkDailyContent(TarotCatalog catalog, int cardId) {
+        List<DailyPredictionVariant> variants = catalog.dailyPredictionVariants(cardId);
+        if (variants.size() != VARIANT_COUNT) {
+            throw new IllegalStateException("Неверное число дневных вариантов карты " + cardId);
+        }
+        if (new HashSet<>(variants).size() != VARIANT_COUNT) {
+            throw new IllegalStateException("Дневные варианты карты должны различаться: " + cardId);
+        }
+        for (int variantIndex = 0; variantIndex < variants.size(); variantIndex++) {
+            DailyPredictionVariant variant = variants.get(variantIndex);
+            if (variant == null) {
+                throw new IllegalStateException("Пустой дневной вариант карты " + cardId + " вариант " + variantIndex);
             }
-            for (int variantIndex = 0; variantIndex < VARIANT_COUNT; variantIndex++) {
-                if (catalog.majorPrediction(cardId, variantIndex).isBlank()) {
-                    throw new IllegalStateException(
-                            "Пустое предсказание старшего аркана " + cardId + " вариант " + variantIndex
-                    );
-                }
-            }
+            checkDailyField(variant.energy(), cardId, variantIndex, "energy");
+            checkDailyField(variant.attention(), cardId, variantIndex, "attention");
+            checkDailyField(variant.advice(), cardId, variantIndex, "advice");
+            checkDailyField(variant.possibilities(), cardId, variantIndex, "possibilities");
+            checkDailyField(variant.lesson(), cardId, variantIndex, "lesson");
+        }
+    }
+
+    private static void checkDailyField(String value, int cardId, int variantIndex, String field) {
+        if (value == null || value.isBlank()) {
+            throw new IllegalStateException(
+                    "Пустое дневное поле " + field + " карты " + cardId + " вариант " + variantIndex
+            );
         }
     }
 

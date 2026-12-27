@@ -544,7 +544,8 @@ public final class TypingShuffleScenario {
             String russianCardText = FxDriver.onFxThread(() -> flowController.card.getText());
             int cardId = ScenarioSupport.cardIdByName(ScenarioSupport.RUSSIAN_CATALOG, russianCardText);
             String russianPredictionPrefix = FxDriver.onFxThread(() -> flowController.prediction.getText());
-            List<String> russianPredictionVariants = ScenarioSupport.RUSSIAN_CATALOG.predictionVariants(cardId);
+            Messages russian = new Messages(InterfaceLanguage.RU);
+            Messages english = new Messages(InterfaceLanguage.EN);
             List<String> eventsBeforePredictionSwitch = flowSoundEffects.events();
             long predictionRevealCountBeforeSwitch =
                     ScenarioSupport.countEvents(flowSoundEffects, RecordingSoundEffects.PREDICTION_REVEAL_EVENT);
@@ -557,12 +558,20 @@ public final class TypingShuffleScenario {
                     "смена языка во время печати сразу обновила название карты"
             );
             String englishPrediction = FxDriver.onFxThread(() -> flowController.prediction.getText());
-            int predictionVariantIndex = ScenarioSupport.variantIndex(
-                    ScenarioSupport.ENGLISH_CATALOG.predictionVariants(cardId),
+            int predictionVariantIndex = ScenarioSupport.dailyVariantIndex(
+                    ScenarioSupport.ENGLISH_CATALOG,
+                    english,
+                    cardId,
                     englishPrediction,
                     "предсказание после смены языка во время печати"
             );
-            if (!russianPredictionVariants.get(predictionVariantIndex).startsWith(russianPredictionPrefix)) {
+            String fullRussianPrediction = ScenarioSupport.formatDailyPrediction(
+                    ScenarioSupport.RUSSIAN_CATALOG,
+                    russian,
+                    cardId,
+                    predictionVariantIndex
+            );
+            if (!fullRussianPrediction.startsWith(russianPredictionPrefix)) {
                 throw new IllegalStateException(
                         "Смена языка во время печати не сохранила вариант предсказания: «"
                         + russianPredictionPrefix
@@ -665,9 +674,11 @@ public final class TypingShuffleScenario {
             String completedCardText = FxDriver.onFxThread(() -> flowController.card.getText());
             int completedCardId = ScenarioSupport.cardIdByName(ScenarioSupport.RUSSIAN_CATALOG, completedCardText);
             String russianPrediction = FxDriver.onFxThread(() -> flowController.prediction.getText());
+            Messages russianMessages = new Messages(InterfaceLanguage.RU);
             if (ScenarioSupport.RUSSIAN_CATALOG
-                .predictionVariants(completedCardId)
+                .dailyPredictionVariants(completedCardId)
                 .stream()
+                .map(russianMessages::dailyPrediction)
                 .noneMatch(variant -> variant.startsWith(russianPrediction))) {
                 throw new IllegalStateException(
                         "Предсказание после смены языка во время печати названия не на русском: «" + russianPrediction + "»"

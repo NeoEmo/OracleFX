@@ -4,6 +4,7 @@ import java.util.Locale;
 import java.util.Objects;
 import java.util.ResourceBundle;
 import org.fxstudy.oraclefx.logic.model.deck.DeckKind;
+import org.fxstudy.oraclefx.logic.model.prediction.DailyPredictionVariant;
 import org.fxstudy.oraclefx.logic.model.prediction.ReadingId;
 import org.fxstudy.oraclefx.logic.model.prediction.SpreadSize;
 import org.fxstudy.oraclefx.logic.service.link.ExternalLink;
@@ -103,6 +104,46 @@ public final class Messages {
             throw new IllegalArgumentException("Недопустимый слот кнопки гадания: " + slotIndex);
         }
         return String.format(bundle.getString("settings.readingSlot"), slotIndex + 1);
+    }
+
+    public String dailyEnergyLabel() {
+        return text("daily.section.energy");
+    }
+
+    public String dailyAttentionLabel() {
+        return text("daily.section.attention");
+    }
+
+    public String dailyAdviceLabel() {
+        return text("daily.section.advice");
+    }
+
+    public String dailyPossibilitiesLabel() {
+        return text("daily.section.possibilities");
+    }
+
+    public String dailyLessonLabel() {
+        return text("daily.section.lesson");
+    }
+
+    /**
+     * Собирает пять локализованных секций дневного предсказания из чистых
+     * текстов варианта; заголовки берутся из текущего языкового bundle.
+     */
+    public String dailyPrediction(DailyPredictionVariant variant) {
+        Objects.requireNonNull(variant, "variant");
+        return String.join(
+                "\n\n",
+                dailySection(dailyEnergyLabel(), variant.energy()),
+                dailySection(dailyAttentionLabel(), variant.attention()),
+                dailySection(dailyAdviceLabel(), variant.advice()),
+                dailySection(dailyPossibilitiesLabel(), variant.possibilities()),
+                dailySection(dailyLessonLabel(), variant.lesson())
+        );
+    }
+
+    private static String dailySection(String label, String text) {
+        return label + ": " + text;
     }
 
     public String menuButtonLabel() {

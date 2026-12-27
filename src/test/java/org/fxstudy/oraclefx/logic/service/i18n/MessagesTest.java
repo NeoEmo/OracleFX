@@ -5,6 +5,7 @@ import java.util.Locale;
 import java.util.ResourceBundle;
 import java.util.Set;
 import org.fxstudy.oraclefx.logic.model.deck.DeckKind;
+import org.fxstudy.oraclefx.logic.model.prediction.DailyPredictionVariant;
 import org.fxstudy.oraclefx.logic.model.prediction.ReadingId;
 import org.fxstudy.oraclefx.logic.model.prediction.SpreadSize;
 import org.fxstudy.oraclefx.logic.service.link.ExternalLink;
@@ -37,6 +38,45 @@ class MessagesTest {
                 "For the question \"Will it succeed?\" the cards answer: answer",
                 messages.questionAnswer("Will it succeed?", "answer")
         );
+    }
+
+    @Test
+    void exposesLocalizedDailySectionLabelsAndFormatsFiveSections() {
+        Messages russian = new Messages(InterfaceLanguage.RU);
+        Messages english = new Messages(InterfaceLanguage.EN);
+        DailyPredictionVariant russianVariant =
+                new DailyPredictionVariant("энергия", "внимание", "совет", "возможности", "урок");
+
+        Assertions.assertEquals("Энергия", russian.dailyEnergyLabel());
+        Assertions.assertEquals("Внимание", russian.dailyAttentionLabel());
+        Assertions.assertEquals("Совет", russian.dailyAdviceLabel());
+        Assertions.assertEquals("Возможности", russian.dailyPossibilitiesLabel());
+        Assertions.assertEquals("Урок", russian.dailyLessonLabel());
+        Assertions.assertEquals(
+                "Энергия: энергия\n\n"
+                + "Внимание: внимание\n\n"
+                + "Совет: совет\n\n"
+                + "Возможности: возможности\n\n"
+                + "Урок: урок",
+                russian.dailyPrediction(russianVariant)
+        );
+
+        DailyPredictionVariant englishVariant =
+                new DailyPredictionVariant("energy", "attention", "advice", "possibilities", "lesson");
+        Assertions.assertEquals("Energy", english.dailyEnergyLabel());
+        Assertions.assertEquals("Attention", english.dailyAttentionLabel());
+        Assertions.assertEquals("Advice", english.dailyAdviceLabel());
+        Assertions.assertEquals("Possibilities", english.dailyPossibilitiesLabel());
+        Assertions.assertEquals("Lesson", english.dailyLessonLabel());
+        Assertions.assertEquals(
+                "Energy: energy\n\n"
+                + "Attention: attention\n\n"
+                + "Advice: advice\n\n"
+                + "Possibilities: possibilities\n\n"
+                + "Lesson: lesson",
+                english.dailyPrediction(englishVariant)
+        );
+        Assertions.assertThrows(NullPointerException.class, () -> russian.dailyPrediction(null));
     }
 
     @Test
@@ -361,6 +401,12 @@ class MessagesTest {
                         "readingSlotLabel " + slotIndex + ": " + language
                 );
             }
+            Assertions.assertFalse(messages.dailyEnergyLabel().isBlank(), "dailyEnergyLabel: " + language);
+            Assertions.assertFalse(messages.dailyAttentionLabel().isBlank(), "dailyAttentionLabel: " + language);
+            Assertions.assertFalse(messages.dailyAdviceLabel().isBlank(), "dailyAdviceLabel: " + language);
+            Assertions.assertFalse(messages.dailyPossibilitiesLabel().isBlank(), "dailyPossibilitiesLabel: "
+                    + language);
+            Assertions.assertFalse(messages.dailyLessonLabel().isBlank(), "dailyLessonLabel: " + language);
             Assertions.assertFalse(messages.menuButtonLabel().isBlank(), "menuButtonLabel: " + language);
             Assertions.assertFalse(messages.menuSettingsLabel().isBlank(), "menuSettingsLabel: " + language);
             Assertions.assertFalse(messages.exitLabel().isBlank(), "exitLabel: " + language);

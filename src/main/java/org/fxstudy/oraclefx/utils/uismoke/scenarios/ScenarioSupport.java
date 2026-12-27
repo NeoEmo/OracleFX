@@ -42,6 +42,7 @@ import org.fxstudy.oraclefx.controller.SettingsWindow;
 import org.fxstudy.oraclefx.controller.TarotController;
 import org.fxstudy.oraclefx.logic.model.card.Card;
 import org.fxstudy.oraclefx.logic.model.deck.DeckKind;
+import org.fxstudy.oraclefx.logic.model.prediction.DailyPredictionVariant;
 import org.fxstudy.oraclefx.logic.model.prediction.OracleTextVariants;
 import org.fxstudy.oraclefx.logic.service.content.OracleTextService;
 import org.fxstudy.oraclefx.logic.service.content.TarotCatalog;
@@ -1517,6 +1518,61 @@ public final class ScenarioSupport {
             throw new IllegalStateException(description + ": текст не входит в варианты: " + text);
         }
         return index;
+    }
+
+    public static int dailyVariantIndex(
+            TarotCatalog catalog,
+            Messages messages,
+            int cardId,
+            String prediction,
+            String description
+    ) {
+        List<DailyPredictionVariant> variants = catalog.dailyPredictionVariants(cardId);
+        for (int variantIndex = 0; variantIndex < variants.size(); variantIndex++) {
+            if (messages.dailyPrediction(variants.get(variantIndex)).equals(prediction)) {
+                return variantIndex;
+            }
+        }
+        throw new IllegalStateException(description + ": дневное предсказание не входит в варианты: " + prediction);
+    }
+
+    public static int dailyVariantIndexByPrefix(
+            TarotCatalog catalog,
+            Messages messages,
+            int cardId,
+            String prefix,
+            String description
+    ) {
+        List<DailyPredictionVariant> variants = catalog.dailyPredictionVariants(cardId);
+        for (int variantIndex = 0; variantIndex < variants.size(); variantIndex++) {
+            if (messages.dailyPrediction(variants.get(variantIndex)).startsWith(prefix)) {
+                return variantIndex;
+            }
+        }
+        throw new IllegalStateException(description + ": префикс не подходит ни одному дневному варианту: " + prefix);
+    }
+
+    public static String formatDailyPrediction(TarotCatalog catalog, Messages messages, int cardId, int variantIndex) {
+        return messages.dailyPrediction(catalog.dailyPrediction(cardId, variantIndex));
+    }
+
+    public static void assertDailySections(
+            String prediction,
+            Messages messages,
+            DailyPredictionVariant variant,
+            String description
+    ) {
+        assertTextPart(prediction, messages.dailyEnergyLabel() + ": " + variant.energy(), description);
+        assertTextPart(prediction, messages.dailyAttentionLabel() + ": " + variant.attention(), description);
+        assertTextPart(prediction, messages.dailyAdviceLabel() + ": " + variant.advice(), description);
+        assertTextPart(prediction, messages.dailyPossibilitiesLabel() + ": " + variant.possibilities(), description);
+        assertTextPart(prediction, messages.dailyLessonLabel() + ": " + variant.lesson(), description);
+    }
+
+    private static void assertTextPart(String prediction, String expectedPart, String description) {
+        if (!prediction.contains(expectedPart)) {
+            throw new IllegalStateException(description + ": в предсказании нет секции «" + expectedPart + "»");
+        }
     }
 
     public static int questionVariantIndex(
