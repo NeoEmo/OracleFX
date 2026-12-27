@@ -1,3 +1,12 @@
+![Version](https://img.shields.io/badge/dynamic/xml?url=https%3A%2F%2Fraw.githubusercontent.com%2FNeoEmo%2FOracleFX%2Fmain%2Fpom.xml&query=%28%2F%2F*%5Blocal-name%28%29%3D%27version%27%5D%29%5B1%5D&label=Version&color=brightgreen)
+[![Quality gate status](https://sonarcloud.io/api/project_badges/measure?project=NeoEmo_OracleFX&metric=alert_status)](https://sonarcloud.io/summary/new_code?id=NeoEmo_OracleFX)
+[![Coverage](https://sonarcloud.io/api/project_badges/measure?project=NeoEmo_OracleFX&metric=coverage)](https://sonarcloud.io/summary/new_code?id=NeoEmo_OracleFX)
+[![Reliability Rating](https://sonarcloud.io/api/project_badges/measure?project=NeoEmo_OracleFX&metric=reliability_rating)](https://sonarcloud.io/summary/new_code?id=NeoEmo_OracleFX)
+[![Security Rating](https://sonarcloud.io/api/project_badges/measure?project=NeoEmo_OracleFX&metric=security_rating)](https://sonarcloud.io/summary/new_code?id=NeoEmo_OracleFX)
+[![Maintainability Rating](https://sonarcloud.io/api/project_badges/measure?project=NeoEmo_OracleFX&metric=sqale_rating)](https://sonarcloud.io/summary/new_code?id=NeoEmo_OracleFX)
+
+
+
 # Масштабное переделывание CLI решения Tarot-prediction в OracleFX 2.0
 
 ## О чём проект?
