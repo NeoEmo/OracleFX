@@ -26,16 +26,36 @@ class ReadingButtonBindingsTest {
     }
 
     @Test
-    void withBindingUpdatesImmutableCopyAndAllowsDuplicates() {
+    void withBindingUpdatesImmutableCopyWithUniquePair() {
         ReadingButtonBindings defaults = ReadingButtonBindings.defaults();
-        ReadingButtonBinding duplicate = new ReadingButtonBinding(ReadingId.THREE_CARD, DeckKind.MAJOR_ARCANA);
+        ReadingButtonBinding unique = new ReadingButtonBinding(ReadingId.YES_NO, DeckKind.FULL);
 
-        ReadingButtonBindings updated = defaults.withBinding(0, duplicate);
+        ReadingButtonBindings updated = defaults.withBinding(0, unique);
 
         Assertions.assertEquals(new ReadingButtonBinding(ReadingId.DAILY, DeckKind.FULL), defaults.binding(0));
-        Assertions.assertEquals(duplicate, updated.binding(0));
-        Assertions.assertEquals(duplicate, updated.binding(3));
+        Assertions.assertEquals(unique, updated.binding(0));
+        Assertions.assertEquals(
+                new ReadingButtonBinding(ReadingId.THREE_CARD, DeckKind.MAJOR_ARCANA),
+                updated.binding(3)
+        );
         Assertions.assertNotEquals(defaults, updated);
+    }
+
+    @Test
+    void rejectsDuplicatePairsInConstructorAndWithBinding() {
+        ReadingButtonBindings defaults = ReadingButtonBindings.defaults();
+        ReadingButtonBinding duplicateOfSlotThree =
+                new ReadingButtonBinding(ReadingId.THREE_CARD, DeckKind.MAJOR_ARCANA);
+        List<ReadingButtonBinding> duplicates = new ArrayList<>(defaults.all());
+        duplicates.set(0, duplicateOfSlotThree);
+
+        Assertions.assertThrows(IllegalArgumentException.class, () -> new ReadingButtonBindings(duplicates));
+        Assertions.assertThrows(IllegalArgumentException.class, () -> defaults.withBinding(0, duplicateOfSlotThree));
+        Assertions.assertThrows(IllegalArgumentException.class, () -> defaults.withBinding(
+                1,
+                new ReadingButtonBinding(ReadingId.DAILY, DeckKind.FULL)
+        ));
+        Assertions.assertEquals(defaults, new ReadingButtonBindings(defaults.all()));
     }
 
     @Test
@@ -52,7 +72,7 @@ class ReadingButtonBindingsTest {
         Assertions.assertThrows(IllegalArgumentException.class, () -> defaults.binding(ReadingButtonBindings.SLOT_COUNT));
         Assertions.assertThrows(IllegalArgumentException.class, () -> defaults.withBinding(
                 ReadingButtonBindings.SLOT_COUNT,
-                defaults.binding(0)
+                new ReadingButtonBinding(ReadingId.YES_NO, DeckKind.FULL)
         ));
         Assertions.assertThrows(NullPointerException.class, () -> defaults.withBinding(0, null));
         Assertions.assertThrows(NullPointerException.class, () -> new ReadingButtonBinding(null, DeckKind.FULL));

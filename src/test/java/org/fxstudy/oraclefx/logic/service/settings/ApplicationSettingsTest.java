@@ -54,7 +54,7 @@ class ApplicationSettingsTest {
 
         ApplicationSettings updated = original
             .withTypingFrameMillis(80)
-            .withButtonBinding(1, new ReadingButtonBinding(ReadingId.THREE_CARD, DeckKind.MAJOR_ARCANA))
+            .withButtonBinding(1, new ReadingButtonBinding(ReadingId.YES_NO, DeckKind.MAJOR_ARCANA))
             .withUserName("Борис");
 
         Assertions.assertEquals(DeckKind.MAJOR_ARCANA, updated.activeDeck());
@@ -106,20 +106,23 @@ class ApplicationSettingsTest {
     @Test
     void withButtonBindingUpdatesBindingsAndPreservesTypingSpeed() {
         ApplicationSettings original = ApplicationSettings.defaults().withTypingFrameMillis(70);
-        ReadingButtonBinding duplicate = new ReadingButtonBinding(ReadingId.THREE_CARD, DeckKind.MAJOR_ARCANA);
-        ApplicationSettings updated = original.withButtonBinding(0, duplicate);
+        ReadingButtonBinding unique = new ReadingButtonBinding(ReadingId.YES_NO, DeckKind.FULL);
+        ApplicationSettings updated = original.withButtonBinding(0, unique);
 
         Assertions.assertEquals(
                 new ReadingButtonBinding(ReadingId.DAILY, DeckKind.FULL),
                 original.buttonBindings().binding(0)
         );
-        Assertions.assertEquals(duplicate, updated.buttonBindings().binding(0));
-        Assertions.assertEquals(duplicate, updated.buttonBindings().binding(3));
+        Assertions.assertEquals(unique, updated.buttonBindings().binding(0));
         Assertions.assertEquals(70, updated.typingFrameMillis());
         Assertions.assertEquals(50, updated.withTypingFrameMillis(50).typingFrameMillis());
-        Assertions.assertEquals(duplicate, updated.withTypingFrameMillis(50).buttonBindings().binding(0));
-        Assertions.assertThrows(IllegalArgumentException.class, () -> original.withButtonBinding(4, duplicate));
+        Assertions.assertEquals(unique, updated.withTypingFrameMillis(50).buttonBindings().binding(0));
+        Assertions.assertThrows(IllegalArgumentException.class, () -> original.withButtonBinding(4, unique));
         Assertions.assertThrows(NullPointerException.class, () -> original.withButtonBinding(0, null));
+        Assertions.assertThrows(IllegalArgumentException.class, () -> original.withButtonBinding(
+                0,
+                new ReadingButtonBinding(ReadingId.THREE_CARD, DeckKind.MAJOR_ARCANA)
+        ));
     }
 
     @Test
@@ -169,7 +172,7 @@ class ApplicationSettingsTest {
         ApplicationSettings original = ApplicationSettings.defaults().withUserName("  Анна  ");
         ApplicationSettings updated = original
             .withTypingFrameMillis(70)
-            .withButtonBinding(1, new ReadingButtonBinding(ReadingId.THREE_CARD, DeckKind.MAJOR_ARCANA));
+            .withButtonBinding(1, new ReadingButtonBinding(ReadingId.YES_NO, DeckKind.MAJOR_ARCANA));
 
         Assertions.assertEquals(Optional.of("Анна"), updated.userName());
         Assertions.assertEquals(70, updated.typingFrameMillis());
