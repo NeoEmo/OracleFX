@@ -147,6 +147,10 @@ public final class Messages {
         return text("settings.reading.noFreeDeckHint");
     }
 
+    public String readingSlotIncompatiblePairHint() {
+        return text("settings.reading.incompatiblePairHint");
+    }
+
     public String dailyEnergyLabel() {
         return text("daily.section.energy");
     }

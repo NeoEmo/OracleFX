@@ -263,6 +263,9 @@ class MessagesTest {
         Assertions.assertFalse(russian.readingSlotNoFreeDeckHint().isBlank());
         Assertions.assertFalse(english.readingSlotNoFreeDeckHint().isBlank());
         Assertions.assertNotEquals(russian.readingSlotNoFreeDeckHint(), english.readingSlotNoFreeDeckHint());
+        Assertions.assertFalse(russian.readingSlotIncompatiblePairHint().isBlank());
+        Assertions.assertFalse(english.readingSlotIncompatiblePairHint().isBlank());
+        Assertions.assertNotEquals(russian.readingSlotIncompatiblePairHint(), english.readingSlotIncompatiblePairHint());
     }
 
     @Test
@@ -569,6 +572,10 @@ class MessagesTest {
             Assertions.assertFalse(
                     messages.readingSlotNoFreeDeckHint().isBlank(),
                     "readingSlotNoFreeDeckHint: " + language
+            );
+            Assertions.assertFalse(
+                    messages.readingSlotIncompatiblePairHint().isBlank(),
+                    "readingSlotIncompatiblePairHint: " + language
             );
             for (ReadingId readingId : ReadingId.values()) {
                 Assertions.assertFalse(
