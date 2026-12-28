@@ -97,14 +97,17 @@ public final class ApplicationSettingsPreferences {
     }
 
     private DeckKind loadActiveDeck(DeckKind fallback) {
-        String storedDeck = preferences.get(ACTIVE_DECK_KEY, null);
+        return parseDeck(preferences.get(ACTIVE_DECK_KEY, null)).orElse(fallback);
+    }
+
+    private static Optional<DeckKind> parseDeck(String storedDeck) {
         if (storedDeck == null) {
-            return fallback;
+            return Optional.empty();
         }
         try {
-            return DeckKind.valueOf(storedDeck.trim().toUpperCase(Locale.ROOT));
+            return Optional.of(DeckKind.valueOf(storedDeck.trim().toUpperCase(Locale.ROOT)));
         } catch (IllegalArgumentException _) {
-            return fallback;
+            return Optional.empty();
         }
     }
 
@@ -133,11 +136,14 @@ public final class ApplicationSettingsPreferences {
             if (storedReading == null || storedDeck == null) {
                 return defaults;
             }
+            Optional<DeckKind> parsedDeck = parseDeck(storedDeck);
+            if (parsedDeck.isEmpty()) {
+                return defaults;
+            }
             try {
                 ReadingId readingId = ReadingId.fromCode(storedReading);
                 registry.require(readingId);
-                DeckKind deckKind = DeckKind.valueOf(storedDeck.trim().toUpperCase(Locale.ROOT));
-                loaded.add(new ReadingButtonBinding(readingId, deckKind));
+                loaded.add(new ReadingButtonBinding(readingId, parsedDeck.get()));
             } catch (IllegalArgumentException _) {
                 return defaults;
             }

@@ -46,8 +46,8 @@ final class RgbaPngImage {
         return height;
     }
 
-    int argbAt(int x, int y) {
-        return argbPixels[y * width + x];
+    int argbAt(int columnIndex, int rowIndex) {
+        return argbPixels[rowIndex * width + columnIndex];
     }
 
     int[] toArgbArray() {

@@ -917,8 +917,10 @@ public class TarotController implements AppMenuActions, SettingsWindowActions, R
     @Override
     public void onActiveDeckChanged(DeckKind activeDeck) {
         Objects.requireNonNull(activeDeck, "activeDeck");
-        applicationSettings = applicationSettings.withActiveDeck(activeDeck);
-        dependencies.applicationPreferences().save(applicationSettings);
+        if (activeDeck != applicationSettings.activeDeck()) {
+            applicationSettings = applicationSettings.withActiveDeck(activeDeck);
+            dependencies.applicationPreferences().save(applicationSettings);
+        }
         refreshDeckCounter(activeDeck);
     }
 
