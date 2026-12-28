@@ -1,34 +1,16 @@
 package org.fxstudy.oraclefx.utils.uismoke.scenarios;
 
 import java.util.Optional;
-import java.util.Random;
 import java.util.UUID;
 import java.util.prefs.BackingStoreException;
 import java.util.prefs.Preferences;
-import javafx.application.Platform;
 import javafx.event.ActionEvent;
-import javafx.fxml.FXMLLoader;
-import javafx.scene.Parent;
-import javafx.scene.Scene;
-import javafx.stage.Stage;
-import org.fxstudy.oraclefx.controller.TarotController;
-import org.fxstudy.oraclefx.controller.TarotControllerDependencies;
 import org.fxstudy.oraclefx.logic.model.deck.DeckKind;
 import org.fxstudy.oraclefx.logic.model.prediction.OracleTextVariants;
-import org.fxstudy.oraclefx.logic.service.audio.SilentMusicEngine;
-import org.fxstudy.oraclefx.logic.service.audio.SilentSoundEffects;
-import org.fxstudy.oraclefx.logic.service.content.OracleTextService;
-import org.fxstudy.oraclefx.logic.service.game.TarotService;
 import org.fxstudy.oraclefx.logic.service.i18n.InterfaceLanguage;
 import org.fxstudy.oraclefx.logic.service.i18n.Messages;
 import org.fxstudy.oraclefx.logic.service.settings.ApplicationSettings;
 import org.fxstudy.oraclefx.logic.service.settings.ApplicationSettingsPreferences;
-import org.fxstudy.oraclefx.logic.service.settings.GraphicsSettingsPreferences;
-import org.fxstudy.oraclefx.logic.service.settings.InterfaceLanguagePreferences;
-import org.fxstudy.oraclefx.logic.service.settings.KeyBindingsPreferences;
-import org.fxstudy.oraclefx.logic.service.settings.SoundSettingsPreferences;
-import org.fxstudy.oraclefx.resources.ResourcePaths;
-import org.fxstudy.oraclefx.ui.internal.AppCursors;
 import org.fxstudy.oraclefx.utils.uismoke.FxDriver;
 import org.fxstudy.oraclefx.utils.uismoke.UiSmokeAssert;
 
@@ -148,11 +130,28 @@ public final class ActiveDeckPersistenceScenario {
                     "перезапуск со свежей колодой старших арканов"
             );
 
-            FxDriver.onFxThread(() -> {
-                ScenarioSupport.findButton(restarted.scene(), ScenarioSupport.MAJOR_ARCANA_ONE_BUTTON_SELECTOR).fire();
-                return null;
-            });
-            ScenarioSupport.waitForAwaitingCovered(restarted.controller(), ScenarioSupport.ONE_CARD_COUNT);
+            String previousUserName = node.get(ApplicationSettingsPreferences.USER_NAME_KEY, null);
+            node.put(ApplicationSettingsPreferences.USER_NAME_KEY, "Маркер без сохранения");
+            String storedUserNameAfterSameDeckStart;
+            try {
+                FxDriver.onFxThread(() -> {
+                    ScenarioSupport.findButton(restarted.scene(), ScenarioSupport.MAJOR_ARCANA_ONE_BUTTON_SELECTOR).fire();
+                    return null;
+                });
+                ScenarioSupport.waitForAwaitingCovered(restarted.controller(), ScenarioSupport.ONE_CARD_COUNT);
+                storedUserNameAfterSameDeckStart = node.get(ApplicationSettingsPreferences.USER_NAME_KEY, null);
+            } finally {
+                if (previousUserName == null) {
+                    node.remove(ApplicationSettingsPreferences.USER_NAME_KEY);
+                } else {
+                    node.put(ApplicationSettingsPreferences.USER_NAME_KEY, previousUserName);
+                }
+            }
+            UiSmokeAssert.assertEquals(
+                    "Маркер без сохранения",
+                    storedUserNameAfterSameDeckStart,
+                    "старт гадания с уже активной колодой не сохраняет настройки повторно"
+            );
             FxDriver.fireSlotClick(restarted.scene(), restarted.controller(), 0);
             ScenarioSupport.waitForCompletedSpread(restarted.controller(), oracleText, "");
             assertDeckCounter(
@@ -303,53 +302,10 @@ public final class ActiveDeckPersistenceScenario {
     }
 
     private static ControllerSession openController(Preferences node) throws Exception {
-        return FxDriver.onFxThread(() -> {
-            OracleTextService oracleTextService = ScenarioSupport.deterministicOracleService();
-            FXMLLoader loader = new FXMLLoader(ScenarioSupport.class.getResource(ResourcePaths.FXML_VIEW));
-            loader.setControllerFactory(controllerType -> {
-                if (controllerType == TarotController.class) {
-                    TarotControllerDependencies dependencies = new TarotControllerDependencies(
-                            new InterfaceLanguagePreferences(node),
-                            new SoundSettingsPreferences(node),
-                            new KeyBindingsPreferences(node),
-                            new GraphicsSettingsPreferences(node),
-                            new TarotService(new Random(ScenarioSupport.RANDOM_SEED)),
-                            oracleTextService,
-                            ScenarioSupport.TYPING_FRAME_MILLIS,
-                                location -> {},
-                                location -> {},
-                            SilentSoundEffects.INSTANCE,
-                            SilentMusicEngine.INSTANCE,
-                                () -> {},
-                            new ApplicationSettingsPreferences(node)
-                    );
-                    return new TarotController(dependencies);
-                }
-                throw new IllegalStateException("Неожиданный контроллер FXML: " + controllerType.getName());
-            });
-            Parent root = loader.load();
-            TarotController controller = loader.getController();
-            Scene scene = new Scene(root, ScenarioSupport.SCENE_WIDTH, ScenarioSupport.SCENE_HEIGHT);
-            scene.getStylesheets().add(ScenarioSupport.class.getResource(ResourcePaths.STYLES_CSS).toExternalForm());
-            scene.getStylesheets().add(ScenarioSupport.class.getResource(ResourcePaths.THEME_CSS).toExternalForm());
-            AppCursors.applyDefaultCursor(scene);
-            Stage stage = new Stage();
-            stage.setTitle("OracleFX UI smoke — активная колода");
-            stage.setScene(scene);
-            stage.show();
-            return new ControllerSession(stage, scene, controller);
-        });
+        return ScenarioSupport.openIsolatedController(node, "OracleFX UI smoke — активная колода");
     }
 
     private static void closeController(ControllerSession session) throws Exception {
-        FxDriver.onFxThread(() -> {
-            Platform.setImplicitExit(false);
-            Stage stage = session.stage();
-            stage.setScene(null);
-            stage.close();
-            return null;
-        });
+        ScenarioSupport.closeIsolatedController(session);
     }
-
-    private record ControllerSession(Stage stage, Scene scene, TarotController controller) {}
 }
