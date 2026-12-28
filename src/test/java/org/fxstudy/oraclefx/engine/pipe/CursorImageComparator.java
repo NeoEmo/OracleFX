@@ -21,6 +21,11 @@ final class CursorImageComparator {
     private static final double MAX_PIXEL_MISMATCH_FRACTION = 0.05;
     private static final int BOUNDS_ALPHA_THRESHOLD = 64;
     private static final int BOUNDS_TOLERANCE_PIXELS = 2;
+    private static final int CHANNEL_COUNT = 4;
+    private static final int CHANNEL_ALPHA = 0;
+    private static final int CHANNEL_RED = 1;
+    private static final int CHANNEL_GREEN = 2;
+    private static final int CHANNEL_BLUE = 3;
 
     private CursorImageComparator() {
     }
@@ -129,8 +134,17 @@ final class CursorImageComparator {
         checkBoundsMatch(name, referenceBounds, actualBounds);
     }
 
-    private static void checkTransparentCorner(String name, RgbaPngImage image, int x, int y, String corner) {
-        check((image.argbAt(x, y) >>> 24) == 0, name + ": " + corner + " угол должен быть прозрачным");
+    private static void checkTransparentCorner(
+            String name,
+            RgbaPngImage image,
+            int columnIndex,
+            int rowIndex,
+            String corner
+    ) {
+        check((image.argbAt(columnIndex, rowIndex) >>> 24) == 0, name
+                + ": "
+                + corner
+                + " угол должен быть прозрачным");
     }
 
     private static void checkBoundsMatch(String name, ImageBounds referenceBounds, ImageBounds actualBounds) {
@@ -157,16 +171,16 @@ final class CursorImageComparator {
     }
 
     private static double[][] premultipliedPixels(RgbaPngImage image) {
-        double[][] pixels = new double[PIXEL_COUNT][4];
+        double[][] pixels = new double[PIXEL_COUNT][CHANNEL_COUNT];
         for (int rowIndex = 0; rowIndex < EXPECTED_SIZE_PIXELS; rowIndex++) {
             for (int columnIndex = 0; columnIndex < EXPECTED_SIZE_PIXELS; columnIndex++) {
                 int argb = image.argbAt(columnIndex, rowIndex);
                 int alpha = argb >>> 24;
                 int pixelIndex = rowIndex * EXPECTED_SIZE_PIXELS + columnIndex;
-                pixels[pixelIndex][0] = alpha;
-                pixels[pixelIndex][1] = ((argb >> 16) & 0xFF) * alpha / 255.0;
-                pixels[pixelIndex][2] = ((argb >> 8) & 0xFF) * alpha / 255.0;
-                pixels[pixelIndex][3] = (argb & 0xFF) * alpha / 255.0;
+                pixels[pixelIndex][CHANNEL_ALPHA] = alpha;
+                pixels[pixelIndex][CHANNEL_RED] = ((argb >> 16) & 0xFF) * alpha / 255.0;
+                pixels[pixelIndex][CHANNEL_GREEN] = ((argb >> 8) & 0xFF) * alpha / 255.0;
+                pixels[pixelIndex][CHANNEL_BLUE] = (argb & 0xFF) * alpha / 255.0;
             }
         }
         return pixels;
@@ -178,21 +192,21 @@ final class CursorImageComparator {
         int deltaCount = 0;
         for (int blockRow = 0; blockRow < BLOCK_GRID_SIZE; blockRow++) {
             for (int blockColumn = 0; blockColumn < BLOCK_GRID_SIZE; blockColumn++) {
-                double[] referenceBlock = new double[4];
-                double[] actualBlock = new double[4];
+                double[] referenceBlock = new double[CHANNEL_COUNT];
+                double[] actualBlock = new double[CHANNEL_COUNT];
                 for (int rowIndex = blockRow * BLOCK_SIZE_PIXELS; rowIndex < (blockRow + 1) * BLOCK_SIZE_PIXELS; rowIndex++) {
                     for (
                             int columnIndex = blockColumn * BLOCK_SIZE_PIXELS;
                             columnIndex < (blockColumn + 1) * BLOCK_SIZE_PIXELS;
                             columnIndex++) {
                         int pixelIndex = rowIndex * EXPECTED_SIZE_PIXELS + columnIndex;
-                        for (int channelIndex = 0; channelIndex < 4; channelIndex++) {
+                        for (int channelIndex = 0; channelIndex < CHANNEL_COUNT; channelIndex++) {
                             referenceBlock[channelIndex] += referencePixels[pixelIndex][channelIndex] / (BLOCK_SIZE_PIXELS * BLOCK_SIZE_PIXELS);
                             actualBlock[channelIndex] += actualPixels[pixelIndex][channelIndex] / (BLOCK_SIZE_PIXELS * BLOCK_SIZE_PIXELS);
                         }
                     }
                 }
-                for (int channelIndex = 0; channelIndex < 4; channelIndex++) {
+                for (int channelIndex = 0; channelIndex < CHANNEL_COUNT; channelIndex++) {
                     double delta = Math.abs(referenceBlock[channelIndex] - actualBlock[channelIndex]);
                     maxDelta = Math.max(maxDelta, delta);
                     deltaSum += delta;
@@ -206,21 +220,21 @@ final class CursorImageComparator {
     private static double averageColorDifference(double[][] referencePixels, double[][] actualPixels) {
         double[] referenceSums = channelSums(referencePixels);
         double[] actualSums = channelSums(actualPixels);
-        if (referenceSums[0] == 0.0 || actualSums[0] == 0.0) {
+        if (referenceSums[CHANNEL_ALPHA] == 0.0 || actualSums[CHANNEL_ALPHA] == 0.0) {
             return Double.POSITIVE_INFINITY;
         }
         double maxDifference = 0.0;
-        for (int channelIndex = 1; channelIndex < 4; channelIndex++) {
-            double referenceAverage = referenceSums[channelIndex] * 255.0 / referenceSums[0];
-            double actualAverage = actualSums[channelIndex] * 255.0 / actualSums[0];
+        for (int channelIndex = CHANNEL_RED; channelIndex < CHANNEL_COUNT; channelIndex++) {
+            double referenceAverage = referenceSums[channelIndex] * 255.0 / referenceSums[CHANNEL_ALPHA];
+            double actualAverage = actualSums[channelIndex] * 255.0 / actualSums[CHANNEL_ALPHA];
             maxDifference = Math.max(maxDifference, Math.abs(referenceAverage - actualAverage));
         }
         return maxDifference;
     }
 
     private static double relativeAlphaCoverageDifference(double[][] referencePixels, double[][] actualPixels) {
-        double referenceAlpha = channelSums(referencePixels)[0];
-        double actualAlpha = channelSums(actualPixels)[0];
+        double referenceAlpha = channelSums(referencePixels)[CHANNEL_ALPHA];
+        double actualAlpha = channelSums(actualPixels)[CHANNEL_ALPHA];
         if (referenceAlpha == 0.0) {
             return Double.POSITIVE_INFINITY;
         }
@@ -228,9 +242,9 @@ final class CursorImageComparator {
     }
 
     private static double[] channelSums(double[][] pixels) {
-        double[] sums = new double[4];
+        double[] sums = new double[CHANNEL_COUNT];
         for (double[] pixel : pixels) {
-            for (int channelIndex = 0; channelIndex < 4; channelIndex++) {
+            for (int channelIndex = 0; channelIndex < CHANNEL_COUNT; channelIndex++) {
                 sums[channelIndex] += pixel[channelIndex];
             }
         }
@@ -255,7 +269,7 @@ final class CursorImageComparator {
                         }
                         double[] targetPixel = targetPixels[targetRow * EXPECTED_SIZE_PIXELS + targetColumn];
                         double pixelDelta = 0.0;
-                        for (int channelIndex = 0; channelIndex < 4; channelIndex++) {
+                        for (int channelIndex = 0; channelIndex < CHANNEL_COUNT; channelIndex++) {
                             pixelDelta = Math.max(
                                     pixelDelta,
                                     Math.abs(sourcePixel[channelIndex] - targetPixel[channelIndex])
