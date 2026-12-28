@@ -55,6 +55,7 @@ import org.fxstudy.oraclefx.utils.uismoke.scenarios.GameFlowScenario;
 import org.fxstudy.oraclefx.utils.uismoke.scenarios.GraphicsParticlesScenario;
 import org.fxstudy.oraclefx.utils.uismoke.scenarios.InteractionScenario;
 import org.fxstudy.oraclefx.utils.uismoke.scenarios.MagicKeyboardScenario;
+import org.fxstudy.oraclefx.utils.uismoke.scenarios.ReadingButtonBindingsScenario;
 import org.fxstudy.oraclefx.utils.uismoke.scenarios.ScenarioFixture;
 import org.fxstudy.oraclefx.utils.uismoke.scenarios.ScenarioSupport;
 import org.fxstudy.oraclefx.utils.uismoke.scenarios.SpeechBubbleScenario;
@@ -284,6 +285,7 @@ public final class UiSmokeRunner {
         );
 
         StartupMenuSettingsScenario.runReadingButtons(fixture);
+        ReadingButtonBindingsScenario.runLegacyDuplicateFallback();
 
         UserNameScenario.runSettingsEdit(fixture);
 

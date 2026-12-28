@@ -124,28 +124,28 @@ public final class ApplicationSettingsPreferences {
         ReadingRegistry registry = ReadingRegistry.standard();
         List<ReadingButtonBinding> loaded = new ArrayList<>(ReadingButtonBindings.SLOT_COUNT);
         for (int slotIndex = 0; slotIndex < ReadingButtonBindings.SLOT_COUNT; slotIndex++) {
-            loaded.add(loadButtonBinding(slotIndex, defaults.binding(slotIndex), registry));
-        }
-        return new ReadingButtonBindings(loaded);
-    }
-
-    private ReadingButtonBinding loadButtonBinding(
-            int slotIndex,
-            ReadingButtonBinding fallback,
-            ReadingRegistry registry
-    ) {
-        String storedReading = preferences.get(BUTTON_READING_KEY_PREFIX + slotIndex, null);
-        String storedDeck = preferences.get(BUTTON_DECK_KEY_PREFIX + slotIndex, null);
-        if (storedReading == null || storedDeck == null) {
-            return fallback;
+            String storedReading = preferences.get(BUTTON_READING_KEY_PREFIX + slotIndex, null);
+            String storedDeck = preferences.get(BUTTON_DECK_KEY_PREFIX + slotIndex, null);
+            if (storedReading == null && storedDeck == null) {
+                loaded.add(defaults.binding(slotIndex));
+                continue;
+            }
+            if (storedReading == null || storedDeck == null) {
+                return defaults;
+            }
+            try {
+                ReadingId readingId = ReadingId.fromCode(storedReading);
+                registry.require(readingId);
+                DeckKind deckKind = DeckKind.valueOf(storedDeck.trim().toUpperCase(Locale.ROOT));
+                loaded.add(new ReadingButtonBinding(readingId, deckKind));
+            } catch (IllegalArgumentException _) {
+                return defaults;
+            }
         }
         try {
-            ReadingId readingId = ReadingId.fromCode(storedReading);
-            registry.require(readingId);
-            DeckKind deckKind = DeckKind.valueOf(storedDeck.trim().toUpperCase(Locale.ROOT));
-            return new ReadingButtonBinding(readingId, deckKind);
+            return new ReadingButtonBindings(loaded);
         } catch (IllegalArgumentException _) {
-            return fallback;
+            return defaults;
         }
     }
 }
