@@ -1,5 +1,31 @@
 # Changelog
 
+## [0.15.0](https://github.com/NeoEmo/OracleFX/compare/v0.14.0...v0.15.0) (2026-12-28)
+
+
+### Features
+
+* persist active deck in application settings ([#163](https://github.com/NeoEmo/OracleFX/issues/163)) ([6faaa32](https://github.com/NeoEmo/OracleFX/commit/6faaa32949d2f492612026267cdecd6c155e3b53))
+* prevent occupied reading button pairs in settings ([#164](https://github.com/NeoEmo/OracleFX/issues/164)) ([0376604](https://github.com/NeoEmo/OracleFX/commit/0376604a15ea1c373aa51f20f3c27f7bbed94e83))
+* reject duplicate reading button bindings ([#164](https://github.com/NeoEmo/OracleFX/issues/164)) ([bac41d0](https://github.com/NeoEmo/OracleFX/commit/bac41d06ffc4e145afd391b926b7c0b26a1f5025))
+* restore and save active deck in reading flow ([#163](https://github.com/NeoEmo/OracleFX/issues/163)) ([76f4779](https://github.com/NeoEmo/OracleFX/commit/76f4779bfa8f4698ccc660d7fdaa3820c2aeabdc))
+* stage 13 — cleanup, active deck persistence and unique button bindings ([694aa9e](https://github.com/NeoEmo/OracleFX/commit/694aa9e2f73f956268c272a0b3e57cd2390d961d))
+
+
+### Bug Fixes
+
+* address stage 13 settings review findings ([#161](https://github.com/NeoEmo/OracleFX/issues/161)) ([24cf2fb](https://github.com/NeoEmo/OracleFX/commit/24cf2fba8d8e59e9cfa2a0ffee6f90cc4b5a62b5))
+* guard active deck scenario parameters for sonar ([#161](https://github.com/NeoEmo/OracleFX/issues/161)) ([ed92e9e](https://github.com/NeoEmo/OracleFX/commit/ed92e9e5133fc6367584c9d98a1eb3de9e8c45ad))
+* skip unchanged active deck save and share smoke harness ([#161](https://github.com/NeoEmo/OracleFX/issues/161)) ([fe0607f](https://github.com/NeoEmo/OracleFX/commit/fe0607f648f547d8e283048dcc5f2cd6d727279d))
+
+
+### Documentation
+
+* document cursor pixel comparison behavior ([#166](https://github.com/NeoEmo/OracleFX/issues/166)) ([df3f783](https://github.com/NeoEmo/OracleFX/commit/df3f783948f4feebf2618e13fca341a28e3f5105))
+* document stage 13 active deck and unique bindings ([#165](https://github.com/NeoEmo/OracleFX/issues/165)) ([ab3dfb1](https://github.com/NeoEmo/OracleFX/commit/ab3dfb17c08c0fd3a2cbf2f3a5a647bfc77e8aef))
+* record stage 13 completion in roadmap ([#165](https://github.com/NeoEmo/OracleFX/issues/165)) ([cb73b6a](https://github.com/NeoEmo/OracleFX/commit/cb73b6a1e00b566a8a900c0f26ad44ca60b1c24c))
+* remove deprecated canvas face cluster references ([#162](https://github.com/NeoEmo/OracleFX/issues/162)) ([7bd3e42](https://github.com/NeoEmo/OracleFX/commit/7bd3e42d0aa1f84fbcccc877d0883a533e383568))
+
 ## [0.14.0](https://github.com/NeoEmo/OracleFX/compare/v0.13.0...v0.14.0) (2026-12-28)
 
 
