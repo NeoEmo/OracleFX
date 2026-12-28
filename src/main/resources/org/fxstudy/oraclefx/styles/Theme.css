@@ -899,6 +899,18 @@
     -fx-font-size: 13px;
 }
 
+.settings-reading-message {
+    -fx-text-fill: -app-danger-border;
+    -fx-font-family: "PT Serif", serif;
+    -fx-font-size: 12.5px;
+}
+
+.settings-combo-box .list-cell.settings-combo-option-unavailable,
+.combo-box-popup .list-view .list-cell.settings-combo-option-unavailable {
+    -fx-text-fill: -app-lilac-text;
+    -fx-opacity: 0.55;
+}
+
 .settings-combo-box {
     -fx-background-color: -app-control-background;
     -fx-background-radius: 10;

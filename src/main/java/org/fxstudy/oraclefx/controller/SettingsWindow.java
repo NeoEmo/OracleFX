@@ -156,6 +156,7 @@ public final class SettingsWindow {
     public static final String READING_SLOT_LABEL_ID_PREFIX = "readingSlotLabel-";
     public static final String READING_SLOT_READING_COMBO_ID_PREFIX = "readingSlotReading-";
     public static final String READING_SLOT_DECK_COMBO_ID_PREFIX = "readingSlotDeck-";
+    public static final String READING_SLOT_MESSAGE_ID = "readingSlotMessage";
     public static final String CLEAR_HISTORY_BUTTON_ID = "settings-clear-history-button";
     public static final String CLEAR_HISTORY_CONFIRM_OVERLAY_ID = "settings-clear-history-confirm-overlay";
     public static final String CLEAR_HISTORY_CONFIRM_TITLE_ID = "settings-clear-history-confirm-title";
@@ -256,6 +257,7 @@ public final class SettingsWindow {
     private final TextField userNameField;
     private final Label userNameError;
     private final Label readingButtonsCaption;
+    private final Label readingSlotMessage;
     private final List<Label> readingSlotLabels = new ArrayList<>();
     private final List<ComboBox<ReadingId>> readingSlotCombos = new ArrayList<>();
     private final List<ComboBox<DeckKind>> deckSlotCombos = new ArrayList<>();
@@ -271,7 +273,14 @@ public final class SettingsWindow {
     private boolean isConfirmingClearHistory;
     private boolean smoothScrollEnabled;
     private Messages messages;
+    private ReadingButtonBindings readingButtonBindings = ReadingButtonBindings.defaults();
+    private ReadingSlotMessage readingSlotMessageKind;
     private Runnable onHidden = () -> {};
+
+    private enum ReadingSlotMessage {
+        OCCUPIED,
+        NO_FREE_DECK,
+    }
 
     SettingsWindow(
             SettingsWindowActions actions,
@@ -285,6 +294,7 @@ public final class SettingsWindow {
         GraphicsSettings graphicsSettings = Objects.requireNonNull(initialGraphicsSettings, "initialGraphicsSettings");
         ApplicationSettings applicationSettings =
                 Objects.requireNonNull(initialApplicationSettings, "initialApplicationSettings");
+        this.readingButtonBindings = applicationSettings.buttonBindings();
         Messages initialMessages = new Messages(Objects.requireNonNull(initialLanguage, "initialLanguage"));
         this.messages = initialMessages;
         KeyBindingsActions panelActions = actions::onKeyBindingsChanged;
@@ -463,6 +473,13 @@ public final class SettingsWindow {
         userNameError.setVisible(false);
         userNameError.setManaged(false);
         readingButtonsCaption = createSectionCaption(READING_BUTTONS_CAPTION_ID);
+        readingSlotMessage = new Label();
+        readingSlotMessage.setId(READING_SLOT_MESSAGE_ID);
+        readingSlotMessage.getStyleClass().add("settings-reading-message");
+        readingSlotMessage.setWrapText(true);
+        readingSlotMessage.setMaxWidth(Double.MAX_VALUE);
+        readingSlotMessage.setVisible(false);
+        readingSlotMessage.setManaged(false);
         createReadingSlotControls();
         clearHistoryButton = new Button();
         clearHistoryButton.setId(CLEAR_HISTORY_BUTTON_ID);
@@ -1275,6 +1292,7 @@ public final class SettingsWindow {
             HBox.setHgrow(deckSlotCombos.get(slotIndex), Priority.ALWAYS);
             content.getChildren().add(row);
         }
+        content.getChildren().add(readingSlotMessage);
         content.getChildren().add(clearHistoryButton);
     }
 
@@ -1325,8 +1343,8 @@ public final class SettingsWindow {
                 return null;
             }
         });
-        combo.setCellFactory(listView -> createReadingCell());
-        combo.setButtonCell(createReadingCell());
+        combo.setCellFactory(listView -> createReadingCell(slotIndex));
+        combo.setButtonCell(createReadingCell(slotIndex));
         AppCursors.applyInteractiveCursor(combo);
         return combo;
     }
@@ -1349,39 +1367,67 @@ public final class SettingsWindow {
                 return null;
             }
         });
-        combo.setCellFactory(listView -> createDeckCell());
-        combo.setButtonCell(createDeckCell());
+        combo.setCellFactory(listView -> createDeckCell(slotIndex));
+        combo.setButtonCell(createDeckCell(slotIndex));
         AppCursors.applyInteractiveCursor(combo);
         return combo;
     }
 
-    private ListCell<ReadingId> createReadingCell() {
+    private ListCell<ReadingId> createReadingCell(int slotIndex) {
         return new ListCell<>() {
             @Override
             protected void updateItem(ReadingId item, boolean empty) {
                 super.updateItem(item, empty);
-                setText(empty || item == null ? null : messages.readingName(item));
                 setCursor(AppCursors.interactiveCursor());
+                if (empty || item == null) {
+                    applyOptionCellState(this, null, false);
+                    return;
+                }
+                boolean unavailable = !hasFreeCompatibleDeckForReading(slotIndex, item);
+                String label = messages.readingName(item);
+                applyOptionCellState(
+                        this,
+                        unavailable ? messages.readingSlotNoFreeDeckOption(label) : label,
+                        unavailable
+                );
             }
         };
     }
 
-    private ListCell<DeckKind> createDeckCell() {
+    private ListCell<DeckKind> createDeckCell(int slotIndex) {
         return new ListCell<>() {
             @Override
             protected void updateItem(DeckKind item, boolean empty) {
                 super.updateItem(item, empty);
-                setText(empty || item == null ? null : messages.deckName(item));
                 setCursor(AppCursors.interactiveCursor());
+                if (empty || item == null) {
+                    applyOptionCellState(this, null, false);
+                    return;
+                }
+                boolean occupied = isDeckOccupiedByOtherSlot(slotIndex, item);
+                String label = messages.deckName(item);
+                applyOptionCellState(this, occupied ? messages.readingSlotOccupiedOption(label) : label, occupied);
             }
         };
+    }
+
+    private void applyOptionCellState(ListCell<?> cell, String text, boolean unavailable) {
+        cell.setText(text);
+        cell.setDisable(unavailable);
+        if (unavailable) {
+            if (!cell.getStyleClass().contains("settings-combo-option-unavailable")) {
+                cell.getStyleClass().add("settings-combo-option-unavailable");
+            }
+        } else {
+            cell.getStyleClass().remove("settings-combo-option-unavailable");
+        }
     }
 
     private void refreshReadingComboDisplay(ComboBox<ReadingId> combo) {
         ListCell<ReadingId> buttonCell = combo.getButtonCell();
         if (buttonCell != null) {
             ReadingId value = combo.getValue();
-            buttonCell.setText(value == null ? "" : messages.readingName(value));
+            applyOptionCellState(buttonCell, value == null ? "" : messages.readingName(value), false);
         }
     }
 
@@ -1389,15 +1435,19 @@ public final class SettingsWindow {
         ListCell<DeckKind> buttonCell = combo.getButtonCell();
         if (buttonCell != null) {
             DeckKind value = combo.getValue();
-            buttonCell.setText(value == null ? "" : messages.deckName(value));
+            applyOptionCellState(buttonCell, value == null ? "" : messages.deckName(value), false);
         }
     }
 
     private void refreshReadingButtonControls(ApplicationSettings applicationSettings) {
+        refreshReadingButtonControls(applicationSettings.buttonBindings());
+    }
+
+    private void refreshReadingButtonControls(ReadingButtonBindings bindings) {
         isRefreshing = true;
         try {
             readingButtonsCaption.setText(messages.readingButtonsLabel());
-            ReadingButtonBindings bindings = applicationSettings.buttonBindings();
+            readingButtonBindings = bindings;
             List<ReadingId> availableReadings = readingIds();
             for (int slotIndex = 0; slotIndex < ReadingButtonBindings.SLOT_COUNT; slotIndex++) {
                 ReadingButtonBinding binding = bindings.binding(slotIndex);
@@ -1414,45 +1464,153 @@ public final class SettingsWindow {
                 refreshReadingComboDisplay(readingCombo);
                 refreshDeckComboDisplay(deckCombo);
             }
+            refreshReadingSlotMessage();
         } finally {
             isRefreshing = false;
         }
+    }
+
+    private void refreshReadingSlotMessage() {
+        if (readingSlotMessageKind == null) {
+            readingSlotMessage.setText("");
+            readingSlotMessage.setVisible(false);
+            readingSlotMessage.setManaged(false);
+            return;
+        }
+        readingSlotMessage.setText(
+                switch (readingSlotMessageKind) {
+                    case OCCUPIED -> messages.readingSlotOccupiedHint();
+                    case NO_FREE_DECK -> messages.readingSlotNoFreeDeckHint();
+                }
+        );
+        readingSlotMessage.setVisible(true);
+        readingSlotMessage.setManaged(true);
+    }
+
+    private void showReadingSlotMessage(ReadingSlotMessage messageKind) {
+        readingSlotMessageKind = Objects.requireNonNull(messageKind, "messageKind");
+        refreshReadingSlotMessage();
+        if (modalWindow != null && modalWindow.isShowing()) {
+            root.applyCss();
+            root.layout();
+        }
+    }
+
+    private boolean isPairOccupiedByOtherSlot(int slotIndex, ReadingButtonBinding candidate) {
+        for (int otherSlot = 0; otherSlot < ReadingButtonBindings.SLOT_COUNT; otherSlot++) {
+            if (otherSlot != slotIndex && readingButtonBindings.binding(otherSlot).equals(candidate)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private boolean hasFreeCompatibleDeckForReading(int slotIndex, ReadingId readingId) {
+        for (DeckKind deckKind : ReadingRegistry.standard().supportedDecks(readingId)) {
+            if (!isPairOccupiedByOtherSlot(slotIndex, new ReadingButtonBinding(readingId, deckKind))) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private ReadingId currentReadingForSlot(int slotIndex) {
+        if (slotIndex < readingSlotCombos.size()) {
+            ReadingId value = readingSlotCombos.get(slotIndex).getValue();
+            if (value != null) {
+                return value;
+            }
+        }
+        return readingButtonBindings.binding(slotIndex).readingId();
+    }
+
+    private boolean isDeckOccupiedByOtherSlot(int slotIndex, DeckKind deckKind) {
+        ReadingId readingId = currentReadingForSlot(slotIndex);
+        if (!ReadingRegistry.standard().isCompatible(readingId, deckKind)) {
+            return false;
+        }
+        return isPairOccupiedByOtherSlot(slotIndex, new ReadingButtonBinding(readingId, deckKind));
+    }
+
+    private DeckKind chooseFreeCompatibleDeck(int slotIndex, ReadingId readingId, DeckKind preferredDeck) {
+        List<DeckKind> supportedDecks = ReadingRegistry.standard().supportedDecks(readingId);
+        if (preferredDeck != null && supportedDecks.contains(preferredDeck)) {
+            ReadingButtonBinding preferred = new ReadingButtonBinding(readingId, preferredDeck);
+            if (!isPairOccupiedByOtherSlot(slotIndex, preferred)) {
+                return preferredDeck;
+            }
+        }
+        for (DeckKind deckKind : supportedDecks) {
+            ReadingButtonBinding candidate = new ReadingButtonBinding(readingId, deckKind);
+            if (!isPairOccupiedByOtherSlot(slotIndex, candidate)) {
+                return deckKind;
+            }
+        }
+        return null;
     }
 
     private void handleReadingSelectionChanged(int slotIndex) {
         ComboBox<ReadingId> readingCombo = readingSlotCombos.get(slotIndex);
         ReadingId readingId = readingCombo.getValue();
         if (readingId == null) {
+            refreshReadingButtonControls(readingButtonBindings);
             return;
         }
-        ComboBox<DeckKind> deckCombo = deckSlotCombos.get(slotIndex);
-        List<DeckKind> supportedDecks = ReadingRegistry.standard().supportedDecks(readingId);
-        DeckKind currentDeck = deckCombo.getValue();
-        DeckKind selectedDeck =
-                currentDeck != null && supportedDecks.contains(currentDeck) ? currentDeck : supportedDecks.getFirst();
-        isRefreshing = true;
-        try {
-            deckCombo.setItems(FXCollections.observableArrayList(supportedDecks));
-            deckCombo.setValue(selectedDeck);
-            refreshDeckComboDisplay(deckCombo);
-        } finally {
-            isRefreshing = false;
+        if (readingId == readingButtonBindings.binding(slotIndex).readingId()) {
+            refreshReadingButtonControls(readingButtonBindings);
+            return;
         }
-        notifyReadingButtonBindingChanged(slotIndex, readingId, selectedDeck);
+        DeckKind selectedDeck = chooseFreeCompatibleDeck(slotIndex, readingId, deckSlotCombos
+            .get(slotIndex)
+            .getValue());
+        if (selectedDeck == null) {
+            refreshReadingButtonControls(readingButtonBindings);
+            showReadingSlotMessage(ReadingSlotMessage.NO_FREE_DECK);
+            return;
+        }
+        applyReadingButtonBinding(slotIndex, new ReadingButtonBinding(readingId, selectedDeck));
     }
 
     private void handleDeckSelectionChanged(int slotIndex) {
         ReadingId readingId = readingSlotCombos.get(slotIndex).getValue();
         DeckKind deckKind = deckSlotCombos.get(slotIndex).getValue();
         if (readingId == null || deckKind == null) {
+            refreshReadingButtonControls(readingButtonBindings);
             return;
         }
-        refreshDeckComboDisplay(deckSlotCombos.get(slotIndex));
-        notifyReadingButtonBindingChanged(slotIndex, readingId, deckKind);
+        ReadingButtonBinding candidate;
+        try {
+            candidate = new ReadingButtonBinding(readingId, deckKind);
+        } catch (IllegalArgumentException _) {
+            refreshReadingButtonControls(readingButtonBindings);
+            showReadingSlotMessage(ReadingSlotMessage.NO_FREE_DECK);
+            return;
+        }
+        if (isPairOccupiedByOtherSlot(slotIndex, candidate)) {
+            refreshReadingButtonControls(readingButtonBindings);
+            showReadingSlotMessage(ReadingSlotMessage.OCCUPIED);
+            return;
+        }
+        if (candidate.equals(readingButtonBindings.binding(slotIndex))) {
+            refreshReadingButtonControls(readingButtonBindings);
+            return;
+        }
+        applyReadingButtonBinding(slotIndex, candidate);
     }
 
-    private void notifyReadingButtonBindingChanged(int slotIndex, ReadingId readingId, DeckKind deckKind) {
-        actions.onReadingButtonBindingChanged(slotIndex, new ReadingButtonBinding(readingId, deckKind));
+    private void applyReadingButtonBinding(int slotIndex, ReadingButtonBinding binding) {
+        ReadingButtonBindings updated;
+        try {
+            updated = readingButtonBindings.withBinding(slotIndex, binding);
+        } catch (IllegalArgumentException _) {
+            refreshReadingButtonControls(readingButtonBindings);
+            showReadingSlotMessage(ReadingSlotMessage.OCCUPIED);
+            return;
+        }
+        readingButtonBindings = updated;
+        readingSlotMessageKind = null;
+        refreshReadingButtonControls(updated);
+        actions.onReadingButtonBindingChanged(slotIndex, binding);
     }
 
     private RadioButton createRadioButton(String buttonId) {
