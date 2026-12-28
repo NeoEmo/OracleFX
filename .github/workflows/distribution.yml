@@ -149,8 +149,12 @@ jobs:
           key: ${{ runner.os }}-m2-${{ hashFiles('**/pom.xml') }}
           restore-keys: ${{ runner.os }}-m2
 
-      - name: Build and verify
+      - name: Build and verify (Windows)
+        if: runner.os == 'Windows'
         run: ${{ matrix.mvnw }} -B verify
+      - name: Build and verify (Linux, headless JavaFX)
+        if: runner.os == 'Linux'
+        run: xvfb-run -a ${{ matrix.mvnw }} -B verify
 
       - name: Verify distribution
         run: ${{ matrix.verify_command }}
