@@ -279,4 +279,81 @@ class ApplicationSettingsPreferencesTest {
         Assertions.assertEquals(Optional.of("Анна"), preferences.load().userName());
         Assertions.assertNull(node.get(ApplicationSettingsPreferences.USER_NAME_KEY, null));
     }
+
+    @Test
+    void defaultsToFullActiveDeckWhenNothingIsStored() {
+        ApplicationSettingsPreferences preferences = new ApplicationSettingsPreferences(node);
+
+        Assertions.assertEquals(DeckKind.FULL, preferences.load().activeDeck());
+    }
+
+    @Test
+    void savesAndLoadsActiveDeckAcrossInstances() {
+        ApplicationSettingsPreferences firstLaunch = new ApplicationSettingsPreferences(node);
+        firstLaunch.save(ApplicationSettings.defaults().withActiveDeck(DeckKind.MAJOR_ARCANA));
+
+        Assertions.assertEquals("MAJOR_ARCANA", node.get(ApplicationSettingsPreferences.ACTIVE_DECK_KEY, null));
+        ApplicationSettingsPreferences nextLaunch = new ApplicationSettingsPreferences(node);
+        Assertions.assertEquals(DeckKind.MAJOR_ARCANA, nextLaunch.load().activeDeck());
+
+        nextLaunch.save(nextLaunch.load().withActiveDeck(DeckKind.FULL));
+        Assertions.assertEquals("FULL", node.get(ApplicationSettingsPreferences.ACTIVE_DECK_KEY, null));
+        Assertions.assertEquals(DeckKind.FULL, new ApplicationSettingsPreferences(node).load().activeDeck());
+    }
+
+    @Test
+    void activeDeckPreservedAlongsideOtherSettingsAndNormalizedStoredValueLoaded() {
+        ApplicationSettings selected = ApplicationSettings
+            .defaults()
+            .withTypingFrameMillis(75)
+            .withUserName("Анна")
+            .withActiveDeck(DeckKind.MAJOR_ARCANA);
+        ApplicationSettingsPreferences preferences = new ApplicationSettingsPreferences(node);
+        preferences.save(selected);
+
+        ApplicationSettings loaded = new ApplicationSettingsPreferences(node).load();
+        Assertions.assertEquals(selected, loaded);
+        Assertions.assertEquals(DeckKind.MAJOR_ARCANA, loaded.activeDeck());
+        Assertions.assertEquals(75, loaded.typingFrameMillis());
+        Assertions.assertEquals(Optional.of("Анна"), loaded.userName());
+
+        node.put(ApplicationSettingsPreferences.ACTIVE_DECK_KEY, " major_arcana ");
+        Assertions.assertEquals(DeckKind.MAJOR_ARCANA, preferences.load().activeDeck());
+    }
+
+    @Test
+    void missingOrCorruptedActiveDeckFallsBackToFullWithoutAffectingOtherSettings() {
+        ApplicationSettingsPreferences preferences = new ApplicationSettingsPreferences(node);
+        node.put(ApplicationSettingsPreferences.TYPING_FRAME_MILLIS_KEY, "65");
+        node.put(ApplicationSettingsPreferences.USER_NAME_KEY, "Анна");
+        node.put(ApplicationSettingsPreferences.BUTTON_READING_KEY_PREFIX + "0", "three_card");
+        node.put(ApplicationSettingsPreferences.BUTTON_DECK_KEY_PREFIX + "0", "major_arcana");
+
+        Assertions.assertEquals(DeckKind.FULL, preferences.load().activeDeck());
+
+        for (String corruptedValue : new String[] {"", "   ", "unknown", "ALL", "major", "null"}) {
+            node.put(ApplicationSettingsPreferences.ACTIVE_DECK_KEY, corruptedValue);
+            ApplicationSettings loaded = preferences.load();
+            Assertions.assertEquals(DeckKind.FULL, loaded.activeDeck(), "повреждённая колода: '"
+                    + corruptedValue
+                    + "'");
+            Assertions.assertEquals(65, loaded.typingFrameMillis());
+            Assertions.assertEquals(Optional.of("Анна"), loaded.userName());
+            Assertions.assertEquals(
+                    new ReadingButtonBinding(ReadingId.THREE_CARD, DeckKind.MAJOR_ARCANA),
+                    loaded.buttonBindings().binding(0)
+            );
+        }
+    }
+
+    @Test
+    void fixedPreferencesKeepActiveDeckWithoutTouchingSystemStore() {
+        ApplicationSettings fixedSettings = ApplicationSettings.defaults().withActiveDeck(DeckKind.MAJOR_ARCANA);
+        ApplicationSettingsPreferences preferences = ApplicationSettingsPreferences.fixed(fixedSettings);
+
+        Assertions.assertEquals(DeckKind.MAJOR_ARCANA, preferences.load().activeDeck());
+        preferences.save(ApplicationSettings.defaults().withActiveDeck(DeckKind.FULL));
+        Assertions.assertEquals(DeckKind.MAJOR_ARCANA, preferences.load().activeDeck());
+        Assertions.assertNull(node.get(ApplicationSettingsPreferences.ACTIVE_DECK_KEY, null));
+    }
 }
