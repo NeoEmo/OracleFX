@@ -1,5 +1,63 @@
 # Changelog
 
+## [0.14.0](https://github.com/NeoEmo/OracleFX/compare/v0.13.0...v0.14.0) (2026-12-28)
+
+
+### Features
+
+* add DETAILED ambient spider event ([#152](https://github.com/NeoEmo/OracleFX/issues/152)) ([038506c](https://github.com/NeoEmo/OracleFX/commit/038506c6805fb2f0b0f5740b14bcf0f40c509f90))
+* add engine sdk deck and reading descriptors ([#149](https://github.com/NeoEmo/OracleFX/issues/149)) ([0808c1e](https://github.com/NeoEmo/OracleFX/commit/0808c1ef1f3a9401f7c346dacb69799c1233de50))
+* add engine.pipe unified asset pipeline and generators ([#147](https://github.com/NeoEmo/OracleFX/issues/147)) ([ccc05b7](https://github.com/NeoEmo/OracleFX/commit/ccc05b7f4fe13d2225a67a5c906c3c6d07d248ab))
+* add engine.scene geometry, palette and brush primitives ([#148](https://github.com/NeoEmo/OracleFX/issues/148)) ([5a5a855](https://github.com/NeoEmo/OracleFX/commit/5a5a855eda5e71c48aa45d3e3c5a6eba0d4a617f))
+* add engine.scene layers, shapes and runtime engine ([#148](https://github.com/NeoEmo/OracleFX/issues/148)) ([cfac704](https://github.com/NeoEmo/OracleFX/commit/cfac7043f34f8f4465790f411e547979a43f8981))
+* add interactive scene toggles and two-column animations layout ([#151](https://github.com/NeoEmo/OracleFX/issues/151)) ([a78113e](https://github.com/NeoEmo/OracleFX/commit/a78113e5c80436204adfc498e944b3d7c1421130))
+* add mandatory user name introduction and settings field ([#143](https://github.com/NeoEmo/OracleFX/issues/143)) ([3af28ab](https://github.com/NeoEmo/OracleFX/commit/3af28abeca7989a585dba8a2db3a5cd320dfe922))
+* add Oracle scene interactions, comet and mini-dialogues ([#151](https://github.com/NeoEmo/OracleFX/issues/151)) ([bb101d4](https://github.com/NeoEmo/OracleFX/commit/bb101d488ccf9ac4c699b90842043e661e6c0ed5))
+* add reading registry and button bindings ([#142](https://github.com/NeoEmo/OracleFX/issues/142)) ([5455f8a](https://github.com/NeoEmo/OracleFX/commit/5455f8a5fe75cccbc64f9e21723cc79cb14485b3))
+* add user name setting and {name} placeholder ([#143](https://github.com/NeoEmo/OracleFX/issues/143)) ([ad4d7ea](https://github.com/NeoEmo/OracleFX/commit/ad4d7ea010ba1b0ddab4cef3a6028cba43e33f5c))
+* add yes/no glossary seed and H2 content repository ([#145](https://github.com/NeoEmo/OracleFX/issues/145)) ([fd45dbe](https://github.com/NeoEmo/OracleFX/commit/fd45dbeffdbabb21d5c52d19076cdfbbb9966bb0))
+* add yes/no reading flow with history and localization ([#145](https://github.com/NeoEmo/OracleFX/issues/145)) ([9a81968](https://github.com/NeoEmo/OracleFX/commit/9a819680613a84547e18b171c9296b47bad1742e))
+* configure and route reading buttons ([#142](https://github.com/NeoEmo/OracleFX/issues/142)) ([29e047a](https://github.com/NeoEmo/OracleFX/commit/29e047acefcc44d334695481efd0a4ff89ae34e3))
+* merge reading buttons configuration ([#142](https://github.com/NeoEmo/OracleFX/issues/142)) ([da8b8a2](https://github.com/NeoEmo/OracleFX/commit/da8b8a2f403975b67a56e29bbe5474d15d8b9a5e))
+* merge unified daily content and history readingId ([#144](https://github.com/NeoEmo/OracleFX/issues/144)) ([4912299](https://github.com/NeoEmo/OracleFX/commit/4912299231d3de2da710ecdc3534275d912c8bb6))
+* merge user name flow ([#143](https://github.com/NeoEmo/OracleFX/issues/143)) ([82d9b92](https://github.com/NeoEmo/OracleFX/commit/82d9b9214ea5962abb18e782b921f9ed03425a3e))
+* merge yes/no reading and H2 content storage ([#145](https://github.com/NeoEmo/OracleFX/issues/145)) ([e459c29](https://github.com/NeoEmo/OracleFX/commit/e459c297bf1e0bb201c78ed3d122589afff2eb92))
+* persist readingId in history and restore daily readings ([#144](https://github.com/NeoEmo/OracleFX/issues/144)) ([beb9be4](https://github.com/NeoEmo/OracleFX/commit/beb9be402840b17c35c66dff679af36b3fce25f6))
+* stages 10-12 — QoL readings, drawing engine and interactive Oracle ([0ce4478](https://github.com/NeoEmo/OracleFX/commit/0ce4478d1ed81c1db5ddfd95d23f2d4a24629455))
+* unify daily reading content and five sections ([#144](https://github.com/NeoEmo/OracleFX/issues/144)) ([558ccb2](https://github.com/NeoEmo/OracleFX/commit/558ccb26ebf65dc68e1ac6a239ded82b5c7f06e9))
+* validate engine sdk descriptors ([#149](https://github.com/NeoEmo/OracleFX/issues/149)) ([bb7f467](https://github.com/NeoEmo/OracleFX/commit/bb7f467df342e31341eeb0efe0b28db6b6c71246))
+
+
+### Bug Fixes
+
+* address asset pipeline CLI and generator review findings ([#139](https://github.com/NeoEmo/OracleFX/issues/139)) ([a59734a](https://github.com/NeoEmo/OracleFX/commit/a59734ac806e5f27002f8425882f659d70e5284e))
+* address sonar reliability and security findings ([#156](https://github.com/NeoEmo/OracleFX/issues/156)) ([b68aece](https://github.com/NeoEmo/OracleFX/commit/b68aece01f8eaff441ead542ef52d6dd2c8af9e8))
+* address stage 12 interaction review findings ([#140](https://github.com/NeoEmo/OracleFX/issues/140)) ([1168b4e](https://github.com/NeoEmo/OracleFX/commit/1168b4e90825e22b5dc5fd9c93033a40255798a0))
+* harden yes/no content, validation and domain routing ([#138](https://github.com/NeoEmo/OracleFX/issues/138)) ([1d51f64](https://github.com/NeoEmo/OracleFX/commit/1d51f6429d66dc78668f76ccf558b0e367d66957))
+* merge stage 10 code-review fixes ([#138](https://github.com/NeoEmo/OracleFX/issues/138)) ([e39a2a8](https://github.com/NeoEmo/OracleFX/commit/e39a2a88dc03aeb830edcdc4e613488307eceb6b))
+* polish modal windows, palette tokens and placeholder punctuation ([#138](https://github.com/NeoEmo/OracleFX/issues/138)) ([0b3908f](https://github.com/NeoEmo/OracleFX/commit/0b3908f402f599d6069214082cf6c3db4013f47b))
+
+
+### Documentation
+
+* add 3 future steps ([b7da22f](https://github.com/NeoEmo/OracleFX/commit/b7da22ffca3d51f4d14f060c24724d28e85863f2))
+* add Dynamic and sonar badges ([30e7503](https://github.com/NeoEmo/OracleFX/commit/30e75036630f25cbc774f445dc55897d25d4143e))
+* add post-stage refactoring ideas to roadmap ([#157](https://github.com/NeoEmo/OracleFX/issues/157)) ([d30ec36](https://github.com/NeoEmo/OracleFX/commit/d30ec366fb8b12b6a38f82c269605fe9b912d424))
+* add PR [#156](https://github.com/NeoEmo/OracleFX/issues/156) review follow-up to roadmap ([#158](https://github.com/NeoEmo/OracleFX/issues/158)) ([48d6f14](https://github.com/NeoEmo/OracleFX/commit/48d6f14698a6e6eea4c490b517e0a7560fa1ffc2))
+* align stage 12 glossary and key binding counts ([#140](https://github.com/NeoEmo/OracleFX/issues/140)) ([51c2ce3](https://github.com/NeoEmo/OracleFX/commit/51c2ce3f195fb49b40200c94a4c3d6616eb79921))
+* describe unified daily content and history readingId ([#144](https://github.com/NeoEmo/OracleFX/issues/144)) ([8a6638f](https://github.com/NeoEmo/OracleFX/commit/8a6638f28eb4089a034adb6caf1560543e2ae7dd))
+* document interactive scene and graphics toggles ([#151](https://github.com/NeoEmo/OracleFX/issues/151)) ([644bc2e](https://github.com/NeoEmo/OracleFX/commit/644bc2eba20e2311b6a0059ecdef48e2796cc026))
+* document stage 10 review fixes ([#138](https://github.com/NeoEmo/OracleFX/issues/138)) ([1b7d625](https://github.com/NeoEmo/OracleFX/commit/1b7d625c03ecd9fe193b4752fde82b5f2000f4fb))
+* document stage 12 ambient spider and toggles ([#152](https://github.com/NeoEmo/OracleFX/issues/152)) ([e1c100e](https://github.com/NeoEmo/OracleFX/commit/e1c100e7d0e349557606c60e96551bdebdad89e4))
+* explain in-fx settings snapshot for ui smoke ([#140](https://github.com/NeoEmo/OracleFX/issues/140)) ([1ec386a](https://github.com/NeoEmo/OracleFX/commit/1ec386a6e07946990ae8c9643ec445ff864e4135))
+* finalize stage 10 documentation and roadmap ([#146](https://github.com/NeoEmo/OracleFX/issues/146)) ([13b4b9f](https://github.com/NeoEmo/OracleFX/commit/13b4b9fe7a2e225c76f13066ed4ecc5098ccbc34))
+* merge stage 10 documentation and roadmap ([#146](https://github.com/NeoEmo/OracleFX/issues/146)) ([c56150a](https://github.com/NeoEmo/OracleFX/commit/c56150a096b72a26c7244b726893d8b884cd0af2))
+* refresh stack, roadmap and agent instructions after stage 9 ([9266b1b](https://github.com/NeoEmo/OracleFX/commit/9266b1b28b775ddabfa7107de556823edcca9ba4))
+* unify stage 10-12 documentation in WiP ([15ca63a](https://github.com/NeoEmo/OracleFX/commit/15ca63aec5cb99173a1734a4ffdacac41343cc96))
+* update stage 11 asset pipeline references ([#139](https://github.com/NeoEmo/OracleFX/issues/139)) ([d5cae37](https://github.com/NeoEmo/OracleFX/commit/d5cae372bb3067d82241924b00c0d8791a512da2))
+* документировать engine-пакеты и контрольный кадр сцены ([#150](https://github.com/NeoEmo/OracleFX/issues/150)) ([7721d0d](https://github.com/NeoEmo/OracleFX/commit/7721d0dcbdf730aafae711ae0b3915618245cf92))
+* обновить ROADMAP этапа 11 и будущих планов ([#150](https://github.com/NeoEmo/OracleFX/issues/150)) ([7f1e9c3](https://github.com/NeoEmo/OracleFX/commit/7f1e9c30d3522f2b335a2bd2a43842c77fc4448b))
+
 ## [0.13.0](https://github.com/NeoEmo/OracleFX/compare/v0.12.0...v0.13.0) (2026-12-26)
 
 
