@@ -1,5 +1,6 @@
 package org.fxstudy.oraclefx.utils.uismoke.scenarios;
 
+import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.prefs.BackingStoreException;
@@ -279,6 +280,7 @@ public final class ActiveDeckPersistenceScenario {
             int totalDeckSize,
             String description
     ) throws Exception {
+        Objects.requireNonNull(expectedDeck, "expectedDeck");
         UiSmokeAssert.assertEquals(
                 expectedDeck,
                 FxDriver.onFxThread(() -> session.controller().applicationSettings().activeDeck()),
@@ -294,6 +296,7 @@ public final class ActiveDeckPersistenceScenario {
             int remainingCardCount,
             String description
     ) throws Exception {
+        Objects.requireNonNull(expectedDeck, "expectedDeck");
         ScenarioSupport.assertDeckCounter(
                 session.scene(),
                 messages.deckCounter(expectedDeck, remainingCardCount, expectedDeck.size()),
