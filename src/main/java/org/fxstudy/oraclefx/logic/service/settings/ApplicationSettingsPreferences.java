@@ -20,6 +20,7 @@ public final class ApplicationSettingsPreferences {
     public static final String BUTTON_READING_KEY_PREFIX = "application.button.reading.";
     public static final String BUTTON_DECK_KEY_PREFIX = "application.button.deck.";
     public static final String USER_NAME_KEY = "application.user.name";
+    public static final String ACTIVE_DECK_KEY = "application.active.deck";
     private final Preferences preferences;
     private final ApplicationSettings fixedSettings;
 
@@ -65,7 +66,8 @@ public final class ApplicationSettingsPreferences {
             return new ApplicationSettings(
                     typingFrameMillis,
                     loadButtonBindings(defaults.buttonBindings()),
-                    loadUserName()
+                    loadUserName(),
+                    loadActiveDeck(defaults.activeDeck())
             );
         } catch (IllegalStateException | IllegalArgumentException | SecurityException _) {
             return defaults;
@@ -90,7 +92,20 @@ public final class ApplicationSettingsPreferences {
             } else {
                 preferences.remove(USER_NAME_KEY);
             }
+            preferences.put(ACTIVE_DECK_KEY, settings.activeDeck().name());
         });
+    }
+
+    private DeckKind loadActiveDeck(DeckKind fallback) {
+        String storedDeck = preferences.get(ACTIVE_DECK_KEY, null);
+        if (storedDeck == null) {
+            return fallback;
+        }
+        try {
+            return DeckKind.valueOf(storedDeck.trim().toUpperCase(Locale.ROOT));
+        } catch (IllegalArgumentException _) {
+            return fallback;
+        }
     }
 
     private Optional<String> loadUserName() {

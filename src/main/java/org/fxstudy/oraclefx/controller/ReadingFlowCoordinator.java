@@ -58,7 +58,7 @@ final class ReadingFlowCoordinator {
     private final Map<Integer, SpreadPosition> positionBySlot = new LinkedHashMap<>();
     private final Map<Integer, YesNoPosition> yesNoPositionBySlot = new LinkedHashMap<>();
     private Messages messages;
-    private DeckKind activeDeck = DeckKind.FULL;
+    private DeckKind activeDeck;
     private SpreadSession currentSession;
     private long interactionGeneration;
     private boolean isQuestionPromptAccepted;
@@ -106,7 +106,38 @@ final class ReadingFlowCoordinator {
             ReadingHistoryService historyService,
             long typingFrameMillis
     ) {
+        this(
+                dependencies,
+                actions,
+                oracle,
+                tarot,
+                chat,
+                card,
+                prediction,
+                messages,
+                oracleTextService,
+                historyService,
+                typingFrameMillis,
+                DeckKind.FULL
+        );
+    }
+
+    ReadingFlowCoordinator(
+            TarotControllerDependencies dependencies,
+            ReadingFlowActions actions,
+            OracleView oracle,
+            TarotView tarot,
+            OracleSpeechBubble chat,
+            TextArea card,
+            TextArea prediction,
+            Messages messages,
+            OracleTextService oracleTextService,
+            ReadingHistoryService historyService,
+            long typingFrameMillis,
+            DeckKind initialActiveDeck
+    ) {
         Objects.requireNonNull(dependencies, "dependencies");
+        this.activeDeck = Objects.requireNonNull(initialActiveDeck, "initialActiveDeck");
         this.tarotService = dependencies.tarotService();
         this.soundEffects = dependencies.soundEffects();
         this.actions = Objects.requireNonNull(actions, "actions");
@@ -438,7 +469,7 @@ final class ReadingFlowCoordinator {
 
     private void selectActiveDeck(DeckKind deckKind) {
         activeDeck = Objects.requireNonNull(deckKind, "deckKind");
-        actions.refreshDeckCounter(activeDeck);
+        actions.onActiveDeckChanged(activeDeck);
     }
 
     private void handleCardClicked(int slotIndex) {
