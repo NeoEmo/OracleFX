@@ -12,7 +12,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Objects;
 import org.fxstudy.oraclefx.logic.model.card.CardData;
-import org.fxstudy.oraclefx.logic.model.prediction.MajorPrediction;
+import org.fxstudy.oraclefx.logic.model.prediction.DailyPrediction;
 import org.fxstudy.oraclefx.logic.model.prediction.OracleTextVariants;
 import org.fxstudy.oraclefx.logic.model.prediction.SpreadPosition;
 import org.fxstudy.oraclefx.logic.model.prediction.TextPrediction;
@@ -33,9 +33,8 @@ public final class TarotContentLoader {
         String languageCode = Objects.requireNonNull(language, "language").code();
         return TarotCatalog.of(
                 readList(languageCode, "cards.json", CardData.class),
-                readList(languageCode, "predictions/full-one.json", TextPrediction.class),
+                readList(languageCode, "predictions/daily.json", DailyPrediction.class),
                 readList(languageCode, "predictions/question.json", TextPrediction.class),
-                readList(languageCode, "predictions/major-one.json", MajorPrediction.class),
                 readList(languageCode, "predictions/three-card.json", ThreeCardPrediction.class)
         );
     }

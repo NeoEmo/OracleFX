@@ -11,7 +11,9 @@ import java.util.prefs.BackingStoreException;
 import java.util.prefs.Preferences;
 import javafx.scene.Scene;
 import org.fxstudy.oraclefx.controller.TarotController;
+import org.fxstudy.oraclefx.logic.service.content.YesNoContentRepository;
 import org.fxstudy.oraclefx.logic.service.history.ReadingHistoryService;
+import org.fxstudy.oraclefx.logic.service.settings.ApplicationSettingsPreferences;
 import org.fxstudy.oraclefx.logic.service.settings.GraphicsSettingsPreferences;
 import org.fxstudy.oraclefx.logic.service.settings.InterfaceLanguagePreferences;
 import org.fxstudy.oraclefx.logic.service.settings.KeyBindingsPreferences;
@@ -31,13 +33,16 @@ public final class UiSmokeContext {
     private final SoundSettingsPreferences soundPreferences;
     private final KeyBindingsPreferences keyBindingsPreferences;
     private final GraphicsSettingsPreferences graphicsPreferences;
+    private final ApplicationSettingsPreferences applicationPreferences;
     private final LinkOpenerRecorder linkOpenerRecorder = new LinkOpenerRecorder();
     private final RecordingSoundEffects soundEffects = new RecordingSoundEffects();
     private final RecordingMusicEngine musicEngine = new RecordingMusicEngine();
     private final AtomicInteger exitRequests = new AtomicInteger();
     private final String previousHistoryFile;
+    private final String previousContentFile;
     private final Path isolatedHistoryDirectory;
     private final Path isolatedHistoryFile;
+    private final Path isolatedContentFile;
     private final AtomicReference<Scene> sceneReference = new AtomicReference<>();
     private final AtomicReference<TarotController> controllerReference = new AtomicReference<>();
 
@@ -48,11 +53,15 @@ public final class UiSmokeContext {
         this.soundPreferences = new SoundSettingsPreferences(isolatedPreferencesNode);
         this.keyBindingsPreferences = new KeyBindingsPreferences(isolatedPreferencesNode);
         this.graphicsPreferences = new GraphicsSettingsPreferences(isolatedPreferencesNode);
+        this.applicationPreferences = new ApplicationSettingsPreferences(isolatedPreferencesNode);
         this.previousHistoryFile = System.getProperty(ReadingHistoryService.FILE_OVERRIDE_PROPERTY);
+        this.previousContentFile = System.getProperty(YesNoContentRepository.FILE_OVERRIDE_PROPERTY);
         this.isolatedHistoryDirectory = Files.createDirectories(outputDirectory.resolve("history-"
                 + UUID.randomUUID()));
         this.isolatedHistoryFile = isolatedHistoryDirectory.resolve("history.json");
+        this.isolatedContentFile = isolatedHistoryDirectory.resolve("content.mv.db");
         System.setProperty(ReadingHistoryService.FILE_OVERRIDE_PROPERTY, isolatedHistoryFile.toString());
+        System.setProperty(YesNoContentRepository.FILE_OVERRIDE_PROPERTY, isolatedContentFile.toString());
     }
 
     public static UiSmokeContext open(Path outputDirectory) throws IOException {
@@ -79,6 +88,10 @@ public final class UiSmokeContext {
         return graphicsPreferences;
     }
 
+    public ApplicationSettingsPreferences applicationPreferences() {
+        return applicationPreferences;
+    }
+
     public LinkOpenerRecorder linkOpenerRecorder() {
         return linkOpenerRecorder;
     }
@@ -103,11 +116,23 @@ public final class UiSmokeContext {
         return controllerReference;
     }
 
+    public Path contentFile() {
+        return isolatedContentFile;
+    }
+
     public void restoreHistoryFileProperty() {
         if (previousHistoryFile == null) {
             System.clearProperty(ReadingHistoryService.FILE_OVERRIDE_PROPERTY);
         } else {
             System.setProperty(ReadingHistoryService.FILE_OVERRIDE_PROPERTY, previousHistoryFile);
+        }
+    }
+
+    public void restoreContentFileProperty() {
+        if (previousContentFile == null) {
+            System.clearProperty(YesNoContentRepository.FILE_OVERRIDE_PROPERTY);
+        } else {
+            System.setProperty(YesNoContentRepository.FILE_OVERRIDE_PROPERTY, previousContentFile);
         }
     }
 

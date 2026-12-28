@@ -163,6 +163,37 @@ public record TarotControllerDependencies(
             Consumer<String> linkFallback,
             SoundEffects soundEffects,
             MusicEngine musicEngine,
+            Runnable exitAction,
+            ApplicationSettingsPreferences applicationPreferences
+    ) {
+        this(
+                languagePreferences,
+                soundPreferences,
+                keyBindingsPreferences,
+                GraphicsSettingsPreferences.applicationDefaults(),
+                tarotService,
+                oracleTextService,
+                typingFrameMillis,
+                linkOpener,
+                linkFallback,
+                soundEffects,
+                musicEngine,
+                exitAction,
+                applicationPreferences
+        );
+    }
+
+    public TarotControllerDependencies(
+            InterfaceLanguagePreferences languagePreferences,
+            SoundSettingsPreferences soundPreferences,
+            KeyBindingsPreferences keyBindingsPreferences,
+            TarotService tarotService,
+            OracleTextService oracleTextService,
+            long typingFrameMillis,
+            LinkOpener linkOpener,
+            Consumer<String> linkFallback,
+            SoundEffects soundEffects,
+            MusicEngine musicEngine,
             Runnable exitAction
     ) {
         this(

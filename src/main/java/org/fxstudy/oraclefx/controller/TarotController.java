@@ -10,6 +10,8 @@ import java.util.Locale;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.function.Consumer;
+import java.util.function.LongSupplier;
+import java.util.random.RandomGenerator;
 import javafx.application.Platform;
 import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
@@ -30,13 +32,13 @@ import org.fxstudy.oraclefx.launcher.WindowModeApplier;
 import org.fxstudy.oraclefx.logic.model.deck.DeckKind;
 import org.fxstudy.oraclefx.logic.model.prediction.QuestionText;
 import org.fxstudy.oraclefx.logic.model.prediction.Reading;
-import org.fxstudy.oraclefx.logic.model.prediction.SpreadSize;
 import org.fxstudy.oraclefx.logic.service.content.OracleTextService;
 import org.fxstudy.oraclefx.logic.service.export.ReadingExportWriter;
 import org.fxstudy.oraclefx.logic.service.export.ReadingTextFormatter;
 import org.fxstudy.oraclefx.logic.service.history.ReadingHistoryService;
 import org.fxstudy.oraclefx.logic.service.i18n.InterfaceLanguage;
 import org.fxstudy.oraclefx.logic.service.i18n.Messages;
+import org.fxstudy.oraclefx.logic.service.i18n.OracleInteractionSubject;
 import org.fxstudy.oraclefx.logic.service.link.ExternalLink;
 import org.fxstudy.oraclefx.logic.service.link.ResilientLinkOpener;
 import org.fxstudy.oraclefx.logic.service.settings.ApplicationSettings;
@@ -44,6 +46,8 @@ import org.fxstudy.oraclefx.logic.service.settings.GraphicsSettings;
 import org.fxstudy.oraclefx.logic.service.settings.KeyBindings;
 import org.fxstudy.oraclefx.logic.service.settings.MusicTheme;
 import org.fxstudy.oraclefx.logic.service.settings.OracleVariant;
+import org.fxstudy.oraclefx.logic.service.settings.ReadingButtonBinding;
+import org.fxstudy.oraclefx.logic.service.settings.ReadingButtonBindings;
 import org.fxstudy.oraclefx.logic.service.settings.SoundSettings;
 import org.fxstudy.oraclefx.logic.service.settings.WindowMode;
 import org.fxstudy.oraclefx.ui.OracleSpeechBubble;
@@ -51,6 +55,9 @@ import org.fxstudy.oraclefx.ui.OracleView;
 import org.fxstudy.oraclefx.ui.TarotView;
 import org.fxstudy.oraclefx.ui.internal.AppCursors;
 import org.fxstudy.oraclefx.ui.internal.AutoHeightTextArea;
+import org.fxstudy.oraclefx.ui.internal.interaction.OracleHitTester;
+import org.fxstudy.oraclefx.ui.internal.interaction.OracleInteractionLogic;
+import org.fxstudy.oraclefx.ui.internal.interaction.OracleReaction;
 import org.fxstudy.oraclefx.ui.internal.magic.KeyboardNavigationService;
 import org.fxstudy.oraclefx.ui.internal.magic.MagicButtonOverlay;
 
@@ -90,8 +97,10 @@ public class TarotController implements AppMenuActions, SettingsWindowActions, R
     private AppMenu appMenu;
     private SettingsWindow settingsWindow;
     private HistoryWindow historyWindow;
+    private UserNameSetupWindow userNameSetupWindow;
     private ReadingHistoryService historyService;
     private ReadingFlowCoordinator readingFlow;
+    private OracleInteractionLogic interactionLogic;
     private MainMagicContext magicContext;
     private MagicButtonOverlay magicOverlay;
     private WindowModeApplier windowModeApplier;
@@ -123,7 +132,13 @@ public class TarotController implements AppMenuActions, SettingsWindowActions, R
         applicationSettings = dependencies.applicationPreferences().load();
         dependencies.soundEffects().applySettings(soundSettings);
         dependencies.musicEngine().start(soundSettings);
-        messages = new Messages(language);
+        messages = new Messages(language, applicationSettings.userName());
+        LongSupplier clockMillis = dependencies.clock()::millis;
+        RandomGenerator sceneRandom = RandomGenerator.getDefault();
+        interactionLogic = new OracleInteractionLogic(clockMillis, sceneRandom);
+        if (oracle != null) {
+            oracle.configureAmbientEventDependencies(clockMillis, sceneRandom);
+        }
         dependencies.tarotService().setLanguage(language);
         if (tarot != null) {
             tarot.setLanguage(language);
@@ -174,6 +189,9 @@ public class TarotController implements AppMenuActions, SettingsWindowActions, R
                 dependencies.initialTypingFrameMillis(applicationSettings)
         );
         readingFlow.setOracleSpeechEnabled(soundSettings.oracleSpeechEnabled());
+        if (oracle != null) {
+            oracle.setAmbientBlockedCheck(this::isAmbientSceneBlocked);
+        }
         magicContext = new MainMagicContext(this, appMenu, settingsWindow, readingFlow, this::refreshMagicOverlay);
         settingsMenu
             .sceneProperty()
@@ -188,7 +206,9 @@ public class TarotController implements AppMenuActions, SettingsWindowActions, R
         refreshInterfaceTexts();
         AutoHeightTextArea cardAutoHeight = new AutoHeightTextArea(card);
         cardAutoHeight.install();
+        userNameSetupWindow = new UserNameSetupWindow(messages, this::confirmUserName);
         welcome();
+        scheduleUserNameSetupIfNeeded();
     }
 
     public MagicButtonOverlay magicOverlay() {
@@ -279,6 +299,10 @@ public class TarotController implements AppMenuActions, SettingsWindowActions, R
 
     public HistoryWindow historyWindow() {
         return historyWindow;
+    }
+
+    public UserNameSetupWindow userNameSetupWindow() {
+        return userNameSetupWindow;
     }
 
     public ReadingHistoryService historyService() {
@@ -428,6 +452,18 @@ public class TarotController implements AppMenuActions, SettingsWindowActions, R
     }
 
     @Override
+    public void onInteractiveObjectsToggleRequested() {
+        dependencies.soundEffects().playUiClick();
+        changeInteractiveObjectsEnabled(!graphicsSettings.interactiveObjectsEnabled());
+    }
+
+    @Override
+    public void onBackgroundEventsToggleRequested() {
+        dependencies.soundEffects().playUiClick();
+        changeBackgroundEventsEnabled(!graphicsSettings.backgroundEventsEnabled());
+    }
+
+    @Override
     public void onOracleVariantSelected(OracleVariant selectedVariant) {
         dependencies.soundEffects().playUiClick();
         changeOracleVariant(selectedVariant);
@@ -463,6 +499,28 @@ public class TarotController implements AppMenuActions, SettingsWindowActions, R
             updateApplicationSettings(applicationSettings.withTypingFrameMillis(normalizedFrameMillis));
         }
         settingsWindow.refreshTypingSpeed(messages, applicationSettings.typingFrameMillis());
+    }
+
+    @Override
+    public void onReadingButtonBindingChanged(int slotIndex, ReadingButtonBinding binding) {
+        Objects.requireNonNull(binding, "binding");
+        ApplicationSettings updatedSettings = applicationSettings.withButtonBinding(slotIndex, binding);
+        if (updatedSettings.equals(applicationSettings)) {
+            return;
+        }
+        applicationSettings = updatedSettings;
+        dependencies.applicationPreferences().save(applicationSettings);
+        refreshReadingButtonLabels();
+    }
+
+    @Override
+    public void onUserNameChanged(String userName) {
+        Objects.requireNonNull(userName, "userName");
+        String normalized = ApplicationSettings.normalizeUserName(userName);
+        if (applicationSettings.userName().filter(normalized::equals).isPresent()) {
+            return;
+        }
+        applyUserName(normalized);
     }
 
     @Override
@@ -511,7 +569,7 @@ public class TarotController implements AppMenuActions, SettingsWindowActions, R
             return;
         }
         language = selectedLanguage;
-        messages = new Messages(language);
+        messages = new Messages(language, applicationSettings.userName());
         dependencies.languagePreferences().save(language);
         dependencies.tarotService().setLanguage(language);
         if (tarot != null) {
@@ -519,6 +577,9 @@ public class TarotController implements AppMenuActions, SettingsWindowActions, R
         }
         readingFlow.relocalize(messages);
         refreshInterfaceTexts();
+        if (userNameSetupWindow != null && userNameSetupWindow.isShowing()) {
+            userNameSetupWindow.refresh(messages);
+        }
     }
 
     private void changeMusicTheme(MusicTheme selectedTheme) {
@@ -600,6 +661,20 @@ public class TarotController implements AppMenuActions, SettingsWindowActions, R
         settingsWindow.refreshSmoothScrollSelection(graphicsSettings.smoothScrollEnabled());
     }
 
+    private void changeInteractiveObjectsEnabled(boolean interactiveObjectsEnabled) {
+        if (interactiveObjectsEnabled != graphicsSettings.interactiveObjectsEnabled()) {
+            updateGraphicsSettings(graphicsSettings.withInteractiveObjectsEnabled(interactiveObjectsEnabled));
+        }
+        settingsWindow.refreshInteractiveObjectsSelection(graphicsSettings.interactiveObjectsEnabled());
+    }
+
+    private void changeBackgroundEventsEnabled(boolean backgroundEventsEnabled) {
+        if (backgroundEventsEnabled != graphicsSettings.backgroundEventsEnabled()) {
+            updateGraphicsSettings(graphicsSettings.withBackgroundEventsEnabled(backgroundEventsEnabled));
+        }
+        settingsWindow.refreshBackgroundEventsSelection(graphicsSettings.backgroundEventsEnabled());
+    }
+
     private void changeOracleVariant(OracleVariant oracleVariant) {
         Objects.requireNonNull(oracleVariant, "oracleVariant");
         if (oracleVariant != graphicsSettings.oracleVariant()) {
@@ -666,6 +741,87 @@ public class TarotController implements AppMenuActions, SettingsWindowActions, R
         }
     }
 
+    private void confirmUserName(String userName) {
+        String normalized = ApplicationSettings.normalizeUserName(userName);
+        if (applicationSettings.userName().filter(normalized::equals).isEmpty()) {
+            applyUserName(normalized);
+        }
+        if (userNameSetupWindow != null) {
+            userNameSetupWindow.hide();
+        }
+    }
+
+    private void applyUserName(String normalizedUserName) {
+        applicationSettings = applicationSettings.withUserName(normalizedUserName);
+        dependencies.applicationPreferences().save(applicationSettings);
+        messages = new Messages(language, applicationSettings.userName());
+        if (readingFlow != null) {
+            readingFlow.relocalize(messages);
+        }
+        refreshInterfaceTexts();
+    }
+
+    private void scheduleUserNameSetupIfNeeded() {
+        if (applicationSettings.hasUserName() || settingsMenu == null) {
+            return;
+        }
+        Runnable watchCurrentScene =
+                () -> {
+            Scene controllerScene = settingsMenu.getScene();
+            if (controllerScene == null) {
+                return;
+            }
+            if (controllerScene.getWindow() != null) {
+                watchWindowForUserNameSetup(controllerScene.getWindow());
+            }
+            controllerScene
+                .windowProperty()
+                .addListener((observable, previousWindow, newWindow) -> {
+                    if (newWindow != null) {
+                        watchWindowForUserNameSetup(newWindow);
+                    }
+                });
+        };
+        if (settingsMenu.getScene() != null) {
+            watchCurrentScene.run();
+        }
+        settingsMenu
+            .sceneProperty()
+            .addListener((observable, previousScene, newScene) -> {
+                if (newScene != null) {
+                    watchCurrentScene.run();
+                }
+            });
+    }
+
+    private void watchWindowForUserNameSetup(Window window) {
+        Runnable showWhenReady = () -> Platform.runLater(this::showUserNameSetupIfNeeded);
+        if (window.isShowing()) {
+            showWhenReady.run();
+            return;
+        }
+        window
+            .showingProperty()
+            .addListener((observable, wasShowing, isShowing) -> {
+                if (isShowing) {
+                    showWhenReady.run();
+                }
+            });
+    }
+
+    private void showUserNameSetupIfNeeded() {
+        if (applicationSettings.hasUserName() || userNameSetupWindow == null || userNameSetupWindow.isShowing()) {
+            return;
+        }
+        Scene controllerScene = settingsMenu == null ? null : settingsMenu.getScene();
+        Window owner = controllerScene == null ? null : controllerScene.getWindow();
+        if (owner == null || !owner.isShowing()) {
+            return;
+        }
+        userNameSetupWindow.refresh(messages);
+        userNameSetupWindow.show(owner);
+    }
+
     private void updateGraphicsSettings(GraphicsSettings updatedSettings) {
         WindowMode previousWindowMode = graphicsSettings.windowMode();
         graphicsSettings = updatedSettings;
@@ -679,6 +835,7 @@ public class TarotController implements AppMenuActions, SettingsWindowActions, R
             oracle.setParticlesEnabled(settings.particlesEnabled());
             oracle.setOracleAnimationsEnabled(settings.oracleAnimationsEnabled());
             oracle.setOracleVariant(settings.oracleVariant());
+            oracle.setBackgroundEventsEnabled(settings.backgroundEventsEnabled());
         }
         if (chat != null) {
             chat.setAnimationsEnabled(settings.oracleAnimationsEnabled());
@@ -717,10 +874,7 @@ public class TarotController implements AppMenuActions, SettingsWindowActions, R
     }
 
     private void refreshInterfaceTexts() {
-        fullDeckOneButton.setText(messages.fullDeckOneLabel());
-        majorArcanaOneButton.setText(messages.majorArcanaOneLabel());
-        fullDeckThreeButton.setText(messages.fullDeckThreeLabel());
-        majorArcanaThreeButton.setText(messages.majorArcanaThreeLabel());
+        refreshReadingButtonLabels();
         resetDeckButton.setText(messages.resetDeckLabel());
         if (copyPredictionButton != null) {
             copyPredictionButton.setText(messages.predictionCopyLabel());
@@ -737,6 +891,16 @@ public class TarotController implements AppMenuActions, SettingsWindowActions, R
             historyWindow.refresh(messages);
         }
         refreshQuestionPrompt();
+        refreshMagicOverlay();
+    }
+
+    private void refreshReadingButtonLabels() {
+        ReadingButtonBindings bindings = applicationSettings.buttonBindings();
+        Button[] readingButtons =
+                {fullDeckOneButton, majorArcanaOneButton, fullDeckThreeButton, majorArcanaThreeButton};
+        for (int slotIndex = 0; slotIndex < readingButtons.length; slotIndex++) {
+            readingButtons[slotIndex].setText(messages.readingButtonLabel(bindings.binding(slotIndex)));
+        }
         refreshMagicOverlay();
     }
 
@@ -899,26 +1063,27 @@ public class TarotController implements AppMenuActions, SettingsWindowActions, R
 
     @FXML
     protected void pressFullOne() {
-        dependencies.soundEffects().playUiClick();
-        readingFlow.launchSpread(DeckKind.FULL, SpreadSize.ONE);
+        pressReadingSlot(0);
     }
 
     @FXML
     protected void pressMajorArcanaOne() {
-        dependencies.soundEffects().playUiClick();
-        readingFlow.launchSpread(DeckKind.MAJOR_ARCANA, SpreadSize.ONE);
+        pressReadingSlot(1);
     }
 
     @FXML
     protected void pressFullThree() {
-        dependencies.soundEffects().playUiClick();
-        readingFlow.launchSpread(DeckKind.FULL, SpreadSize.THREE);
+        pressReadingSlot(2);
     }
 
     @FXML
     protected void pressMajorArcanaThree() {
+        pressReadingSlot(3);
+    }
+
+    private void pressReadingSlot(int slotIndex) {
         dependencies.soundEffects().playUiClick();
-        readingFlow.launchSpread(DeckKind.MAJOR_ARCANA, SpreadSize.THREE);
+        readingFlow.launchReading(applicationSettings.buttonBindings().binding(slotIndex));
     }
 
     @FXML
@@ -939,7 +1104,85 @@ public class TarotController implements AppMenuActions, SettingsWindowActions, R
         if (!isFreeSpaceClickTarget(event.getTarget())) {
             return;
         }
-        readingFlow.skipActiveTypewriters();
+        if (isModalWindowShowing()) {
+            return;
+        }
+        if (readingFlow == null) {
+            return;
+        }
+        if (readingFlow.isTyping()) {
+            readingFlow.skipActiveTypewriters();
+            return;
+        }
+        if (readingFlow.hasActiveReading()) {
+            return;
+        }
+        handleOracleSceneInteraction(event);
+    }
+
+    private boolean isModalWindowShowing() {
+        return (settingsWindow != null && settingsWindow.isShowing())
+                || (historyWindow != null && historyWindow.isShowing());
+    }
+
+    /**
+     * Блокирует ambient-события (паука) во время активного гадания, печати,
+     * открытого меню и модальных окон.
+     */
+    private boolean isAmbientSceneBlocked() {
+        if (appMenu != null && appMenu.isOpen()) {
+            return true;
+        }
+        if (isModalWindowShowing()) {
+            return true;
+        }
+        return readingFlow != null && (readingFlow.isTyping() || readingFlow.hasActiveReading());
+    }
+
+    private void handleOracleSceneInteraction(MouseEvent event) {
+        if (oracle == null || graphicsSettings == null || interactionLogic == null) {
+            return;
+        }
+        Optional<Point2D> logicalPoint = oracleLogicalPoint(event);
+        if (logicalPoint.isEmpty()) {
+            return;
+        }
+        Point2D point = logicalPoint.get();
+        if (!OracleHitTester.isInsideLogicalScene(point.getX(), point.getY())) {
+            return;
+        }
+        if (oracle.tryRunSpiderAway(point.getX(), point.getY())) {
+            return;
+        }
+        Optional<OracleInteractionSubject> target = OracleHitTester.targetAtLogical(point.getX(), point.getY());
+        if (target.isPresent()) {
+            showOracleReaction(target.get());
+            return;
+        }
+        if (interactionLogic.tryComet(graphicsSettings.backgroundEventsEnabled())) {
+            oracle.launchComet();
+        }
+    }
+
+    private Optional<Point2D> oracleLogicalPoint(MouseEvent event) {
+        Point2D localPoint = oracle.sceneToLocal(event.getSceneX(), event.getSceneY());
+        return OracleHitTester.logicalAtLocal(
+                localPoint.getX(),
+                localPoint.getY(),
+                oracle.getWidth(),
+                oracle.getHeight()
+        );
+    }
+
+    private void showOracleReaction(OracleInteractionSubject subject) {
+        Optional<OracleReaction> reaction =
+                interactionLogic.tryReaction(subject, graphicsSettings.interactiveObjectsEnabled());
+        if (reaction.isEmpty()) {
+            return;
+        }
+        OracleReaction chosenReaction = reaction.get();
+        String reactionText = messages.interactionReaction(chosenReaction.subject(), chosenReaction.variantIndex());
+        readingFlow.showInteractionReaction(chosenReaction, reactionText);
     }
 
     private boolean isFreeSpaceClickTarget(Object eventTarget) {

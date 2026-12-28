@@ -17,6 +17,7 @@ import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
 import javafx.scene.control.CheckBox;
+import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
 import javafx.scene.control.RadioButton;
 import javafx.scene.control.ScrollBar;
@@ -26,6 +27,7 @@ import javafx.scene.control.Separator;
 import javafx.scene.control.Slider;
 import javafx.scene.control.Tab;
 import javafx.scene.control.TextArea;
+import javafx.scene.control.TextField;
 import javafx.scene.image.Image;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
@@ -41,6 +43,7 @@ import org.fxstudy.oraclefx.controller.SettingsWindow;
 import org.fxstudy.oraclefx.controller.TarotController;
 import org.fxstudy.oraclefx.logic.model.card.Card;
 import org.fxstudy.oraclefx.logic.model.deck.DeckKind;
+import org.fxstudy.oraclefx.logic.model.prediction.DailyPredictionVariant;
 import org.fxstudy.oraclefx.logic.model.prediction.OracleTextVariants;
 import org.fxstudy.oraclefx.logic.service.content.OracleTextService;
 import org.fxstudy.oraclefx.logic.service.content.TarotCatalog;
@@ -48,9 +51,12 @@ import org.fxstudy.oraclefx.logic.service.history.ReadingHistoryService;
 import org.fxstudy.oraclefx.logic.service.i18n.InterfaceLanguage;
 import org.fxstudy.oraclefx.logic.service.i18n.Messages;
 import org.fxstudy.oraclefx.logic.service.link.ExternalLink;
+import org.fxstudy.oraclefx.logic.service.settings.ApplicationSettings;
+import org.fxstudy.oraclefx.logic.service.settings.ApplicationSettingsPreferences;
 import org.fxstudy.oraclefx.logic.service.settings.KeyBindingAction;
 import org.fxstudy.oraclefx.logic.service.settings.KeyBindings;
 import org.fxstudy.oraclefx.logic.service.settings.MusicTheme;
+import org.fxstudy.oraclefx.logic.service.settings.ReadingButtonBindings;
 import org.fxstudy.oraclefx.logic.service.settings.SoundSettings;
 import org.fxstudy.oraclefx.logic.service.settings.WindowMode;
 import org.fxstudy.oraclefx.resources.ResourcePaths;
@@ -88,6 +94,7 @@ public final class ScenarioSupport {
     public static final int THREE_CARD_COUNT = 3;
     public static final int FULL_DECK_SIZE = 78;
     public static final int MAJOR_DECK_SIZE = 22;
+    public static final String SMOKE_USER_NAME = "Даня";
     public static final double LABEL_OVER_SLOT_TOLERANCE_PIXELS = 80.0;
     public static final double FREE_SPACE_POINT_INSET_PIXELS = 4.0;
     public static final long TYPING_PROGRESS_DELAY_MS = 100L;
@@ -380,6 +387,16 @@ public final class ScenarioSupport {
                 description + ": подпись тумблера частиц"
         );
         UiSmokeAssert.assertEquals(
+                messages.interactiveObjectsLabel(),
+                settingsCheckBoxInFx(controller, SettingsWindow.INTERACTIVE_OBJECTS_TOGGLE_ID).getText(),
+                description + ": подпись тумблера интерактивных объектов"
+        );
+        UiSmokeAssert.assertEquals(
+                messages.backgroundEventsLabel(),
+                settingsCheckBoxInFx(controller, SettingsWindow.BACKGROUND_EVENTS_TOGGLE_ID).getText(),
+                description + ": подпись тумблера фоновых событий"
+        );
+        UiSmokeAssert.assertEquals(
                 messages.magicButtonsLabel(),
                 settingsCheckBoxInFx(controller, SettingsWindow.MAGIC_BUTTONS_TOGGLE_ID).getText(),
                 description + ": подпись магических кнопок"
@@ -443,6 +460,28 @@ public final class ScenarioSupport {
                 labelInFx(controller, SettingsWindow.TYPING_SPEED_CAPTION_ID).getText(),
                 description + ": подпись скорости печати"
         );
+        UiSmokeAssert.assertEquals(
+                messages.settingsUserNameLabel(),
+                labelInFx(controller, SettingsWindow.USER_NAME_CAPTION_ID).getText(),
+                description + ": подпись имени пользователя"
+        );
+        UiSmokeAssert.assertEquals(
+                messages.userNamePlaceholder(),
+                ((TextField) settingsNodeInFx(controller, SettingsWindow.USER_NAME_FIELD_ID)).getPromptText(),
+                description + ": подсказка поля имени пользователя"
+        );
+        UiSmokeAssert.assertEquals(
+                messages.readingButtonsLabel(),
+                labelInFx(controller, SettingsWindow.READING_BUTTONS_CAPTION_ID).getText(),
+                description + ": заголовок кнопок гаданий"
+        );
+        for (int slotIndex = 0; slotIndex < ReadingButtonBindings.SLOT_COUNT; slotIndex++) {
+            UiSmokeAssert.assertEquals(
+                    messages.readingSlotLabel(slotIndex),
+                    labelInFx(controller, SettingsWindow.READING_SLOT_LABEL_ID_PREFIX + slotIndex).getText(),
+                    description + ": подпись слота кнопки " + slotIndex
+            );
+        }
         UiSmokeAssert.assertEquals(
                 messages.clearHistoryLabel(),
                 settingsButtonInFx(controller, SettingsWindow.CLEAR_HISTORY_BUTTON_ID).getText(),
@@ -607,7 +646,8 @@ public final class ScenarioSupport {
     ) throws Exception {
         FxDriver.waitUntil(
                 description + ": приветствие снова напечатано",
-                () -> oracleText.welcome().contains(FxDriver.onFxThread(() -> controller.chat.getText())),
+                () -> personalizedVariants(messages, oracleText.welcome())
+                    .contains(FxDriver.onFxThread(() -> controller.chat.getText())),
                 FxDriver.SCENARIO_TIMEOUT_MS
         );
         FxDriver.waitUntil(
@@ -753,11 +793,17 @@ public final class ScenarioSupport {
     }
 
     public static void waitForWelcomeText(TarotController controller, OracleTextVariants oracleText) throws Exception {
+        waitForWelcomeText(controller, oracleText, new Messages(InterfaceLanguage.RU));
+    }
+
+    public static void waitForWelcomeText(TarotController controller, OracleTextVariants oracleText, Messages messages)
+            throws Exception {
         FxDriver.waitUntil(
                 "приветствие Оракула напечатано",
                 () -> FxDriver.onFxThread(() -> {
                     String chatText = controller.chat.getText();
-                    return !chatText.isBlank() && oracleText.welcome().contains(chatText);
+                    return !chatText.isBlank()
+                    && personalizedVariants(messages, oracleText.welcome()).contains(chatText);
                 }),
                 FxDriver.SCENARIO_TIMEOUT_MS
         );
@@ -937,6 +983,18 @@ public final class ScenarioSupport {
 
     public static OracleTextService deterministicOracleService() {
         return new OracleTextService(new Random(RANDOM_SEED));
+    }
+
+    public static ApplicationSettingsPreferences fixedSmokeApplicationPreferences() {
+        return ApplicationSettingsPreferences.fixed(ApplicationSettings.defaults().withUserName(SMOKE_USER_NAME));
+    }
+
+    public static List<String> personalizedVariants(Messages messages, List<String> templates) {
+        List<String> personalized = new ArrayList<>(templates.size());
+        for (String template : templates) {
+            personalized.add(messages.applyUserName(template));
+        }
+        return List.copyOf(personalized);
     }
 
     public static boolean isPartialOracleVariant(String text, List<String> variants) {
@@ -1273,23 +1331,24 @@ public final class ScenarioSupport {
             String description
     ) throws Exception {
         assertDeckCounter(scene, expectedDeckCounter, description);
+        ReadingButtonBindings defaultBindings = ReadingButtonBindings.defaults();
         UiSmokeAssert.assertEquals(
-                expectedMessages.fullDeckOneLabel(),
+                expectedMessages.readingButtonLabel(defaultBindings.binding(0)),
                 buttonText(scene, FULL_DECK_ONE_BUTTON_SELECTOR),
                 description
         );
         UiSmokeAssert.assertEquals(
-                expectedMessages.majorArcanaOneLabel(),
+                expectedMessages.readingButtonLabel(defaultBindings.binding(1)),
                 buttonText(scene, MAJOR_ARCANA_ONE_BUTTON_SELECTOR),
                 description
         );
         UiSmokeAssert.assertEquals(
-                expectedMessages.fullDeckThreeLabel(),
+                expectedMessages.readingButtonLabel(defaultBindings.binding(2)),
                 buttonText(scene, FULL_DECK_THREE_BUTTON_SELECTOR),
                 description
         );
         UiSmokeAssert.assertEquals(
-                expectedMessages.majorArcanaThreeLabel(),
+                expectedMessages.readingButtonLabel(defaultBindings.binding(3)),
                 buttonText(scene, MAJOR_ARCANA_THREE_BUTTON_SELECTOR),
                 description
         );
@@ -1371,6 +1430,15 @@ public final class ScenarioSupport {
             throw new IllegalStateException("Не найден ползунок окна настроек: #" + sliderId);
         }
         return slider;
+    }
+
+    @SuppressWarnings("unchecked")
+    public static <T> ComboBox<T> comboBoxInFx(TarotController controller, String comboBoxId) {
+        Node node = settingsNodeInFx(controller, comboBoxId);
+        if (!(node instanceof ComboBox<?> comboBox)) {
+            throw new IllegalStateException("Не найден выпадающий список окна настроек: #" + comboBoxId);
+        }
+        return (ComboBox<T>) comboBox;
     }
 
     public static Label labelInFx(TarotController controller, String labelId) {
@@ -1493,6 +1561,61 @@ public final class ScenarioSupport {
             throw new IllegalStateException(description + ": текст не входит в варианты: " + text);
         }
         return index;
+    }
+
+    public static int dailyVariantIndex(
+            TarotCatalog catalog,
+            Messages messages,
+            int cardId,
+            String prediction,
+            String description
+    ) {
+        List<DailyPredictionVariant> variants = catalog.dailyPredictionVariants(cardId);
+        for (int variantIndex = 0; variantIndex < variants.size(); variantIndex++) {
+            if (messages.dailyPrediction(variants.get(variantIndex)).equals(prediction)) {
+                return variantIndex;
+            }
+        }
+        throw new IllegalStateException(description + ": дневное предсказание не входит в варианты: " + prediction);
+    }
+
+    public static int dailyVariantIndexByPrefix(
+            TarotCatalog catalog,
+            Messages messages,
+            int cardId,
+            String prefix,
+            String description
+    ) {
+        List<DailyPredictionVariant> variants = catalog.dailyPredictionVariants(cardId);
+        for (int variantIndex = 0; variantIndex < variants.size(); variantIndex++) {
+            if (messages.dailyPrediction(variants.get(variantIndex)).startsWith(prefix)) {
+                return variantIndex;
+            }
+        }
+        throw new IllegalStateException(description + ": префикс не подходит ни одному дневному варианту: " + prefix);
+    }
+
+    public static String formatDailyPrediction(TarotCatalog catalog, Messages messages, int cardId, int variantIndex) {
+        return messages.dailyPrediction(catalog.dailyPrediction(cardId, variantIndex));
+    }
+
+    public static void assertDailySections(
+            String prediction,
+            Messages messages,
+            DailyPredictionVariant variant,
+            String description
+    ) {
+        assertTextPart(prediction, messages.dailyEnergyLabel() + ": " + variant.energy(), description);
+        assertTextPart(prediction, messages.dailyAttentionLabel() + ": " + variant.attention(), description);
+        assertTextPart(prediction, messages.dailyAdviceLabel() + ": " + variant.advice(), description);
+        assertTextPart(prediction, messages.dailyPossibilitiesLabel() + ": " + variant.possibilities(), description);
+        assertTextPart(prediction, messages.dailyLessonLabel() + ": " + variant.lesson(), description);
+    }
+
+    private static void assertTextPart(String prediction, String expectedPart, String description) {
+        if (!prediction.contains(expectedPart)) {
+            throw new IllegalStateException(description + ": в предсказании нет секции «" + expectedPart + "»");
+        }
     }
 
     public static int questionVariantIndex(

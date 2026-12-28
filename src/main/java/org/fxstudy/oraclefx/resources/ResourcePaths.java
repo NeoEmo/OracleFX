@@ -12,6 +12,8 @@ public final class ResourcePaths {
     public static final String STYLES_CSS = RESOURCE_ROOT + "styles/Styles.css";
     public static final String THEME_CSS = RESOURCE_ROOT + "styles/Theme.css";
     public static final String FIXTURES_DIRECTORY = RESOURCE_ROOT + "fixtures/";
+    public static final String CONTENT_DIRECTORY = RESOURCE_ROOT + "content/";
+    public static final String YES_NO_SEED = CONTENT_DIRECTORY + "yes_no_seed.json";
     public static final String FONTS_DIRECTORY = RESOURCE_ROOT + "fonts/";
     public static final String MUSIC_DIRECTORY = RESOURCE_ROOT + "music/";
     public static final String SFX_DIRECTORY = RESOURCE_ROOT + "sfx/";

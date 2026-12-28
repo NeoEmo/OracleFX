@@ -3,49 +3,45 @@ package org.fxstudy.oraclefx.logic.service.content;
 import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import org.fxstudy.oraclefx.logic.model.card.CardData;
-import org.fxstudy.oraclefx.logic.model.prediction.MajorPrediction;
-import org.fxstudy.oraclefx.logic.model.prediction.MajorPredictionVariant;
+import org.fxstudy.oraclefx.logic.model.prediction.DailyPrediction;
+import org.fxstudy.oraclefx.logic.model.prediction.DailyPredictionVariant;
 import org.fxstudy.oraclefx.logic.model.prediction.TextPrediction;
 import org.fxstudy.oraclefx.logic.model.prediction.ThreeCardPrediction;
 import org.fxstudy.oraclefx.logic.service.i18n.InterfaceLanguage;
 
 /**
- * Тексты гаданий из JSON-ресурсов выбранного языка: названия карт, предсказания,
- * пользовательские толкования и тексты для расклада на три карты.
+ * Тексты гаданий из JSON-ресурсов выбранного языка: названия карт, дневные
+ * предсказания из пяти секций, ответы на вопрос и толкования для расклада на
+ * три карты.
  */
 public final class TarotCatalog {
     private static final int CARD_COUNT = 78;
-    private static final int MAJOR_COUNT = 22;
     private static final int VARIANT_COUNT = 3;
     private static final String CARDS_RESOURCE = "cards.json";
-    private static final String FULL_ONE_RESOURCE = "predictions/full-one.json";
+    private static final String DAILY_RESOURCE = "predictions/daily.json";
     private static final String QUESTION_RESOURCE = "predictions/question.json";
-    private static final String MAJOR_ONE_RESOURCE = "predictions/major-one.json";
     private static final String THREE_CARD_RESOURCE = "predictions/three-card.json";
     private static final String CARD_DESCRIPTION = "карта";
-    private static final String MAJOR_DESCRIPTION = "старший аркан";
     private static final Map<InterfaceLanguage, TarotCatalog> STANDARD_CATALOGS = new EnumMap<>(InterfaceLanguage.class);
     private final Map<Integer, String> cardNames;
-    private final Map<Integer, List<String>> predictions;
+    private final Map<Integer, List<DailyPredictionVariant>> dailyPredictions;
     private final Map<Integer, List<String>> userPredictions;
-    private final Map<Integer, List<MajorPredictionVariant>> majorPredictions;
     private final Map<Integer, ThreeCardPrediction> threeCardPredictions;
 
     private TarotCatalog(
             List<CardData> cards,
-            List<TextPrediction> predictions,
+            List<DailyPrediction> dailyPredictions,
             List<TextPrediction> userPredictions,
-            List<MajorPrediction> majorPredictions,
             List<ThreeCardPrediction> threeCardPredictions
     ) {
         this.cardNames = indexCardNames(cards);
-        this.predictions = indexTextPredictions(predictions, CARD_COUNT, FULL_ONE_RESOURCE);
+        this.dailyPredictions = indexDailyPredictions(dailyPredictions);
         this.userPredictions = indexTextPredictions(userPredictions, CARD_COUNT, QUESTION_RESOURCE);
-        this.majorPredictions = indexMajorPredictions(majorPredictions);
         this.threeCardPredictions = indexThreeCardPredictions(threeCardPredictions);
     }
 
@@ -77,24 +73,31 @@ public final class TarotCatalog {
      */
     public static TarotCatalog of(
             List<CardData> cards,
-            List<TextPrediction> predictions,
+            List<DailyPrediction> dailyPredictions,
             List<TextPrediction> userPredictions,
-            List<MajorPrediction> majorPredictions,
             List<ThreeCardPrediction> threeCardPredictions
     ) {
-        return new TarotCatalog(cards, predictions, userPredictions, majorPredictions, threeCardPredictions);
+        return new TarotCatalog(cards, dailyPredictions, userPredictions, threeCardPredictions);
     }
 
     public String cardName(int cardId) {
         return required(cardNames, cardId, CARD_DESCRIPTION);
     }
 
-    public List<String> predictionVariants(int cardId) {
-        return required(predictions, cardId, CARD_DESCRIPTION);
+    public List<DailyPredictionVariant> dailyPredictionVariants(int cardId) {
+        return required(dailyPredictions, cardId, CARD_DESCRIPTION);
     }
 
-    public String prediction(int cardId) {
-        return predictionVariants(cardId).getFirst();
+    public DailyPredictionVariant dailyPrediction(int cardId) {
+        return dailyPrediction(cardId, 0);
+    }
+
+    public DailyPredictionVariant dailyPrediction(int cardId, int variantIndex) {
+        List<DailyPredictionVariant> variants = dailyPredictionVariants(cardId);
+        if (variantIndex < 0 || variantIndex >= variants.size()) {
+            throw new IllegalArgumentException("Неизвестный вариант дневного предсказания: " + variantIndex);
+        }
+        return variants.get(variantIndex);
     }
 
     public List<String> userPredictionVariants(int cardId) {
@@ -103,23 +106,6 @@ public final class TarotCatalog {
 
     public String userPrediction(int cardId) {
         return userPredictionVariants(cardId).getFirst();
-    }
-
-    public List<MajorPredictionVariant> majorPredictionVariants(int cardId) {
-        return required(majorPredictions, cardId, MAJOR_DESCRIPTION);
-    }
-
-    public String majorPrediction(int cardId) {
-        return majorPrediction(cardId, 0);
-    }
-
-    public String majorPrediction(int cardId, int variantIndex) {
-        List<MajorPredictionVariant> variants = majorPredictionVariants(cardId);
-        if (variantIndex < 0 || variantIndex >= variants.size()) {
-            throw new IllegalArgumentException("Неизвестный вариант старшего аркана: " + variantIndex);
-        }
-        MajorPredictionVariant prediction = variants.get(variantIndex);
-        return prediction.energy() + "\n" + prediction.action();
     }
 
     public List<String> predictionX3Variants(int cardId, int position) {
@@ -145,6 +131,44 @@ public final class TarotCatalog {
         return Map.copyOf(result);
     }
 
+    private static Map<Integer, List<DailyPredictionVariant>> indexDailyPredictions(List<DailyPrediction> entries) {
+        requireList(entries, DAILY_RESOURCE);
+        Map<Integer, List<DailyPredictionVariant>> result = new HashMap<>();
+        for (DailyPrediction entry : entries) {
+            requireEntry(entry, DAILY_RESOURCE);
+            requireId(entry.id(), CARD_COUNT, DAILY_RESOURCE);
+            List<DailyPredictionVariant> variants = requireDailyVariants(entry, DAILY_RESOURCE);
+            if (result.put(entry.id(), variants) != null) {
+                throw new IllegalStateException("Дублируется id " + entry.id() + " в " + DAILY_RESOURCE);
+            }
+        }
+        requireComplete(result, CARD_COUNT, DAILY_RESOURCE);
+        return Map.copyOf(result);
+    }
+
+    private static List<DailyPredictionVariant> requireDailyVariants(DailyPrediction entry, String resource) {
+        String field = resource + " id " + entry.id();
+        requireVariantCount(entry.variants(), field);
+        List<DailyPredictionVariant> variants = new ArrayList<>(VARIANT_COUNT);
+        for (int variantIndex = 0; variantIndex < entry.variants().size(); variantIndex++) {
+            DailyPredictionVariant variant = entry.variants().get(variantIndex);
+            if (variant == null) {
+                throw new IllegalStateException("Пустой вариант: " + field + " variants[" + variantIndex + "]");
+            }
+            String variantField = field + " variants[" + variantIndex + "]";
+            requireText(variant.energy(), variantField + ".energy");
+            requireText(variant.attention(), variantField + ".attention");
+            requireText(variant.advice(), variantField + ".advice");
+            requireText(variant.possibilities(), variantField + ".possibilities");
+            requireText(variant.lesson(), variantField + ".lesson");
+            variants.add(variant);
+        }
+        if (new HashSet<>(variants).size() != VARIANT_COUNT) {
+            throw new IllegalStateException("Варианты должны различаться: " + field);
+        }
+        return List.copyOf(variants);
+    }
+
     private static Map<Integer, List<String>> indexTextPredictions(
             List<TextPrediction> entries,
             int expectedCount,
@@ -164,46 +188,13 @@ public final class TarotCatalog {
         return Map.copyOf(result);
     }
 
-    private static Map<Integer, List<MajorPredictionVariant>> indexMajorPredictions(List<MajorPrediction> entries) {
-        String resource = MAJOR_ONE_RESOURCE;
-        requireList(entries, resource);
-        Map<Integer, List<MajorPredictionVariant>> result = new HashMap<>();
-        for (MajorPrediction entry : entries) {
-            requireEntry(entry, resource);
-            requireId(entry.id(), MAJOR_COUNT, resource);
-            List<MajorPredictionVariant> variants = requireMajorVariants(entry, resource);
-            if (result.put(entry.id(), variants) != null) {
-                throw new IllegalStateException("Дублируется id " + entry.id() + " в " + resource);
-            }
-        }
-        requireComplete(result, MAJOR_COUNT, resource);
-        return Map.copyOf(result);
-    }
-
-    private static List<MajorPredictionVariant> requireMajorVariants(MajorPrediction entry, String resource) {
-        String field = resource + " id " + entry.id();
-        requireVariantCount(entry.variants(), field);
-        List<MajorPredictionVariant> variants = new ArrayList<>(VARIANT_COUNT);
-        for (int variantIndex = 0; variantIndex < entry.variants().size(); variantIndex++) {
-            MajorPredictionVariant variant = entry.variants().get(variantIndex);
-            if (variant == null) {
-                throw new IllegalStateException("Пустой вариант: " + field + " variants[" + variantIndex + "]");
-            }
-            requireText(variant.energy(), field + " variants[" + variantIndex + "].energy");
-            requireText(variant.action(), field + " variants[" + variantIndex + "].action");
-            variants.add(variant);
-        }
-        return List.copyOf(variants);
-    }
-
     private static Map<Integer, ThreeCardPrediction> indexThreeCardPredictions(List<ThreeCardPrediction> entries) {
-        String resource = THREE_CARD_RESOURCE;
-        requireList(entries, resource);
+        requireList(entries, THREE_CARD_RESOURCE);
         Map<Integer, ThreeCardPrediction> result = new HashMap<>();
         for (ThreeCardPrediction entry : entries) {
-            requireEntry(entry, resource);
-            requireId(entry.id(), CARD_COUNT, resource);
-            String field = resource + " id " + entry.id();
+            requireEntry(entry, THREE_CARD_RESOURCE);
+            requireId(entry.id(), CARD_COUNT, THREE_CARD_RESOURCE);
+            String field = THREE_CARD_RESOURCE + " id " + entry.id();
             ThreeCardPrediction validated = new ThreeCardPrediction(
                     entry.id(),
                     requireVariants(entry.past(), field + " past"),
@@ -211,10 +202,10 @@ public final class TarotCatalog {
                     requireVariants(entry.future(), field + " future")
             );
             if (result.put(validated.id(), validated) != null) {
-                throw new IllegalStateException("Дублируется id " + validated.id() + " в " + resource);
+                throw new IllegalStateException("Дублируется id " + validated.id() + " в " + THREE_CARD_RESOURCE);
             }
         }
-        requireComplete(result, CARD_COUNT, resource);
+        requireComplete(result, CARD_COUNT, THREE_CARD_RESOURCE);
         return Map.copyOf(result);
     }
 

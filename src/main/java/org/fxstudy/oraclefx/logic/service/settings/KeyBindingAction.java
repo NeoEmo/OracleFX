@@ -7,7 +7,8 @@ import javafx.scene.input.KeyCode;
 
 /**
  * Перенастраиваемое действие управления: десять позиционных магических слотов
- * (1–9, 0) и три клавиши навигации.
+ * (1–9, 0), три клавиши навигации и переключение полного экрана ({@code F11}) —
+ * всего 14 действий.
  */
 public enum KeyBindingAction {
     MAGIC_SLOT_1("magic-slot-1", "keyBinding.action.magicSlot1", 0, KeyCode.DIGIT1),

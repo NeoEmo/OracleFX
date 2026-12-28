@@ -40,9 +40,8 @@ class ResourcePathsTest {
         Assertions.assertEquals(ROOT + "fixtures/en/cards.json", ResourcePaths.fixture("en", "cards.json"));
         String[] fixtureFiles = {
                 "cards.json",
+                "predictions/daily.json",
                 "predictions/question.json",
-                "predictions/full-one.json",
-                "predictions/major-one.json",
                 "predictions/three-card.json",
                 "text/oracle.json",
         };
@@ -50,6 +49,12 @@ class ResourcePathsTest {
             for (String fixtureFile : fixtureFiles) {
                 assertResourceExists(ResourcePaths.fixture(languageCode, fixtureFile));
             }
+            Assertions.assertNull(ResourcePathsTest.class
+                .getResource(ResourcePaths.fixture(languageCode, "predictions/full-one.json"))
+            );
+            Assertions.assertNull(ResourcePathsTest.class
+                .getResource(ResourcePaths.fixture(languageCode, "predictions/major-one.json"))
+            );
         }
         Assertions.assertThrows(NullPointerException.class, () -> ResourcePaths.fixture(null, "cards.json"));
         Assertions.assertThrows(NullPointerException.class, () -> ResourcePaths.fixture("ru", null));

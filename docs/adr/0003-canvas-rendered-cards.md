@@ -6,7 +6,8 @@
 `CardBackRenderer`, `CardDrawingPrimitives` и иллюстрации в
 `ui.internal.art.major` / `ui.internal.art.minor`), сцена — через `OracleView`
 и рендереры в `ui.internal.oracle`, иконка — через `AppIcon`, превью — через
-`PreviewGenerator` и `PngWriter` на JavaFX Canvas. Взамен растровых ассетов
+`engine.pipe.PreviewGenerator` и `engine.pipe.PngWriter` на JavaFX Canvas.
+Взамен растровых ассетов
 получаем масштабируемость без потерь, малый размер дистрибутива и отсутствие
 зависимости от внешних файлов; цена — сложный графический код и необходимость
 разбираться в нём при изменениях.
@@ -31,9 +32,11 @@
 больше не участвуют в рантайме и помечены `@Deprecated(forRemoval = true)`;
 рубашка (`CardBackRenderer`), сцена (`OracleView`), иконка (`AppIcon`) и общие
 примитивы/палитра/шрифты остаются Canvas-кодом. Подготовка и пересборка PNG —
-инструмент `utils/CardMockupGenerator` (поддерживает режимы с подписями для
-ревью и `--textless` для рантайма); исходные референсы и рабочие материалы
-остаются вне рантайма.
+инструмент `engine.pipe.CardMockupGenerator` через единый
+`engine.pipe.AssetPipelineCli` (режим `mockups`, поддерживает варианты с
+подписями для ревью и `--textless` для рантайма; устаревшая точка входа
+`utils/CardMockupGenerator` делегирует в пайплайн); исходные референсы и
+рабочие материалы остаются вне рантайма.
 
 ### Consequences дополнения
 

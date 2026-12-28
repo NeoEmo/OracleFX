@@ -118,6 +118,46 @@ class GraphicsSettingsPreferencesTest {
     }
 
     @Test
+    void savesAndLoadsInteractiveObjectsAndBackgroundEventsIndependently() {
+        GraphicsSettingsPreferences preferences = new GraphicsSettingsPreferences(node);
+        Assertions.assertTrue(preferences.load().interactiveObjectsEnabled());
+        Assertions.assertTrue(preferences.load().backgroundEventsEnabled());
+
+        GraphicsSettings withoutObjects = GraphicsSettings.defaults().withInteractiveObjectsEnabled(false);
+        preferences.save(withoutObjects);
+        Assertions.assertEquals(withoutObjects, preferences.load());
+        Assertions.assertTrue(preferences.load().backgroundEventsEnabled());
+
+        GraphicsSettings withoutBackground = GraphicsSettings.defaults().withBackgroundEventsEnabled(false);
+        preferences.save(withoutBackground);
+        Assertions.assertEquals(withoutBackground, preferences.load());
+        Assertions.assertTrue(preferences.load().interactiveObjectsEnabled());
+
+        GraphicsSettings bothDisabled =
+                GraphicsSettings.defaults().withInteractiveObjectsEnabled(false).withBackgroundEventsEnabled(false);
+        preferences.save(bothDisabled);
+        Assertions.assertEquals(bothDisabled, preferences.load());
+    }
+
+    @Test
+    void fallsBackToEnabledForCorruptedInteractionFlags() {
+        for (String corruptedValue : new String[] {"", "   ", "maybe", "1", "yes", "null"}) {
+            node.put(GraphicsSettingsPreferences.INTERACTIVE_OBJECTS_ENABLED_KEY, corruptedValue);
+            node.put(GraphicsSettingsPreferences.BACKGROUND_EVENTS_ENABLED_KEY, corruptedValue);
+            GraphicsSettings loaded = new GraphicsSettingsPreferences(node).load();
+            Assertions.assertTrue(loaded.interactiveObjectsEnabled(), "интерактивные объекты: '"
+                    + corruptedValue
+                    + "'");
+            Assertions.assertTrue(loaded.backgroundEventsEnabled(), "фоновые события: '" + corruptedValue + "'");
+        }
+        node.put(GraphicsSettingsPreferences.INTERACTIVE_OBJECTS_ENABLED_KEY, " FALSE ");
+        node.put(GraphicsSettingsPreferences.BACKGROUND_EVENTS_ENABLED_KEY, "false");
+        GraphicsSettings loaded = new GraphicsSettingsPreferences(node).load();
+        Assertions.assertFalse(loaded.interactiveObjectsEnabled());
+        Assertions.assertFalse(loaded.backgroundEventsEnabled());
+    }
+
+    @Test
     void savesAndLoadsOracleAnimationsAndMagicButtonFloatIndependently() {
         GraphicsSettingsPreferences preferences = new GraphicsSettingsPreferences(node);
         GraphicsSettings withoutOracleAnimations = GraphicsSettings.defaults().withOracleAnimationsEnabled(false);

@@ -26,3 +26,8 @@ replay_pid*
 target/
 .idea/
 out/
+
+# Локальная база контента H2 (создаётся из версионированного сида)
+*.mv.db
+*.trace.db
+*.lock.db

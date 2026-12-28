@@ -10,20 +10,25 @@ import java.util.Random;
 import java.util.Set;
 import java.util.random.RandomGenerator;
 import java.util.stream.Collectors;
+import java.util.Optional;
 import org.fxstudy.oraclefx.logic.model.card.Card;
 import org.fxstudy.oraclefx.logic.model.card.MajorArcana;
 import org.fxstudy.oraclefx.logic.model.card.MinorArcana;
 import org.fxstudy.oraclefx.logic.model.deck.DeckKind;
-import org.fxstudy.oraclefx.logic.model.prediction.MajorPredictionVariant;
+import org.fxstudy.oraclefx.logic.model.prediction.DailyPredictionVariant;
 import org.fxstudy.oraclefx.logic.model.prediction.QuestionText;
 import org.fxstudy.oraclefx.logic.model.prediction.Reading;
+import org.fxstudy.oraclefx.logic.model.prediction.ReadingId;
 import org.fxstudy.oraclefx.logic.model.prediction.SpreadPosition;
 import org.fxstudy.oraclefx.logic.model.prediction.SpreadSize;
 import org.fxstudy.oraclefx.logic.model.prediction.VariantIndices;
 import org.fxstudy.oraclefx.logic.model.spread.SpreadSession;
+import org.fxstudy.oraclefx.logic.service.content.ReadingRegistry;
 import org.fxstudy.oraclefx.logic.service.content.TarotCatalog;
 import org.fxstudy.oraclefx.logic.service.i18n.InterfaceLanguage;
 import org.fxstudy.oraclefx.logic.service.i18n.Messages;
+import org.fxstudy.oraclefx.logic.service.settings.ReadingButtonBinding;
+import org.fxstudy.oraclefx.logic.service.settings.ReadingButtonBindings;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 
@@ -69,6 +74,58 @@ class TarotServiceTest {
             Reading secondQuestion = askAndComplete(second, question, RUSSIAN);
             Assertions.assertEquals(firstQuestion, secondQuestion);
         }
+    }
+
+    @Test
+    void startReadingRoutesDailyAndThreeCardForBothDecks() {
+        Assertions.assertEquals(
+                drawAndComplete(service(11L), DeckKind.FULL, SpreadSize.ONE),
+                completeReading(service(11L).startReading(ReadingId.DAILY, DeckKind.FULL))
+        );
+        Assertions.assertEquals(
+                drawAndComplete(service(11L), DeckKind.MAJOR_ARCANA, SpreadSize.ONE),
+                completeReading(service(11L).startReading(ReadingId.DAILY, DeckKind.MAJOR_ARCANA))
+        );
+        Assertions.assertEquals(
+                drawAndComplete(service(11L), DeckKind.FULL, SpreadSize.THREE),
+                completeReading(service(11L).startReading(ReadingId.THREE_CARD, DeckKind.FULL))
+        );
+        Assertions.assertEquals(
+                drawAndComplete(service(11L), DeckKind.MAJOR_ARCANA, SpreadSize.THREE),
+                completeReading(service(11L).startReading(ReadingId.THREE_CARD, DeckKind.MAJOR_ARCANA))
+        );
+
+        SpreadSession daily = service(5L).startReading(ReadingId.DAILY, DeckKind.MAJOR_ARCANA);
+        Assertions.assertEquals(DeckKind.MAJOR_ARCANA, daily.deckKind());
+        Assertions.assertEquals(1, daily.totalPositions());
+        Assertions.assertFalse(daily.isQuestion());
+        SpreadSession three = service(5L).startReading(ReadingId.THREE_CARD, DeckKind.FULL);
+        Assertions.assertEquals(3, three.totalPositions());
+        Assertions.assertFalse(three.isQuestion());
+    }
+
+    @Test
+    void defaultButtonBindingsRouteAllFourSlotsThroughRegistry() {
+        for (ReadingButtonBinding binding : ReadingButtonBindings.defaults().all()) {
+            SpreadSession session = service(17L).startReading(binding.readingId(), binding.deckKind());
+            Assertions.assertEquals(binding.deckKind(), session.deckKind());
+            Assertions.assertEquals(
+                    ReadingRegistry.standard().require(binding.readingId()).cardCount(),
+                    session.totalPositions()
+            );
+        }
+    }
+
+    @Test
+    void startReadingRejectsNullArguments() {
+        TarotService service = service(1L);
+        Assertions.assertThrows(NullPointerException.class, () -> service.startReading(null, DeckKind.FULL));
+        Assertions.assertThrows(NullPointerException.class, () -> service.startReading(ReadingId.DAILY, null));
+    }
+
+    private static Reading completeReading(SpreadSession session) {
+        drawAll(session);
+        return session.complete();
     }
 
     @Test
@@ -260,7 +317,7 @@ class TarotServiceTest {
     }
 
     @Test
-    void singleCardSpreadUsesDeckSpecificPrediction() {
+    void singleCardSpreadUsesUnifiedDailyPredictionForBothDecks() {
         TarotService service = service(5L);
 
         Reading full = drawAndComplete(service, DeckKind.FULL, SpreadSize.ONE);
@@ -268,10 +325,51 @@ class TarotServiceTest {
 
         int fullId = full.cards().getFirst().id();
         Assertions.assertEquals(RUSSIAN_CATALOG.cardName(fullId), full.cardsText());
-        assertInVariants(full.prediction(), RUSSIAN_CATALOG.predictionVariants(fullId));
+        assertDailyPrediction(full.prediction(), RUSSIAN, RUSSIAN_CATALOG, fullId, full.variantIndices().at(0));
         int majorId = major.cards().getFirst().id();
+        Assertions.assertTrue(majorId < 22);
         Assertions.assertEquals(RUSSIAN_CATALOG.cardName(majorId), major.cardsText());
-        assertMajorPairInVariants(major.prediction(), majorId);
+        assertDailyPrediction(major.prediction(), RUSSIAN, RUSSIAN_CATALOG, majorId, major.variantIndices().at(0));
+    }
+
+    @Test
+    void dailyReadingRendersFiveLocalizedSectionsCleanlyForBothDecksAndLanguages() {
+        for (DeckKind deckKind : DeckKind.values()) {
+            for (InterfaceLanguage language : InterfaceLanguage.values()) {
+                TarotService service = service(17L, language);
+                Reading reading = drawAndComplete(service, deckKind, SpreadSize.ONE);
+                Card card = reading.cards().getFirst();
+                Messages messages = new Messages(language);
+                TarotCatalog catalog = language == InterfaceLanguage.RU ? RUSSIAN_CATALOG : ENGLISH_CATALOG;
+                DailyPredictionVariant variant = catalog.dailyPrediction(card.id(), reading.variantIndices().at(0));
+                Assertions.assertEquals(messages.dailyPrediction(variant), reading.prediction());
+                Assertions.assertTrue(reading
+                    .prediction()
+                    .contains(messages.dailyEnergyLabel() + ": " + variant.energy())
+                );
+                Assertions.assertTrue(reading
+                    .prediction()
+                    .contains(messages.dailyAttentionLabel() + ": " + variant.attention())
+                );
+                Assertions.assertTrue(reading
+                    .prediction()
+                    .contains(messages.dailyAdviceLabel() + ": " + variant.advice())
+                );
+                Assertions.assertTrue(reading
+                    .prediction()
+                    .contains(messages.dailyPossibilitiesLabel() + ": " + variant.possibilities())
+                );
+                Assertions.assertTrue(reading
+                    .prediction()
+                    .contains(messages.dailyLessonLabel() + ": " + variant.lesson())
+                );
+                Assertions.assertFalse(variant.energy().startsWith("·"));
+            }
+        }
+    }
+
+    private static TarotService service(long seed, InterfaceLanguage language) {
+        return new TarotService(new Random(seed), language);
     }
 
     @Test
@@ -471,7 +569,8 @@ class TarotServiceTest {
         SpreadSession fullSession = fullService.startSpread(DeckKind.FULL, SpreadSize.ONE);
         Card fullCard = fullSession.drawNext();
         Reading fullReading = fullSession.complete();
-        Assertions.assertEquals(RUSSIAN_CATALOG.predictionVariants(fullCard.id()).get(2), fullReading.prediction());
+        assertDailyPrediction(fullReading.prediction(), RUSSIAN, RUSSIAN_CATALOG, fullCard.id(), 2);
+        Assertions.assertEquals(VariantIndices.of(2), fullReading.variantIndices());
         Assertions.assertEquals(1, fullRandom.consumed());
 
         ScriptedRandom majorRandom = new ScriptedRandom(102L);
@@ -480,8 +579,8 @@ class TarotServiceTest {
         SpreadSession majorSession = majorService.startSpread(DeckKind.MAJOR_ARCANA, SpreadSize.ONE);
         Card majorCard = majorSession.drawNext();
         Reading majorReading = majorSession.complete();
-        MajorPredictionVariant expectedMajor = RUSSIAN_CATALOG.majorPredictionVariants(majorCard.id()).get(1);
-        Assertions.assertEquals(expectedMajor.energy() + "\n" + expectedMajor.action(), majorReading.prediction());
+        assertDailyPrediction(majorReading.prediction(), RUSSIAN, RUSSIAN_CATALOG, majorCard.id(), 1);
+        Assertions.assertEquals(VariantIndices.of(1), majorReading.variantIndices());
         Assertions.assertEquals(1, majorRandom.consumed());
 
         ScriptedRandom questionRandom = new ScriptedRandom(103L);
@@ -525,12 +624,12 @@ class TarotServiceTest {
 
             Reading full = drawAndComplete(service, DeckKind.FULL, SpreadSize.ONE);
             int fullId = full.cards().getFirst().id();
-            assertInVariants(full.prediction(), RUSSIAN_CATALOG.predictionVariants(fullId));
+            assertDailyPrediction(full.prediction(), RUSSIAN, RUSSIAN_CATALOG, fullId, full.variantIndices().at(0));
             pickedFullOne.add(full.prediction());
 
             Reading major = drawAndComplete(service, DeckKind.MAJOR_ARCANA, SpreadSize.ONE);
             int majorId = major.cards().getFirst().id();
-            assertMajorPairInVariants(major.prediction(), majorId);
+            assertDailyPrediction(major.prediction(), RUSSIAN, RUSSIAN_CATALOG, majorId, major.variantIndices().at(0));
 
             Reading three = drawAndComplete(service, DeckKind.FULL, SpreadSize.THREE);
             String[] lines = three.prediction().split("\n\n", -1);
@@ -565,10 +664,7 @@ class TarotServiceTest {
         Card englishCard = englishSession.drawNext();
         Reading englishReading = englishSession.complete();
         Assertions.assertEquals(ENGLISH_CATALOG.cardName(englishCard.id()), englishReading.cardsText());
-        Assertions.assertEquals(
-                ENGLISH_CATALOG.predictionVariants(englishCard.id()).get(1),
-                englishReading.prediction()
-        );
+        assertDailyPrediction(englishReading.prediction(), ENGLISH, ENGLISH_CATALOG, englishCard.id(), 1);
         Assertions.assertEquals(1, random.consumed());
 
         random.script(0);
@@ -598,13 +694,8 @@ class TarotServiceTest {
         SpreadSession russianMajorSession = service.startSpread(DeckKind.MAJOR_ARCANA, SpreadSize.ONE);
         Card russianMajorCard = russianMajorSession.drawNext();
         Reading russianMajorReading = russianMajorSession.complete();
-        MajorPredictionVariant expectedRussianMajor =
-                RUSSIAN_CATALOG.majorPredictionVariants(russianMajorCard.id()).get(2);
         Assertions.assertEquals(RUSSIAN_CATALOG.cardName(russianMajorCard.id()), russianMajorReading.cardsText());
-        Assertions.assertEquals(
-                expectedRussianMajor.energy() + "\n" + expectedRussianMajor.action(),
-                russianMajorReading.prediction()
-        );
+        assertDailyPrediction(russianMajorReading.prediction(), RUSSIAN, RUSSIAN_CATALOG, russianMajorCard.id(), 2);
     }
 
     @Test
@@ -635,7 +726,7 @@ class TarotServiceTest {
     }
 
     @Test
-    void relocalizeCompletedFullOneReadingPreservesCardsAndVariantIndex() {
+    void relocalizeCompletedDailyFullDeckReadingPreservesCardsAndVariantIndex() {
         ScriptedRandom random = new ScriptedRandom(201L);
         TarotService service = new TarotService(RUSSIAN_CATALOG, ENGLISH_CATALOG, InterfaceLanguage.RU, random);
         random.script(2);
@@ -644,7 +735,7 @@ class TarotServiceTest {
         Reading russianReading = session.complete();
 
         Assertions.assertEquals(VariantIndices.of(2), russianReading.variantIndices());
-        Assertions.assertEquals(RUSSIAN_CATALOG.predictionVariants(card.id()).get(2), russianReading.prediction());
+        assertDailyPrediction(russianReading.prediction(), RUSSIAN, RUSSIAN_CATALOG, card.id(), 2);
         Assertions.assertEquals(1, random.consumed());
 
         service.setLanguage(InterfaceLanguage.EN);
@@ -653,13 +744,13 @@ class TarotServiceTest {
         Assertions.assertEquals(russianReading.cards(), englishReading.cards());
         Assertions.assertEquals(VariantIndices.of(2), englishReading.variantIndices());
         Assertions.assertEquals(ENGLISH_CATALOG.cardName(card.id()), englishReading.cardsText());
-        Assertions.assertEquals(ENGLISH_CATALOG.predictionVariants(card.id()).get(2), englishReading.prediction());
+        assertDailyPrediction(englishReading.prediction(), ENGLISH, ENGLISH_CATALOG, card.id(), 2);
         Assertions.assertEquals(1, random.consumed());
         Assertions.assertSame(englishReading, session.complete());
     }
 
     @Test
-    void relocalizeCompletedMajorReadingPreservesPairedVariantIndex() {
+    void relocalizeCompletedDailyMajorDeckReadingPreservesVariantIndexAndUsesSameDailyText() {
         ScriptedRandom random = new ScriptedRandom(202L);
         TarotService service = new TarotService(RUSSIAN_CATALOG, ENGLISH_CATALOG, InterfaceLanguage.RU, random);
         random.script(1);
@@ -668,17 +759,16 @@ class TarotServiceTest {
         Reading russianReading = session.complete();
 
         Assertions.assertEquals(VariantIndices.of(1), russianReading.variantIndices());
-        MajorPredictionVariant expectedRussian = RUSSIAN_CATALOG.majorPredictionVariants(card.id()).get(1);
-        Assertions.assertEquals(expectedRussian.energy() + "\n" + expectedRussian.action(), russianReading.prediction());
+        assertDailyPrediction(russianReading.prediction(), RUSSIAN, RUSSIAN_CATALOG, card.id(), 1);
 
         service.setLanguage(InterfaceLanguage.EN);
         Reading englishReading = service.relocalize(session, ENGLISH).orElseThrow();
 
-        MajorPredictionVariant expectedEnglish = ENGLISH_CATALOG.majorPredictionVariants(card.id()).get(1);
         Assertions.assertEquals(russianReading.cards(), englishReading.cards());
         Assertions.assertEquals(VariantIndices.of(1), englishReading.variantIndices());
         Assertions.assertEquals(ENGLISH_CATALOG.cardName(card.id()), englishReading.cardsText());
-        Assertions.assertEquals(expectedEnglish.energy() + "\n" + expectedEnglish.action(), englishReading.prediction());
+        assertDailyPrediction(englishReading.prediction(), ENGLISH, ENGLISH_CATALOG, card.id(), 1);
+        Assertions.assertEquals(card.id(), englishReading.cards().getFirst().id());
         Assertions.assertEquals(1, random.consumed());
     }
 
@@ -757,6 +847,34 @@ class TarotServiceTest {
     }
 
     @Test
+    void questionAnswerUsesUserNameAndLanguageSwitchUpdatesTemplate() {
+        ScriptedRandom random = new ScriptedRandom(206L);
+        TarotService service = new TarotService(RUSSIAN_CATALOG, ENGLISH_CATALOG, InterfaceLanguage.RU, random);
+        String question = "Будет ли успех?";
+        Messages namedRussian = new Messages(InterfaceLanguage.RU, Optional.of("Анна"));
+        Messages namedEnglish = new Messages(InterfaceLanguage.EN, Optional.of("Анна"));
+        random.script(2);
+        SpreadSession session = service.startQuestion(question, namedRussian);
+        Card card = session.drawNext();
+        Reading russianReading = session.complete();
+        String userPrediction = RUSSIAN_CATALOG.userPredictionVariants(card.id()).get(2);
+
+        Assertions.assertEquals(namedRussian.questionAnswer(question, userPrediction), russianReading.prediction());
+        Assertions.assertTrue(russianReading.prediction().startsWith("Анна, на вопрос"));
+        Assertions.assertFalse(russianReading.prediction().contains("{name}"));
+
+        service.setLanguage(InterfaceLanguage.EN);
+        Reading englishReading = service.relocalize(session, namedEnglish).orElseThrow();
+
+        Assertions.assertEquals(
+                namedEnglish.questionAnswer(question, ENGLISH_CATALOG.userPredictionVariants(card.id()).get(2)),
+                englishReading.prediction()
+        );
+        Assertions.assertTrue(englishReading.prediction().startsWith("Анна, for the question"));
+        Assertions.assertFalse(englishReading.prediction().contains("{name}"));
+    }
+
+    @Test
     void incompleteSpreadCompletesInNewLanguageAfterSwitch() {
         ScriptedRandom random = new ScriptedRandom(205L);
         TarotService service = new TarotService(RUSSIAN_CATALOG, ENGLISH_CATALOG, InterfaceLanguage.RU, random);
@@ -826,7 +944,7 @@ class TarotServiceTest {
         Assertions.assertEquals(InterfaceLanguage.EN, service.language());
         Assertions.assertEquals(ENGLISH_CATALOG.cardName(card.id()), service.cardName(card));
         Assertions.assertEquals(VariantIndices.of(1), englishReading.variantIndices());
-        Assertions.assertEquals(ENGLISH_CATALOG.predictionVariants(card.id()).get(1), englishReading.prediction());
+        assertDailyPrediction(englishReading.prediction(), ENGLISH, ENGLISH_CATALOG, card.id(), 1);
         Assertions.assertEquals(russianReading.cards(), englishReading.cards());
         Assertions.assertEquals(1, random.consumed());
     }
@@ -888,6 +1006,55 @@ class TarotServiceTest {
                 + ENGLISH_CATALOG.cardName(cardIds.get(2)),
                 russianService.cardsText(cardIds, InterfaceLanguage.EN)
         );
+    }
+
+    @Test
+    void restoreReadingByReadingIdRecomposesDailyOnAnotherLanguageForBothDecks() {
+        for (DeckKind deckKind : DeckKind.values()) {
+            TarotService russianService = service(29L);
+            SpreadSession session = russianService.startReading(ReadingId.DAILY, deckKind);
+            Card card = session.drawNext();
+            Reading russianReading = session.complete();
+            List<Integer> cardIds = List.of(card.id());
+
+            Reading restored =
+                    russianService.restoreReading(
+                            ReadingId.DAILY,
+                            deckKind,
+                            cardIds,
+                            russianReading.variantIndices(),
+                            ENGLISH
+            );
+
+            int variantIndex = russianReading.variantIndices().at(0);
+            assertDailyPrediction(restored.prediction(), ENGLISH, ENGLISH_CATALOG, card.id(), variantIndex);
+            Assertions.assertEquals(ENGLISH_CATALOG.cardName(card.id()), restored.cardsText());
+            Assertions.assertEquals(russianReading.cards(), restored.cards());
+            Assertions.assertEquals(russianReading.variantIndices(), restored.variantIndices());
+            Assertions.assertEquals(InterfaceLanguage.RU, russianService.language());
+        }
+        TarotService service = service(29L);
+        Assertions.assertThrows(IllegalArgumentException.class, () -> service.restoreReading(
+                ReadingId.THREE_CARD,
+                DeckKind.FULL,
+                List.of(0),
+                VariantIndices.of(0),
+                RUSSIAN
+        ));
+        Assertions.assertThrows(IllegalArgumentException.class, () -> service.restoreReading(
+                ReadingId.DAILY,
+                DeckKind.FULL,
+                List.of(0),
+                VariantIndices.of(99),
+                RUSSIAN
+        ));
+        Assertions.assertThrows(NullPointerException.class, () -> service.restoreReading(
+                null,
+                DeckKind.FULL,
+                List.of(0),
+                VariantIndices.of(0),
+                RUSSIAN
+        ));
     }
 
     @Test
@@ -993,13 +1160,21 @@ class TarotServiceTest {
                 + variants);
     }
 
-    private static void assertMajorPairInVariants(String actual, int cardId) {
-        List<String> allowed = RUSSIAN_CATALOG
-            .majorPredictionVariants(cardId)
+    private static void assertDailyPrediction(
+            String actual,
+            Messages messages,
+            TarotCatalog catalog,
+            int cardId,
+            int variantIndex
+    ) {
+        DailyPredictionVariant variant = catalog.dailyPrediction(cardId, variantIndex);
+        List<String> allowed = catalog
+            .dailyPredictionVariants(cardId)
             .stream()
-            .map(variant -> variant.energy() + "\n" + variant.action())
+            .map(messages::dailyPrediction)
             .toList();
         assertInVariants(actual, allowed);
+        Assertions.assertEquals(messages.dailyPrediction(variant), actual);
     }
 
     private static void assertQuestionAnswer(Reading reading, String question, Messages messages, TarotCatalog catalog) {

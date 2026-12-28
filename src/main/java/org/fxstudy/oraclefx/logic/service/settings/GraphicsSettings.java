@@ -6,7 +6,7 @@ import java.util.Objects;
  * Неизменяемые настройки графики: декоративные частицы, видимость магических
  * кнопок и их размер в процентах от базового, анимации карт, анимация Оракула,
  * левитация магических кнопок, плавная постраничная прокрутка, вариант
- * отрисовки Оракула и режим окна.
+ * отрисовки Оракула, режим окна, интерактивные объекты и фоновые события.
  */
 public record GraphicsSettings(
         boolean particlesEnabled,
@@ -17,7 +17,9 @@ public record GraphicsSettings(
         boolean oracleAnimationsEnabled,
         boolean magicButtonFloatEnabled,
         OracleVariant oracleVariant,
-        WindowMode windowMode
+        WindowMode windowMode,
+        boolean interactiveObjectsEnabled,
+        boolean backgroundEventsEnabled
 ) {
     public static final boolean DEFAULT_PARTICLES_ENABLED = true;
     public static final boolean DEFAULT_MAGIC_BUTTONS_VISIBLE = true;
@@ -30,6 +32,8 @@ public record GraphicsSettings(
     public static final boolean DEFAULT_MAGIC_BUTTON_FLOAT_ENABLED = true;
     public static final OracleVariant DEFAULT_ORACLE_VARIANT = OracleVariant.FAST;
     public static final WindowMode DEFAULT_WINDOW_MODE = WindowMode.MAXIMIZED;
+    public static final boolean DEFAULT_INTERACTIVE_OBJECTS_ENABLED = true;
+    public static final boolean DEFAULT_BACKGROUND_EVENTS_ENABLED = true;
 
     public GraphicsSettings {
         Objects.requireNonNull(oracleVariant, "oracleVariant");
@@ -43,6 +47,32 @@ public record GraphicsSettings(
                     + MAX_MAGIC_BUTTONS_SIZE_PERCENT
             );
         }
+    }
+
+    public GraphicsSettings(
+            boolean particlesEnabled,
+            boolean magicButtonsVisible,
+            int magicButtonsSizePercent,
+            boolean cardAnimationsEnabled,
+            boolean smoothScrollEnabled,
+            boolean oracleAnimationsEnabled,
+            boolean magicButtonFloatEnabled,
+            OracleVariant oracleVariant,
+            WindowMode windowMode
+    ) {
+        this(
+                particlesEnabled,
+                magicButtonsVisible,
+                magicButtonsSizePercent,
+                cardAnimationsEnabled,
+                smoothScrollEnabled,
+                oracleAnimationsEnabled,
+                magicButtonFloatEnabled,
+                oracleVariant,
+                windowMode,
+                DEFAULT_INTERACTIVE_OBJECTS_ENABLED,
+                DEFAULT_BACKGROUND_EVENTS_ENABLED
+        );
     }
 
     public GraphicsSettings(
@@ -131,7 +161,9 @@ public record GraphicsSettings(
                 DEFAULT_ORACLE_ANIMATIONS_ENABLED,
                 DEFAULT_MAGIC_BUTTON_FLOAT_ENABLED,
                 DEFAULT_ORACLE_VARIANT,
-                DEFAULT_WINDOW_MODE
+                DEFAULT_WINDOW_MODE,
+                DEFAULT_INTERACTIVE_OBJECTS_ENABLED,
+                DEFAULT_BACKGROUND_EVENTS_ENABLED
         );
     }
 
@@ -148,7 +180,9 @@ public record GraphicsSettings(
                 oracleAnimationsEnabled,
                 magicButtonFloatEnabled,
                 oracleVariant,
-                windowMode
+                windowMode,
+                interactiveObjectsEnabled,
+                backgroundEventsEnabled
         );
     }
 
@@ -165,7 +199,9 @@ public record GraphicsSettings(
                 oracleAnimationsEnabled,
                 magicButtonFloatEnabled,
                 oracleVariant,
-                windowMode
+                windowMode,
+                interactiveObjectsEnabled,
+                backgroundEventsEnabled
         );
     }
 
@@ -182,7 +218,9 @@ public record GraphicsSettings(
                 oracleAnimationsEnabled,
                 magicButtonFloatEnabled,
                 oracleVariant,
-                windowMode
+                windowMode,
+                interactiveObjectsEnabled,
+                backgroundEventsEnabled
         );
     }
 
@@ -199,7 +237,9 @@ public record GraphicsSettings(
                 oracleAnimationsEnabled,
                 magicButtonFloatEnabled,
                 oracleVariant,
-                windowMode
+                windowMode,
+                interactiveObjectsEnabled,
+                backgroundEventsEnabled
         );
     }
 
@@ -216,7 +256,9 @@ public record GraphicsSettings(
                 oracleAnimationsEnabled,
                 magicButtonFloatEnabled,
                 oracleVariant,
-                windowMode
+                windowMode,
+                interactiveObjectsEnabled,
+                backgroundEventsEnabled
         );
     }
 
@@ -233,7 +275,9 @@ public record GraphicsSettings(
                 updatedOracleAnimationsEnabled,
                 magicButtonFloatEnabled,
                 oracleVariant,
-                windowMode
+                windowMode,
+                interactiveObjectsEnabled,
+                backgroundEventsEnabled
         );
     }
 
@@ -250,7 +294,9 @@ public record GraphicsSettings(
                 oracleAnimationsEnabled,
                 updatedMagicButtonFloatEnabled,
                 oracleVariant,
-                windowMode
+                windowMode,
+                interactiveObjectsEnabled,
+                backgroundEventsEnabled
         );
     }
 
@@ -267,7 +313,9 @@ public record GraphicsSettings(
                 oracleAnimationsEnabled,
                 magicButtonFloatEnabled,
                 updatedOracleVariant,
-                windowMode
+                windowMode,
+                interactiveObjectsEnabled,
+                backgroundEventsEnabled
         );
     }
 
@@ -284,7 +332,47 @@ public record GraphicsSettings(
                 oracleAnimationsEnabled,
                 magicButtonFloatEnabled,
                 oracleVariant,
-                updatedWindowMode
+                updatedWindowMode,
+                interactiveObjectsEnabled,
+                backgroundEventsEnabled
+        );
+    }
+
+    /**
+     * Возвращает копию с другим состоянием интерактивных объектов сцены.
+     */
+    public GraphicsSettings withInteractiveObjectsEnabled(boolean updatedInteractiveObjectsEnabled) {
+        return new GraphicsSettings(
+                particlesEnabled,
+                magicButtonsVisible,
+                magicButtonsSizePercent,
+                cardAnimationsEnabled,
+                smoothScrollEnabled,
+                oracleAnimationsEnabled,
+                magicButtonFloatEnabled,
+                oracleVariant,
+                windowMode,
+                updatedInteractiveObjectsEnabled,
+                backgroundEventsEnabled
+        );
+    }
+
+    /**
+     * Возвращает копию с другим состоянием фоновых событий сцены.
+     */
+    public GraphicsSettings withBackgroundEventsEnabled(boolean updatedBackgroundEventsEnabled) {
+        return new GraphicsSettings(
+                particlesEnabled,
+                magicButtonsVisible,
+                magicButtonsSizePercent,
+                cardAnimationsEnabled,
+                smoothScrollEnabled,
+                oracleAnimationsEnabled,
+                magicButtonFloatEnabled,
+                oracleVariant,
+                windowMode,
+                interactiveObjectsEnabled,
+                updatedBackgroundEventsEnabled
         );
     }
 

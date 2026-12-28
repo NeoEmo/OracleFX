@@ -4,6 +4,9 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.Random;
+import java.util.function.BooleanSupplier;
+import java.util.function.LongSupplier;
+import java.util.random.RandomGenerator;
 import javafx.animation.AnimationTimer;
 import javafx.scene.canvas.Canvas;
 import javafx.scene.canvas.GraphicsContext;
@@ -12,6 +15,10 @@ import javafx.scene.shape.FillRule;
 import javafx.scene.shape.StrokeLineCap;
 import javafx.scene.shape.StrokeLineJoin;
 import org.fxstudy.oraclefx.logic.service.settings.OracleVariant;
+import org.fxstudy.oraclefx.ui.internal.interaction.OracleCometAnimation;
+import org.fxstudy.oraclefx.ui.internal.interaction.OracleCometRenderer;
+import org.fxstudy.oraclefx.ui.internal.interaction.OracleSpiderLogic;
+import org.fxstudy.oraclefx.ui.internal.interaction.OracleSpiderRenderer;
 import org.fxstudy.oraclefx.ui.internal.oracle.Mote;
 import org.fxstudy.oraclefx.ui.internal.oracle.OracleAnimationState;
 import org.fxstudy.oraclefx.ui.internal.oracle.OracleBackdropRenderer;
@@ -38,6 +45,8 @@ public class OracleView extends Region {
     private static final int MOTE_SEED = 11;
     private final Canvas backgroundCanvas = new Canvas(OracleMetrics.LOGICAL_WIDTH, OracleMetrics.LOGICAL_HEIGHT);
     private final Canvas starsCanvas = new Canvas(OracleMetrics.LOGICAL_WIDTH, OracleMetrics.LOGICAL_HEIGHT);
+    // Слой фоновых событий: комета и ambient-паук детального варианта.
+    private final Canvas eventCanvas = new Canvas(OracleMetrics.LOGICAL_WIDTH, OracleMetrics.LOGICAL_HEIGHT);
     private final Canvas oracleCanvas = new Canvas(OracleMetrics.LOGICAL_WIDTH, OracleMetrics.LOGICAL_HEIGHT);
     private final AnimationTimer animationTimer;
     private final OracleStaticLayerState staticLayerState = new OracleStaticLayerState();
@@ -51,6 +60,14 @@ public class OracleView extends Region {
     private boolean oracleLayerDirty;
     private boolean particlesEnabled = true;
     private boolean oracleAnimationsEnabled = true;
+    private boolean backgroundEventsEnabled = true;
+    private final OracleCometAnimation cometAnimation = new OracleCometAnimation();
+    private final RandomGenerator cometRandom = RandomGenerator.getDefault();
+    private OracleSpiderLogic spiderLogic =
+            new OracleSpiderLogic(System::currentTimeMillis, RandomGenerator.getDefault());
+    private BooleanSupplier ambientBlockedCheck = () -> false;
+    private boolean cometDrawn;
+    private boolean spiderDrawn;
     private double elapsedSeconds;
     private final OracleAnimationState animationState = new OracleAnimationState();
     private final List<Star> stars = new ArrayList<>();
@@ -64,8 +81,9 @@ public class OracleView extends Region {
         setFocusTraversable(false);
         backgroundCanvas.setMouseTransparent(true);
         starsCanvas.setMouseTransparent(true);
+        eventCanvas.setMouseTransparent(true);
         oracleCanvas.setMouseTransparent(true);
-        getChildren().addAll(backgroundCanvas, starsCanvas, oracleCanvas);
+        getChildren().addAll(backgroundCanvas, starsCanvas, eventCanvas, oracleCanvas);
         seedStars();
         seedMotes();
 
@@ -75,15 +93,20 @@ public class OracleView extends Region {
                 if (animationStartNanos == 0L) {
                     animationStartNanos = now;
                 }
-                if (!oracleAnimationsEnabled && !particlesEnabled && !isStaticLayerDirty() && !oracleLayerDirty) {
-                    elapsedSeconds = (now - animationStartNanos) / 1_000_000_000.0;
-                    return;
-                }
                 if (lastFrameNanos != 0L && now - lastFrameNanos < FRAME_INTERVAL_NANOS) {
                     return;
                 }
                 lastFrameNanos = now;
                 elapsedSeconds = (now - animationStartNanos) / 1_000_000_000.0;
+                updateEventLayer(elapsedSeconds);
+                if (!oracleAnimationsEnabled
+                        && !particlesEnabled
+                        && !cometAnimation.isActive()
+                        && !spiderLogic.isVisible()
+                        && !isStaticLayerDirty()
+                        && !oracleLayerDirty) {
+                    return;
+                }
                 if (isStaticLayerDirty()) {
                     staticLayerDirty = false;
                     renderStatic();
@@ -189,6 +212,9 @@ public class OracleView extends Region {
         }
         this.oracleVariant = updatedVariant;
         this.renderStrategy = OracleRenderStrategy.forVariant(updatedVariant);
+        if (updatedVariant != OracleVariant.DETAILED) {
+            spiderLogic.cancel();
+        }
         invalidateStaticLayer();
         oracleLayerDirty = true;
         if (getWidth() > 1.0 && getHeight() > 1.0) {
@@ -196,6 +222,7 @@ public class OracleView extends Region {
             oracleLayerDirty = false;
             render();
         }
+        updateEventLayer(elapsedSeconds);
     }
 
     public OracleVariant oracleVariant() {
@@ -271,8 +298,12 @@ public class OracleView extends Region {
             backgroundCanvas.setHeight(height);
             starsCanvas.setWidth(width);
             starsCanvas.setHeight(height);
+            eventCanvas.setWidth(width);
+            eventCanvas.setHeight(height);
             invalidateStaticLayer();
             starLayerDirty = true;
+            cometDrawn = false;
+            spiderDrawn = false;
         }
         if (oracleCanvas.getWidth() != oracleWidth || oracleCanvas.getHeight() != height) {
             oracleCanvas.setWidth(oracleWidth);
@@ -280,6 +311,7 @@ public class OracleView extends Region {
         }
         backgroundCanvas.relocate(0, 0);
         starsCanvas.relocate(0, 0);
+        eventCanvas.relocate(0, 0);
         oracleCanvas.relocate(0, 0);
         renderStaticIfDirty();
         render();
@@ -288,6 +320,156 @@ public class OracleView extends Region {
         } else {
             clearStars();
         }
+        updateEventLayer(elapsedSeconds);
+    }
+
+    /**
+     * Запускает одиночную комету по случайной траектории на заднем плане.
+     * Возвращает false, если фоновые события выключены.
+     */
+    public boolean launchComet() {
+        if (!backgroundEventsEnabled) {
+            return false;
+        }
+        cometAnimation.launch(elapsedSeconds, cometRandom);
+        refreshEventLayer();
+        return true;
+    }
+
+    public void cancelComet() {
+        cometAnimation.cancel();
+        refreshEventLayer();
+    }
+
+    public boolean isCometActive() {
+        return cometAnimation.isActive();
+    }
+
+    public int activeCometCount() {
+        return cometAnimation.isActive() ? 1 : 0;
+    }
+
+    /**
+     * Включает или отключает фоновые события сцены: комету и ambient-паука
+     * детального варианта. При выключении активные события сразу гасятся.
+     */
+    public void setBackgroundEventsEnabled(boolean backgroundEventsEnabled) {
+        if (this.backgroundEventsEnabled == backgroundEventsEnabled) {
+            return;
+        }
+        this.backgroundEventsEnabled = backgroundEventsEnabled;
+        if (!backgroundEventsEnabled) {
+            cometAnimation.cancel();
+            spiderLogic.cancel();
+        }
+        refreshEventLayer();
+    }
+
+    public boolean isBackgroundEventsEnabled() {
+        return backgroundEventsEnabled;
+    }
+
+    /**
+     * Задаёт внедряемые часы и случайность для ambient-событий сцены (паука).
+     * Вызывается до начала активной работы сцены; тесты и UI-smoke подменяют
+     * время, не дожидаясь реальных 30–90 секунд.
+     */
+    public void configureAmbientEventDependencies(LongSupplier clockMillis, RandomGenerator random) {
+        Objects.requireNonNull(clockMillis, "clockMillis");
+        Objects.requireNonNull(random, "random");
+        this.spiderLogic = new OracleSpiderLogic(clockMillis, random);
+        spiderDrawn = false;
+        clearEventCanvas();
+        refreshEventLayer();
+    }
+
+    /**
+     * Задаёт проверку блокировки ambient-событий (активное гадание/печать,
+     * открытое меню или модальные окна). Проверка спрашивается на каждом кадре.
+     */
+    public void setAmbientBlockedCheck(BooleanSupplier ambientBlockedCheck) {
+        this.ambientBlockedCheck = Objects.requireNonNull(ambientBlockedCheck, "ambientBlockedCheck");
+    }
+
+    /**
+     * Пытается запустить убегание паука по клику в его область в логических
+     * координатах сцены. Клик вне области не перехватывается.
+     */
+    public boolean tryRunSpiderAway(double logicalX, double logicalY) {
+        boolean started = spiderLogic.tryRunAway(logicalX, logicalY);
+        if (started) {
+            refreshEventLayer();
+        }
+        return started;
+    }
+
+    public boolean isSpiderVisible() {
+        return spiderLogic.isVisible();
+    }
+
+    public boolean isSpiderRunningAway() {
+        return spiderLogic.isRunningAway();
+    }
+
+    public int activeSpiderCount() {
+        return spiderLogic.isVisible() ? 1 : 0;
+    }
+
+    public double spiderLogicalX() {
+        return spiderLogic.positionX();
+    }
+
+    public double spiderLogicalY() {
+        return spiderLogic.positionY();
+    }
+
+    private void refreshEventLayer() {
+        lastFrameNanos = 0L;
+        updateEventLayer(elapsedSeconds);
+    }
+
+    private void updateEventLayer(double sceneSeconds) {
+        boolean cometActive = cometAnimation.update(sceneSeconds);
+        spiderLogic.update(oracleVariant, backgroundEventsEnabled, ambientBlockedCheck.getAsBoolean());
+        boolean spiderVisible = spiderLogic.isVisible();
+        if (!cometActive && !spiderVisible) {
+            if (cometDrawn || spiderDrawn) {
+                clearEventCanvas();
+            }
+            return;
+        }
+        if (eventCanvas.getWidth() <= 1.0 || eventCanvas.getHeight() <= 1.0) {
+            return;
+        }
+        GraphicsContext graphics = eventCanvas.getGraphicsContext2D();
+        graphics.clearRect(0.0, 0.0, eventCanvas.getWidth(), eventCanvas.getHeight());
+        if (cometActive) {
+            OracleCometRenderer.draw(
+                    graphics,
+                    eventCanvas.getWidth(),
+                    eventCanvas.getHeight(),
+                    sceneSeconds,
+                    cometAnimation
+            );
+        }
+        if (spiderVisible) {
+            OracleSpiderRenderer.draw(
+                    graphics,
+                    eventCanvas.getWidth(),
+                    eventCanvas.getHeight(),
+                    elapsedSeconds,
+                    spiderLogic
+            );
+        }
+        cometDrawn = cometActive;
+        spiderDrawn = spiderVisible;
+    }
+
+    private void clearEventCanvas() {
+        GraphicsContext graphics = eventCanvas.getGraphicsContext2D();
+        graphics.clearRect(0.0, 0.0, eventCanvas.getWidth(), eventCanvas.getHeight());
+        cometDrawn = false;
+        spiderDrawn = false;
     }
 
     private void seedStars() {

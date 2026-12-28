@@ -28,7 +28,7 @@ clean:
 	$(MVNW) -B clean
 
 preview:
-	$(MVNW) -B javafx:run -Djavafx.mainClass=org.fxstudy.oraclefx.utils.PreviewGenerator
+	$(MVNW) -B javafx:run -Djavafx.mainClass=org.fxstudy.oraclefx.engine.pipe.AssetPipelineCli
 
 ui-smoke:
 	$(MVNW) -B javafx:run -Djavafx.mainClass=org.fxstudy.oraclefx.utils.UiSmoke

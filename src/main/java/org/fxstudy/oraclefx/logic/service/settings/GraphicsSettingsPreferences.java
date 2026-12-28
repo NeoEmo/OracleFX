@@ -18,6 +18,8 @@ public final class GraphicsSettingsPreferences {
     public static final String MAGIC_BUTTON_FLOAT_ENABLED_KEY = "graphics.magicButtonFloat.enabled";
     public static final String ORACLE_VARIANT_KEY = "graphics.oracle.variant";
     public static final String WINDOW_MODE_KEY = "graphics.window.mode";
+    public static final String INTERACTIVE_OBJECTS_ENABLED_KEY = "graphics.interactiveObjects.enabled";
+    public static final String BACKGROUND_EVENTS_ENABLED_KEY = "graphics.backgroundEvents.enabled";
     private final Preferences preferences;
 
     public GraphicsSettingsPreferences(Preferences preferences) {
@@ -58,7 +60,17 @@ public final class GraphicsSettingsPreferences {
                             defaults.magicButtonFloatEnabled()
                     ),
                     loadOracleVariant(preferences, defaults.oracleVariant()),
-                    loadWindowMode(preferences, defaults.windowMode())
+                    loadWindowMode(preferences, defaults.windowMode()),
+                    PreferenceValues.loadBoolean(
+                            preferences,
+                            INTERACTIVE_OBJECTS_ENABLED_KEY,
+                            defaults.interactiveObjectsEnabled()
+                    ),
+                    PreferenceValues.loadBoolean(
+                            preferences,
+                            BACKGROUND_EVENTS_ENABLED_KEY,
+                            defaults.backgroundEventsEnabled()
+                    )
             );
         } catch (IllegalStateException | IllegalArgumentException | SecurityException _) {
             return defaults;
@@ -77,6 +89,12 @@ public final class GraphicsSettingsPreferences {
             PreferenceValues.putBoolean(preferences, MAGIC_BUTTON_FLOAT_ENABLED_KEY, settings.magicButtonFloatEnabled());
             preferences.put(ORACLE_VARIANT_KEY, settings.oracleVariant().storageValue());
             preferences.put(WINDOW_MODE_KEY, settings.windowMode().storageValue());
+            PreferenceValues.putBoolean(
+                    preferences,
+                    INTERACTIVE_OBJECTS_ENABLED_KEY,
+                    settings.interactiveObjectsEnabled()
+            );
+            PreferenceValues.putBoolean(preferences, BACKGROUND_EVENTS_ENABLED_KEY, settings.backgroundEventsEnabled());
         });
     }
 

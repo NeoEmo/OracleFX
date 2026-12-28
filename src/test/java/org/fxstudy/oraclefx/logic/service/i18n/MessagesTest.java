@@ -1,14 +1,23 @@
 package org.fxstudy.oraclefx.logic.service.i18n;
 
+import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Locale;
+import java.util.Optional;
 import java.util.ResourceBundle;
 import java.util.Set;
 import org.fxstudy.oraclefx.logic.model.deck.DeckKind;
+import org.fxstudy.oraclefx.logic.model.prediction.DailyPredictionVariant;
+import org.fxstudy.oraclefx.logic.model.prediction.OracleTextVariants;
+import org.fxstudy.oraclefx.logic.model.prediction.ReadingId;
+import org.fxstudy.oraclefx.logic.model.prediction.SpreadPosition;
 import org.fxstudy.oraclefx.logic.model.prediction.SpreadSize;
+import org.fxstudy.oraclefx.logic.service.content.TarotContentLoader;
 import org.fxstudy.oraclefx.logic.service.link.ExternalLink;
 import org.fxstudy.oraclefx.logic.service.settings.KeyBindingAction;
 import org.fxstudy.oraclefx.logic.service.settings.MusicTheme;
+import org.fxstudy.oraclefx.logic.service.settings.ReadingButtonBinding;
 import org.fxstudy.oraclefx.logic.service.settings.WindowMode;
 import org.fxstudy.oraclefx.resources.ResourcePaths;
 import org.junit.jupiter.api.Assertions;
@@ -38,6 +47,140 @@ class MessagesTest {
     }
 
     @Test
+    void exposesLocalizedDailySectionLabelsAndFormatsFiveSections() {
+        Messages russian = new Messages(InterfaceLanguage.RU);
+        Messages english = new Messages(InterfaceLanguage.EN);
+        DailyPredictionVariant russianVariant =
+                new DailyPredictionVariant("энергия", "внимание", "совет", "возможности", "урок");
+
+        Assertions.assertEquals("Энергия", russian.dailyEnergyLabel());
+        Assertions.assertEquals("Внимание", russian.dailyAttentionLabel());
+        Assertions.assertEquals("Совет", russian.dailyAdviceLabel());
+        Assertions.assertEquals("Возможности", russian.dailyPossibilitiesLabel());
+        Assertions.assertEquals("Урок", russian.dailyLessonLabel());
+        Assertions.assertEquals(
+                "Энергия: энергия\n\n"
+                + "Внимание: внимание\n\n"
+                + "Совет: совет\n\n"
+                + "Возможности: возможности\n\n"
+                + "Урок: урок",
+                russian.dailyPrediction(russianVariant)
+        );
+
+        DailyPredictionVariant englishVariant =
+                new DailyPredictionVariant("energy", "attention", "advice", "possibilities", "lesson");
+        Assertions.assertEquals("Energy", english.dailyEnergyLabel());
+        Assertions.assertEquals("Attention", english.dailyAttentionLabel());
+        Assertions.assertEquals("Advice", english.dailyAdviceLabel());
+        Assertions.assertEquals("Possibilities", english.dailyPossibilitiesLabel());
+        Assertions.assertEquals("Lesson", english.dailyLessonLabel());
+        Assertions.assertEquals(
+                "Energy: energy\n\n"
+                + "Attention: attention\n\n"
+                + "Advice: advice\n\n"
+                + "Possibilities: possibilities\n\n"
+                + "Lesson: lesson",
+                english.dailyPrediction(englishVariant)
+        );
+        Assertions.assertThrows(NullPointerException.class, () -> russian.dailyPrediction(null));
+    }
+
+    @Test
+    void substitutesUserNameInQuestionAnswerAndTemplates() {
+        Messages russian = new Messages(InterfaceLanguage.RU, Optional.of("  Анна  "));
+        Messages english = new Messages(InterfaceLanguage.EN).withUserName("Alex");
+
+        Assertions.assertEquals(Optional.of("Анна"), russian.userName());
+        Assertions.assertEquals(
+                "Анна, на вопрос \"Будет ли успех?\" карты отвечают: ответ",
+                russian.questionAnswer("Будет ли успех?", "ответ")
+        );
+        Assertions.assertEquals(
+                "Alex, for the question \"Will it succeed?\" the cards answer: answer",
+                english.questionAnswer("Will it succeed?", "answer")
+        );
+        Assertions.assertEquals("Анна, ты вновь пришёл...", russian.applyUserName("{name}, ты вновь пришёл..."));
+        Assertions.assertEquals(
+                "Ты вновь пришёл...",
+                new Messages(InterfaceLanguage.RU).applyUserName("{name}, ты вновь пришёл...")
+        );
+        Assertions.assertEquals(
+                "You have come to me once again...",
+                new Messages(InterfaceLanguage.EN).applyUserName("{name}, you have come to me once again...")
+        );
+        Assertions.assertEquals("Без плейсхолдера", russian.applyUserName("Без плейсхолдера"));
+        Assertions.assertEquals(
+                "Я слышу твоё дыхание... Позволь картам заговорить.",
+                new Messages(InterfaceLanguage.RU).applyUserName(
+                        "Я слышу твоё дыхание, {name}... Позволь картам заговорить."
+                )
+        );
+        Assertions.assertEquals(
+                "I can hear your breath... Let the cards speak.",
+                new Messages(InterfaceLanguage.EN).applyUserName(
+                        "I can hear your breath, {name}... Let the cards speak."
+                )
+        );
+        Assertions.assertThrows(IllegalArgumentException.class, () -> new Messages(
+                InterfaceLanguage.RU,
+                Optional.of("   ")
+        ));
+        Assertions.assertThrows(NullPointerException.class, () -> new Messages(InterfaceLanguage.RU, null));
+    }
+
+    @Test
+    void removesUserNamePlaceholderWithoutDanglingPunctuationInAllOracleVariants() {
+        for (InterfaceLanguage language : InterfaceLanguage.values()) {
+            Messages messages = new Messages(language);
+            OracleTextVariants variants = TarotContentLoader.loadOracleText(language);
+            List<String> templates = new ArrayList<>();
+            templates.addAll(variants.welcome());
+            templates.addAll(variants.intro());
+            templates.addAll(variants.drawPrompt());
+            templates.addAll(variants.reshufflePhrase());
+            for (SpreadPosition position : SpreadPosition.values()) {
+                templates.addAll(variants.promptsForPosition(position));
+            }
+            for (String template : templates) {
+                String applied = messages.applyUserName(template);
+                Assertions.assertFalse(applied.contains("{name}"), applied);
+                Assertions.assertFalse(applied.matches(".*\\s+[,.;:!?…].*"), applied);
+                Assertions.assertFalse(applied.contains(", ..."), applied);
+                Assertions.assertFalse(applied.contains(",, "), applied);
+                Assertions.assertFalse(applied.contains("  "), applied);
+                Assertions.assertEquals(applied.strip(), applied, applied);
+                Assertions.assertFalse(applied.isBlank(), template);
+            }
+            for (String welcome : variants.welcome()) {
+                String applied = messages.applyUserName(welcome);
+                Assertions.assertFalse(applied.contains("{name}"), applied);
+                Assertions.assertFalse(applied.matches(".*[,;:]\\s*\\.{3}.*"), applied);
+            }
+        }
+    }
+
+    @Test
+    void exposesLocalizedUserNameStrings() {
+        Messages russian = new Messages(InterfaceLanguage.RU);
+        Messages english = new Messages(InterfaceLanguage.EN);
+
+        Assertions.assertEquals("Имя пользователя", russian.settingsUserNameLabel());
+        Assertions.assertEquals("User name", english.settingsUserNameLabel());
+        Assertions.assertEquals("Знакомство с Оракулом", russian.userNameWindowTitle());
+        Assertions.assertEquals("Meeting the Oracle", english.userNameWindowTitle());
+        Assertions.assertEquals("Как к тебе обращаться?", russian.userNameHeading());
+        Assertions.assertEquals("What should I call you?", english.userNameHeading());
+        Assertions.assertEquals("Введи имя", russian.userNamePlaceholder());
+        Assertions.assertEquals("Enter your name", english.userNamePlaceholder());
+        Assertions.assertEquals("Продолжить", russian.userNameConfirmLabel());
+        Assertions.assertEquals("Continue", english.userNameConfirmLabel());
+        Assertions.assertTrue(russian.userNameIntro().contains("1 до 32"));
+        Assertions.assertTrue(english.userNameIntro().contains("1 to 32"));
+        Assertions.assertTrue(russian.userNameError().contains("32"));
+        Assertions.assertTrue(english.userNameError().contains("32"));
+    }
+
+    @Test
     void exposesLocalizedDeckNamesAndCounter() {
         Messages russian = new Messages(InterfaceLanguage.RU);
         Messages english = new Messages(InterfaceLanguage.EN);
@@ -51,6 +194,58 @@ class MessagesTest {
         Assertions.assertEquals("Major arcana", english.deckName(DeckKind.MAJOR_ARCANA));
         Assertions.assertEquals("Full deck: 76 / 78", english.deckCounter(DeckKind.FULL, 76, 78));
         Assertions.assertEquals("Major arcana: 21 / 22", english.deckCounter(DeckKind.MAJOR_ARCANA, 21, 22));
+    }
+
+    @Test
+    void exposesLocalizedReadingRegistryAndButtonLabels() {
+        Messages russian = new Messages(InterfaceLanguage.RU);
+        Messages english = new Messages(InterfaceLanguage.EN);
+
+        Assertions.assertEquals("Гадание на день", russian.readingName(ReadingId.DAILY));
+        Assertions.assertEquals("Три карты", russian.readingName(ReadingId.THREE_CARD));
+        Assertions.assertEquals("Да или Нет", russian.readingName(ReadingId.YES_NO));
+        Assertions.assertEquals("Daily Reading", english.readingName(ReadingId.DAILY));
+        Assertions.assertEquals("Three Cards", english.readingName(ReadingId.THREE_CARD));
+        Assertions.assertEquals("Yes or No", english.readingName(ReadingId.YES_NO));
+        Assertions.assertEquals("День", russian.readingShortName(ReadingId.DAILY));
+        Assertions.assertEquals("3 карты", russian.readingShortName(ReadingId.THREE_CARD));
+        Assertions.assertEquals("Да/Нет", russian.readingShortName(ReadingId.YES_NO));
+        Assertions.assertEquals("Day", english.readingShortName(ReadingId.DAILY));
+        Assertions.assertEquals("3 cards", english.readingShortName(ReadingId.THREE_CARD));
+        Assertions.assertEquals("Yes/No", english.readingShortName(ReadingId.YES_NO));
+        Assertions.assertEquals("Полная", russian.deckShortName(DeckKind.FULL));
+        Assertions.assertEquals("Старшие", russian.deckShortName(DeckKind.MAJOR_ARCANA));
+        Assertions.assertEquals("Full", english.deckShortName(DeckKind.FULL));
+        Assertions.assertEquals("Major", english.deckShortName(DeckKind.MAJOR_ARCANA));
+
+        Assertions.assertEquals(
+                "День · Полная",
+                russian.readingButtonLabel(new ReadingButtonBinding(ReadingId.DAILY, DeckKind.FULL))
+        );
+        Assertions.assertEquals(
+                "День · Старшие",
+                russian.readingButtonLabel(new ReadingButtonBinding(ReadingId.DAILY, DeckKind.MAJOR_ARCANA))
+        );
+        Assertions.assertEquals(
+                "3 карты · Полная",
+                russian.readingButtonLabel(new ReadingButtonBinding(ReadingId.THREE_CARD, DeckKind.FULL))
+        );
+        Assertions.assertEquals(
+                "Day · Full",
+                english.readingButtonLabel(new ReadingButtonBinding(ReadingId.DAILY, DeckKind.FULL))
+        );
+        Assertions.assertEquals(
+                "3 cards · Major",
+                english.readingButtonLabel(new ReadingButtonBinding(ReadingId.THREE_CARD, DeckKind.MAJOR_ARCANA))
+        );
+        Assertions.assertEquals("Кнопки гаданий", russian.readingButtonsLabel());
+        Assertions.assertEquals("Reading buttons", english.readingButtonsLabel());
+        Assertions.assertEquals("Кнопка 1", russian.readingSlotLabel(0));
+        Assertions.assertEquals("Кнопка 4", russian.readingSlotLabel(3));
+        Assertions.assertEquals("Button 1", english.readingSlotLabel(0));
+        Assertions.assertEquals("Button 4", english.readingSlotLabel(3));
+        Assertions.assertThrows(IllegalArgumentException.class, () -> russian.readingSlotLabel(-1));
+        Assertions.assertThrows(IllegalArgumentException.class, () -> russian.readingSlotLabel(4));
     }
 
     @Test
@@ -136,6 +331,53 @@ class MessagesTest {
     }
 
     @Test
+    void exposesLocalizedInteractionToggleLabels() {
+        Messages russian = new Messages(InterfaceLanguage.RU);
+        Messages english = new Messages(InterfaceLanguage.EN);
+
+        Assertions.assertEquals("Интерактивные объекты", russian.interactiveObjectsLabel());
+        Assertions.assertEquals("Interactive objects", english.interactiveObjectsLabel());
+        Assertions.assertEquals("Фоновые события", russian.backgroundEventsLabel());
+        Assertions.assertEquals("Background events", english.backgroundEventsLabel());
+    }
+
+    @Test
+    void exposesThreeLocalizedInteractionReactionsPerSubject() {
+        Messages russian = new Messages(InterfaceLanguage.RU);
+        Messages english = new Messages(InterfaceLanguage.EN);
+
+        for (OracleInteractionSubject subject : OracleInteractionSubject.values()) {
+            Set<String> russianVariants = new HashSet<>();
+            Set<String> englishVariants = new HashSet<>();
+            for (int variantIndex = 0; variantIndex < OracleInteractionSubject.VARIANT_COUNT; variantIndex++) {
+                String russianText = russian.interactionReaction(subject, variantIndex);
+                String englishText = english.interactionReaction(subject, variantIndex);
+                Assertions.assertFalse(russianText.isBlank(), "RU реакция " + subject + " #" + variantIndex);
+                Assertions.assertFalse(englishText.isBlank(), "EN реакция " + subject + " #" + variantIndex);
+                Assertions.assertNotEquals(russianText, englishText, "перевод " + subject + " #" + variantIndex);
+                russianVariants.add(russianText);
+                englishVariants.add(englishText);
+            }
+            Assertions.assertEquals(
+                    OracleInteractionSubject.VARIANT_COUNT,
+                    russianVariants.size(),
+                    "RU варианты " + subject
+            );
+            Assertions.assertEquals(
+                    OracleInteractionSubject.VARIANT_COUNT,
+                    englishVariants.size(),
+                    "EN варианты " + subject
+            );
+            Assertions.assertThrows(IllegalArgumentException.class, () -> russian.interactionReaction(subject, -1));
+            Assertions.assertThrows(IllegalArgumentException.class, () -> russian.interactionReaction(
+                    subject,
+                    OracleInteractionSubject.VARIANT_COUNT
+            ));
+            Assertions.assertThrows(NullPointerException.class, () -> russian.interactionReaction(null, 0));
+        }
+    }
+
+    @Test
     void exposesLocalizedWindowModeStrings() {
         Messages russian = new Messages(InterfaceLanguage.RU);
         Messages english = new Messages(InterfaceLanguage.EN);
@@ -183,6 +425,14 @@ class MessagesTest {
         Assertions.assertEquals(
                 "Major arcana · 1 card",
                 english.historySpreadTitle(DeckKind.MAJOR_ARCANA, SpreadSize.ONE)
+        );
+        Assertions.assertEquals(
+                "Да или Нет · Полная колода",
+                russian.historyReadingTitle(ReadingId.YES_NO, DeckKind.FULL)
+        );
+        Assertions.assertEquals(
+                "Yes or No · Major arcana",
+                english.historyReadingTitle(ReadingId.YES_NO, DeckKind.MAJOR_ARCANA)
         );
         Assertions.assertEquals("Очистить историю", russian.clearHistoryLabel());
         Assertions.assertEquals("Clear history", english.clearHistoryLabel());
@@ -288,6 +538,35 @@ class MessagesTest {
             Assertions.assertFalse(messages.fullDeckThreeLabel().isBlank(), "fullDeckThreeLabel: " + language);
             Assertions.assertFalse(messages.majorArcanaThreeLabel().isBlank(), "majorArcanaThreeLabel: " + language);
             Assertions.assertFalse(messages.resetDeckLabel().isBlank(), "resetDeckLabel: " + language);
+            Assertions.assertFalse(messages.readingButtonsLabel().isBlank(), "readingButtonsLabel: " + language);
+            for (ReadingId readingId : ReadingId.values()) {
+                Assertions.assertFalse(
+                        messages.readingName(readingId).isBlank(),
+                        "readingName " + readingId + ": " + language
+                );
+                Assertions.assertFalse(
+                        messages.readingShortName(readingId).isBlank(),
+                        "readingShortName " + readingId + ": " + language
+                );
+                for (DeckKind deckKind : DeckKind.values()) {
+                    Assertions.assertFalse(
+                            messages.readingButtonLabel(new ReadingButtonBinding(readingId, deckKind)).isBlank(),
+                            "readingButtonLabel " + readingId + "/" + deckKind + ": " + language
+                    );
+                }
+            }
+            for (int slotIndex = 0; slotIndex < 4; slotIndex++) {
+                Assertions.assertFalse(
+                        messages.readingSlotLabel(slotIndex).isBlank(),
+                        "readingSlotLabel " + slotIndex + ": " + language
+                );
+            }
+            Assertions.assertFalse(messages.dailyEnergyLabel().isBlank(), "dailyEnergyLabel: " + language);
+            Assertions.assertFalse(messages.dailyAttentionLabel().isBlank(), "dailyAttentionLabel: " + language);
+            Assertions.assertFalse(messages.dailyAdviceLabel().isBlank(), "dailyAdviceLabel: " + language);
+            Assertions.assertFalse(messages.dailyPossibilitiesLabel().isBlank(), "dailyPossibilitiesLabel: "
+                    + language);
+            Assertions.assertFalse(messages.dailyLessonLabel().isBlank(), "dailyLessonLabel: " + language);
             Assertions.assertFalse(messages.menuButtonLabel().isBlank(), "menuButtonLabel: " + language);
             Assertions.assertFalse(messages.menuSettingsLabel().isBlank(), "menuSettingsLabel: " + language);
             Assertions.assertFalse(messages.exitLabel().isBlank(), "exitLabel: " + language);
@@ -324,6 +603,13 @@ class MessagesTest {
             Assertions.assertFalse(messages.languageLabel().isBlank(), "languageLabel: " + language);
             Assertions.assertFalse(messages.typingSpeedLabel().isBlank(), "typingSpeedLabel: " + language);
             Assertions.assertFalse(messages.typingSpeedValue(50).isBlank(), "typingSpeedValue: " + language);
+            Assertions.assertFalse(messages.settingsUserNameLabel().isBlank(), "settingsUserNameLabel: " + language);
+            Assertions.assertFalse(messages.userNameWindowTitle().isBlank(), "userNameWindowTitle: " + language);
+            Assertions.assertFalse(messages.userNameHeading().isBlank(), "userNameHeading: " + language);
+            Assertions.assertFalse(messages.userNameIntro().isBlank(), "userNameIntro: " + language);
+            Assertions.assertFalse(messages.userNamePlaceholder().isBlank(), "userNamePlaceholder: " + language);
+            Assertions.assertFalse(messages.userNameConfirmLabel().isBlank(), "userNameConfirmLabel: " + language);
+            Assertions.assertFalse(messages.userNameError().isBlank(), "userNameError: " + language);
             Assertions.assertFalse(messages.musicThemeLabel().isBlank(), "musicThemeLabel: " + language);
             Assertions.assertFalse(messages.musicVolumeLabel().isBlank(), "musicVolumeLabel: " + language);
             Assertions.assertFalse(messages.sfxVolumeLabel().isBlank(), "sfxVolumeLabel: " + language);

@@ -23,6 +23,6 @@ jobs:
           key: ${{ runner.os }}-m2-${{ hashFiles('**/pom.xml') }}
           restore-keys: ${{ runner.os }}-m2
       - name: Verify
-        run: ./mvnw -B verify
+        run: xvfb-run -a ./mvnw -B verify
       - name: Verify distribution
         run: bash scripts/verify-distribution.sh
