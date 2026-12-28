@@ -8,6 +8,12 @@ import org.fxstudy.oraclefx.logic.model.deck.DeckKind;
 interface ReadingFlowActions {
     void refreshDeckCounter(DeckKind activeDeck);
 
+    /**
+     * Активная колода изменилась при запуске гадания или вопросе: интерфейс
+     * обновляет счётчик и сохраняет новый выбор в настройках приложения.
+     */
+    void onActiveDeckChanged(DeckKind activeDeck);
+
     void clearQuestionInput();
 
     void refreshQuestionPrompt();
