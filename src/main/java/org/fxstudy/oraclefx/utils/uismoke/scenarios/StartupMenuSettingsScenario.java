@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Consumer;
 import java.util.prefs.Preferences;
+import javafx.collections.FXCollections;
 import javafx.event.ActionEvent;
 import javafx.event.Event;
 import javafx.geometry.Bounds;
@@ -14,6 +15,8 @@ import javafx.scene.Scene;
 import javafx.scene.control.Button;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
+import javafx.scene.control.ListCell;
+import javafx.scene.control.ListView;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.control.ScrollPane.ScrollBarPolicy;
 import javafx.scene.control.Tab;
@@ -39,7 +42,6 @@ import org.fxstudy.oraclefx.logic.service.content.ReadingRegistry;
 import org.fxstudy.oraclefx.logic.service.i18n.InterfaceLanguage;
 import org.fxstudy.oraclefx.logic.service.i18n.Messages;
 import org.fxstudy.oraclefx.logic.service.link.ExternalLink;
-import org.fxstudy.oraclefx.logic.service.settings.ApplicationSettings;
 import org.fxstudy.oraclefx.logic.service.settings.ApplicationSettingsPreferences;
 import org.fxstudy.oraclefx.logic.service.settings.InterfaceLanguagePreferences;
 import org.fxstudy.oraclefx.logic.service.settings.KeyBindingAction;
@@ -1046,6 +1048,33 @@ public final class StartupMenuSettingsScenario {
                         "курсор списка колод слота " + slotIndex
                 );
             }
+            ComboBox<ReadingId> slotZeroReading =
+                    ScenarioSupport.comboBoxInFx(controller, SettingsWindow.READING_SLOT_READING_COMBO_ID_PREFIX
+                    + "0");
+            ListCell<ReadingId> occupiedReadingOption = findOptionCellInFx(slotZeroReading, ReadingId.THREE_CARD);
+            UiSmokeAssert.assertEquals(
+                    true,
+                    occupiedReadingOption.isDisabled(),
+                    "гадание без свободной колоды помечено недоступным"
+            );
+            UiSmokeAssert.assertEquals(
+                    russian.readingSlotNoFreeDeckOption(russian.readingName(ReadingId.THREE_CARD)),
+                    occupiedReadingOption.getText(),
+                    "локализованная пометка гадания без свободной колоды"
+            );
+            ComboBox<DeckKind> slotZeroDeck =
+                    ScenarioSupport.comboBoxInFx(controller, SettingsWindow.READING_SLOT_DECK_COMBO_ID_PREFIX + "0");
+            ListCell<DeckKind> occupiedDeckOption = findOptionCellInFx(slotZeroDeck, DeckKind.MAJOR_ARCANA);
+            UiSmokeAssert.assertEquals(
+                    true,
+                    occupiedDeckOption.isDisabled(),
+                    "занятая пара колоды помечена недоступной"
+            );
+            UiSmokeAssert.assertEquals(
+                    russian.readingSlotOccupiedOption(russian.deckName(DeckKind.MAJOR_ARCANA)),
+                    occupiedDeckOption.getText(),
+                    "локализованная пометка занятой пары"
+            );
             List<Node> visitedFocusOwners = new ArrayList<>();
             settingsWindow.tabPane().requestFocus();
             for (int step = 0; step < 40; step++) {
@@ -1080,36 +1109,89 @@ public final class StartupMenuSettingsScenario {
 
         selectReadingSlotValue(controller, 0, ReadingId.THREE_CARD);
         FxDriver.onFxThread(() -> {
-            ComboBox<DeckKind> deckCombo =
-                    ScenarioSupport.comboBoxInFx(controller, SettingsWindow.READING_SLOT_DECK_COMBO_ID_PREFIX + "0");
-            UiSmokeAssert.assertEquals(DeckKind.FULL, deckCombo.getValue(), "совместимая колода сохранилась");
-            UiSmokeAssert.assertEquals(
-                    ReadingRegistry.standard().supportedDecks(ReadingId.THREE_CARD),
-                    deckCombo.getItems(),
-                    "список колод обновился под выбранное гадание"
+            assertSlotValue(controller, 0, ReadingId.DAILY, DeckKind.FULL, "гадание без свободной колоды откатилось");
+            assertReadingSlotMessageVisibleInFx(
+                    controller,
+                    russian.readingSlotNoFreeDeckHint(),
+                    "сообщение при отсутствии свободной колоды"
             );
             return null;
         });
+        UiSmokeAssert.assertEquals(
+                defaultBindings,
+                applicationPreferences.load().buttonBindings(),
+                "запрещённый выбор гадания не изменил привязки"
+        );
+
         selectDeckSlotValue(controller, 0, DeckKind.MAJOR_ARCANA);
-        ApplicationSettings customSettings = ApplicationSettings
-            .defaults()
-            .withButtonBinding(0, new ReadingButtonBinding(ReadingId.THREE_CARD, DeckKind.MAJOR_ARCANA));
+        FxDriver.onFxThread(() -> {
+            assertSlotValue(controller, 0, ReadingId.DAILY, DeckKind.FULL, "занятая колода откатилась");
+            assertReadingSlotMessageVisibleInFx(
+                    controller,
+                    russian.readingSlotOccupiedHint(),
+                    "сообщение при выборе занятой пары"
+            );
+            return null;
+        });
         UiSmokeAssert.assertEquals(
-                customSettings.buttonBindings(),
+                defaultBindings,
                 applicationPreferences.load().buttonBindings(),
-                "изменённая привязка слота 0 сохранена"
+                "запрещённый выбор колоды не изменил привязки"
         );
-        selectReadingSlotValue(controller, 1, ReadingId.THREE_CARD);
-        selectDeckSlotValue(controller, 1, DeckKind.MAJOR_ARCANA);
+
+        selectReadingSlotValue(controller, 3, ReadingId.YES_NO);
+        FxDriver.onFxThread(() -> {
+            assertSlotValue(
+                    controller,
+                    3,
+                    ReadingId.YES_NO,
+                    DeckKind.MAJOR_ARCANA,
+                    "автоподбор сохранил свободную совместимую колоду"
+            );
+            assertReadingSlotMessageHiddenInFx(controller, "сообщение скрыто после корректного выбора");
+            return null;
+        });
+        ReadingButtonBindings afterFirstAutoPick =
+                defaultBindings.withBinding(3, new ReadingButtonBinding(ReadingId.YES_NO, DeckKind.MAJOR_ARCANA));
         UiSmokeAssert.assertEquals(
-                customSettings
-                    .withButtonBinding(1, new ReadingButtonBinding(ReadingId.THREE_CARD, DeckKind.MAJOR_ARCANA))
-                    .buttonBindings(),
+                afterFirstAutoPick,
                 applicationPreferences.load().buttonBindings(),
-                "дублирующаяся привязка слота 1 сохранена"
+                "автоподбор свободной колоды сохранён"
         );
-        selectReadingSlotValue(controller, 3, ReadingId.DAILY);
-        selectDeckSlotValue(controller, 3, DeckKind.MAJOR_ARCANA);
+
+        selectReadingSlotValue(controller, 1, ReadingId.YES_NO);
+        FxDriver.onFxThread(() -> {
+            assertSlotValue(
+                    controller,
+                    1,
+                    ReadingId.YES_NO,
+                    DeckKind.FULL,
+                    "при занятой текущей колоде выбран первый свободный совместимый вариант"
+            );
+            return null;
+        });
+        selectReadingSlotValue(controller, 0, ReadingId.THREE_CARD);
+        FxDriver.onFxThread(() -> {
+            assertSlotValue(
+                    controller,
+                    0,
+                    ReadingId.THREE_CARD,
+                    DeckKind.MAJOR_ARCANA,
+                    "автоподбор выбрал свободную колоду вместо занятой"
+            );
+            return null;
+        });
+        ReadingButtonBindings customBindings = new ReadingButtonBindings(List.of(
+                new ReadingButtonBinding(ReadingId.THREE_CARD, DeckKind.MAJOR_ARCANA),
+                new ReadingButtonBinding(ReadingId.YES_NO, DeckKind.FULL),
+                new ReadingButtonBinding(ReadingId.THREE_CARD, DeckKind.FULL),
+                new ReadingButtonBinding(ReadingId.YES_NO, DeckKind.MAJOR_ARCANA)
+        ));
+        UiSmokeAssert.assertEquals(
+                customBindings,
+                applicationPreferences.load().buttonBindings(),
+                "уникальные привязки четырёх слотов сохранены"
+        );
         FxDriver.onFxThread(() -> {
             UiSmokeAssert.assertEquals(
                     russian.readingButtonLabel(new ReadingButtonBinding(ReadingId.THREE_CARD, DeckKind.MAJOR_ARCANA)),
@@ -1117,25 +1199,69 @@ public final class StartupMenuSettingsScenario {
                     "короткая подпись кнопки слота 0 обновилась сразу"
             );
             UiSmokeAssert.assertEquals(
-                    russian.readingButtonLabel(new ReadingButtonBinding(ReadingId.THREE_CARD, DeckKind.MAJOR_ARCANA)),
+                    russian.readingButtonLabel(new ReadingButtonBinding(ReadingId.YES_NO, DeckKind.FULL)),
                     controller.majorArcanaOneButton.getText(),
-                    "короткая подпись кнопки слота 1 с дубликатом пары"
+                    "короткая подпись кнопки слота 1 обновилась сразу"
             );
             UiSmokeAssert.assertEquals(
-                    russian.readingButtonLabel(new ReadingButtonBinding(ReadingId.DAILY, DeckKind.MAJOR_ARCANA)),
+                    russian.readingButtonLabel(new ReadingButtonBinding(ReadingId.THREE_CARD, DeckKind.FULL)),
+                    controller.fullDeckThreeButton.getText(),
+                    "короткая подпись кнопки слота 2 обновилась сразу"
+            );
+            UiSmokeAssert.assertEquals(
+                    russian.readingButtonLabel(new ReadingButtonBinding(ReadingId.YES_NO, DeckKind.MAJOR_ARCANA)),
                     controller.majorArcanaThreeButton.getText(),
                     "короткая подпись кнопки слота 3 обновилась сразу"
             );
             return null;
         });
 
+        selectDeckSlotValue(controller, 2, DeckKind.MAJOR_ARCANA);
+        FxDriver.onFxThread(() -> {
+            assertSlotValue(controller, 2, ReadingId.THREE_CARD, DeckKind.FULL, "занятая колода слота 2 откатилась");
+            assertReadingSlotMessageVisibleInFx(
+                    controller,
+                    russian.readingSlotOccupiedHint(),
+                    "русское сообщение о занятой паре"
+            );
+            return null;
+        });
         ScenarioSupport.selectLanguage(controller, InterfaceLanguage.EN);
         FxDriver.onFxThread(() -> {
             assertEnglishReadingSettingsInFx(controller, english);
+            assertReadingSlotMessageVisibleInFx(
+                    controller,
+                    english.readingSlotOccupiedHint(),
+                    "английское сообщение о занятой паре обновилось на лету"
+            );
+            ComboBox<ReadingId> slotOneReading =
+                    ScenarioSupport.comboBoxInFx(controller, SettingsWindow.READING_SLOT_READING_COMBO_ID_PREFIX
+                    + "1");
+            ListCell<ReadingId> unavailableReading = findOptionCellInFx(slotOneReading, ReadingId.THREE_CARD);
+            UiSmokeAssert.assertEquals(true, unavailableReading.isDisabled(), "английская недоступная опция гадания");
+            UiSmokeAssert.assertEquals(
+                    english.readingSlotNoFreeDeckOption(english.readingName(ReadingId.THREE_CARD)),
+                    unavailableReading.getText(),
+                    "английская пометка гадания без свободной колоды"
+            );
+            ComboBox<DeckKind> slotTwoDeck =
+                    ScenarioSupport.comboBoxInFx(controller, SettingsWindow.READING_SLOT_DECK_COMBO_ID_PREFIX + "2");
+            ListCell<DeckKind> occupiedDeck = findOptionCellInFx(slotTwoDeck, DeckKind.MAJOR_ARCANA);
+            UiSmokeAssert.assertEquals(true, occupiedDeck.isDisabled(), "английская занятая опция колоды");
+            UiSmokeAssert.assertEquals(
+                    english.readingSlotOccupiedOption(english.deckName(DeckKind.MAJOR_ARCANA)),
+                    occupiedDeck.getText(),
+                    "английская пометка занятой пары"
+            );
             return null;
         });
         ScenarioSupport.selectLanguage(controller, InterfaceLanguage.RU);
         FxDriver.onFxThread(() -> {
+            assertReadingSlotMessageVisibleInFx(
+                    controller,
+                    russian.readingSlotOccupiedHint(),
+                    "русское сообщение о занятой паре после возврата языка"
+            );
             UiSmokeAssert.assertEquals(
                     russian.readingButtonLabel(new ReadingButtonBinding(ReadingId.THREE_CARD, DeckKind.MAJOR_ARCANA)),
                     controller.fullDeckOneButton.getText(),
@@ -1177,7 +1303,7 @@ public final class StartupMenuSettingsScenario {
             controller.majorArcanaThreeButton.fire();
             return null;
         });
-        ScenarioSupport.waitForAwaitingCovered(controller, ScenarioSupport.ONE_CARD_COUNT);
+        ScenarioSupport.waitForAwaitingCovered(controller, ScenarioSupport.THREE_CARD_COUNT);
         ScenarioSupport.assertDeckCounter(
                 scene,
                 russian.deckCounter(
@@ -1185,7 +1311,7 @@ public final class StartupMenuSettingsScenario {
                         ScenarioSupport.MAJOR_DECK_SIZE,
                         ScenarioSupport.MAJOR_DECK_SIZE
                 ),
-                "кнопка слота 3 маршрутизирует в дневное гадание на старших арканах"
+                "кнопка слота 3 маршрутизирует в «Да или Нет» на старших арканах"
         );
         FxDriver.fireSceneKey(scene, KeyCode.ESCAPE, false);
         FxDriver.waitUntil(
@@ -1198,9 +1324,7 @@ public final class StartupMenuSettingsScenario {
         selectReadingSlotValue(controller, 0, ReadingId.DAILY);
         selectDeckSlotValue(controller, 0, DeckKind.FULL);
         selectReadingSlotValue(controller, 1, ReadingId.DAILY);
-        selectDeckSlotValue(controller, 1, DeckKind.MAJOR_ARCANA);
         selectReadingSlotValue(controller, 3, ReadingId.THREE_CARD);
-        selectDeckSlotValue(controller, 3, DeckKind.MAJOR_ARCANA);
         UiSmokeAssert.assertEquals(
                 defaultBindings,
                 applicationPreferences.load().buttonBindings(),
@@ -1248,6 +1372,58 @@ public final class StartupMenuSettingsScenario {
         );
     }
 
+    private static void assertSlotValue(
+            TarotController controller,
+            int slotIndex,
+            ReadingId expectedReading,
+            DeckKind expectedDeck,
+            String description
+    ) {
+        ComboBox<ReadingId> readingCombo =
+                ScenarioSupport.comboBoxInFx(
+                        controller,
+                        SettingsWindow.READING_SLOT_READING_COMBO_ID_PREFIX + slotIndex
+        );
+        ComboBox<DeckKind> deckCombo =
+                ScenarioSupport.comboBoxInFx(controller, SettingsWindow.READING_SLOT_DECK_COMBO_ID_PREFIX + slotIndex);
+        UiSmokeAssert.assertEquals(expectedReading, readingCombo.getValue(), description + ": гадание слота");
+        UiSmokeAssert.assertEquals(expectedDeck, deckCombo.getValue(), description + ": колода слота");
+    }
+
+    private static void assertReadingSlotMessageVisibleInFx(
+            TarotController controller,
+            String expectedText,
+            String description
+    ) {
+        Label message = ScenarioSupport.labelInFx(controller, SettingsWindow.READING_SLOT_MESSAGE_ID);
+        UiSmokeAssert.assertEquals(true, message.isVisible(), description + ": видимость сообщения");
+        UiSmokeAssert.assertEquals(true, message.isManaged(), description + ": сообщение участвует в раскладке");
+        UiSmokeAssert.assertEquals(expectedText, message.getText(), description + ": текст сообщения");
+    }
+
+    private static void assertReadingSlotMessageHiddenInFx(TarotController controller, String description) {
+        Label message = ScenarioSupport.labelInFx(controller, SettingsWindow.READING_SLOT_MESSAGE_ID);
+        UiSmokeAssert.assertEquals(false, message.isVisible(), description + ": видимость сообщения");
+        UiSmokeAssert.assertEquals(false, message.isManaged(), description + ": сообщение скрыто из раскладки");
+    }
+
+    private static <T> ListCell<T> findOptionCellInFx(ComboBox<T> combo, T expectedItem) {
+        ListView<T> listView = new ListView<>(FXCollections.observableArrayList(combo.getItems()));
+        listView.setCellFactory(combo.getCellFactory());
+        listView.setPrefSize(240.0, 240.0);
+        Scene listScene = new Scene(listView, 240.0, 240.0);
+        listScene.getRoot().applyCss();
+        listScene.getRoot().layout();
+        for (Node node : listView.lookupAll(".list-cell")) {
+            if (node instanceof ListCell<?> cell && expectedItem.equals(cell.getItem())) {
+                @SuppressWarnings("unchecked")
+                ListCell<T> typedCell = (ListCell<T>) cell;
+                return typedCell;
+            }
+        }
+        throw new IllegalStateException("Не найдена опция выпадающего списка: " + expectedItem);
+    }
+
     private static void selectReadingSlotValue(TarotController controller, int slotIndex, ReadingId readingId)
             throws Exception {
         FxDriver.onFxThread(() -> {
@@ -1283,7 +1459,7 @@ public final class StartupMenuSettingsScenario {
                 "английская подпись кнопки слота 0"
         );
         UiSmokeAssert.assertEquals(
-                english.readingButtonLabel(new ReadingButtonBinding(ReadingId.DAILY, DeckKind.MAJOR_ARCANA)),
+                english.readingButtonLabel(new ReadingButtonBinding(ReadingId.YES_NO, DeckKind.MAJOR_ARCANA)),
                 controller.majorArcanaThreeButton.getText(),
                 "английская подпись кнопки слота 3"
         );
