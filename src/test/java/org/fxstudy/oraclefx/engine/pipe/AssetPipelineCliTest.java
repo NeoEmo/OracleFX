@@ -43,26 +43,19 @@ class AssetPipelineCliTest {
         runCli("cursors", tempDir.toString());
 
         List<String> cursorFiles = List.of("default.png", "interactive.png", "text.png");
-        boolean windows = isWindows();
         for (String cursorFile : cursorFiles) {
             Path committedFile = Path.of("src/main/resources" + ResourcePaths.CURSORS_DIRECTORY, cursorFile);
+            Path generatedFile = tempDir.resolve(cursorFile);
             Assertions.assertTrue(Files.isRegularFile(committedFile), committedFile.toString());
+            Assertions.assertTrue(Files.isRegularFile(generatedFile), generatedFile.toString());
             Assertions.assertTrue(Files.size(committedFile) > 0L, cursorFile);
+            Assertions.assertTrue(Files.size(generatedFile) > 0L, cursorFile);
             assertPngDimensions(committedFile, 32, 32);
-            if (windows) {
-                // Эталонные PNG собраны на Windows; растровые движки Linux/macOS
-                // могут давать отличающиеся байты при том же изображении.
-                Assertions.assertArrayEquals(
-                        Files.readAllBytes(committedFile),
-                        Files.readAllBytes(tempDir.resolve(cursorFile)),
-                        cursorFile
-                );
-            }
+            assertPngDimensions(generatedFile, 32, 32);
+            RgbaPngImage reference = RgbaPngImage.decode(Files.readAllBytes(committedFile), committedFile.toString());
+            RgbaPngImage generated = RgbaPngImage.decode(Files.readAllBytes(generatedFile), generatedFile.toString());
+            CursorImageComparator.assertMatchesReference(cursorFile, reference, generated);
         }
-    }
-
-    private static boolean isWindows() {
-        return System.getProperty("os.name", "").toLowerCase().contains("win");
     }
 
     @Test
