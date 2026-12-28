@@ -568,17 +568,18 @@ SFX, курсоров и PNG-карт, а также имя bundle сообще�
   `DetailedSpeechBubbleRenderer` (Canvas-отрисовка детального облака с
   облачными формами, орнаментом, свечением, хвостом и искрами в палитре
   детального Оракула).
-- `org.fxstudy.oraclefx.ui.internal.art` — отрисовка карт: фасад
-  `TarotCardRenderer` (PNG-ассет лица из `ResourcePaths.cardFace` + рантайм
-  подписи), `CardFaceLabels` (ранги, значки масти и подпись поверх PNG на
-  выбранном языке; верхняя метка карты вычисляется из локализованного
-  названия, поэтому в EN туз становится `ACE`), `CardBackRenderer`
-  (процедурная рубашка), палитра `CardPalette` (брендовые цвета
-  композиционно из `AppPalette` и карточные оттенки), шрифты `CardFonts`,
-  геометрия `CardGeometry`, визуальные метаданные `CardVisuals` и примитивы
-  `CardDrawingPrimitives`. Старые процедурные `CardFaceRenderer`,
-  `art.major.*` и `art.minor.*` помечены `@Deprecated(forRemoval = true)` и в
-  рантайме не используются.
+- `org.fxstudy.oraclefx.ui.internal.art` — отрисовка карт: лица карт — готовые
+  PNG-ассеты из `ResourcePaths.cardFace`, которые загружает и кэширует
+  `CardFaceAssetCache`; фасад `TarotCardRenderer` собирает лицо из PNG и
+  рантайм-подписей, а рубашку рисует процедурно через `CardBackRenderer`.
+  `CardFaceLabels` рисует поверх PNG ранги, значки масти и подпись на
+  выбранном языке (верхняя метка карты вычисляется из локализованного
+  названия, поэтому в EN туз становится `ACE`), `CardPalette` хранит
+  брендовые цвета композиционно из `AppPalette` и карточные оттенки, также
+  остаются `CardFonts`, `CardGeometry`, визуальные метаданные `CardVisuals` и
+  общие примитивы `CardDrawingPrimitives`. Сцена Оракула (`OracleView` и
+  `ui.internal.oracle`), рубашка карты и иконка приложения (`AppIcon`)
+  остаются процедурными; процедурный кластер отрисовки лиц карт удалён.
 - `org.fxstudy.oraclefx.ui.internal.magic` — общий неэкспортируемый слой
   магических кнопок и клавиатуры: `MagicTarget`/`MagicTargetProvider`
   (позиционный слот 0–9, свежие границы сцены,
