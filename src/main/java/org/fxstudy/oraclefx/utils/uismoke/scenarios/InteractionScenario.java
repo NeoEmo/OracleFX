@@ -56,6 +56,8 @@ import org.fxstudy.oraclefx.utils.uismoke.UiSmokeAssert;
  * кулдаун, запрет во время печати/активного гадания/модалок и тумблеры
  * «Интерактивные объекты» / «Фоновые события» с двухколоночной раскладкой.
  */
+// Фиксированный seed для воспроизводимого UI-smoke, не безопасность.
+@SuppressWarnings("java:S2245")
 public final class InteractionScenario {
     private static final long SHORT_HIDE_DELAY_MILLIS = 150L;
     private static final long LONG_HIDE_DELAY_MILLIS = 30_000L;

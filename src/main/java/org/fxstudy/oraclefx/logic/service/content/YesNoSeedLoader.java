@@ -43,22 +43,16 @@ public final class YesNoSeedLoader {
     private static final String TEMPLATE_FIELD = "template";
     private static final String ID_FIELD = "id";
     private static final String POLARITY_FIELD = "polarity";
-    private static volatile YesNoSeed standardSeed;
+    private static YesNoSeed standardSeed;
 
     private YesNoSeedLoader() {
     }
 
-    public static YesNoSeed loadStandard() {
-        YesNoSeed cached = standardSeed;
-        if (cached != null) {
-            return cached;
+    public static synchronized YesNoSeed loadStandard() {
+        if (standardSeed == null) {
+            standardSeed = readStandard();
         }
-        synchronized (YesNoSeedLoader.class) {
-            if (standardSeed == null) {
-                standardSeed = readStandard();
-            }
-            return standardSeed;
-        }
+        return standardSeed;
     }
 
     static YesNoSeed parse(String json, String source) {

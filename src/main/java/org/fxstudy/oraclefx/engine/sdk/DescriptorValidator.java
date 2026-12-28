@@ -4,7 +4,6 @@ import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
-import java.util.regex.Pattern;
 
 /**
  * Валидатор неизменяемых описаний колод и гаданий. Проверяет обязательные поля,
@@ -12,9 +11,6 @@ import java.util.regex.Pattern;
  * а также совместимость расклада с колодой.
  */
 public final class DescriptorValidator {
-    private static final Pattern IDENTIFIER_PATTERN = Pattern.compile("[A-Za-z0-9][A-Za-z0-9._-]*");
-    private static final Pattern VERSION_PATTERN = Pattern.compile("\\d+(?:\\.\\d+)*");
-
     private DescriptorValidator() {
     }
 
@@ -150,7 +146,7 @@ public final class DescriptorValidator {
             errors.add(location + ": обязательное поле не должно быть пустым");
             return;
         }
-        if (!IDENTIFIER_PATTERN.matcher(value).matches()) {
+        if (!isValidIdentifier(value)) {
             errors.add(
                     location
                     + ": идентификатор должен начинаться с буквы или цифры и содержать "
@@ -159,6 +155,26 @@ public final class DescriptorValidator {
                     + "\""
             );
         }
+    }
+
+    private static boolean isValidIdentifier(String value) {
+        char first = value.charAt(0);
+        if (!isAsciiLetterOrDigit(first)) {
+            return false;
+        }
+        for (int index = 1; index < value.length(); index++) {
+            char character = value.charAt(index);
+            if (!isAsciiLetterOrDigit(character) && character != '.' && character != '_' && character != '-') {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private static boolean isAsciiLetterOrDigit(char character) {
+        return (character >= 'A' && character <= 'Z')
+                || (character >= 'a' && character <= 'z')
+                || (character >= '0' && character <= '9');
     }
 
     private static void validateNonBlank(String location, String value, List<String> errors) {
@@ -172,12 +188,30 @@ public final class DescriptorValidator {
             errors.add(location + ": обязательное поле не должно быть пустым");
             return;
         }
-        if (!VERSION_PATTERN.matcher(value).matches()) {
+        if (!isValidVersion(value)) {
             errors.add(location
                     + ": версия должна состоять из чисел, разделённых точками, получено \""
                     + value
                     + "\"");
         }
+    }
+
+    private static boolean isValidVersion(String value) {
+        boolean segmentHasDigit = false;
+        for (int index = 0; index < value.length(); index++) {
+            char character = value.charAt(index);
+            if (character == '.') {
+                if (!segmentHasDigit) {
+                    return false;
+                }
+                segmentHasDigit = false;
+            } else if (character >= '0' && character <= '9') {
+                segmentHasDigit = true;
+            } else {
+                return false;
+            }
+        }
+        return segmentHasDigit;
     }
 
     private static void validateAsset(String location, AssetReference asset, List<String> errors) {

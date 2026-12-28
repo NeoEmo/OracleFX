@@ -8,6 +8,7 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
+import java.util.UUID;
 import java.util.jar.JarFile;
 import org.fxstudy.oraclefx.logic.model.deck.DeckKind;
 import org.fxstudy.oraclefx.logic.model.prediction.DailyPredictionVariant;
@@ -230,7 +231,8 @@ public final class DistributionSmoke {
                 throw new IllegalStateException("Пустая композиция «Да или Нет»: " + language);
             }
         }
-        Path temporaryDirectory = Files.createTempDirectory("oraclefx-content-smoke-");
+        Path temporaryDirectory = Path.of("target", "distribution-smoke-" + UUID.randomUUID());
+        Files.createDirectories(temporaryDirectory);
         try {
             Path databaseFile = temporaryDirectory.resolve("content.mv.db");
             YesNoContentRepository repository = YesNoContentRepository.embedded(databaseFile);

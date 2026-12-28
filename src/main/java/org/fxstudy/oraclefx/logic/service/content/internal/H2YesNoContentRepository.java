@@ -173,6 +173,9 @@ public final class H2YesNoContentRepository implements YesNoContentRepository {
         }
     }
 
+    // База — локальный кэш открытого контента, собираемый из ресурсов приложения;
+    // парольная защита не требуется, пустой пароль H2 здесь осознанный допуск.
+    @SuppressWarnings("java:S2115")
     private Connection openConnection() throws SQLException {
         String url = H2_FILE_PREFIX + databaseBasePath().replace('\\', '/') + H2_OPTIONS;
         return DriverManager.getConnection(url, H2_USER, H2_PASSWORD);
