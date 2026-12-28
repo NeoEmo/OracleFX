@@ -5,11 +5,19 @@ import java.util.List;
 import java.util.concurrent.atomic.AtomicBoolean;
 import javafx.scene.canvas.Canvas;
 import javafx.scene.canvas.GraphicsContext;
+import org.fxstudy.oraclefx.testing.JavaFxTestToolkit;
 import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.Assumptions;
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 class SceneLayerStackTest {
     private static final SceneDrawable NO_OP_DRAWABLE = (graphics, frame) -> {};
+
+    @BeforeAll
+    static void startFxToolkit() {
+        Assumptions.assumeTrue(JavaFxTestToolkit.startIfAvailable(), "JavaFX toolkit недоступен в headless-окружении");
+    }
 
     @Test
     void layerValidatesMetadataAndSupportsImmutableToggles() {

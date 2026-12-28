@@ -6,10 +6,18 @@ import javafx.scene.canvas.GraphicsContext;
 import javafx.scene.paint.Color;
 import javafx.scene.paint.RadialGradient;
 import javafx.scene.shape.FillRule;
+import org.fxstudy.oraclefx.testing.JavaFxTestToolkit;
 import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.Assumptions;
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 class SceneShapesTest {
+    @BeforeAll
+    static void startFxToolkit() {
+        Assumptions.assumeTrue(JavaFxTestToolkit.startIfAvailable(), "JavaFX toolkit недоступен в headless-окружении");
+    }
+
     @Test
     void starVerticesAlternateOuterAndInnerRadiiAroundCenter() {
         List<ScenePoint> vertices = SceneShapes.starVertices(10.0, 20.0, 4, 10.0, 4.0, 0.0);

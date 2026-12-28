@@ -10,7 +10,7 @@ import javafx.scene.control.TextArea;
 import javafx.scene.image.Image;
 import javafx.scene.image.PixelReader;
 import org.fxstudy.oraclefx.resources.ResourcePaths;
-import org.junit.jupiter.api.AfterAll;
+import org.fxstudy.oraclefx.testing.JavaFxTestToolkit;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.BeforeAll;
@@ -18,25 +18,10 @@ import org.junit.jupiter.api.Test;
 
 class AppCursorsTest {
     private static final long TOOLKIT_START_TIMEOUT_SECONDS = 5L;
-    private static boolean isFxToolkitStarted;
 
     @BeforeAll
-    static void startFxToolkit() throws InterruptedException {
-        try {
-            CountDownLatch startupLatch = new CountDownLatch(1);
-            Platform.startup(startupLatch::countDown);
-            isFxToolkitStarted = startupLatch.await(TOOLKIT_START_TIMEOUT_SECONDS, TimeUnit.SECONDS);
-        } catch (RuntimeException | LinkageError exception) {
-            isFxToolkitStarted = false;
-        }
-        Assumptions.assumeTrue(isFxToolkitStarted, "JavaFX toolkit недоступен в headless-окружении");
-    }
-
-    @AfterAll
-    static void stopFxToolkit() {
-        if (isFxToolkitStarted) {
-            Platform.exit();
-        }
+    static void startFxToolkit() {
+        Assumptions.assumeTrue(JavaFxTestToolkit.startIfAvailable(), "JavaFX toolkit недоступен в headless-окружении");
     }
 
     @Test
