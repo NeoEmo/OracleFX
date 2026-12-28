@@ -20,6 +20,7 @@ public final class ApplicationSettingsPreferences {
     public static final String BUTTON_READING_KEY_PREFIX = "application.button.reading.";
     public static final String BUTTON_DECK_KEY_PREFIX = "application.button.deck.";
     public static final String USER_NAME_KEY = "application.user.name";
+    public static final String ACTIVE_DECK_KEY = "application.active.deck";
     private final Preferences preferences;
     private final ApplicationSettings fixedSettings;
 
@@ -65,7 +66,8 @@ public final class ApplicationSettingsPreferences {
             return new ApplicationSettings(
                     typingFrameMillis,
                     loadButtonBindings(defaults.buttonBindings()),
-                    loadUserName()
+                    loadUserName(),
+                    loadActiveDeck(defaults.activeDeck())
             );
         } catch (IllegalStateException | IllegalArgumentException | SecurityException _) {
             return defaults;
@@ -90,7 +92,23 @@ public final class ApplicationSettingsPreferences {
             } else {
                 preferences.remove(USER_NAME_KEY);
             }
+            preferences.put(ACTIVE_DECK_KEY, settings.activeDeck().name());
         });
+    }
+
+    private DeckKind loadActiveDeck(DeckKind fallback) {
+        return parseDeck(preferences.get(ACTIVE_DECK_KEY, null)).orElse(fallback);
+    }
+
+    private static Optional<DeckKind> parseDeck(String storedDeck) {
+        if (storedDeck == null) {
+            return Optional.empty();
+        }
+        try {
+            return Optional.of(DeckKind.valueOf(storedDeck.trim().toUpperCase(Locale.ROOT)));
+        } catch (IllegalArgumentException _) {
+            return Optional.empty();
+        }
     }
 
     private Optional<String> loadUserName() {
@@ -109,28 +127,31 @@ public final class ApplicationSettingsPreferences {
         ReadingRegistry registry = ReadingRegistry.standard();
         List<ReadingButtonBinding> loaded = new ArrayList<>(ReadingButtonBindings.SLOT_COUNT);
         for (int slotIndex = 0; slotIndex < ReadingButtonBindings.SLOT_COUNT; slotIndex++) {
-            loaded.add(loadButtonBinding(slotIndex, defaults.binding(slotIndex), registry));
-        }
-        return new ReadingButtonBindings(loaded);
-    }
-
-    private ReadingButtonBinding loadButtonBinding(
-            int slotIndex,
-            ReadingButtonBinding fallback,
-            ReadingRegistry registry
-    ) {
-        String storedReading = preferences.get(BUTTON_READING_KEY_PREFIX + slotIndex, null);
-        String storedDeck = preferences.get(BUTTON_DECK_KEY_PREFIX + slotIndex, null);
-        if (storedReading == null || storedDeck == null) {
-            return fallback;
+            String storedReading = preferences.get(BUTTON_READING_KEY_PREFIX + slotIndex, null);
+            String storedDeck = preferences.get(BUTTON_DECK_KEY_PREFIX + slotIndex, null);
+            if (storedReading == null && storedDeck == null) {
+                loaded.add(defaults.binding(slotIndex));
+                continue;
+            }
+            if (storedReading == null || storedDeck == null) {
+                return defaults;
+            }
+            Optional<DeckKind> parsedDeck = parseDeck(storedDeck);
+            if (parsedDeck.isEmpty()) {
+                return defaults;
+            }
+            try {
+                ReadingId readingId = ReadingId.fromCode(storedReading);
+                registry.require(readingId);
+                loaded.add(new ReadingButtonBinding(readingId, parsedDeck.get()));
+            } catch (IllegalArgumentException _) {
+                return defaults;
+            }
         }
         try {
-            ReadingId readingId = ReadingId.fromCode(storedReading);
-            registry.require(readingId);
-            DeckKind deckKind = DeckKind.valueOf(storedDeck.trim().toUpperCase(Locale.ROOT));
-            return new ReadingButtonBinding(readingId, deckKind);
+            return new ReadingButtonBindings(loaded);
         } catch (IllegalArgumentException _) {
-            return fallback;
+            return defaults;
         }
     }
 }

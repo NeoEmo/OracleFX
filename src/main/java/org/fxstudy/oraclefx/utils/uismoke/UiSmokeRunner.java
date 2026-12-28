@@ -49,11 +49,13 @@ import org.fxstudy.oraclefx.ui.internal.AppCursors;
 import org.fxstudy.oraclefx.utils.LinkOpenerRecorder;
 import org.fxstudy.oraclefx.utils.RecordingMusicEngine;
 import org.fxstudy.oraclefx.utils.RecordingSoundEffects;
+import org.fxstudy.oraclefx.utils.uismoke.scenarios.ActiveDeckPersistenceScenario;
 import org.fxstudy.oraclefx.utils.uismoke.scenarios.EngineSceneScenario;
 import org.fxstudy.oraclefx.utils.uismoke.scenarios.GameFlowScenario;
 import org.fxstudy.oraclefx.utils.uismoke.scenarios.GraphicsParticlesScenario;
 import org.fxstudy.oraclefx.utils.uismoke.scenarios.InteractionScenario;
 import org.fxstudy.oraclefx.utils.uismoke.scenarios.MagicKeyboardScenario;
+import org.fxstudy.oraclefx.utils.uismoke.scenarios.ReadingButtonBindingsScenario;
 import org.fxstudy.oraclefx.utils.uismoke.scenarios.ScenarioFixture;
 import org.fxstudy.oraclefx.utils.uismoke.scenarios.ScenarioSupport;
 import org.fxstudy.oraclefx.utils.uismoke.scenarios.SpeechBubbleScenario;
@@ -283,6 +285,7 @@ public final class UiSmokeRunner {
         );
 
         StartupMenuSettingsScenario.runReadingButtons(fixture);
+        ReadingButtonBindingsScenario.runLegacyDuplicateFallback();
 
         UserNameScenario.runSettingsEdit(fixture);
 
@@ -313,6 +316,7 @@ public final class UiSmokeRunner {
         MagicKeyboardScenario.runSettingsMagicAndKeyboard(fixture);
         TypingShuffleScenario.runOracleSpeechToggle(fixture);
         YesNoScenario.run(fixture);
+        ActiveDeckPersistenceScenario.run(fixture);
         Stage8IntegrationScenario.run(fixture);
         SpeechBubbleScenario.run(fixture);
         EngineSceneScenario.run(outputDirectory);

@@ -7,13 +7,16 @@ import java.util.Objects;
 import java.util.Random;
 import java.util.ResourceBundle;
 import java.util.prefs.Preferences;
+import javafx.application.Platform;
 import javafx.event.Event;
+import javafx.fxml.FXMLLoader;
 import javafx.geometry.Bounds;
 import javafx.geometry.Orientation;
 import javafx.geometry.Point2D;
 import javafx.scene.Cursor;
 import javafx.scene.ImageCursor;
 import javafx.scene.Node;
+import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
 import javafx.scene.control.CheckBox;
@@ -41,23 +44,31 @@ import javafx.stage.Window;
 import org.fxstudy.oraclefx.controller.SettingsTab;
 import org.fxstudy.oraclefx.controller.SettingsWindow;
 import org.fxstudy.oraclefx.controller.TarotController;
+import org.fxstudy.oraclefx.controller.TarotControllerDependencies;
 import org.fxstudy.oraclefx.logic.model.card.Card;
 import org.fxstudy.oraclefx.logic.model.deck.DeckKind;
 import org.fxstudy.oraclefx.logic.model.prediction.DailyPredictionVariant;
 import org.fxstudy.oraclefx.logic.model.prediction.OracleTextVariants;
+import org.fxstudy.oraclefx.logic.service.audio.SilentMusicEngine;
+import org.fxstudy.oraclefx.logic.service.audio.SilentSoundEffects;
 import org.fxstudy.oraclefx.logic.service.content.OracleTextService;
 import org.fxstudy.oraclefx.logic.service.content.TarotCatalog;
+import org.fxstudy.oraclefx.logic.service.game.TarotService;
 import org.fxstudy.oraclefx.logic.service.history.ReadingHistoryService;
 import org.fxstudy.oraclefx.logic.service.i18n.InterfaceLanguage;
 import org.fxstudy.oraclefx.logic.service.i18n.Messages;
 import org.fxstudy.oraclefx.logic.service.link.ExternalLink;
 import org.fxstudy.oraclefx.logic.service.settings.ApplicationSettings;
 import org.fxstudy.oraclefx.logic.service.settings.ApplicationSettingsPreferences;
+import org.fxstudy.oraclefx.logic.service.settings.GraphicsSettingsPreferences;
+import org.fxstudy.oraclefx.logic.service.settings.InterfaceLanguagePreferences;
 import org.fxstudy.oraclefx.logic.service.settings.KeyBindingAction;
 import org.fxstudy.oraclefx.logic.service.settings.KeyBindings;
+import org.fxstudy.oraclefx.logic.service.settings.KeyBindingsPreferences;
 import org.fxstudy.oraclefx.logic.service.settings.MusicTheme;
 import org.fxstudy.oraclefx.logic.service.settings.ReadingButtonBindings;
 import org.fxstudy.oraclefx.logic.service.settings.SoundSettings;
+import org.fxstudy.oraclefx.logic.service.settings.SoundSettingsPreferences;
 import org.fxstudy.oraclefx.logic.service.settings.WindowMode;
 import org.fxstudy.oraclefx.resources.ResourcePaths;
 import org.fxstudy.oraclefx.ui.internal.AppCursors;
@@ -1632,6 +1643,66 @@ public final class ScenarioSupport {
             }
         }
         throw new IllegalStateException("Предсказание вопроса не входит в варианты: " + prediction);
+    }
+
+    /**
+     * Открывает изолированный контроллер на отдельном узле {@link Preferences}
+     * и показывает его окно; каждый сценарий передаёт собственный узел, чтобы
+     * настройки сценариев не смешивались.
+     */
+    public static ControllerSession openIsolatedController(Preferences node, String stageTitle) throws Exception {
+        Objects.requireNonNull(node, "node");
+        Objects.requireNonNull(stageTitle, "stageTitle");
+        return FxDriver.onFxThread(() -> {
+            OracleTextService oracleTextService = deterministicOracleService();
+            FXMLLoader loader = new FXMLLoader(ScenarioSupport.class.getResource(ResourcePaths.FXML_VIEW));
+            loader.setControllerFactory(controllerType -> {
+                if (controllerType == TarotController.class) {
+                    TarotControllerDependencies dependencies = new TarotControllerDependencies(
+                            new InterfaceLanguagePreferences(node),
+                            new SoundSettingsPreferences(node),
+                            new KeyBindingsPreferences(node),
+                            new GraphicsSettingsPreferences(node),
+                            new TarotService(new Random(RANDOM_SEED)),
+                            oracleTextService,
+                            TYPING_FRAME_MILLIS,
+                                location -> {},
+                                location -> {},
+                            SilentSoundEffects.INSTANCE,
+                            SilentMusicEngine.INSTANCE,
+                                () -> {},
+                            new ApplicationSettingsPreferences(node)
+                    );
+                    return new TarotController(dependencies);
+                }
+                throw new IllegalStateException("Неожиданный контроллер FXML: " + controllerType.getName());
+            });
+            Parent root = loader.load();
+            TarotController controller = loader.getController();
+            Scene scene = new Scene(root, SCENE_WIDTH, SCENE_HEIGHT);
+            scene.getStylesheets().add(ScenarioSupport.class.getResource(ResourcePaths.STYLES_CSS).toExternalForm());
+            scene.getStylesheets().add(ScenarioSupport.class.getResource(ResourcePaths.THEME_CSS).toExternalForm());
+            AppCursors.applyDefaultCursor(scene);
+            Stage stage = new Stage();
+            stage.setTitle(stageTitle);
+            stage.setScene(scene);
+            stage.show();
+            return new ControllerSession(stage, scene, controller);
+        });
+    }
+
+    /**
+     * Закрывает окно изолированного контроллера, не завершая JavaFX runtime.
+     */
+    public static void closeIsolatedController(ControllerSession session) throws Exception {
+        Objects.requireNonNull(session, "session");
+        FxDriver.onFxThread(() -> {
+            Platform.setImplicitExit(false);
+            Stage stage = session.stage();
+            stage.setScene(null);
+            stage.close();
+            return null;
+        });
     }
 
     private ScenarioSupport() {

@@ -129,6 +129,28 @@ public final class Messages {
         return String.format(bundle.getString("settings.readingSlot"), slotIndex + 1);
     }
 
+    public String readingSlotOccupiedOption(String optionLabel) {
+        Objects.requireNonNull(optionLabel, "optionLabel");
+        return String.format(bundle.getString("settings.reading.occupiedOption"), optionLabel);
+    }
+
+    public String readingSlotNoFreeDeckOption(String optionLabel) {
+        Objects.requireNonNull(optionLabel, "optionLabel");
+        return String.format(bundle.getString("settings.reading.noFreeDeckOption"), optionLabel);
+    }
+
+    public String readingSlotOccupiedHint() {
+        return text("settings.reading.occupiedHint");
+    }
+
+    public String readingSlotNoFreeDeckHint() {
+        return text("settings.reading.noFreeDeckHint");
+    }
+
+    public String readingSlotIncompatiblePairHint() {
+        return text("settings.reading.incompatiblePairHint");
+    }
+
     public String dailyEnergyLabel() {
         return text("daily.section.energy");
     }

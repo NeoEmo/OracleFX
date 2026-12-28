@@ -18,7 +18,57 @@ class ApplicationSettingsTest {
         Assertions.assertEquals(ReadingButtonBindings.defaults(), defaults.buttonBindings());
         Assertions.assertEquals(Optional.empty(), defaults.userName());
         Assertions.assertFalse(defaults.hasUserName());
+        Assertions.assertEquals(DeckKind.FULL, defaults.activeDeck());
         Assertions.assertEquals(32, ApplicationSettings.MAX_USER_NAME_LENGTH);
+    }
+
+    @Test
+    void activeDeckDefaultsToFullForLegacyConstructorsAndParticipatesInEquality() {
+        Assertions.assertEquals(DeckKind.FULL, new ApplicationSettings(50).activeDeck());
+        Assertions.assertEquals(
+                DeckKind.FULL,
+                new ApplicationSettings(50, ReadingButtonBindings.defaults()).activeDeck()
+        );
+        Assertions.assertEquals(
+                DeckKind.FULL,
+                new ApplicationSettings(50, ReadingButtonBindings.defaults(), Optional.of("Анна")).activeDeck()
+        );
+        ApplicationSettings full = ApplicationSettings.defaults();
+        ApplicationSettings major = full.withActiveDeck(DeckKind.MAJOR_ARCANA);
+        Assertions.assertEquals(DeckKind.MAJOR_ARCANA, major.activeDeck());
+        Assertions.assertNotEquals(full, major);
+        Assertions.assertEquals(
+                major,
+                new ApplicationSettings(50, ReadingButtonBindings.defaults(), Optional.empty(), DeckKind.MAJOR_ARCANA)
+        );
+        Assertions.assertThrows(NullPointerException.class, () -> full.withActiveDeck(null));
+    }
+
+    @Test
+    void activeDeckPreservedAcrossOtherSettingUpdatesAndChangesDoNotResetOtherFields() {
+        ApplicationSettings original = ApplicationSettings
+            .defaults()
+            .withUserName("Анна")
+            .withTypingFrameMillis(70)
+            .withActiveDeck(DeckKind.MAJOR_ARCANA);
+
+        ApplicationSettings updated = original
+            .withTypingFrameMillis(80)
+            .withButtonBinding(1, new ReadingButtonBinding(ReadingId.YES_NO, DeckKind.MAJOR_ARCANA))
+            .withUserName("Борис");
+
+        Assertions.assertEquals(DeckKind.MAJOR_ARCANA, updated.activeDeck());
+        Assertions.assertEquals(80, updated.typingFrameMillis());
+        Assertions.assertEquals(Optional.of("Борис"), updated.userName());
+        Assertions.assertEquals(
+                DeckKind.MAJOR_ARCANA,
+                updated.withActiveDeck(DeckKind.FULL).withActiveDeck(DeckKind.MAJOR_ARCANA).activeDeck()
+        );
+        ApplicationSettings switched = updated.withActiveDeck(DeckKind.FULL);
+        Assertions.assertEquals(DeckKind.FULL, switched.activeDeck());
+        Assertions.assertEquals(updated.typingFrameMillis(), switched.typingFrameMillis());
+        Assertions.assertEquals(updated.buttonBindings(), switched.buttonBindings());
+        Assertions.assertEquals(updated.userName(), switched.userName());
     }
 
     @Test
@@ -56,20 +106,23 @@ class ApplicationSettingsTest {
     @Test
     void withButtonBindingUpdatesBindingsAndPreservesTypingSpeed() {
         ApplicationSettings original = ApplicationSettings.defaults().withTypingFrameMillis(70);
-        ReadingButtonBinding duplicate = new ReadingButtonBinding(ReadingId.THREE_CARD, DeckKind.MAJOR_ARCANA);
-        ApplicationSettings updated = original.withButtonBinding(0, duplicate);
+        ReadingButtonBinding unique = new ReadingButtonBinding(ReadingId.YES_NO, DeckKind.FULL);
+        ApplicationSettings updated = original.withButtonBinding(0, unique);
 
         Assertions.assertEquals(
                 new ReadingButtonBinding(ReadingId.DAILY, DeckKind.FULL),
                 original.buttonBindings().binding(0)
         );
-        Assertions.assertEquals(duplicate, updated.buttonBindings().binding(0));
-        Assertions.assertEquals(duplicate, updated.buttonBindings().binding(3));
+        Assertions.assertEquals(unique, updated.buttonBindings().binding(0));
         Assertions.assertEquals(70, updated.typingFrameMillis());
         Assertions.assertEquals(50, updated.withTypingFrameMillis(50).typingFrameMillis());
-        Assertions.assertEquals(duplicate, updated.withTypingFrameMillis(50).buttonBindings().binding(0));
-        Assertions.assertThrows(IllegalArgumentException.class, () -> original.withButtonBinding(4, duplicate));
+        Assertions.assertEquals(unique, updated.withTypingFrameMillis(50).buttonBindings().binding(0));
+        Assertions.assertThrows(IllegalArgumentException.class, () -> original.withButtonBinding(4, unique));
         Assertions.assertThrows(NullPointerException.class, () -> original.withButtonBinding(0, null));
+        Assertions.assertThrows(IllegalArgumentException.class, () -> original.withButtonBinding(
+                0,
+                new ReadingButtonBinding(ReadingId.THREE_CARD, DeckKind.MAJOR_ARCANA)
+        ));
     }
 
     @Test
@@ -119,7 +172,7 @@ class ApplicationSettingsTest {
         ApplicationSettings original = ApplicationSettings.defaults().withUserName("  Анна  ");
         ApplicationSettings updated = original
             .withTypingFrameMillis(70)
-            .withButtonBinding(1, new ReadingButtonBinding(ReadingId.THREE_CARD, DeckKind.MAJOR_ARCANA));
+            .withButtonBinding(1, new ReadingButtonBinding(ReadingId.YES_NO, DeckKind.MAJOR_ARCANA));
 
         Assertions.assertEquals(Optional.of("Анна"), updated.userName());
         Assertions.assertEquals(70, updated.typingFrameMillis());

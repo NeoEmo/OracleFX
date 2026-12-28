@@ -186,7 +186,8 @@ public class TarotController implements AppMenuActions, SettingsWindowActions, R
                 messages,
                 oracleTextService,
                 historyService,
-                dependencies.initialTypingFrameMillis(applicationSettings)
+                dependencies.initialTypingFrameMillis(applicationSettings),
+                applicationSettings.activeDeck()
         );
         readingFlow.setOracleSpeechEnabled(soundSettings.oracleSpeechEnabled());
         if (oracle != null) {
@@ -911,6 +912,16 @@ public class TarotController implements AppMenuActions, SettingsWindowActions, R
                 dependencies.tarotService().remainingCardCount(activeDeck),
                 dependencies.tarotService().totalCardCount(activeDeck)
         ));
+    }
+
+    @Override
+    public void onActiveDeckChanged(DeckKind activeDeck) {
+        Objects.requireNonNull(activeDeck, "activeDeck");
+        if (activeDeck != applicationSettings.activeDeck()) {
+            applicationSettings = applicationSettings.withActiveDeck(activeDeck);
+            dependencies.applicationPreferences().save(applicationSettings);
+        }
+        refreshDeckCounter(activeDeck);
     }
 
     private void refreshDeckCounter() {

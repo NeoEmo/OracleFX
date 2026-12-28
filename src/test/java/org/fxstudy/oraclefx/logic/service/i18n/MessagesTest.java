@@ -249,6 +249,26 @@ class MessagesTest {
     }
 
     @Test
+    void exposesLocalizedReadingSlotConflictMessages() {
+        Messages russian = new Messages(InterfaceLanguage.RU);
+        Messages english = new Messages(InterfaceLanguage.EN);
+
+        Assertions.assertEquals("Полная колода (занято)", russian.readingSlotOccupiedOption("Полная колода"));
+        Assertions.assertEquals("Full deck (occupied)", english.readingSlotOccupiedOption("Full deck"));
+        Assertions.assertEquals("Три карты (нет свободной колоды)", russian.readingSlotNoFreeDeckOption("Три карты"));
+        Assertions.assertEquals("Three Cards (no free deck)", english.readingSlotNoFreeDeckOption("Three Cards"));
+        Assertions.assertFalse(russian.readingSlotOccupiedHint().isBlank());
+        Assertions.assertFalse(english.readingSlotOccupiedHint().isBlank());
+        Assertions.assertNotEquals(russian.readingSlotOccupiedHint(), english.readingSlotOccupiedHint());
+        Assertions.assertFalse(russian.readingSlotNoFreeDeckHint().isBlank());
+        Assertions.assertFalse(english.readingSlotNoFreeDeckHint().isBlank());
+        Assertions.assertNotEquals(russian.readingSlotNoFreeDeckHint(), english.readingSlotNoFreeDeckHint());
+        Assertions.assertFalse(russian.readingSlotIncompatiblePairHint().isBlank());
+        Assertions.assertFalse(english.readingSlotIncompatiblePairHint().isBlank());
+        Assertions.assertNotEquals(russian.readingSlotIncompatiblePairHint(), english.readingSlotIncompatiblePairHint());
+    }
+
+    @Test
     void exposesLocalizedMusicThemeNames() {
         Messages russian = new Messages(InterfaceLanguage.RU);
         Messages english = new Messages(InterfaceLanguage.EN);
@@ -539,6 +559,24 @@ class MessagesTest {
             Assertions.assertFalse(messages.majorArcanaThreeLabel().isBlank(), "majorArcanaThreeLabel: " + language);
             Assertions.assertFalse(messages.resetDeckLabel().isBlank(), "resetDeckLabel: " + language);
             Assertions.assertFalse(messages.readingButtonsLabel().isBlank(), "readingButtonsLabel: " + language);
+            Assertions.assertFalse(
+                    messages.readingSlotOccupiedOption("X").isBlank(),
+                    "readingSlotOccupiedOption: " + language
+            );
+            Assertions.assertFalse(
+                    messages.readingSlotNoFreeDeckOption("X").isBlank(),
+                    "readingSlotNoFreeDeckOption: " + language
+            );
+            Assertions.assertFalse(messages.readingSlotOccupiedHint().isBlank(), "readingSlotOccupiedHint: "
+                    + language);
+            Assertions.assertFalse(
+                    messages.readingSlotNoFreeDeckHint().isBlank(),
+                    "readingSlotNoFreeDeckHint: " + language
+            );
+            Assertions.assertFalse(
+                    messages.readingSlotIncompatiblePairHint().isBlank(),
+                    "readingSlotIncompatiblePairHint: " + language
+            );
             for (ReadingId readingId : ReadingId.values()) {
                 Assertions.assertFalse(
                         messages.readingName(readingId).isBlank(),
