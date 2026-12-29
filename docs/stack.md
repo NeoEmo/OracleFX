@@ -277,7 +277,9 @@ SFX, курсоров и PNG-карт, а также имя bundle сообще�
   `TarotApplication.createDependencies` передаёт этот экземпляр в
   `TarotControllerDependencies`/`TarotService` без второго экземпляра;
   `Launcher`/`TarotApplication` инициализируют `AppLog`, ставят обработчики
-  необработанных исключений и логируют старт, этапы загрузки и завершение.
+  необработанных исключений через общий `UncaughtExceptionHandlers` (redacted
+  ERROR в лог и stacktrace в stderr) и логируют старт, этапы загрузки и
+  завершение.
 - `org.fxstudy.oraclefx.engine` — фундамент движка рисования в одном
   Maven-модуле (без отдельных Maven-модулей и новых зависимостей):
   `engine.pipe` (генерация ассетов, не рантайм), `engine.scene` (рантайм-слой
@@ -426,11 +428,12 @@ SFX, курсоров и PNG-карт, а также имя bundle сообще�
   пакетов.
 - `org.fxstudy.oraclefx.logic.service.logging` — локальное логирование:
   потокобезопасный `LoggingService` (файл `logs/oraclefx.log` в папке данных,
-  UTF-8, `ISO-8601 timestamp LEVEL [component] message`, stacktrace для
-  WARN/ERROR, redacted-варианты для пользовательских операций, ротация
-  5 МБ × 3, override `oraclefx.log.file`, внедряемые часы/путь, безопасный
-  отказ файла с однократным сообщением в stderr) и статический фасад `AppLog`
-  с компонентами `app`/`startup`/`settings`/`reading`/`history`/`export`/
+  UTF-8, `ISO-8601 timestamp LEVEL [component] message`, внутренний
+  `LogLevel` для имени/выравнивания уровня и наличия stacktrace,
+  redacted-варианты для пользовательских операций, ротация 5 МБ × 3,
+  override `oraclefx.log.file`, внедряемые часы/путь, безопасный отказ файла
+  с однократным сообщением в stderr) и статический фасад `AppLog` с
+  компонентами `app`/`startup`/`settings`/`reading`/`history`/`export`/
   `content`/`uncaught`. Подробности и матрица событий — в
   [docs/logging.md](logging.md).
 - `org.fxstudy.oraclefx.logic.service.history` — история последних 100
@@ -695,8 +698,21 @@ SFX, курсоров и PNG-карт, а также имя bundle сообще�
   кадров первым аргументом, exit code и мост к `PngWriter`). Пакет входит в
   модуль `org.fxstudy.oraclefx`, но не экспортируется другим модулям,
   исключён из JaCoCo/Sonar coverage и не требует `java.desktop`.
+- `org.fxstudy.oraclefx.utils.smoke` — общие помощники smoke-прогонов:
+  `SmokeIsolation` (изолированные `Preferences` с обёртками настроек,
+  временный каталог данных с `history.json`/`content.mv.db`, подмена
+  `oraclefx.history.file`/`oraclefx.content.file`/`oraclefx.log.file`,
+  установка и восстановление `LoggingService`, записывающие подмены
+  звука/музыки/ссылок и запросов выхода, очистка и удаление узла
+  `Preferences`), `SmokeLogLocation` (лог внутри удаляемого каталога данных
+  или в каталоге результатов), `SmokeFxRuntime` (подъём JavaFX, загрузка
+  production-FXML, стили и курсоры, показ окна и отчёт об ошибке запуска) и
+  `SmokeFxSession` (окно/сцена/контроллер). Используются одновременно
+  `UiSmokeContext`/`UiSmokeRunner` и
+  `FullSmokeContext`/`FullSmokeRunner`.
 - `org.fxstudy.oraclefx.utils.uismoke` — harness UI-smoke: `UiSmokeRunner`
-  (оркестратор), `UiSmokeContext` (изолированные `Preferences`, recorder'ы
+  (оркестратор, запускает сцену через `SmokeFxRuntime`), `UiSmokeContext`
+  (общая изоляция `SmokeIsolation`: `Preferences`, recorder'ы
   звука/музыки/ссылок/буфера обмена/диалога экспорта, временные `history.json`,
   `content.mv.db` и `oraclefx.log` через
   `oraclefx.history.file`/`oraclefx.content.file`/`oraclefx.log.file`, единый
@@ -715,14 +731,17 @@ SFX, курсоров и PNG-карт, а также имя bundle сообще�
   ambient-событий открытым окном ввода имени (`InteractionScenario`).
 - `org.fxstudy.oraclefx.utils.fullsmoke` — отдельный полный сквозной прогон
   `make full-smoke` (не входит в `mvn verify`/`ui-smoke`/CI): `FullSmokeRunner`
-  (точка входа и CLI-каталог по умолчанию `target/full-smoke`),
-  `FullSmokeContext` (изолированные `Preferences`, `data-*` с историей,
-  H2-контентом и экспортом, лог `target/full-smoke/oraclefx.log`, recorder'ы),
-  `FullApplicationScenario` (полный пользовательский цикл),
-  `FullSmokeEvidence` и `FullSmokeLogValidator` (проверка INFO старта/настроек/
-  завершения, отсутствия WARN/ERROR/stacktrace и приватных данных). Актуальный
-  лог прикладывается к PR (не коммитится); правило зафиксировано в `AGENTS.md`
-  и [docs/ui-smoke.md](ui-smoke.md).
+  (точка входа, CLI-каталог по умолчанию `target/full-smoke` и общая
+  FX-сцена через `SmokeFxRuntime`), `FullSmokeContext` (общая изоляция
+  `SmokeIsolation` с `data-*` для истории, H2-контента и экспорта, логом
+  `target/full-smoke/oraclefx.log`, recorder'ами и ссылками на окно/сцену/
+  контроллер), `FullApplicationScenario` (полный пользовательский цикл),
+  `FullSmokeEvidence`, `FullSmokeForbiddenFragment` (метка и значение
+  запрещённого к логу фрагмента) и `FullSmokeLogValidator` (грамматическая
+  проверка INFO старта/настроек/завершения по production-компонентам и
+  перечислениям, отсутствия WARN/ERROR/stacktrace и приватных данных).
+  Актуальный лог прикладывается к PR (не коммитится); правило зафиксировано в
+  `AGENTS.md` и [docs/ui-smoke.md](ui-smoke.md).
 - `src/test/java` зеркалирует пакеты production-кода: модели и сервисы
   (`content`: `ReadingRegistryTest`, `YesNoContentTest` (включая проверку
   содержательной различности вариантов после префикса), `YesNoComposerTest`
@@ -756,8 +775,10 @@ SFX, курсоров и PNG-карт, а также имя bundle сообще�
   колоды, сохранение при старте гадания/вопросе, поведение при сбросе),
   `ReadingFlowCoordinatorLoggingTest` (ошибка старта гадания redacted со
   stacktrace, успешные операции без INFO);
-  `launcher`: конвейер запуска, сплэш, режим окна и `StartupPreparationTest`
-  (единственный прогретый H2-репозиторий переиспользуется `TarotService`);
+  `launcher`: конвейер запуска, сплэш, режим окна, `StartupPreparationTest`
+  (единственный прогретый H2-репозиторий переиспользуется `TarotService`),
+  `TarotApplicationLoggingTest` (redacted-ошибка старта со stacktrace) и
+  `UncaughtExceptionHandlersTest` (redacted-лог и stacktrace в stderr);
   `engine.pipe`: `AssetPipelineCliTest` — CLI, размеры и побайтная повторяемость
   курсоров, превью и mockup-карт, совпадение курсоров с committed-ресурсами по
   декодированным пикселям с допуском, `CursorImageComparatorTest` — границы
@@ -768,8 +789,9 @@ SFX, курсоров и PNG-карт, а также имя bundle сообще�
   запрещённых зависимостей и ошибки валидатора; `utils.uismoke`: структура
   harness/сценариев, `UiSmokeHarnessTest` (изоляция истории и контента);
   `utils.fullsmoke`: `FullSmokeLogValidatorTest`
-  (отсутствие лога/событий, WARN/ERROR/stacktrace, запрещённые данные) и
-  `FullSmokeContextTest` (изоляция `Preferences`, файлов и лога). FX-сценарии,
+  (отсутствие лога/событий, грамматика значений настроек, WARN/ERROR/
+  stacktrace, запрещённые данные) и `FullSmokeContextTest` (изоляция
+  `Preferences`, файлов и лога). FX-сценарии,
   не выразимые модульными тестами,
   проверяются `UiSmoke` (окно имени, привязки кнопок с занятыми парами и
   автоподбором, откат legacy-дубликатов, сохранение активной колоды между

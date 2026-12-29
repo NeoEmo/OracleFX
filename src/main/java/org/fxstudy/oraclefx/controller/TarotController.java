@@ -893,56 +893,78 @@ public class TarotController implements AppMenuActions, SettingsWindowActions, R
     }
 
     private static void logSoundSettingsChanges(SoundSettings previousSettings, SoundSettings updatedSettings) {
-        if (previousSettings.musicVolumePercent() != updatedSettings.musicVolumePercent()) {
-            logSetting("sound.musicVolumePercent", updatedSettings.musicVolumePercent());
-        }
-        if (previousSettings.sfxVolumePercent() != updatedSettings.sfxVolumePercent()) {
-            logSetting("sound.sfxVolumePercent", updatedSettings.sfxVolumePercent());
-        }
-        if (previousSettings.muted() != updatedSettings.muted()) {
-            logSetting("sound.muted", updatedSettings.muted());
-        }
-        if (previousSettings.musicTheme() != updatedSettings.musicTheme()) {
-            logSetting("sound.musicTheme", updatedSettings.musicTheme().name());
-        }
-        if (previousSettings.oracleSpeechEnabled() != updatedSettings.oracleSpeechEnabled()) {
-            logSetting("sound.oracleSpeechEnabled", updatedSettings.oracleSpeechEnabled());
-        }
+        logIfChanged(
+                "sound.musicVolumePercent",
+                previousSettings.musicVolumePercent(),
+                updatedSettings.musicVolumePercent()
+        );
+        logIfChanged("sound.sfxVolumePercent", previousSettings.sfxVolumePercent(), updatedSettings.sfxVolumePercent());
+        logIfChanged("sound.muted", previousSettings.muted(), updatedSettings.muted());
+        logIfChanged("sound.musicTheme", previousSettings.musicTheme().name(), updatedSettings.musicTheme().name());
+        logIfChanged(
+                "sound.oracleSpeechEnabled",
+                previousSettings.oracleSpeechEnabled(),
+                updatedSettings.oracleSpeechEnabled()
+        );
     }
 
     private static void logGraphicsSettingsChanges(GraphicsSettings previousSettings, GraphicsSettings updatedSettings) {
-        if (previousSettings.particlesEnabled() != updatedSettings.particlesEnabled()) {
-            logSetting("graphics.particlesEnabled", updatedSettings.particlesEnabled());
-        }
-        if (previousSettings.magicButtonsVisible() != updatedSettings.magicButtonsVisible()) {
-            logSetting("graphics.magicButtonsVisible", updatedSettings.magicButtonsVisible());
-        }
-        if (previousSettings.magicButtonsSizePercent() != updatedSettings.magicButtonsSizePercent()) {
-            logSetting("graphics.magicButtonsSizePercent", updatedSettings.magicButtonsSizePercent());
-        }
-        if (previousSettings.cardAnimationsEnabled() != updatedSettings.cardAnimationsEnabled()) {
-            logSetting("graphics.cardAnimationsEnabled", updatedSettings.cardAnimationsEnabled());
-        }
-        if (previousSettings.smoothScrollEnabled() != updatedSettings.smoothScrollEnabled()) {
-            logSetting("graphics.smoothScrollEnabled", updatedSettings.smoothScrollEnabled());
-        }
-        if (previousSettings.oracleAnimationsEnabled() != updatedSettings.oracleAnimationsEnabled()) {
-            logSetting("graphics.oracleAnimationsEnabled", updatedSettings.oracleAnimationsEnabled());
-        }
-        if (previousSettings.magicButtonFloatEnabled() != updatedSettings.magicButtonFloatEnabled()) {
-            logSetting("graphics.magicButtonFloatEnabled", updatedSettings.magicButtonFloatEnabled());
-        }
-        if (previousSettings.oracleVariant() != updatedSettings.oracleVariant()) {
-            logSetting("graphics.oracleVariant", updatedSettings.oracleVariant().name());
-        }
-        if (previousSettings.windowMode() != updatedSettings.windowMode()) {
-            logSetting("graphics.windowMode", updatedSettings.windowMode().name());
-        }
-        if (previousSettings.interactiveObjectsEnabled() != updatedSettings.interactiveObjectsEnabled()) {
-            logSetting("graphics.interactiveObjectsEnabled", updatedSettings.interactiveObjectsEnabled());
-        }
-        if (previousSettings.backgroundEventsEnabled() != updatedSettings.backgroundEventsEnabled()) {
-            logSetting("graphics.backgroundEventsEnabled", updatedSettings.backgroundEventsEnabled());
+        logIfChanged(
+                "graphics.particlesEnabled",
+                previousSettings.particlesEnabled(),
+                updatedSettings.particlesEnabled()
+        );
+        logIfChanged(
+                "graphics.magicButtonsVisible",
+                previousSettings.magicButtonsVisible(),
+                updatedSettings.magicButtonsVisible()
+        );
+        logIfChanged(
+                "graphics.magicButtonsSizePercent",
+                previousSettings.magicButtonsSizePercent(),
+                updatedSettings.magicButtonsSizePercent()
+        );
+        logIfChanged(
+                "graphics.cardAnimationsEnabled",
+                previousSettings.cardAnimationsEnabled(),
+                updatedSettings.cardAnimationsEnabled()
+        );
+        logIfChanged(
+                "graphics.smoothScrollEnabled",
+                previousSettings.smoothScrollEnabled(),
+                updatedSettings.smoothScrollEnabled()
+        );
+        logIfChanged(
+                "graphics.oracleAnimationsEnabled",
+                previousSettings.oracleAnimationsEnabled(),
+                updatedSettings.oracleAnimationsEnabled()
+        );
+        logIfChanged(
+                "graphics.magicButtonFloatEnabled",
+                previousSettings.magicButtonFloatEnabled(),
+                updatedSettings.magicButtonFloatEnabled()
+        );
+        logIfChanged(
+                "graphics.oracleVariant",
+                previousSettings.oracleVariant().name(),
+                updatedSettings.oracleVariant().name()
+        );
+        logIfChanged("graphics.windowMode", previousSettings.windowMode().name(), updatedSettings.windowMode().name());
+        logIfChanged(
+                "graphics.interactiveObjectsEnabled",
+                previousSettings.interactiveObjectsEnabled(),
+                updatedSettings.interactiveObjectsEnabled()
+        );
+        logIfChanged(
+                "graphics.backgroundEventsEnabled",
+                previousSettings.backgroundEventsEnabled(),
+                updatedSettings.backgroundEventsEnabled()
+        );
+    }
+
+    private static void logIfChanged(String settingName, Object previousValue, Object updatedValue) {
+        if (!Objects.equals(previousValue, updatedValue)) {
+            logSetting(settingName, updatedValue);
         }
     }
 

@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.function.BooleanSupplier;
 import java.util.stream.Collectors;
 import javafx.scene.control.TextArea;
 import org.fxstudy.oraclefx.logic.model.card.Card;
@@ -194,7 +195,7 @@ final class ReadingFlowCoordinator {
     }
 
     void launchReading(ReadingButtonBinding binding) {
-        try {
+        runReadingOperation("Не удалось начать гадание", () -> {
             Objects.requireNonNull(binding, "binding");
             ReadingDefinition definition = ReadingRegistry.standard().require(binding.readingId());
             DeckKind deckKind = binding.deckKind();
@@ -205,14 +206,11 @@ final class ReadingFlowCoordinator {
             actions.refreshDeckCounter(activeDeck);
             SpeechPart firstPrompt = selectFirstPrompt(binding.readingId(), definition.cardCount());
             presentSession(session, definition.cardCount(), firstPrompt);
-        } catch (RuntimeException exception) {
-            AppLog.errorRedacted(AppLog.COMPONENT_READING, "Не удалось начать гадание", exception);
-            throw exception;
-        }
+        });
     }
 
     void askQuestion(QuestionText question) {
-        try {
+        runReadingOperation("Не удалось принять вопрос", () -> {
             Objects.requireNonNull(question, "question");
             selectActiveDeck(DeckKind.FULL);
             actions.clearQuestionInput();
@@ -224,21 +222,15 @@ final class ReadingFlowCoordinator {
             currentSession = session;
             actions.refreshDeckCounter(activeDeck);
             presentSession(session, SpreadSize.ONE.count(), pickSpeechPart(SpeechKind.DRAW_PROMPT, null));
-        } catch (RuntimeException exception) {
-            AppLog.errorRedacted(AppLog.COMPONENT_READING, "Не удалось принять вопрос", exception);
-            throw exception;
-        }
+        });
     }
 
     void resetDeck() {
-        try {
+        runReadingOperation("Не удалось сбросить колоду", () -> {
             clearInteractionForReset();
             tarotService.resetDecks();
             finishResetToWelcome();
-        } catch (RuntimeException exception) {
-            AppLog.errorRedacted(AppLog.COMPONENT_READING, "Не удалось сбросить колоду", exception);
-            throw exception;
-        }
+        });
     }
 
     /**
@@ -282,17 +274,14 @@ final class ReadingFlowCoordinator {
      * приветствие Оракула и сохраняет активную колоду и израсходованные карты.
      */
     public boolean cancelActiveReading() {
-        try {
+        return runReadingOperation("Не удалось отменить гадание", () -> {
             if (!hasActiveReading()) {
                 return false;
             }
             clearInteractionForReset();
             finishResetToWelcome();
             return true;
-        } catch (RuntimeException exception) {
-            AppLog.errorRedacted(AppLog.COMPONENT_READING, "Не удалось отменить гадание", exception);
-            throw exception;
-        }
+        });
     }
 
     private void clearInteractionForReset() {
@@ -607,7 +596,7 @@ final class ReadingFlowCoordinator {
     }
 
     private void completeReading(SpreadSession session) {
-        try {
+        runReadingOperation("Не удалось завершить гадание", () -> {
             Reading reading = session.complete();
             recordCompletedReading(session, reading);
             if (oracle != null) {
@@ -617,8 +606,23 @@ final class ReadingFlowCoordinator {
             startOracleSpeech(List.of(pickSpeechPart(SpeechKind.INTRO, null)));
             predictionTypewriter.type(reading.prediction(), null);
             actions.refreshReadingExportAvailability();
+        });
+    }
+
+    private static void runReadingOperation(String safeMessage, Runnable operation) {
+        try {
+            operation.run();
         } catch (RuntimeException exception) {
-            AppLog.errorRedacted(AppLog.COMPONENT_READING, "Не удалось завершить гадание", exception);
+            AppLog.errorRedacted(AppLog.COMPONENT_READING, safeMessage, exception);
+            throw exception;
+        }
+    }
+
+    private static boolean runReadingOperation(String safeMessage, BooleanSupplier operation) {
+        try {
+            return operation.getAsBoolean();
+        } catch (RuntimeException exception) {
+            AppLog.errorRedacted(AppLog.COMPONENT_READING, safeMessage, exception);
             throw exception;
         }
     }

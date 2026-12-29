@@ -3,22 +3,17 @@ package org.fxstudy.oraclefx.utils.fullsmoke;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Random;
-import java.util.concurrent.CountDownLatch;
-import java.util.concurrent.atomic.AtomicReference;
 import java.util.prefs.BackingStoreException;
 import javafx.application.Platform;
-import javafx.fxml.FXMLLoader;
-import javafx.scene.Parent;
-import javafx.scene.Scene;
 import javafx.stage.Stage;
 import org.fxstudy.oraclefx.controller.TarotController;
 import org.fxstudy.oraclefx.controller.TarotControllerDependencies;
 import org.fxstudy.oraclefx.launcher.TarotApplication;
 import org.fxstudy.oraclefx.logic.service.game.TarotService;
 import org.fxstudy.oraclefx.logic.service.i18n.InterfaceLanguage;
+import org.fxstudy.oraclefx.logic.service.logging.LoggingService;
 import org.fxstudy.oraclefx.logic.service.settings.ApplicationSettings;
-import org.fxstudy.oraclefx.resources.ResourcePaths;
-import org.fxstudy.oraclefx.ui.internal.AppCursors;
+import org.fxstudy.oraclefx.utils.smoke.SmokeFxRuntime;
 import org.fxstudy.oraclefx.utils.uismoke.FxDriver;
 import org.fxstudy.oraclefx.utils.uismoke.scenarios.ScenarioSupport;
 
@@ -42,20 +37,19 @@ public final class FullSmokeRunner {
         Files.createDirectories(outputDirectory);
         deleteStaleLogFiles(outputDirectory);
         Thread.setDefaultUncaughtExceptionHandler((thread, uncaughtError) -> FxDriver.recordUncaughtError(uncaughtError));
-        AtomicReference<Exception> startupFailure = new AtomicReference<>();
         FullSmokeContext context = FullSmokeContext.open(outputDirectory);
         FullSmokeEvidence evidence = new FullSmokeEvidence();
         context
             .applicationPreferences()
             .save(ApplicationSettings.defaults().withTypingFrameMillis(ApplicationSettings.MIN_TYPING_FRAME_MILLIS));
         TarotApplication.logApplicationStart(context.languagePreferences().load());
-        CountDownLatch startupCompleted = new CountDownLatch(1);
+        SmokeFxRuntime fxRuntime = new SmokeFxRuntime(FxDriver::recordUncaughtError);
         Exception scenarioFailure = null;
         try {
-            startFxRuntime(context, startupFailure, startupCompleted);
-            startupCompleted.await();
-            if (startupFailure.get() != null) {
-                throw new IllegalStateException("Не удалось открыть сцену полного прогона", startupFailure.get());
+            startFxRuntime(context, fxRuntime);
+            fxRuntime.awaitStartup();
+            if (fxRuntime.startupFailure() != null) {
+                throw new IllegalStateException("Не удалось открыть сцену полного прогона", fxRuntime.startupFailure());
             }
             try {
                 FullApplicationScenario.run(context, evidence);
@@ -64,9 +58,6 @@ public final class FullSmokeRunner {
                 TarotApplication.logApplicationFinished();
             } catch (Exception exception) {
                 scenarioFailure = exception;
-            }
-            if (scenarioFailure == null && startupFailure.get() != null) {
-                scenarioFailure = startupFailure.get();
             }
             if (scenarioFailure == null && FxDriver.uncaughtError() != null) {
                 scenarioFailure = new IllegalStateException("Необработанное исключение FX", FxDriver.uncaughtError());
@@ -80,15 +71,12 @@ public final class FullSmokeRunner {
                 }
             }
             try {
-                context.removeIsolatedPreferences();
+                context.close();
             } catch (BackingStoreException exception) {
                 if (scenarioFailure == null) {
                     scenarioFailure = exception;
                 }
             }
-            context.restoreLogging();
-            context.restoreDataFileProperties();
-            context.cleanupIsolatedData();
         }
         if (scenarioFailure == null) {
             try {
@@ -109,25 +97,19 @@ public final class FullSmokeRunner {
 
     private static void deleteStaleLogFiles(Path outputDirectory) throws Exception {
         Files.deleteIfExists(outputDirectory.resolve("oraclefx.log"));
-        for (int archiveIndex = 1; archiveIndex <= 3; archiveIndex++) {
+        for (int archiveIndex = 1; archiveIndex <= LoggingService.MAX_ARCHIVES; archiveIndex++) {
             Files.deleteIfExists(outputDirectory.resolve("oraclefx.log." + archiveIndex));
         }
     }
 
-    private static void startFxRuntime(
-            FullSmokeContext context,
-            AtomicReference<Exception> failure,
-            CountDownLatch startupCompleted
-    ) {
-        Platform.startup(() -> {
-            Platform.setImplicitExit(false);
-            Thread
-                .currentThread()
-                .setUncaughtExceptionHandler((thread, uncaughtError) -> FxDriver.recordUncaughtError(uncaughtError));
-            try {
-                FXMLLoader loader = new FXMLLoader(FullSmokeRunner.class.getResource(ResourcePaths.FXML_VIEW));
-                loader.setControllerFactory(controllerType -> {
-                    if (controllerType == TarotController.class) {
+    private static void startFxRuntime(FullSmokeContext context, SmokeFxRuntime fxRuntime) {
+        fxRuntime.start(
+                "OracleFX full smoke",
+                INITIAL_WIDTH,
+                INITIAL_HEIGHT,
+                TarotApplication.MIN_WIDTH,
+                TarotApplication.MIN_HEIGHT,
+                    () -> {
                         TarotService tarotService = new TarotService(
                                 new Random(FullSmokeContext.RANDOM_SEED),
                                 InterfaceLanguage.RU,
@@ -152,32 +134,13 @@ public final class FullSmokeRunner {
                                 context.clock()
                         );
                         return new TarotController(dependencies);
+                    },
+                    session -> {
+                        context.stageReference().set(session.stage());
+                        context.sceneReference().set(session.scene());
+                        context.controllerReference().set(session.controller());
                     }
-                    throw new IllegalStateException("Неожиданный контроллер FXML: " + controllerType.getName());
-                });
-                Parent root = loader.load();
-                TarotController controller = loader.getController();
-                Scene scene = new Scene(root, INITIAL_WIDTH, INITIAL_HEIGHT);
-                scene.getStylesheets().add(FullSmokeRunner.class
-                    .getResource(ResourcePaths.STYLES_CSS)
-                    .toExternalForm());
-                scene.getStylesheets().add(FullSmokeRunner.class.getResource(ResourcePaths.THEME_CSS).toExternalForm());
-                AppCursors.applyDefaultCursor(scene);
-                Stage stage = new Stage();
-                stage.setTitle("OracleFX full smoke");
-                stage.setMinWidth(TarotApplication.MIN_WIDTH);
-                stage.setMinHeight(TarotApplication.MIN_HEIGHT);
-                stage.setScene(scene);
-                stage.show();
-                context.stageReference().set(stage);
-                context.sceneReference().set(scene);
-                context.controllerReference().set(controller);
-            } catch (Exception exception) {
-                failure.set(exception);
-            } finally {
-                startupCompleted.countDown();
-            }
-        });
+        );
     }
 
     private static void closeStage(FullSmokeContext context) throws Exception {

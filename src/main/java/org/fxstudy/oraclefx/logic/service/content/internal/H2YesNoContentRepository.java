@@ -115,7 +115,7 @@ public final class H2YesNoContentRepository implements YesNoContentRepository {
             cachedContent.clear();
             cachedContent.putAll(loaded);
         } catch (SQLException | IOException exception) {
-            AppLog.error(
+            AppLog.errorRedacted(
                     AppLog.COMPONENT_CONTENT,
                     "Не удалось инициализировать H2-базу контента «Да или Нет», используется сид",
                     exception

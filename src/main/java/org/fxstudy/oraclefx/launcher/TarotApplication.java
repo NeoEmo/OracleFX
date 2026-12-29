@@ -41,7 +41,8 @@ public class TarotApplication extends Application {
     @Override
     public void start(Stage stage) throws IOException {
         AppLog.initialize();
-        installUncaughtExceptionHandlers();
+        UncaughtExceptionHandlers.installDefault();
+        UncaughtExceptionHandlers.installCurrentThread();
         logApplicationStart();
         long startedAtNanos = System.nanoTime();
         StartupSplashPolicy splashPolicy = new StartupSplashPolicy(startedAtNanos);
@@ -296,25 +297,13 @@ public class TarotApplication extends Application {
         }
     }
 
-    private static void installUncaughtExceptionHandlers() {
-        Thread.setDefaultUncaughtExceptionHandler(TarotApplication::reportUncaughtException);
-        Thread.currentThread().setUncaughtExceptionHandler(TarotApplication::reportUncaughtException);
-    }
-
-    private static void reportUncaughtException(Thread thread, Throwable error) {
-        AppLog.logUncaught(thread, error);
-        if (error != null) {
-            error.printStackTrace(System.err);
-        }
-    }
-
-    private static void logStartupFailure(StartupStage stage, Throwable error) {
+    static void logStartupFailure(StartupStage stage, Throwable error) {
         String scope = stage == null ? "startup" : "startup stage " + stage;
         String message = stage == null ? "Application startup failed" : "Startup stage " + stage + " failed";
         if (error == null) {
             AppLog.error(AppLog.COMPONENT_STARTUP, message);
         } else {
-            AppLog.error(AppLog.COMPONENT_STARTUP, message, error);
+            AppLog.errorRedacted(AppLog.COMPONENT_STARTUP, message, error);
         }
         System.err.println("OracleFX " + scope + " failed: " + error);
         if (error != null) {

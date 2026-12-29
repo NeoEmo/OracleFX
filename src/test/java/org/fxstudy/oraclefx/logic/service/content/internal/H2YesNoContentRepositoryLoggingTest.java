@@ -38,6 +38,11 @@ class H2YesNoContentRepositoryLoggingTest {
             Assertions.assertTrue(logContent.contains("ERROR [content]"));
             Assertions.assertTrue(logContent.contains("at "), "fallback H2 пишется со stacktrace");
             Assertions.assertTrue(logContent.contains("H2"));
+            Assertions.assertTrue(logContent.contains("java.nio.file."));
+            Assertions.assertFalse(
+                    logContent.contains(blockedParent.getFileName().toString()),
+                    "redacted fallback не должен раскрывать путь/сообщение исключения"
+            );
             Assertions.assertFalse(
                     logContent.contains("[content]") && logContent.contains("INFO  [content]"),
                     "обычная инициализация H2 не должна писать INFO"

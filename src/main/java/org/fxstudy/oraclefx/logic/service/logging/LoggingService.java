@@ -18,6 +18,7 @@ import java.util.Locale;
 import java.util.Objects;
 import java.util.Set;
 import java.util.function.Consumer;
+import java.util.function.Function;
 import org.fxstudy.oraclefx.logic.service.storage.ApplicationDataDirectory;
 
 /**
@@ -34,10 +35,6 @@ public final class LoggingService implements AutoCloseable {
     public static final String LOG_FILE_NAME = "logs/oraclefx.log";
     public static final long MAX_FILE_BYTES = 5L * 1024L * 1024L;
     public static final int MAX_ARCHIVES = 3;
-    private static final String INFO_LEVEL = "INFO";
-    private static final String WARN_LEVEL = "WARN";
-    private static final String ERROR_LEVEL = "ERROR";
-    private static final int LEVEL_COLUMN_WIDTH = 5;
     private static final DateTimeFormatter TIMESTAMP_FORMATTER =
             DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss.SSSxxx", Locale.ROOT);
     private final Path logFile;
@@ -81,35 +78,31 @@ public final class LoggingService implements AutoCloseable {
     }
 
     public void info(String component, String message) {
-        writeRecord(INFO_LEVEL, component, message, null, false);
+        writeRecord(LogLevel.INFO, component, message);
     }
 
     public void warn(String component, String message) {
-        writeRecord(WARN_LEVEL, component, message, null, false);
+        writeRecord(LogLevel.WARN, component, message);
     }
 
     public void warn(String component, String message, Throwable error) {
-        Objects.requireNonNull(error, "error");
-        writeRecord(WARN_LEVEL, component, message, error, false);
+        writeRecord(LogLevel.WARN, component, message, error);
     }
 
     public void warnRedacted(String component, String message, Throwable error) {
-        Objects.requireNonNull(error, "error");
-        writeRecord(WARN_LEVEL, component, message, error, true);
+        writeRedactedRecord(LogLevel.WARN, component, message, error);
     }
 
     public void error(String component, String message) {
-        writeRecord(ERROR_LEVEL, component, message, null, false);
+        writeRecord(LogLevel.ERROR, component, message);
     }
 
     public void error(String component, String message, Throwable error) {
-        Objects.requireNonNull(error, "error");
-        writeRecord(ERROR_LEVEL, component, message, error, false);
+        writeRecord(LogLevel.ERROR, component, message, error);
     }
 
     public void errorRedacted(String component, String message, Throwable error) {
-        Objects.requireNonNull(error, "error");
-        writeRecord(ERROR_LEVEL, component, message, error, true);
+        writeRedactedRecord(LogLevel.ERROR, component, message, error);
     }
 
     @Override
@@ -120,10 +113,30 @@ public final class LoggingService implements AutoCloseable {
         }
     }
 
-    private void writeRecord(String level, String component, String message, Throwable error, boolean redactCause) {
+    private void writeRecord(LogLevel level, String component, String message) {
+        writeRecord(level, component, message, null, LoggingService::renderFullStacktrace);
+    }
+
+    private void writeRecord(LogLevel level, String component, String message, Throwable error) {
+        Objects.requireNonNull(error, "error");
+        writeRecord(level, component, message, error, LoggingService::renderFullStacktrace);
+    }
+
+    private void writeRedactedRecord(LogLevel level, String component, String message, Throwable error) {
+        Objects.requireNonNull(error, "error");
+        writeRecord(level, component, message, error, LoggingService::renderRedactedStacktrace);
+    }
+
+    private void writeRecord(
+            LogLevel level,
+            String component,
+            String message,
+            Throwable error,
+            Function<Throwable, String> stacktraceRenderer
+    ) {
         Objects.requireNonNull(component, "component");
         Objects.requireNonNull(message, "message");
-        String record = formatRecord(level, component, message, error, redactCause);
+        String record = formatRecord(level, component, message, error, stacktraceRenderer);
         byte[] recordBytes = record.getBytes(StandardCharsets.UTF_8);
         synchronized (lock) {
             if (!enabled) {
@@ -142,22 +155,27 @@ public final class LoggingService implements AutoCloseable {
         }
     }
 
-    private String formatRecord(String level, String component, String message, Throwable error, boolean redactCause) {
+    private String formatRecord(
+            LogLevel level,
+            String component,
+            String message,
+            Throwable error,
+            Function<Throwable, String> stacktraceRenderer
+    ) {
         String timestamp = OffsetDateTime.now(clock).format(TIMESTAMP_FORMATTER);
-        String paddedLevel = level + " ".repeat(Math.max(0, LEVEL_COLUMN_WIDTH - level.length()));
         StringBuilder record = new StringBuilder();
         record
             .append(timestamp)
             .append(' ')
-            .append(paddedLevel)
+            .append(level.paddedName())
             .append(" [")
             .append(component)
             .append("] ")
             .append(message)
             .append('\n');
-        if (WARN_LEVEL.equals(level) || ERROR_LEVEL.equals(level)) {
+        if (level.includesStacktrace()) {
             Throwable traceSource = error != null ? error : new Throwable(message);
-            String trace = redactCause ? renderRedactedStacktrace(traceSource) : renderFullStacktrace(traceSource);
+            String trace = stacktraceRenderer.apply(traceSource);
             record.append(trace);
             if (!trace.endsWith("\n")) {
                 record.append('\n');

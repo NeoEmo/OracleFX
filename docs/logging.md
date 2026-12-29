@@ -100,17 +100,23 @@ stderr один раз выводится `OracleFX logging disabled: ...`, ос
   default-потоков. В `TarotApplication.start` логируются версия/язык/ОС/Java,
   прогресс этапов через `StartupPipeline.Listener`, а `stop` фиксирует
   завершение приложения.
-- UI-smoke изолирует лог: `UiSmokeContext` направляет `oraclefx.log.file` во
-  временный `oraclefx.log` рядом с изолированной историей, устанавливает
-  отдельный `LoggingService` через `AppLog.install`, а после прогона
-  восстанавливает свойство и предыдущий сервис и закрывает временный лог.
+- UI-smoke изолирует лог: общий помощник `SmokeIsolation` (используется и
+  `UiSmokeContext`) направляет `oraclefx.log.file` во временный
+  `oraclefx.log` рядом с изолированной историей, устанавливает отдельный
+  `LoggingService` через `AppLog.install`, а после прогона восстанавливает
+  свойство и предыдущий сервис и закрывает временный лог.
 - Полный сквозной прогон `make full-smoke` пишет лог в
   `target/full-smoke/oraclefx.log` через `oraclefx.log.file` (изолированный
-  `FullSmokeContext`, узел `Preferences` и временные данные удаляются после
-  прогона, а лог остаётся). Сценарий вызывает production-методы жизненного
-  цикла `TarotApplication.logApplicationStart`/`logApplicationFinished`;
-  `FullSmokeLogValidator` проверяет наличие INFO старта, изменений настроек и
-  завершения, отсутствие WARN/ERROR/stacktrace и запрещённых данных (имя
-  пользователя, вопрос, предсказания, карты, буфер обмена). Актуальный лог
-  прикладывается в описание или комментарий каждого PR; файл лога в
-  репозиторий не коммитится.
+  `FullSmokeContext` на общем `SmokeIsolation`, узел `Preferences` и временные
+  данные удаляются после прогона, а лог остаётся). Сценарий вызывает
+  production-методы жизненного цикла
+  `TarotApplication.logApplicationStart`/`logApplicationFinished`;
+  `FullSmokeLogValidator` проверяет по грамматике production-сообщений
+  наличие INFO старта, изменений настроек и завершения, отсутствие
+  WARN/ERROR/stacktrace и запрещённых данных (имя пользователя, вопрос,
+  предсказания, карты, буфер обмена). Полный конвейер этапов
+  `StartupPipeline`/`TarotApplication.start` в full-smoke не запускается (сцена
+  поднимается harness'ом с изолированными зависимостями), поэтому
+  `[startup]`-строки этапов проверяются модульными тестами, а не артефактом
+  full-smoke. Актуальный лог прикладывается в описание или комментарий
+  каждого PR; файл лога в репозиторий не коммитится.

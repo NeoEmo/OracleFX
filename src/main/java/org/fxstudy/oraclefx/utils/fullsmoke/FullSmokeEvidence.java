@@ -11,7 +11,7 @@ import java.util.Set;
  * проверить их отсутствие в логе.
  */
 public final class FullSmokeEvidence {
-    private static final int MIN_PREDICTION_FRAGMENT_LENGTH = 16;
+    private static final int MIN_TEXT_FRAGMENT_LENGTH = 16;
     private static final int MAX_FRAGMENT_LENGTH = 48;
     private final List<FullSmokeForbiddenFragment> forbiddenFragments = new ArrayList<>();
     private final Set<String> recordedValues = new LinkedHashSet<>();
@@ -48,7 +48,7 @@ public final class FullSmokeEvidence {
         add(fullLabel, text.strip());
         for (String line : text.split("\\R")) {
             String trimmed = line.strip();
-            if (trimmed.length() < MIN_PREDICTION_FRAGMENT_LENGTH) {
+            if (trimmed.length() < MIN_TEXT_FRAGMENT_LENGTH) {
                 continue;
             }
             add(fragmentLabel, trimmed.substring(0, Math.min(MAX_FRAGMENT_LENGTH, trimmed.length())));
