@@ -1,5 +1,34 @@
 # Changelog
 
+## [0.16.0](https://github.com/NeoEmo/OracleFX/compare/v0.15.0...v0.16.0) (2026-12-29)
+
+
+### Features
+
+* derive deterministic yes/no variant from ordered triple ([#175](https://github.com/NeoEmo/OracleFX/issues/175)) ([8d70a7d](https://github.com/NeoEmo/OracleFX/commit/8d70a7d1cad20833a2f9af9bc25b7d135e713286))
+* **launcher:** expose production lifecycle logging entrypoints ([#177](https://github.com/NeoEmo/OracleFX/issues/177)) ([84ae73f](https://github.com/NeoEmo/OracleFX/commit/84ae73f9ec4e7e72056c22e26d626167e30f7a82))
+* **logging:** add local file logging service ([#174](https://github.com/NeoEmo/OracleFX/issues/174)) ([0afce95](https://github.com/NeoEmo/OracleFX/commit/0afce950fdc03aac5cf0a062c284991ed7a968cc))
+* **logging:** wire local logging into lifecycle and events ([#174](https://github.com/NeoEmo/OracleFX/issues/174)) ([693e5c4](https://github.com/NeoEmo/OracleFX/commit/693e5c43eb80fcd3ff02fb5b2dca66079c72130e))
+* **smoke:** add FullApplicationScenario and full-smoke target ([#177](https://github.com/NeoEmo/OracleFX/issues/177)) ([710dceb](https://github.com/NeoEmo/OracleFX/commit/710dceb2ba98e190044635eade49122676db3670))
+* stage 14 — local logging, [#158](https://github.com/NeoEmo/OracleFX/issues/158) remainder and full-smoke log ([a33d6a5](https://github.com/NeoEmo/OracleFX/commit/a33d6a5f6fca0305c3dbb4525a2c66ec3c3dc6a6))
+
+
+### Bug Fixes
+
+* block ambient events while user name window is open ([#175](https://github.com/NeoEmo/OracleFX/issues/175)) ([f1f2a0c](https://github.com/NeoEmo/OracleFX/commit/f1f2a0c12442f1ecba056e63e42cb7074683b305))
+* **content:** narrow H2 content read error handling ([#176](https://github.com/NeoEmo/OracleFX/issues/176)) ([1119e96](https://github.com/NeoEmo/OracleFX/commit/1119e9667fffd916cd68d16fbb44da16dd31e73d))
+* **content:** reuse single H2 repository from startup ([#176](https://github.com/NeoEmo/OracleFX/issues/176)) ([4ab7cc1](https://github.com/NeoEmo/OracleFX/commit/4ab7cc1eec662b12cc47e333a827feef9e20b5c7))
+* deduplicate launch error handling and redact failures ([#173](https://github.com/NeoEmo/OracleFX/issues/173)) ([489b5d6](https://github.com/NeoEmo/OracleFX/commit/489b5d6d22f0e93ad6d7a25cfb4caa2d2b5b0272))
+* simplify controller settings and reading logging ([#173](https://github.com/NeoEmo/OracleFX/issues/173)) ([a71f9ac](https://github.com/NeoEmo/OracleFX/commit/a71f9acea6fce284347323fcb20d9881a3040692))
+* use atomic reference for app log facade ([#173](https://github.com/NeoEmo/OracleFX/issues/173)) ([dcc9fd8](https://github.com/NeoEmo/OracleFX/commit/dcc9fd8bf96656778a25ab0885d167d95304637d))
+
+
+### Documentation
+
+* add stage 14 roadmap and close [#158](https://github.com/NeoEmo/OracleFX/issues/158)/[#16](https://github.com/NeoEmo/OracleFX/issues/16) debt items ([#178](https://github.com/NeoEmo/OracleFX/issues/178)) ([1d18db6](https://github.com/NeoEmo/OracleFX/commit/1d18db63defc20f63e890539675d654cd94e920a))
+* document full-smoke workflow and PR log rule ([#177](https://github.com/NeoEmo/OracleFX/issues/177)) ([1013f50](https://github.com/NeoEmo/OracleFX/commit/1013f50b1646b4df7f1be9bc3853e8be6a8d5ff9))
+* document stage 14 logging, [#158](https://github.com/NeoEmo/OracleFX/issues/158) fixes and QA workflow ([#178](https://github.com/NeoEmo/OracleFX/issues/178)) ([ad09a2e](https://github.com/NeoEmo/OracleFX/commit/ad09a2e551b58b656372155617a710edbfcc4ecb))
+
 ## [0.15.0](https://github.com/NeoEmo/OracleFX/compare/v0.14.0...v0.15.0) (2026-12-28)
 
 
