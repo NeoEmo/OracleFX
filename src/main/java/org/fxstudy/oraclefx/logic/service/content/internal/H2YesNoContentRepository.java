@@ -307,8 +307,8 @@ public final class H2YesNoContentRepository implements YesNoContentRepository {
             for (YesNoContent content : seed.languages().values()) {
                 String languageCode = content.language().code();
                 YesNoLabels labels = content.labels();
-                insertLabel(labelStatement, languageCode, YES_LABEL_KEY, labels.yes());
-                insertLabel(labelStatement, languageCode, NO_LABEL_KEY, labels.no());
+                insertLabel(labelStatement, languageCode, YES_LABEL_KEY, labels.yesLabel());
+                insertLabel(labelStatement, languageCode, NO_LABEL_KEY, labels.noLabel());
                 insertLabel(labelStatement, languageCode, OUTCOME_LINE_LABEL_KEY, labels.outcomeLineTemplate());
                 insertLabel(labelStatement, languageCode, RECOMMENDATION_LABEL_KEY, labels.recommendation());
                 for (YesNoVerdictTemplate template : content.verdictTemplates().values()) {

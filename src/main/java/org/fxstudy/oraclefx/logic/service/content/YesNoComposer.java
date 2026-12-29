@@ -21,15 +21,25 @@ public final class YesNoComposer {
     private static final String BLOCK_SEPARATOR = "\n\n";
     private static final String FRAGMENT_SEPARATOR = " ";
     private static final String BLOCK_LINE_SEPARATOR = "\n";
+    private static final int HASH_INITIAL = 0x811c9dc5;
+    private static final int HASH_PRIME = 0x01000193;
+
+    /**
+     * Стабильно выводит индекс варианта «Да или Нет» из упорядоченной тройки
+     * id карт в порядке позиций «Да»/«Нет»/«Рекомендация» (FNV-1a, {@code mod 3}).
+     */
+    public static int variantIndexFor(List<Integer> orderedCardIds) {
+        requireOrderedCardIds(orderedCardIds);
+        int key = HASH_INITIAL;
+        for (int cardId : orderedCardIds) {
+            key = (key ^ cardId) * HASH_PRIME;
+        }
+        return Math.floorMod(key, YesNoCardMeaning.VARIANT_COUNT);
+    }
 
     public YesNoComposition compose(YesNoContent content, List<Integer> orderedCardIds, int variantIndex) {
         Objects.requireNonNull(content, "content");
-        Objects.requireNonNull(orderedCardIds, "orderedCardIds");
-        if (orderedCardIds.size() != CARD_COUNT) {
-            throw new IllegalArgumentException(
-                    "Для «Да или Нет» нужны ровно " + CARD_COUNT + " карты: " + orderedCardIds.size()
-            );
-        }
+        requireOrderedCardIds(orderedCardIds);
         if (variantIndex < 0 || variantIndex >= YesNoCardMeaning.VARIANT_COUNT) {
             throw new IllegalArgumentException("Неизвестный вариант «Да или Нет»: " + variantIndex);
         }
@@ -44,11 +54,23 @@ public final class YesNoComposer {
             .map(meaning -> meaning.recommendationVariants().get(variantIndex))
             .collect(Collectors.joining(FRAGMENT_SEPARATOR));
         String recommendationText = template.render(recommendationFragments);
-        String yesBlock = content.labels().yes() + BLOCK_LINE_SEPARATOR + yesText;
-        String noBlock = content.labels().no() + BLOCK_LINE_SEPARATOR + noText;
+        String yesBlock = content.labels().yesLabel() + BLOCK_LINE_SEPARATOR + yesText;
+        String noBlock = content.labels().noLabel() + BLOCK_LINE_SEPARATOR + noText;
         String outcomeLine = content.labels().outcomeLine(template.label());
         String recommendationBlock = content.labels().recommendation() + BLOCK_LINE_SEPARATOR + recommendationText;
         String fullText = String.join(BLOCK_SEPARATOR, yesBlock, noBlock, outcomeLine, recommendationBlock);
         return new YesNoComposition(verdict, yesBlock, noBlock, outcomeLine, recommendationText, fullText);
+    }
+
+    private static void requireOrderedCardIds(List<Integer> orderedCardIds) {
+        Objects.requireNonNull(orderedCardIds, "orderedCardIds");
+        if (orderedCardIds.size() != CARD_COUNT) {
+            throw new IllegalArgumentException(
+                    "Для «Да или Нет» нужны ровно " + CARD_COUNT + " карты: " + orderedCardIds.size()
+            );
+        }
+        for (int positionIndex = 0; positionIndex < CARD_COUNT; positionIndex++) {
+            Objects.requireNonNull(orderedCardIds.get(positionIndex), "orderedCardIds[" + positionIndex + "]");
+        }
     }
 }

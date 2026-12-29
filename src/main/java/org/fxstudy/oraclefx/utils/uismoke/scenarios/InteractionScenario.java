@@ -5,6 +5,7 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneId;
 import java.time.ZoneOffset;
+import java.util.List;
 import java.util.Optional;
 import java.util.Random;
 import java.util.UUID;
@@ -34,6 +35,7 @@ import org.fxstudy.oraclefx.logic.service.game.TarotService;
 import org.fxstudy.oraclefx.logic.service.i18n.InterfaceLanguage;
 import org.fxstudy.oraclefx.logic.service.i18n.Messages;
 import org.fxstudy.oraclefx.logic.service.i18n.OracleInteractionSubject;
+import org.fxstudy.oraclefx.logic.service.settings.ApplicationSettings;
 import org.fxstudy.oraclefx.logic.service.settings.ApplicationSettingsPreferences;
 import org.fxstudy.oraclefx.logic.service.settings.GraphicsSettings;
 import org.fxstudy.oraclefx.logic.service.settings.GraphicsSettingsPreferences;
@@ -53,8 +55,9 @@ import org.fxstudy.oraclefx.utils.uismoke.UiSmokeAssert;
 
 /**
  * Группа сценариев UI-smoke: интерактивные объекты сцены Оракула, комета,
- * кулдаун, запрет во время печати/активного гадания/модалок и тумблеры
- * «Интерактивные объекты» / «Фоновые события» с двухколоночной раскладкой.
+ * кулдаун, запрет во время печати/активного гадания/модалок (включая окно
+ * ввода имени) и тумблеры «Интерактивные объекты» / «Фоновые события» с
+ * двухколоночной раскладкой.
  */
 // Фиксированный seed для воспроизводимого UI-smoke, не безопасность.
 @SuppressWarnings("java:S2245")
@@ -97,6 +100,7 @@ public final class InteractionScenario {
         KeyBindingsPreferences keyBindingsPreferences = new KeyBindingsPreferences(node);
         GraphicsSettingsPreferences graphicsPreferences = new GraphicsSettingsPreferences(node);
         ApplicationSettingsPreferences applicationPreferences = new ApplicationSettingsPreferences(node);
+        applicationPreferences.save(ApplicationSettings.defaults().withUserName(ScenarioSupport.SMOKE_USER_NAME));
         LinkOpenerRecorder linkOpenerRecorder = new LinkOpenerRecorder();
         RecordingSoundEffects soundEffects = new RecordingSoundEffects();
         MutableClock clock = new MutableClock();
@@ -148,12 +152,13 @@ public final class InteractionScenario {
         try {
             Scene scene = sceneReference.get();
             TarotController controller = controllerReference.get();
-            Messages russian = new Messages(InterfaceLanguage.RU);
-            Messages english = new Messages(InterfaceLanguage.EN);
+            Messages russian = new Messages(InterfaceLanguage.RU, Optional.of(ScenarioSupport.SMOKE_USER_NAME));
+            Messages english = new Messages(InterfaceLanguage.EN, Optional.of(ScenarioSupport.SMOKE_USER_NAME));
+            List<String> russianWelcome = ScenarioSupport.personalizedVariants(russian, russianOracle.welcome());
 
             FxDriver.waitUntil(
                     "приветствие Оракула допечатано перед интерактивными кликами",
-                    () -> FxDriver.onFxThread(() -> russianOracle.welcome().contains(controller.chat.getText())),
+                    () -> FxDriver.onFxThread(() -> russianWelcome.contains(controller.chat.getText())),
                     FxDriver.SCENARIO_TIMEOUT_MS
             );
             FxDriver.onFxThread(() -> {
@@ -167,10 +172,10 @@ public final class InteractionScenario {
                 return null;
             });
 
-            verifyTypingSkipPriority(scene, controller, russianOracle);
+            verifyTypingSkipPriority(scene, controller, russianWelcome);
             verifyReactionsAndCooldown(scene, controller, russian, clock, soundEffects, outputDirectory);
             verifyComet(scene, controller, outputDirectory);
-            verifyBlockedByMenuModalsAndReading(scene, controller, russian, russianOracle, clock);
+            verifyBlockedByMenuModalsAndReading(scene, controller, russian, russianWelcome, clock);
             verifyTogglesAndTwoColumnLayout(scene, controller, russian, english, clock, graphicsPreferences, node);
             verifyDetailedSpider(scene, controller, clock, graphicsPreferences, outputDirectory);
         } finally {
@@ -187,22 +192,19 @@ public final class InteractionScenario {
         }
     }
 
-    private static void verifyTypingSkipPriority(
-            Scene scene,
-            TarotController controller,
-            OracleTextVariants russianOracle
-    ) throws Exception {
-        resetAndWaitForWelcomeTyping(scene, controller, russianOracle);
+    private static void verifyTypingSkipPriority(Scene scene, TarotController controller, List<String> russianWelcome)
+            throws Exception {
+        resetAndWaitForWelcomeTyping(scene, controller, russianWelcome);
         clickOraclePoint(scene, controller, EMPTY_POINT_X, EMPTY_POINT_Y);
-        waitForWelcomeCompleted(controller, russianOracle, "клик по пустому месту во время печати пропустил печать");
+        waitForWelcomeCompleted(controller, russianWelcome, "клик по пустому месту во время печати пропустил печать");
         FxDriver.onFxThread(() -> {
             UiSmokeAssert.assertEquals(false, controller.oracle.isCometActive(), "пропуск печати не запустил комету");
             return null;
         });
 
-        resetAndWaitForWelcomeTyping(scene, controller, russianOracle);
+        resetAndWaitForWelcomeTyping(scene, controller, russianWelcome);
         clickOraclePoint(scene, controller, ORACLE_POINT_X, ORACLE_POINT_Y);
-        waitForWelcomeCompleted(controller, russianOracle, "клик по объекту во время печати пропустил печать");
+        waitForWelcomeCompleted(controller, russianWelcome, "клик по объекту во время печати пропустил печать");
         FxDriver.onFxThread(() -> {
             UiSmokeAssert.assertEquals(
                     false,
@@ -216,7 +218,7 @@ public final class InteractionScenario {
     private static void resetAndWaitForWelcomeTyping(
             Scene scene,
             TarotController controller,
-            OracleTextVariants russianOracle
+            List<String> russianWelcome
     ) throws Exception {
         FxDriver.onFxThread(() -> {
             ScenarioSupport.findButton(scene, ScenarioSupport.RESET_DECK_BUTTON_SELECTOR).fire();
@@ -225,19 +227,19 @@ public final class InteractionScenario {
         FxDriver.waitUntil(
                 "после сброса идёт печать приветствия",
                 () -> FxDriver.onFxThread(() -> controller.chat.isSpeechVisible()
-                && !russianOracle.welcome().contains(controller.chat.getText())),
+                && !russianWelcome.contains(controller.chat.getText())),
                 FxDriver.SCENARIO_TIMEOUT_MS
         );
     }
 
     private static void waitForWelcomeCompleted(
             TarotController controller,
-            OracleTextVariants russianOracle,
+            List<String> russianWelcome,
             String description
     ) throws Exception {
         FxDriver.waitUntil(
                 description,
-                () -> FxDriver.onFxThread(() -> russianOracle.welcome().contains(controller.chat.getText())),
+                () -> FxDriver.onFxThread(() -> russianWelcome.contains(controller.chat.getText())),
                 FxDriver.SCENARIO_TIMEOUT_MS
         );
     }
@@ -327,7 +329,7 @@ public final class InteractionScenario {
             Scene scene,
             TarotController controller,
             Messages russian,
-            OracleTextVariants russianOracle,
+            List<String> russianWelcome,
             MutableClock clock
     ) throws Exception {
         FxDriver.onFxThread(() -> {
@@ -429,7 +431,7 @@ public final class InteractionScenario {
         });
         FxDriver.waitUntil(
                 "приветствие после сброса для продолжения сценария",
-                () -> FxDriver.onFxThread(() -> russianOracle.welcome().contains(controller.chat.getText())),
+                () -> FxDriver.onFxThread(() -> russianWelcome.contains(controller.chat.getText())),
                 FxDriver.SCENARIO_TIMEOUT_MS
         );
     }
@@ -677,6 +679,36 @@ public final class InteractionScenario {
             );
             return null;
         });
+        FxDriver.onFxThread(() -> {
+            controller.userNameSetupWindow().show(scene.getWindow());
+            return null;
+        });
+        FxDriver.waitUntil(
+                "окно ввода имени открыто для проверки блокировки ambient-событий",
+                () -> FxDriver.onFxThread(() -> controller.userNameSetupWindow().isShowing()),
+                FxDriver.SCENARIO_TIMEOUT_MS
+        );
+        clock.advance(OracleSpiderLogic.MAX_APPEARANCE_INTERVAL_MILLIS);
+        Thread.sleep(SPIDER_FRAME_SETTLE_MILLIS);
+        FxDriver.onFxThread(() -> {
+            UiSmokeAssert.assertEquals(
+                    false,
+                    controller.oracle.isSpiderVisible(),
+                    "окно ввода имени блокирует появление паука"
+            );
+            UiSmokeAssert.assertEquals(
+                    0,
+                    controller.oracle.activeSpiderCount(),
+                    "при открытом окне ввода имени паука нет"
+            );
+            controller.userNameSetupWindow().hide();
+            return null;
+        });
+        FxDriver.waitUntil(
+                "окно ввода имени закрыто после проверки блокировки ambient-событий",
+                () -> FxDriver.onFxThread(() -> !controller.userNameSetupWindow().isShowing()),
+                FxDriver.SCENARIO_TIMEOUT_MS
+        );
         clock.advance(OracleSpiderLogic.MAX_APPEARANCE_INTERVAL_MILLIS);
         FxDriver.waitUntil(
                 "паук появился в детальном Оракуле через управляемый интервал",

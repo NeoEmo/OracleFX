@@ -94,20 +94,20 @@ public final class YesNoScenario {
 
         FxDriver.fireSlotClick(scene, controller, FIRST_CARD_SLOT);
         ScenarioSupport.waitForRevealedAndAwaiting(controller, FIRST_CARD_SLOT);
-        waitForPositionLabel(scene, seed.content(InterfaceLanguage.RU).labels().yes());
+        waitForPositionLabel(scene, seed.content(InterfaceLanguage.RU).labels().yesLabel());
         ScenarioSupport.assertPositionLabel(
                 scene,
                 controller,
-                seed.content(InterfaceLanguage.RU).labels().yes(),
+                seed.content(InterfaceLanguage.RU).labels().yesLabel(),
                 FIRST_CARD_SLOT
         );
         FxDriver.fireSlotClick(scene, controller, SECOND_CARD_SLOT);
         ScenarioSupport.waitForRevealedAndAwaiting(controller, SECOND_CARD_SLOT);
-        waitForPositionLabel(scene, seed.content(InterfaceLanguage.RU).labels().no());
+        waitForPositionLabel(scene, seed.content(InterfaceLanguage.RU).labels().noLabel());
         ScenarioSupport.assertPositionLabel(
                 scene,
                 controller,
-                seed.content(InterfaceLanguage.RU).labels().no(),
+                seed.content(InterfaceLanguage.RU).labels().noLabel(),
                 SECOND_CARD_SLOT
         );
         FxDriver.fireSlotClick(scene, controller, THIRD_CARD_SLOT);
@@ -153,6 +153,11 @@ public final class YesNoScenario {
 
         List<Integer> cardIds = historyEntry.cardIds();
         int variantIndex = historyEntry.variantIndices().at(0);
+        UiSmokeAssert.assertEquals(
+                YesNoComposer.variantIndexFor(cardIds),
+                variantIndex,
+                "вариант «Да или Нет» детерминированно выведен из упорядоченной тройки карт"
+        );
         YesNoComposer composer = new YesNoComposer();
         YesNoComposition russianComposition = composer.compose(russianContent, cardIds, variantIndex);
         FxDriver.waitUntil(
@@ -167,12 +172,12 @@ public final class YesNoScenario {
         UiSmokeAssert.assertEquals(4, russianBlocks.length, "четыре блока предсказания «Да или Нет»");
         UiSmokeAssert.assertEquals(
                 true,
-                russianBlocks[0].startsWith(russianContent.labels().yes() + "\n"),
+                russianBlocks[0].startsWith(russianContent.labels().yesLabel() + "\n"),
                 "первый блок предсказания — «Да»"
         );
         UiSmokeAssert.assertEquals(
                 true,
-                russianBlocks[1].startsWith(russianContent.labels().no() + "\n"),
+                russianBlocks[1].startsWith(russianContent.labels().noLabel() + "\n"),
                 "второй блок предсказания — «Нет»"
         );
         UiSmokeAssert.assertEquals(russianComposition.outcomeLine(), russianBlocks[2], "строка «Итог: …»");
@@ -250,8 +255,8 @@ public final class YesNoScenario {
                     .contains("Outcome: "),
                 "английская строка итога"
         );
-        ScenarioSupport.assertPositionLabel(scene, controller, englishContent.labels().yes(), FIRST_CARD_SLOT);
-        ScenarioSupport.assertPositionLabel(scene, controller, englishContent.labels().no(), SECOND_CARD_SLOT);
+        ScenarioSupport.assertPositionLabel(scene, controller, englishContent.labels().yesLabel(), FIRST_CARD_SLOT);
+        ScenarioSupport.assertPositionLabel(scene, controller, englishContent.labels().noLabel(), SECOND_CARD_SLOT);
         ScenarioSupport.assertPositionLabel(
                 scene,
                 controller,
@@ -314,8 +319,8 @@ public final class YesNoScenario {
                 FxDriver.onFxThread(() -> controller.prediction.getText()),
                 "русское предсказание восстановлено с тем же вариантом"
         );
-        ScenarioSupport.assertPositionLabel(scene, controller, russianContent.labels().yes(), FIRST_CARD_SLOT);
-        ScenarioSupport.assertPositionLabel(scene, controller, russianContent.labels().no(), SECOND_CARD_SLOT);
+        ScenarioSupport.assertPositionLabel(scene, controller, russianContent.labels().yesLabel(), FIRST_CARD_SLOT);
+        ScenarioSupport.assertPositionLabel(scene, controller, russianContent.labels().noLabel(), SECOND_CARD_SLOT);
         ScenarioSupport.assertPositionLabel(
                 scene,
                 controller,

@@ -34,8 +34,8 @@ public enum YesNoPosition {
     public String label(YesNoLabels labels) {
         Objects.requireNonNull(labels, "labels");
         return switch (this) {
-            case YES -> labels.yes();
-            case NO -> labels.no();
+            case YES -> labels.yesLabel();
+            case NO -> labels.noLabel();
             case RECOMMENDATION -> labels.recommendation();
         };
     }
