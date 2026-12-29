@@ -107,11 +107,11 @@ class StartupPreparationTest {
             YesNoLabels labels = dependencies.tarotService().yesNoLabels(InterfaceLanguage.RU);
 
             Assertions.assertEquals(
-                    YesNoSeedLoader.loadStandard().content(InterfaceLanguage.RU).labels().yes(),
-                    labels.yes(),
+                    YesNoSeedLoader.loadStandard().content(InterfaceLanguage.RU).labels().yesLabel(),
+                    labels.yesLabel(),
                     "TarotService использует прогретый экземпляр репозитория, а не создаёт второй"
             );
-            Assertions.assertNotEquals(changedLabel, labels.yes());
+            Assertions.assertNotEquals(changedLabel, labels.yesLabel());
         } finally {
             restoreProperty(YesNoContentRepository.FILE_OVERRIDE_PROPERTY, previousContentFile);
         }
