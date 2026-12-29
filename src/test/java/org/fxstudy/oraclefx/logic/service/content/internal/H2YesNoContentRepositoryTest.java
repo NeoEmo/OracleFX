@@ -146,6 +146,35 @@ class H2YesNoContentRepositoryTest {
     }
 
     @Test
+    void unexpectedRuntimeFailurePropagatesWithoutRecreatingDatabase() throws Exception {
+        Path databaseFile = tempDir.resolve("unexpected-runtime").resolve("content.mv.db");
+        YesNoContentRepository.embedded(databaseFile).content(InterfaceLanguage.RU);
+        String sentinel = "UNEXPECTED_VERDICT_VALUE";
+        try (Connection connection = openDatabase(databaseFile);
+                Statement statement = connection.createStatement()
+        ) {
+            statement.executeUpdate(("UPDATE verdict_template SET verdict = '%s' WHERE language = 'ru' AND verdict = "
+                    + "'YES'")
+                .formatted(sentinel)
+            );
+        }
+
+        YesNoContentRepository repository = YesNoContentRepository.embedded(databaseFile);
+        IllegalArgumentException error =
+                Assertions.assertThrows(IllegalArgumentException.class, () -> repository.content(InterfaceLanguage.RU));
+
+        Assertions.assertTrue(error.getMessage().contains(sentinel));
+        try (Connection connection = openDatabase(databaseFile);
+                Statement statement = connection.createStatement();
+                ResultSet resultSet =
+                statement.executeQuery("SELECT COUNT(*) FROM verdict_template WHERE verdict = '" + sentinel + "'")
+        ) {
+            Assertions.assertTrue(resultSet.next());
+            Assertions.assertEquals(1, resultSet.getInt(1), "неожиданная ошибка не должна пересоздавать базу из сида");
+        }
+    }
+
+    @Test
     void fallsBackToSeedWhenDatabaseCannotBeCreated() throws Exception {
         Path blocker = tempDir.resolve("not-a-directory");
         Files.writeString(blocker, "file", StandardCharsets.UTF_8);
