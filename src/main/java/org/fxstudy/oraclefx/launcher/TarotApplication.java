@@ -2,6 +2,7 @@ package org.fxstudy.oraclefx.launcher;
 
 import java.io.IOException;
 import java.util.List;
+import java.util.Objects;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
 import javafx.animation.PauseTransition;
@@ -20,7 +21,9 @@ import org.fxstudy.oraclefx.logic.service.audio.MusicEngine;
 import org.fxstudy.oraclefx.logic.service.audio.SilentMusicEngine;
 import org.fxstudy.oraclefx.logic.service.audio.SilentSoundEffects;
 import org.fxstudy.oraclefx.logic.service.audio.SoundEffects;
+import org.fxstudy.oraclefx.logic.service.content.YesNoContentRepository;
 import org.fxstudy.oraclefx.logic.service.i18n.InterfaceLanguage;
+import org.fxstudy.oraclefx.logic.service.link.LinkOpener;
 import org.fxstudy.oraclefx.logic.service.logging.AppLog;
 import org.fxstudy.oraclefx.logic.service.settings.InterfaceLanguagePreferences;
 import org.fxstudy.oraclefx.logic.service.settings.WindowMode;
@@ -152,7 +155,7 @@ public class TarotApplication extends Application {
         startupFinished.set(true);
         StartupSplashWindow splash = splashWindow.getAndSet(null);
         try {
-            Scene scene = createMainScene();
+            Scene scene = createMainScene(startupContext);
             if (splash != null) {
                 splash.close();
             }
@@ -170,7 +173,7 @@ public class TarotApplication extends Application {
         }
     }
 
-    private Scene createMainScene() throws IOException {
+    private Scene createMainScene(StartupContext startupContext) throws IOException {
         FXMLLoader fxmlLoader = new FXMLLoader(TarotApplication.class.getResource(ResourcePaths.FXML_VIEW));
         HostServicesLinkOpener linkOpener = new HostServicesLinkOpener(getHostServices());
         if (isAudioDisabled()) {
@@ -180,10 +183,8 @@ public class TarotApplication extends Application {
             soundEffects = new AudioClipSfxEngine();
             musicEngine = new JavaFxMusicEngine();
         }
-        TarotControllerDependencies dependencies = TarotControllerDependencies
-            .applicationDefaults()
-            .withLinkOpener(linkOpener)
-            .withAudio(soundEffects, musicEngine);
+        TarotControllerDependencies dependencies =
+                createDependencies(startupContext, linkOpener, soundEffects, musicEngine);
         fxmlLoader.setControllerFactory(controllerType -> {
             if (controllerType == TarotController.class) {
                 return new TarotController(dependencies);
@@ -195,6 +196,21 @@ public class TarotApplication extends Application {
         scene.getStylesheets().add(getClass().getResource(ResourcePaths.THEME_CSS).toExternalForm());
         AppCursors.applyDefaultCursor(scene);
         return scene;
+    }
+
+    static TarotControllerDependencies createDependencies(
+            StartupContext startupContext,
+            LinkOpener linkOpener,
+            SoundEffects soundEffects,
+            MusicEngine musicEngine
+    ) {
+        Objects.requireNonNull(startupContext, "startupContext");
+        YesNoContentRepository contentRepository =
+                Objects.requireNonNull(startupContext.yesNoContentRepository(), "yesNoContentRepository");
+        return TarotControllerDependencies
+            .applicationDefaults(contentRepository)
+            .withLinkOpener(linkOpener)
+            .withAudio(soundEffects, musicEngine);
     }
 
     private void configureAndShowPrimaryStage(Stage stage, Scene scene, StartupContext startupContext) {

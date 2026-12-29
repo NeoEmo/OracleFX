@@ -17,7 +17,9 @@ import org.fxstudy.oraclefx.logic.service.audio.SilentMusicEngine;
 import org.fxstudy.oraclefx.logic.service.audio.SilentSoundEffects;
 import org.fxstudy.oraclefx.logic.service.audio.SoundEffects;
 import org.fxstudy.oraclefx.logic.service.content.OracleTextService;
+import org.fxstudy.oraclefx.logic.service.content.YesNoContentRepository;
 import org.fxstudy.oraclefx.logic.service.game.TarotService;
+import org.fxstudy.oraclefx.logic.service.i18n.InterfaceLanguage;
 import org.fxstudy.oraclefx.logic.service.link.LinkOpener;
 import org.fxstudy.oraclefx.logic.service.settings.ApplicationSettings;
 import org.fxstudy.oraclefx.logic.service.settings.ApplicationSettingsPreferences;
@@ -290,12 +292,27 @@ public record TarotControllerDependencies(
     }
 
     public static TarotControllerDependencies applicationDefaults() {
+        return defaultsWithTarotService(new TarotService());
+    }
+
+    /**
+     * Дефолты приложения с общим репозиторием контента «Да или Нет»,
+     * прогретым в композиционном корне запуска.
+     */
+    public static TarotControllerDependencies applicationDefaults(YesNoContentRepository yesNoContentRepository) {
+        Objects.requireNonNull(yesNoContentRepository, "yesNoContentRepository");
+        return defaultsWithTarotService(
+                new TarotService(RandomGenerator.getDefault(), InterfaceLanguage.RU, yesNoContentRepository)
+        );
+    }
+
+    private static TarotControllerDependencies defaultsWithTarotService(TarotService tarotService) {
         return new TarotControllerDependencies(
                 InterfaceLanguagePreferences.applicationDefaults(),
                 SoundSettingsPreferences.applicationDefaults(),
                 KeyBindingsPreferences.applicationDefaults(),
                 GraphicsSettingsPreferences.applicationDefaults(),
-                new TarotService(),
+                tarotService,
                 new OracleTextService(RandomGenerator.getDefault()),
                 DEFAULT_TYPING_FRAME_MILLIS,
                 UNAVAILABLE_LINK_OPENER,

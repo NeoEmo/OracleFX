@@ -3,6 +3,7 @@ package org.fxstudy.oraclefx.launcher;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import java.util.function.Supplier;
 import org.fxstudy.oraclefx.logic.service.content.TarotCatalog;
 import org.fxstudy.oraclefx.logic.service.content.YesNoContentRepository;
 import org.fxstudy.oraclefx.logic.service.history.ReadingHistoryEntry;
@@ -28,12 +29,24 @@ final class StartupPreparation {
     private final FxThreadRunner fxRunner;
     private final double viewWidth;
     private final double viewHeight;
+    private final Supplier<YesNoContentRepository> contentRepositoryFactory;
 
     StartupPreparation(StartupContext context, FxThreadRunner fxRunner, double viewWidth, double viewHeight) {
+        this(context, fxRunner, viewWidth, viewHeight, YesNoContentRepository::applicationDefaults);
+    }
+
+    StartupPreparation(
+            StartupContext context,
+            FxThreadRunner fxRunner,
+            double viewWidth,
+            double viewHeight,
+            Supplier<YesNoContentRepository> contentRepositoryFactory
+    ) {
         this.context = Objects.requireNonNull(context, "context");
         this.fxRunner = Objects.requireNonNull(fxRunner, "fxRunner");
         this.viewWidth = viewWidth;
         this.viewHeight = viewHeight;
+        this.contentRepositoryFactory = Objects.requireNonNull(contentRepositoryFactory, "contentRepositoryFactory");
     }
 
     /**
@@ -64,9 +77,11 @@ final class StartupPreparation {
     }
 
     private void warmContentCatalogs() {
+        YesNoContentRepository contentRepository = contentRepositoryFactory.get();
+        context.setYesNoContentRepository(contentRepository);
         var language = context.language();
         TarotCatalog.standard(language);
-        YesNoContentRepository.applicationDefaults().content(language);
+        contentRepository.content(language);
         context.setMessages(new Messages(language));
     }
 
