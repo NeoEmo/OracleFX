@@ -20,7 +20,7 @@
         <sonar.cpd.exclusions>**/org/fxstudy/oraclefx/ui/**</sonar.cpd.exclusions>
         <sonar-maven-plugin.version>5.9.0.7382</sonar-maven-plugin.version>
         <gson.version>2.15.0</gson.version>
-        <h2.version>2.4.240</h2.version>
+        <h2.version>2.6.260</h2.version>
         <javafx.mainClass>org.fxstudy.oraclefx.launcher.TarotApplication</javafx.mainClass>
     </properties>
 
