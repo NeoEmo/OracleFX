@@ -424,12 +424,13 @@ public final class TarotService {
                     "Для «Да или Нет» нужны ровно " + YesNoComposer.CARD_COUNT + " карты: " + cards.size()
             );
         }
+        List<Integer> cardIds = cards.stream().map(Card::id).toList();
         VariantIndices indices;
         if (fixedIndices != null) {
             requireIndexCount(fixedIndices, 1);
             indices = fixedIndices;
         } else {
-            indices = VariantIndices.of(variantSelector.pickIndex(YesNoCardMeaning.VARIANT_COUNT));
+            indices = VariantIndices.of(YesNoComposer.variantIndexFor(cardIds));
         }
         int variantIndex = indices.at(0);
         if (variantIndex < 0 || variantIndex >= YesNoCardMeaning.VARIANT_COUNT) {
@@ -437,7 +438,6 @@ public final class TarotService {
         }
         TarotCatalog catalog = catalogFor(targetLanguage);
         YesNoContent content = yesNoRepository().content(targetLanguage);
-        List<Integer> cardIds = cards.stream().map(Card::id).toList();
         YesNoComposition composition = yesNoComposer.compose(content, cardIds, variantIndex);
         String cardsText = cards
             .stream()

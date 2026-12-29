@@ -153,6 +153,11 @@ public final class YesNoScenario {
 
         List<Integer> cardIds = historyEntry.cardIds();
         int variantIndex = historyEntry.variantIndices().at(0);
+        UiSmokeAssert.assertEquals(
+                YesNoComposer.variantIndexFor(cardIds),
+                variantIndex,
+                "вариант «Да или Нет» детерминированно выведен из упорядоченной тройки карт"
+        );
         YesNoComposer composer = new YesNoComposer();
         YesNoComposition russianComposition = composer.compose(russianContent, cardIds, variantIndex);
         FxDriver.waitUntil(
