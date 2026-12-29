@@ -102,3 +102,13 @@ stderr один раз выводится `OracleFX logging disabled: ...`, ос
   временный `oraclefx.log` рядом с изолированной историей, устанавливает
   отдельный `LoggingService` через `AppLog.install`, а после прогона
   восстанавливает свойство и предыдущий сервис и закрывает временный лог.
+- Полный сквозной прогон `make full-smoke` пишет лог в
+  `target/full-smoke/oraclefx.log` через `oraclefx.log.file` (изолированный
+  `FullSmokeContext`, узел `Preferences` и временные данные удаляются после
+  прогона, а лог остаётся). Сценарий вызывает production-методы жизненного
+  цикла `TarotApplication.logApplicationStart`/`logApplicationFinished`;
+  `FullSmokeLogValidator` проверяет наличие INFO старта, изменений настроек и
+  завершения, отсутствие WARN/ERROR/stacktrace и запрещённых данных (имя
+  пользователя, вопрос, предсказания, карты, буфер обмена). Актуальный лог
+  прикладывается в описание или комментарий каждого PR; файл лога в
+  репозиторий не коммитится.

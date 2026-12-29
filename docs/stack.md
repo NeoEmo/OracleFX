@@ -38,7 +38,7 @@
 ### Сборка и автоматизация
 
 - **mise + Makefile** — фасад команд: `format`, `check`, `test`, `package`,
-  `clean`, `preview`, `ui-smoke`, `distribution-check`.
+  `clean`, `preview`, `ui-smoke`, `full-smoke`, `distribution-check`.
 - **Spotless** (`com.diffplug.spotless:spotless-maven-plugin`) — форматирование
   Java-кода: пробелы, размер отступа 4, длина строки 120, `BALANCED`,
   `closingParenOnNewLine`, `trailingCommas`, `javaLanguageLevel 25`,
@@ -686,6 +686,16 @@ SFX, курсоров и PNG-карт, а также имя bundle сообще�
   `ActiveDeckPersistenceScenario`, `ReadingButtonBindingsScenario`,
   `Stage8IntegrationScenario`, `SpeechBubbleScenario`, `EngineSceneScenario`,
   `InteractionScenario`) с общим `ScenarioSupport`/`ScenarioFixture`.
+- `org.fxstudy.oraclefx.utils.fullsmoke` — отдельный полный сквозной прогон
+  `make full-smoke` (не входит в `mvn verify`/`ui-smoke`/CI): `FullSmokeRunner`
+  (точка входа и CLI-каталог по умолчанию `target/full-smoke`),
+  `FullSmokeContext` (изолированные `Preferences`, `data-*` с историей,
+  H2-контентом и экспортом, лог `target/full-smoke/oraclefx.log`, recorder'ы),
+  `FullApplicationScenario` (полный пользовательский цикл),
+  `FullSmokeEvidence` и `FullSmokeLogValidator` (проверка INFO старта/настроек/
+  завершения, отсутствия WARN/ERROR/stacktrace и приватных данных). Актуальный
+  лог прикладывается к PR (не коммитится); правило зафиксировано в `AGENTS.md`
+  и [docs/ui-smoke.md](ui-smoke.md).
 - `src/test/java` зеркалирует пакеты production-кода: модели и сервисы
   (`content`: `ReadingRegistryTest`, `YesNoContentTest` (включая проверку
   содержательной различности вариантов после префикса), `YesNoComposerTest`
@@ -725,7 +735,10 @@ SFX, курсоров и PNG-карт, а также имя bundle сообще�
   `engine.scene`: геометрия, точки, границы, палитра, кисти, формы, слои, кадр
   и `SceneEngine`; `engine.sdk`: неизменяемость контрактов, отсутствие
   запрещённых зависимостей и ошибки валидатора; `utils.uismoke`: структура
-  harness/сценариев). FX-сценарии, не выразимые модульными тестами,
+  harness/сценариев; `utils.fullsmoke`: `FullSmokeLogValidatorTest`
+  (отсутствие лога/событий, WARN/ERROR/stacktrace, запрещённые данные) и
+  `FullSmokeContextTest` (изоляция `Preferences`, файлов и лога). FX-сценарии,
+  не выразимые модульными тестами,
   проверяются `UiSmoke` (окно имени, привязки кнопок с занятыми парами и
   автоподбором, откат legacy-дубликатов, сохранение активной колоды между
   перезапусками, дневное гадание и «Да или Нет», меню, окно настроек, история,
