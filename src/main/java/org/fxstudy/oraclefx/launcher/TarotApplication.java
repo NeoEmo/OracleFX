@@ -244,9 +244,13 @@ public class TarotApplication extends Application {
         }
     }
 
-    private static void logApplicationStart() {
+    public static void logApplicationStart() {
+        logApplicationStart(InterfaceLanguagePreferences.applicationDefaults().load());
+    }
+
+    public static void logApplicationStart(InterfaceLanguage language) {
+        Objects.requireNonNull(language, "language");
         String version = applicationVersion();
-        InterfaceLanguage language = InterfaceLanguagePreferences.applicationDefaults().load();
         String operatingSystem =
                 System.getProperty("os.name", "unknown") + " " + System.getProperty("os.version", "unknown");
         String javaVersion = System.getProperty("java.version", "unknown");
@@ -261,6 +265,10 @@ public class TarotApplication extends Application {
                 + ", java="
                 + javaVersion
         );
+    }
+
+    public static void logApplicationFinished() {
+        AppLog.info(AppLog.COMPONENT_APP, "Application finished");
     }
 
     private static String applicationVersion() {
@@ -319,7 +327,7 @@ public class TarotApplication extends Application {
         try {
             stopAudio();
         } finally {
-            AppLog.info(AppLog.COMPONENT_APP, "Application finished");
+            logApplicationFinished();
         }
     }
 
