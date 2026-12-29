@@ -13,6 +13,8 @@ import javafx.scene.Scene;
 import org.fxstudy.oraclefx.controller.TarotController;
 import org.fxstudy.oraclefx.logic.service.content.YesNoContentRepository;
 import org.fxstudy.oraclefx.logic.service.history.ReadingHistoryService;
+import org.fxstudy.oraclefx.logic.service.logging.AppLog;
+import org.fxstudy.oraclefx.logic.service.logging.LoggingService;
 import org.fxstudy.oraclefx.logic.service.settings.ApplicationSettingsPreferences;
 import org.fxstudy.oraclefx.logic.service.settings.GraphicsSettingsPreferences;
 import org.fxstudy.oraclefx.logic.service.settings.InterfaceLanguagePreferences;
@@ -40,9 +42,13 @@ public final class UiSmokeContext {
     private final AtomicInteger exitRequests = new AtomicInteger();
     private final String previousHistoryFile;
     private final String previousContentFile;
+    private final String previousLogFile;
     private final Path isolatedHistoryDirectory;
     private final Path isolatedHistoryFile;
     private final Path isolatedContentFile;
+    private final Path isolatedLogFile;
+    private final LoggingService previousLoggingService;
+    private LoggingService installedLoggingService;
     private final AtomicReference<Scene> sceneReference = new AtomicReference<>();
     private final AtomicReference<TarotController> controllerReference = new AtomicReference<>();
 
@@ -56,12 +62,17 @@ public final class UiSmokeContext {
         this.applicationPreferences = new ApplicationSettingsPreferences(isolatedPreferencesNode);
         this.previousHistoryFile = System.getProperty(ReadingHistoryService.FILE_OVERRIDE_PROPERTY);
         this.previousContentFile = System.getProperty(YesNoContentRepository.FILE_OVERRIDE_PROPERTY);
+        this.previousLogFile = System.getProperty(LoggingService.FILE_OVERRIDE_PROPERTY);
         this.isolatedHistoryDirectory = Files.createDirectories(outputDirectory.resolve("history-"
                 + UUID.randomUUID()));
         this.isolatedHistoryFile = isolatedHistoryDirectory.resolve("history.json");
         this.isolatedContentFile = isolatedHistoryDirectory.resolve("content.mv.db");
+        this.isolatedLogFile = isolatedHistoryDirectory.resolve("oraclefx.log");
         System.setProperty(ReadingHistoryService.FILE_OVERRIDE_PROPERTY, isolatedHistoryFile.toString());
         System.setProperty(YesNoContentRepository.FILE_OVERRIDE_PROPERTY, isolatedContentFile.toString());
+        System.setProperty(LoggingService.FILE_OVERRIDE_PROPERTY, isolatedLogFile.toString());
+        this.installedLoggingService = LoggingService.applicationDefaults();
+        this.previousLoggingService = AppLog.install(installedLoggingService);
     }
 
     public static UiSmokeContext open(Path outputDirectory) throws IOException {
@@ -120,6 +131,10 @@ public final class UiSmokeContext {
         return isolatedContentFile;
     }
 
+    public Path logFile() {
+        return isolatedLogFile;
+    }
+
     public void restoreHistoryFileProperty() {
         if (previousHistoryFile == null) {
             System.clearProperty(ReadingHistoryService.FILE_OVERRIDE_PROPERTY);
@@ -133,6 +148,19 @@ public final class UiSmokeContext {
             System.clearProperty(YesNoContentRepository.FILE_OVERRIDE_PROPERTY);
         } else {
             System.setProperty(YesNoContentRepository.FILE_OVERRIDE_PROPERTY, previousContentFile);
+        }
+    }
+
+    public void restoreLogging() {
+        if (installedLoggingService != null) {
+            AppLog.install(previousLoggingService);
+            installedLoggingService.close();
+            installedLoggingService = null;
+        }
+        if (previousLogFile == null) {
+            System.clearProperty(LoggingService.FILE_OVERRIDE_PROPERTY);
+        } else {
+            System.setProperty(LoggingService.FILE_OVERRIDE_PROPERTY, previousLogFile);
         }
     }
 

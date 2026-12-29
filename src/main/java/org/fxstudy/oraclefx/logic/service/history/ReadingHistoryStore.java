@@ -23,6 +23,7 @@ import org.fxstudy.oraclefx.logic.model.prediction.ReadingId;
 import org.fxstudy.oraclefx.logic.model.prediction.SpreadSize;
 import org.fxstudy.oraclefx.logic.model.prediction.VariantIndices;
 import org.fxstudy.oraclefx.logic.service.i18n.InterfaceLanguage;
+import org.fxstudy.oraclefx.logic.service.logging.AppLog;
 
 /**
  * Версионированное JSON-хранилище истории гаданий в пользовательской папке
@@ -72,6 +73,7 @@ public final class ReadingHistoryStore {
             }
             return parse(content);
         } catch (IOException | RuntimeException exception) {
+            AppLog.errorRedacted(AppLog.COMPONENT_HISTORY, "Не удалось прочитать файл истории гаданий", exception);
             return List.of();
         }
     }

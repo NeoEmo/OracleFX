@@ -97,6 +97,7 @@ public final class UiSmokeRunner {
                 }
             }
         } finally {
+            context.restoreLogging();
             context.restoreHistoryFileProperty();
             context.restoreContentFileProperty();
             context.deleteIsolatedHistoryDirectory();
