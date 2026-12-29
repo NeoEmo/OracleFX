@@ -25,6 +25,7 @@ import org.fxstudy.oraclefx.logic.service.content.YesNoContentRepository;
 import org.fxstudy.oraclefx.logic.service.content.YesNoSeed;
 import org.fxstudy.oraclefx.logic.service.content.YesNoSeedLoader;
 import org.fxstudy.oraclefx.logic.service.i18n.InterfaceLanguage;
+import org.fxstudy.oraclefx.logic.service.logging.AppLog;
 import org.fxstudy.oraclefx.logic.service.storage.ApplicationDataDirectory;
 
 /**
@@ -37,7 +38,6 @@ public final class H2YesNoContentRepository implements YesNoContentRepository {
     public static final String DATABASE_FILE_NAME = "content.mv.db";
     public static final String FILE_OVERRIDE_PROPERTY = YesNoContentRepository.FILE_OVERRIDE_PROPERTY;
     public static final int SCHEMA_VERSION = 1;
-    private static final System.Logger LOGGER = System.getLogger(H2YesNoContentRepository.class.getName());
     private static final String H2_FILE_PREFIX = "jdbc:h2:file:";
     private static final String H2_OPTIONS = ";DB_CLOSE_ON_EXIT=FALSE";
     private static final String H2_USER = "sa";
@@ -115,12 +115,10 @@ public final class H2YesNoContentRepository implements YesNoContentRepository {
             cachedContent.clear();
             cachedContent.putAll(loaded);
         } catch (Exception exception) {
-            LOGGER.log(
-                    System.Logger.Level.WARNING,
-                    "Не удалось инициализировать H2-базу контента «Да или Нет», используется сид: "
-                    + exception.getClass().getSimpleName()
-                    + ": "
-                    + exception.getMessage()
+            AppLog.error(
+                    AppLog.COMPONENT_CONTENT,
+                    "Не удалось инициализировать H2-базу контента «Да или Нет», используется сид",
+                    exception
             );
             cachedContent.clear();
             for (InterfaceLanguage language : InterfaceLanguage.values()) {

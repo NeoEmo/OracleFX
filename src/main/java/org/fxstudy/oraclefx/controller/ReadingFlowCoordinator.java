@@ -27,6 +27,7 @@ import org.fxstudy.oraclefx.logic.service.history.ReadingHistoryService;
 import org.fxstudy.oraclefx.logic.service.history.ReadingKind;
 import org.fxstudy.oraclefx.logic.service.i18n.InterfaceLanguage;
 import org.fxstudy.oraclefx.logic.service.i18n.Messages;
+import org.fxstudy.oraclefx.logic.service.logging.AppLog;
 import org.fxstudy.oraclefx.logic.service.settings.ReadingButtonBinding;
 import org.fxstudy.oraclefx.ui.OracleSpeechBubble;
 import org.fxstudy.oraclefx.ui.OracleView;
@@ -193,36 +194,51 @@ final class ReadingFlowCoordinator {
     }
 
     void launchReading(ReadingButtonBinding binding) {
-        Objects.requireNonNull(binding, "binding");
-        ReadingDefinition definition = ReadingRegistry.standard().require(binding.readingId());
-        DeckKind deckKind = binding.deckKind();
-        selectActiveDeck(deckKind);
-        beginNewInteraction();
-        SpreadSession session = tarotService.startReading(binding.readingId(), deckKind);
-        currentSession = session;
-        actions.refreshDeckCounter(activeDeck);
-        SpeechPart firstPrompt = selectFirstPrompt(binding.readingId(), definition.cardCount());
-        presentSession(session, definition.cardCount(), firstPrompt);
+        try {
+            Objects.requireNonNull(binding, "binding");
+            ReadingDefinition definition = ReadingRegistry.standard().require(binding.readingId());
+            DeckKind deckKind = binding.deckKind();
+            selectActiveDeck(deckKind);
+            beginNewInteraction();
+            SpreadSession session = tarotService.startReading(binding.readingId(), deckKind);
+            currentSession = session;
+            actions.refreshDeckCounter(activeDeck);
+            SpeechPart firstPrompt = selectFirstPrompt(binding.readingId(), definition.cardCount());
+            presentSession(session, definition.cardCount(), firstPrompt);
+        } catch (RuntimeException exception) {
+            AppLog.errorRedacted(AppLog.COMPONENT_READING, "Не удалось начать гадание", exception);
+            throw exception;
+        }
     }
 
     void askQuestion(QuestionText question) {
-        Objects.requireNonNull(question, "question");
-        selectActiveDeck(DeckKind.FULL);
-        actions.clearQuestionInput();
-        isQuestionPromptAccepted = true;
-        actions.refreshQuestionPrompt();
-        Messages launchMessages = messages;
-        beginNewInteraction();
-        SpreadSession session = tarotService.startQuestion(question.text(), launchMessages);
-        currentSession = session;
-        actions.refreshDeckCounter(activeDeck);
-        presentSession(session, SpreadSize.ONE.count(), pickSpeechPart(SpeechKind.DRAW_PROMPT, null));
+        try {
+            Objects.requireNonNull(question, "question");
+            selectActiveDeck(DeckKind.FULL);
+            actions.clearQuestionInput();
+            isQuestionPromptAccepted = true;
+            actions.refreshQuestionPrompt();
+            Messages launchMessages = messages;
+            beginNewInteraction();
+            SpreadSession session = tarotService.startQuestion(question.text(), launchMessages);
+            currentSession = session;
+            actions.refreshDeckCounter(activeDeck);
+            presentSession(session, SpreadSize.ONE.count(), pickSpeechPart(SpeechKind.DRAW_PROMPT, null));
+        } catch (RuntimeException exception) {
+            AppLog.errorRedacted(AppLog.COMPONENT_READING, "Не удалось принять вопрос", exception);
+            throw exception;
+        }
     }
 
     void resetDeck() {
-        clearInteractionForReset();
-        tarotService.resetDecks();
-        finishResetToWelcome();
+        try {
+            clearInteractionForReset();
+            tarotService.resetDecks();
+            finishResetToWelcome();
+        } catch (RuntimeException exception) {
+            AppLog.errorRedacted(AppLog.COMPONENT_READING, "Не удалось сбросить колоду", exception);
+            throw exception;
+        }
     }
 
     /**
@@ -266,12 +282,17 @@ final class ReadingFlowCoordinator {
      * приветствие Оракула и сохраняет активную колоду и израсходованные карты.
      */
     public boolean cancelActiveReading() {
-        if (!hasActiveReading()) {
-            return false;
+        try {
+            if (!hasActiveReading()) {
+                return false;
+            }
+            clearInteractionForReset();
+            finishResetToWelcome();
+            return true;
+        } catch (RuntimeException exception) {
+            AppLog.errorRedacted(AppLog.COMPONENT_READING, "Не удалось отменить гадание", exception);
+            throw exception;
         }
-        clearInteractionForReset();
-        finishResetToWelcome();
-        return true;
     }
 
     private void clearInteractionForReset() {
@@ -586,15 +607,20 @@ final class ReadingFlowCoordinator {
     }
 
     private void completeReading(SpreadSession session) {
-        Reading reading = session.complete();
-        recordCompletedReading(session, reading);
-        if (oracle != null) {
-            oracle.vision();
+        try {
+            Reading reading = session.complete();
+            recordCompletedReading(session, reading);
+            if (oracle != null) {
+                oracle.vision();
+            }
+            soundEffects.playPredictionReveal();
+            startOracleSpeech(List.of(pickSpeechPart(SpeechKind.INTRO, null)));
+            predictionTypewriter.type(reading.prediction(), null);
+            actions.refreshReadingExportAvailability();
+        } catch (RuntimeException exception) {
+            AppLog.errorRedacted(AppLog.COMPONENT_READING, "Не удалось завершить гадание", exception);
+            throw exception;
         }
-        soundEffects.playPredictionReveal();
-        startOracleSpeech(List.of(pickSpeechPart(SpeechKind.INTRO, null)));
-        predictionTypewriter.type(reading.prediction(), null);
-        actions.refreshReadingExportAvailability();
     }
 
     private void recordCompletedReading(SpreadSession session, Reading reading) {
@@ -610,8 +636,13 @@ final class ReadingFlowCoordinator {
                     messages.language(),
                     session.readingId()
             );
-        } catch (RuntimeException ignored) {
+        } catch (RuntimeException exception) {
             // Ошибка сохранения истории не должна прерывать завершённое гадание.
+            AppLog.errorRedacted(
+                    AppLog.COMPONENT_HISTORY,
+                    "Не удалось сохранить завершённое гадание в историю",
+                    exception
+            );
         }
     }
 

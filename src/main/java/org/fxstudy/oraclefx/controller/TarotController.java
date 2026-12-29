@@ -41,8 +41,10 @@ import org.fxstudy.oraclefx.logic.service.i18n.Messages;
 import org.fxstudy.oraclefx.logic.service.i18n.OracleInteractionSubject;
 import org.fxstudy.oraclefx.logic.service.link.ExternalLink;
 import org.fxstudy.oraclefx.logic.service.link.ResilientLinkOpener;
+import org.fxstudy.oraclefx.logic.service.logging.AppLog;
 import org.fxstudy.oraclefx.logic.service.settings.ApplicationSettings;
 import org.fxstudy.oraclefx.logic.service.settings.GraphicsSettings;
+import org.fxstudy.oraclefx.logic.service.settings.KeyBindingAction;
 import org.fxstudy.oraclefx.logic.service.settings.KeyBindings;
 import org.fxstudy.oraclefx.logic.service.settings.MusicTheme;
 import org.fxstudy.oraclefx.logic.service.settings.OracleVariant;
@@ -375,11 +377,16 @@ public class TarotController implements AppMenuActions, SettingsWindowActions, R
     @Override
     public void onClearHistoryRequested() {
         dependencies.soundEffects().playUiClick();
-        if (historyService != null) {
-            historyService.clear();
-        }
-        if (historyWindow != null) {
-            historyWindow.refresh(messages);
+        try {
+            if (historyService != null) {
+                historyService.clear();
+            }
+            if (historyWindow != null) {
+                historyWindow.refresh(messages);
+            }
+        } catch (RuntimeException exception) {
+            AppLog.errorRedacted(AppLog.COMPONENT_HISTORY, "Не удалось очистить историю гаданий", exception);
+            throw exception;
         }
     }
 
@@ -498,6 +505,7 @@ public class TarotController implements AppMenuActions, SettingsWindowActions, R
         int normalizedFrameMillis = normalizeTypingFrameMillis(frameMillis);
         if (normalizedFrameMillis != applicationSettings.typingFrameMillis()) {
             updateApplicationSettings(applicationSettings.withTypingFrameMillis(normalizedFrameMillis));
+            AppLog.info(AppLog.COMPONENT_SETTINGS, "application.typingFrameMillis=" + normalizedFrameMillis);
         }
         settingsWindow.refreshTypingSpeed(messages, applicationSettings.typingFrameMillis());
     }
@@ -511,6 +519,10 @@ public class TarotController implements AppMenuActions, SettingsWindowActions, R
         }
         applicationSettings = updatedSettings;
         dependencies.applicationPreferences().save(applicationSettings);
+        AppLog.info(
+                AppLog.COMPONENT_SETTINGS,
+                "application.readingButtonBinding[" + slotIndex + "]=" + binding.readingId().code() + "/" + binding.deckKind()
+        );
         refreshReadingButtonLabels();
     }
 
@@ -529,6 +541,7 @@ public class TarotController implements AppMenuActions, SettingsWindowActions, R
         Objects.requireNonNull(updatedKeyBindings, "updatedKeyBindings");
         keyBindings = updatedKeyBindings;
         dependencies.keyBindingsPreferences().save(updatedKeyBindings);
+        AppLog.info(AppLog.COMPONENT_SETTINGS, "key.bindings=" + describeKeyBindings(updatedKeyBindings));
         for (Consumer<KeyBindings> listener : List.copyOf(keyBindingsListeners)) {
             listener.accept(updatedKeyBindings);
         }
@@ -572,6 +585,7 @@ public class TarotController implements AppMenuActions, SettingsWindowActions, R
         language = selectedLanguage;
         messages = new Messages(language, applicationSettings.userName());
         dependencies.languagePreferences().save(language);
+        AppLog.info(AppLog.COMPONENT_SETTINGS, "language=" + language.code());
         dependencies.tarotService().setLanguage(language);
         if (tarot != null) {
             tarot.setLanguage(language);
@@ -747,6 +761,7 @@ public class TarotController implements AppMenuActions, SettingsWindowActions, R
         if (applicationSettings.userName().filter(normalized::equals).isEmpty()) {
             applyUserName(normalized);
         }
+        // Значение имени пользователя не логируется даже в INFO — только факт изменения.
         if (userNameSetupWindow != null) {
             userNameSetupWindow.hide();
         }
@@ -755,6 +770,7 @@ public class TarotController implements AppMenuActions, SettingsWindowActions, R
     private void applyUserName(String normalizedUserName) {
         applicationSettings = applicationSettings.withUserName(normalizedUserName);
         dependencies.applicationPreferences().save(applicationSettings);
+        AppLog.info(AppLog.COMPONENT_SETTINGS, "application.userName changed");
         messages = new Messages(language, applicationSettings.userName());
         if (readingFlow != null) {
             readingFlow.relocalize(messages);
@@ -825,6 +841,7 @@ public class TarotController implements AppMenuActions, SettingsWindowActions, R
 
     private void updateGraphicsSettings(GraphicsSettings updatedSettings) {
         WindowMode previousWindowMode = graphicsSettings.windowMode();
+        logGraphicsSettingsChanges(graphicsSettings, updatedSettings);
         graphicsSettings = updatedSettings;
         dependencies.graphicsPreferences().save(updatedSettings);
         applyGraphicsSettings(updatedSettings, previousWindowMode != updatedSettings.windowMode());
@@ -867,11 +884,85 @@ public class TarotController implements AppMenuActions, SettingsWindowActions, R
     }
 
     private void updateSoundSettings(SoundSettings updatedSettings) {
+        logSoundSettingsChanges(soundSettings, updatedSettings);
         soundSettings = updatedSettings;
         dependencies.soundPreferences().save(updatedSettings);
         dependencies.soundEffects().applySettings(updatedSettings);
         dependencies.musicEngine().applySettings(updatedSettings);
         readingFlow.setOracleSpeechEnabled(updatedSettings.oracleSpeechEnabled());
+    }
+
+    private static void logSoundSettingsChanges(SoundSettings previousSettings, SoundSettings updatedSettings) {
+        if (previousSettings.musicVolumePercent() != updatedSettings.musicVolumePercent()) {
+            logSetting("sound.musicVolumePercent", updatedSettings.musicVolumePercent());
+        }
+        if (previousSettings.sfxVolumePercent() != updatedSettings.sfxVolumePercent()) {
+            logSetting("sound.sfxVolumePercent", updatedSettings.sfxVolumePercent());
+        }
+        if (previousSettings.muted() != updatedSettings.muted()) {
+            logSetting("sound.muted", updatedSettings.muted());
+        }
+        if (previousSettings.musicTheme() != updatedSettings.musicTheme()) {
+            logSetting("sound.musicTheme", updatedSettings.musicTheme().name());
+        }
+        if (previousSettings.oracleSpeechEnabled() != updatedSettings.oracleSpeechEnabled()) {
+            logSetting("sound.oracleSpeechEnabled", updatedSettings.oracleSpeechEnabled());
+        }
+    }
+
+    private static void logGraphicsSettingsChanges(GraphicsSettings previousSettings, GraphicsSettings updatedSettings) {
+        if (previousSettings.particlesEnabled() != updatedSettings.particlesEnabled()) {
+            logSetting("graphics.particlesEnabled", updatedSettings.particlesEnabled());
+        }
+        if (previousSettings.magicButtonsVisible() != updatedSettings.magicButtonsVisible()) {
+            logSetting("graphics.magicButtonsVisible", updatedSettings.magicButtonsVisible());
+        }
+        if (previousSettings.magicButtonsSizePercent() != updatedSettings.magicButtonsSizePercent()) {
+            logSetting("graphics.magicButtonsSizePercent", updatedSettings.magicButtonsSizePercent());
+        }
+        if (previousSettings.cardAnimationsEnabled() != updatedSettings.cardAnimationsEnabled()) {
+            logSetting("graphics.cardAnimationsEnabled", updatedSettings.cardAnimationsEnabled());
+        }
+        if (previousSettings.smoothScrollEnabled() != updatedSettings.smoothScrollEnabled()) {
+            logSetting("graphics.smoothScrollEnabled", updatedSettings.smoothScrollEnabled());
+        }
+        if (previousSettings.oracleAnimationsEnabled() != updatedSettings.oracleAnimationsEnabled()) {
+            logSetting("graphics.oracleAnimationsEnabled", updatedSettings.oracleAnimationsEnabled());
+        }
+        if (previousSettings.magicButtonFloatEnabled() != updatedSettings.magicButtonFloatEnabled()) {
+            logSetting("graphics.magicButtonFloatEnabled", updatedSettings.magicButtonFloatEnabled());
+        }
+        if (previousSettings.oracleVariant() != updatedSettings.oracleVariant()) {
+            logSetting("graphics.oracleVariant", updatedSettings.oracleVariant().name());
+        }
+        if (previousSettings.windowMode() != updatedSettings.windowMode()) {
+            logSetting("graphics.windowMode", updatedSettings.windowMode().name());
+        }
+        if (previousSettings.interactiveObjectsEnabled() != updatedSettings.interactiveObjectsEnabled()) {
+            logSetting("graphics.interactiveObjectsEnabled", updatedSettings.interactiveObjectsEnabled());
+        }
+        if (previousSettings.backgroundEventsEnabled() != updatedSettings.backgroundEventsEnabled()) {
+            logSetting("graphics.backgroundEventsEnabled", updatedSettings.backgroundEventsEnabled());
+        }
+    }
+
+    private static void logSetting(String settingName, Object safeValue) {
+        AppLog.info(AppLog.COMPONENT_SETTINGS, settingName + "=" + safeValue);
+    }
+
+    private static String describeKeyBindings(KeyBindings keyBindings) {
+        StringBuilder description = new StringBuilder();
+        for (KeyBindingAction action : KeyBindingAction.values()) {
+            if (!description.isEmpty()) {
+                description.append(',');
+            }
+            description.append(action.name()).append('=').append(keyBindings
+                .keyFor(action)
+                .map(Enum::name)
+                .orElse("UNASSIGNED")
+            );
+        }
+        return description.toString();
     }
 
     private void refreshInterfaceTexts() {
@@ -920,6 +1011,7 @@ public class TarotController implements AppMenuActions, SettingsWindowActions, R
         if (activeDeck != applicationSettings.activeDeck()) {
             applicationSettings = applicationSettings.withActiveDeck(activeDeck);
             dependencies.applicationPreferences().save(applicationSettings);
+            logSetting("application.activeDeck", activeDeck.name());
         }
         refreshDeckCounter(activeDeck);
     }
@@ -970,6 +1062,11 @@ public class TarotController implements AppMenuActions, SettingsWindowActions, R
             dependencies.clipboardWriter().accept(text.get());
             showPredictionStatus(messages.predictionCopySuccess(), false);
         } catch (RuntimeException exception) {
+            AppLog.errorRedacted(
+                    AppLog.COMPONENT_EXPORT,
+                    "Не удалось скопировать предсказание в буфер обмена",
+                    exception
+            );
             showPredictionStatus(messages.predictionCopyError(), true);
         }
     }
@@ -995,6 +1092,11 @@ public class TarotController implements AppMenuActions, SettingsWindowActions, R
                         messages.predictionExportFilterLabel()
                 );
         } catch (RuntimeException exception) {
+            AppLog.errorRedacted(
+                    AppLog.COMPONENT_EXPORT,
+                    "Не удалось выбрать файл для экспорта предсказания",
+                    exception
+            );
             showPredictionStatus(messages.predictionExportError(), true);
             return;
         }
@@ -1006,6 +1108,7 @@ public class TarotController implements AppMenuActions, SettingsWindowActions, R
             new ReadingExportWriter().write(target, text.get());
             showPredictionStatus(messages.predictionExportSuccess(), false);
         } catch (IOException | RuntimeException exception) {
+            AppLog.errorRedacted(AppLog.COMPONENT_EXPORT, "Не удалось записать предсказание в файл экспорта", exception);
             showPredictionStatus(messages.predictionExportError(), true);
         }
     }
