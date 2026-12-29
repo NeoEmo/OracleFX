@@ -59,13 +59,15 @@ class YesNoReadingIntegrationTest {
             Reading reading = session.complete();
             Assertions.assertEquals(cards, reading.cards());
             Assertions.assertEquals(1, reading.variantIndices().size());
+            List<Integer> cardIds = cards.stream().map(Card::id).toList();
             int variantIndex = reading.variantIndices().at(0);
+            Assertions.assertEquals(YesNoComposer.variantIndexFor(cardIds), variantIndex);
             Assertions.assertTrue(variantIndex >= 0 && variantIndex < 3);
             if (deckKind == DeckKind.MAJOR_ARCANA) {
                 Assertions.assertTrue(cards.stream().allMatch(MajorArcana.class::isInstance));
             }
-            YesNoComposition expected = new YesNoComposer()
-                .compose(repository.content(InterfaceLanguage.RU), cards.stream().map(Card::id).toList(), variantIndex);
+            YesNoComposition expected =
+                    new YesNoComposer().compose(repository.content(InterfaceLanguage.RU), cardIds, variantIndex);
             Assertions.assertEquals(expected.fullText(), reading.prediction());
             Assertions.assertEquals(
                     cards
@@ -80,7 +82,7 @@ class YesNoReadingIntegrationTest {
     }
 
     @Test
-    void determinesVariantRandomlyWithinThreeAndIsDeterministicBySeed() throws Exception {
+    void determinesVariantDeterministicallyFromOrderedTripleRegardlessOfSeed() throws Exception {
         YesNoContentRepository repository = repository();
         TarotService first = new TarotService(new Random(42L), InterfaceLanguage.RU, repository);
         TarotService second = new TarotService(new Random(42L), InterfaceLanguage.RU, repository);
@@ -92,10 +94,14 @@ class YesNoReadingIntegrationTest {
             drawAll(secondSession);
             Reading firstReading = firstSession.complete();
             Reading secondReading = secondSession.complete();
+            List<Integer> cardIds = firstReading.cards().stream().map(Card::id).toList();
+            int expectedVariant = YesNoComposer.variantIndexFor(cardIds);
+            Assertions.assertEquals(expectedVariant, firstReading.variantIndices().at(0));
+            Assertions.assertEquals(expectedVariant, secondReading.variantIndices().at(0));
             Assertions.assertEquals(firstReading, secondReading);
-            observedVariants.add(firstReading.variantIndices().at(0));
+            observedVariants.add(expectedVariant);
         }
-        Assertions.assertTrue(observedVariants.size() > 1, "разные расклады должны видеть разные варианты");
+        Assertions.assertTrue(observedVariants.size() > 1, "разные тройки должны видеть разные варианты");
         Assertions.assertTrue(observedVariants
             .stream()
             .allMatch(index -> index >= 0 && index < 3));
@@ -122,8 +128,8 @@ class YesNoReadingIntegrationTest {
         Assertions.assertTrue(englishReading.prediction().contains("Outcome: "));
         Assertions.assertEquals(InterfaceLanguage.EN, service.language());
         Assertions.assertEquals(
-                repository.content(InterfaceLanguage.EN).labels().yes(),
-                service.yesNoLabels(InterfaceLanguage.EN).yes()
+                repository.content(InterfaceLanguage.EN).labels().yesLabel(),
+                service.yesNoLabels(InterfaceLanguage.EN).yesLabel()
         );
 
         SpreadSession incompleteSession = service.startReading(ReadingId.YES_NO, DeckKind.MAJOR_ARCANA);
@@ -225,17 +231,19 @@ class YesNoReadingIntegrationTest {
             .isEmpty()
         );
 
+        Assertions.assertEquals(1, YesNoComposer.variantIndexFor(List.of(0, 1, 2)));
         Reading restored = service.restoreReading(
                 Optional.of(ReadingId.YES_NO),
                 DeckKind.FULL,
                 SpreadSize.THREE,
                 Optional.empty(),
                 List.of(0, 1, 2),
-                VariantIndices.of(1),
+                VariantIndices.of(2),
                 ENGLISH
         );
+        Assertions.assertEquals(VariantIndices.of(2), restored.variantIndices());
         Assertions.assertEquals(
-                new YesNoComposer().compose(repository.content(InterfaceLanguage.EN), List.of(0, 1, 2), 1).fullText(),
+                new YesNoComposer().compose(repository.content(InterfaceLanguage.EN), List.of(0, 1, 2), 2).fullText(),
                 restored.prediction()
         );
         Assertions.assertThrows(IllegalArgumentException.class, () -> service.restoreReading(

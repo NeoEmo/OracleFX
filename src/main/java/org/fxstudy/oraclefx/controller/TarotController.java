@@ -1236,12 +1236,13 @@ public class TarotController implements AppMenuActions, SettingsWindowActions, R
 
     private boolean isModalWindowShowing() {
         return (settingsWindow != null && settingsWindow.isShowing())
-                || (historyWindow != null && historyWindow.isShowing());
+                || (historyWindow != null && historyWindow.isShowing())
+                || (userNameSetupWindow != null && userNameSetupWindow.isShowing());
     }
 
     /**
      * Блокирует ambient-события (паука) во время активного гадания, печати,
-     * открытого меню и модальных окон.
+     * открытого меню и модальных окон, включая окно ввода имени.
      */
     private boolean isAmbientSceneBlocked() {
         if (appMenu != null && appMenu.isOpen()) {
