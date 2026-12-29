@@ -82,7 +82,7 @@ class H2YesNoContentRepositoryTest {
             .embedded(corruptFile)
             .content(InterfaceLanguage.RU)
             .labels()
-            .yes()
+            .yesLabel()
             .contains("Да")
         );
 

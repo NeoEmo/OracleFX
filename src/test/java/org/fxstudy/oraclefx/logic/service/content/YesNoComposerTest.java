@@ -44,10 +44,10 @@ class YesNoComposerTest {
         Assertions.assertEquals(3, YesNoPosition.COUNT);
         Assertions.assertThrows(IllegalArgumentException.class, () -> YesNoPosition.fromIndex(-1));
         Assertions.assertThrows(IllegalArgumentException.class, () -> YesNoPosition.fromIndex(3));
-        Assertions.assertEquals(RUSSIAN.labels().yes(), YesNoPosition.YES.label(RUSSIAN.labels()));
-        Assertions.assertEquals(RUSSIAN.labels().no(), YesNoPosition.NO.label(RUSSIAN.labels()));
+        Assertions.assertEquals(RUSSIAN.labels().yesLabel(), YesNoPosition.YES.label(RUSSIAN.labels()));
+        Assertions.assertEquals(RUSSIAN.labels().noLabel(), YesNoPosition.NO.label(RUSSIAN.labels()));
         Assertions.assertEquals(RUSSIAN.labels().recommendation(), YesNoPosition.RECOMMENDATION.label(RUSSIAN.labels()));
-        Assertions.assertEquals(ENGLISH.labels().yes(), YesNoPosition.YES.label(ENGLISH.labels()));
+        Assertions.assertEquals(ENGLISH.labels().yesLabel(), YesNoPosition.YES.label(ENGLISH.labels()));
         Assertions.assertThrows(NullPointerException.class, () -> YesNoPosition.YES.label(null));
     }
 

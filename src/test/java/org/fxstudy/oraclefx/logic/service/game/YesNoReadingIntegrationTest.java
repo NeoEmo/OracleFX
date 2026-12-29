@@ -128,8 +128,8 @@ class YesNoReadingIntegrationTest {
         Assertions.assertTrue(englishReading.prediction().contains("Outcome: "));
         Assertions.assertEquals(InterfaceLanguage.EN, service.language());
         Assertions.assertEquals(
-                repository.content(InterfaceLanguage.EN).labels().yes(),
-                service.yesNoLabels(InterfaceLanguage.EN).yes()
+                repository.content(InterfaceLanguage.EN).labels().yesLabel(),
+                service.yesNoLabels(InterfaceLanguage.EN).yesLabel()
         );
 
         SpreadSession incompleteSession = service.startReading(ReadingId.YES_NO, DeckKind.MAJOR_ARCANA);

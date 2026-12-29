@@ -54,8 +54,8 @@ public final class YesNoComposer {
             .map(meaning -> meaning.recommendationVariants().get(variantIndex))
             .collect(Collectors.joining(FRAGMENT_SEPARATOR));
         String recommendationText = template.render(recommendationFragments);
-        String yesBlock = content.labels().yes() + BLOCK_LINE_SEPARATOR + yesText;
-        String noBlock = content.labels().no() + BLOCK_LINE_SEPARATOR + noText;
+        String yesBlock = content.labels().yesLabel() + BLOCK_LINE_SEPARATOR + yesText;
+        String noBlock = content.labels().noLabel() + BLOCK_LINE_SEPARATOR + noText;
         String outcomeLine = content.labels().outcomeLine(template.label());
         String recommendationBlock = content.labels().recommendation() + BLOCK_LINE_SEPARATOR + recommendationText;
         String fullText = String.join(BLOCK_SEPARATOR, yesBlock, noBlock, outcomeLine, recommendationBlock);
