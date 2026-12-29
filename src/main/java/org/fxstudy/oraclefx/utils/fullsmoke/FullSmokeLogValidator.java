@@ -5,58 +5,87 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
+import org.fxstudy.oraclefx.logic.model.deck.DeckKind;
+import org.fxstudy.oraclefx.logic.model.prediction.ReadingId;
+import org.fxstudy.oraclefx.logic.service.i18n.InterfaceLanguage;
+import org.fxstudy.oraclefx.logic.service.logging.AppLog;
+import org.fxstudy.oraclefx.logic.service.settings.MusicTheme;
+import org.fxstudy.oraclefx.logic.service.settings.OracleVariant;
+import org.fxstudy.oraclefx.logic.service.settings.WindowMode;
 
 /**
  * Проверяет лог полного сквозного прогона приложения: файл создан и не пуст,
  * все записи — реальные INFO-строки production-логирования без WARN/ERROR и
  * stacktrace, присутствуют старт приложения, изменения настроек и завершение,
- * а приватные и пользовательские данные не попали в лог.
+ * а приватные и пользовательские данные не попали в лог. Ожидаемые события
+ * задаются грамматикой production-сообщений и значениями перечислений, а не
+ * конкретными значениями сценария.
  */
 public final class FullSmokeLogValidator {
-    private static final Pattern INFO_RECORD_PATTERN =
-            Pattern.compile("^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}\\.\\d{3}[+-]\\d{2}:\\d{2} INFO  \\[[a-z]+] .+$");
-    private static final Pattern WARN_OR_ERROR_PATTERN = Pattern.compile("^\\S+ (WARN |ERROR) \\[[a-z]+] .*$");
-    private static final Pattern START_RECORD_PATTERN = Pattern.compile(
-            "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}\\.\\d{3}[+-]\\d{2}:\\d{2} INFO  \\[app] "
-            + "Starting OracleFX version=[^,]+, language=[a-z]{2}, os=[^,]+, java=.+$"
+    private static final String TIMESTAMP_PATTERN =
+            "\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}\\.\\d{3}[+-]\\d{2}:\\d{2}";
+    private static final String KNOWN_COMPONENTS = String.join(
+            "|",
+            Arrays
+                .stream(
+                        new String[] {
+                        AppLog.COMPONENT_APP,
+                        AppLog.COMPONENT_STARTUP,
+                        AppLog.COMPONENT_SETTINGS,
+                        AppLog.COMPONENT_READING,
+                        AppLog.COMPONENT_HISTORY,
+                        AppLog.COMPONENT_EXPORT,
+                        AppLog.COMPONENT_CONTENT,
+                        AppLog.COMPONENT_UNCAUGHT,
+                        }
+                )
+                .map(Pattern::quote)
+                .toList()
     );
-    private static final List<String> REQUIRED_EVENTS = List.of(
-            "[settings] sound.musicTheme=FORTUNE_TELLERS_CHAMBER",
-            "[settings] sound.musicVolumePercent=",
-            "[settings] sound.sfxVolumePercent=",
-            "[settings] sound.muted=",
-            "[settings] sound.oracleSpeechEnabled=",
-            "[settings] graphics.particlesEnabled=",
-            "[settings] graphics.cardAnimationsEnabled=",
-            "[settings] graphics.oracleAnimationsEnabled=",
-            "[settings] graphics.magicButtonFloatEnabled=",
-            "[settings] graphics.smoothScrollEnabled=",
-            "[settings] graphics.interactiveObjectsEnabled=",
-            "[settings] graphics.backgroundEventsEnabled=",
-            "[settings] graphics.oracleVariant=DETAILED",
-            "[settings] graphics.windowMode=WINDOW_1280x720",
-            "[settings] graphics.magicButtonsVisible=",
-            "[settings] graphics.magicButtonsSizePercent=",
-            "[settings] key.bindings=",
-            "[settings] language=en",
-            "[settings] language=ru",
-            "[settings] application.typingFrameMillis=",
-            "[settings] application.readingButtonBinding[3]=yes_no/MAJOR_ARCANA",
-            "[settings] application.userName changed",
-            "[settings] application.activeDeck=MAJOR_ARCANA",
-            "[app] Application finished"
+    private static final Pattern INFO_RECORD_PATTERN =
+            Pattern.compile("^" + TIMESTAMP_PATTERN + " INFO  \\[(?:" + KNOWN_COMPONENTS + ")] .+$");
+    private static final Pattern WARN_OR_ERROR_PATTERN =
+            Pattern.compile("^\\S+ (?:WARN |ERROR) \\[(?:" + KNOWN_COMPONENTS + ")] .*$");
+    private static final Pattern START_RECORD_PATTERN = infoMessagePattern(
+            AppLog.COMPONENT_APP,
+            "Starting OracleFX version=[^,]+, language=(?:" + languageCodes() + "), os=[^,]+, java=.+"
+    );
+    private static final Pattern FINISH_RECORD_PATTERN =
+            infoMessagePattern(AppLog.COMPONENT_APP, Pattern.quote("Application finished"));
+    private static final List<String> REQUIRED_SETTINGS_MESSAGE_PATTERNS = List.of(
+            "sound\\.musicTheme=(?:" + enumNames(MusicTheme.values()) + ")",
+            "sound\\.musicVolumePercent=\\d{1,3}",
+            "sound\\.sfxVolumePercent=\\d{1,3}",
+            "sound\\.muted=(?:true|false)",
+            "sound\\.oracleSpeechEnabled=(?:true|false)",
+            "graphics\\.particlesEnabled=(?:true|false)",
+            "graphics\\.magicButtonsVisible=(?:true|false)",
+            "graphics\\.magicButtonsSizePercent=\\d{1,3}",
+            "graphics\\.cardAnimationsEnabled=(?:true|false)",
+            "graphics\\.smoothScrollEnabled=(?:true|false)",
+            "graphics\\.oracleAnimationsEnabled=(?:true|false)",
+            "graphics\\.magicButtonFloatEnabled=(?:true|false)",
+            "graphics\\.oracleVariant=(?:" + enumNames(OracleVariant.values()) + ")",
+            "graphics\\.windowMode=(?:" + enumNames(WindowMode.values()) + ")",
+            "graphics\\.interactiveObjectsEnabled=(?:true|false)",
+            "graphics\\.backgroundEventsEnabled=(?:true|false)",
+            "key\\.bindings=(?:[A-Z0-9_]+=(?:[A-Z0-9_]+|UNASSIGNED))(?:,[A-Z0-9_]+=(?:[A-Z0-9_]+|UNASSIGNED))*",
+            "language=(?:" + languageCodes() + ")",
+            "application\\.typingFrameMillis=\\d+",
+            "application\\.readingButtonBinding\\[[0-9]]=(?:" + readingIdCodes() + ")/(?:" + enumNames(DeckKind.values()
+            ) + ")",
+            Pattern.quote("application.userName changed"),
+            "application\\.activeDeck=(?:" + enumNames(DeckKind.values()) + ")"
     );
 
     private FullSmokeLogValidator() {
     }
 
     public static void validate(Path logFile, List<FullSmokeForbiddenFragment> forbiddenFragments) {
-        validate(logFile, forbiddenFragments, REQUIRED_EVENTS);
-    }
-
-    static void validate(Path logFile, List<FullSmokeForbiddenFragment> forbiddenFragments, List<String> requiredEvents) {
         if (logFile == null) {
             throw new IllegalStateException("Лог полного прогона не задан");
         }
@@ -104,10 +133,18 @@ public final class FullSmokeLogValidator {
             .noneMatch(line -> START_RECORD_PATTERN.matcher(line).matches())) {
             missingEvents.add("старт приложения (version/language/os/java)");
         }
-        for (String requiredEvent : requiredEvents) {
-            if (!logText.contains(requiredEvent)) {
-                missingEvents.add(requiredEvent);
+        for (String settingMessagePattern : REQUIRED_SETTINGS_MESSAGE_PATTERNS) {
+            Pattern requiredRecord = infoMessagePattern(AppLog.COMPONENT_SETTINGS, settingMessagePattern);
+            if (lines
+                .stream()
+                .noneMatch(line -> requiredRecord.matcher(line).matches())) {
+                missingEvents.add("[settings] " + settingMessagePattern);
             }
+        }
+        if (lines
+            .stream()
+            .noneMatch(line -> FINISH_RECORD_PATTERN.matcher(line).matches())) {
+            missingEvents.add("[app] Application finished");
         }
         if (!missingEvents.isEmpty()) {
             StringBuilder message = new StringBuilder("В логе отсутствуют ожидаемые INFO-события:");
@@ -134,6 +171,32 @@ public final class FullSmokeLogValidator {
                     )
             );
         }
+    }
+
+    private static Pattern infoMessagePattern(String component, String messageRegex) {
+        return Pattern.compile(
+                "^" + TIMESTAMP_PATTERN + " INFO  \\[" + Pattern.quote(component) + "] " + messageRegex + "$"
+        );
+    }
+
+    private static String enumNames(Enum<?>[] values) {
+        return Arrays.stream(values).map(Enum::name).map(Pattern::quote).collect(Collectors.joining("|"));
+    }
+
+    private static String languageCodes() {
+        return Arrays
+            .stream(InterfaceLanguage.values())
+            .map(InterfaceLanguage::code)
+            .map(Pattern::quote)
+            .collect(Collectors.joining("|"));
+    }
+
+    private static String readingIdCodes() {
+        return Arrays
+            .stream(ReadingId.values())
+            .map(ReadingId::code)
+            .map(Pattern::quote)
+            .collect(Collectors.joining("|"));
     }
 
     private static void appendLines(StringBuilder message, String heading, List<String> lines) {

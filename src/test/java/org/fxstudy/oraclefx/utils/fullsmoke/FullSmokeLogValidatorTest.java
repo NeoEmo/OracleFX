@@ -82,6 +82,39 @@ class FullSmokeLogValidatorTest {
     }
 
     @Test
+    void missingSettingsEventIsReported(@TempDir Path tempDir) throws Exception {
+        Path logFile = tempDir.resolve("oraclefx.log");
+        String log =
+                validLog()
+            .replace(timestamped("INFO ", "[settings] sound.musicTheme=FORTUNE_TELLERS_CHAMBER") + "\n", "");
+        Files.writeString(logFile, log, StandardCharsets.UTF_8);
+
+        IllegalStateException error = Assertions.assertThrows(IllegalStateException.class, () -> FullSmokeLogValidator.validate(
+                logFile,
+                List.of()
+        ));
+
+        Assertions.assertTrue(error.getMessage().contains("sound"), error.getMessage());
+        Assertions.assertTrue(error.getMessage().contains("musicTheme"), error.getMessage());
+    }
+
+    @Test
+    void malformedSettingsValueIsReported(@TempDir Path tempDir) throws Exception {
+        Path logFile = tempDir.resolve("oraclefx.log");
+        String log = validLog()
+            .replace("graphics.oracleVariant=DETAILED", "graphics.oracleVariant=UNKNOWN")
+            .replace("graphics.oracleVariant=FAST", "graphics.oracleVariant=UNKNOWN");
+        Files.writeString(logFile, log, StandardCharsets.UTF_8);
+
+        IllegalStateException error = Assertions.assertThrows(IllegalStateException.class, () -> FullSmokeLogValidator.validate(
+                logFile,
+                List.of()
+        ));
+
+        Assertions.assertTrue(error.getMessage().contains("oracleVariant"), error.getMessage());
+    }
+
+    @Test
     void warnAndErrorRecordsWithStacktraceFail(@TempDir Path tempDir) throws Exception {
         Path logFile = tempDir.resolve("oraclefx.log");
         String log = validLog()
