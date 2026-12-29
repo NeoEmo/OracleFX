@@ -1,5 +1,7 @@
 package org.fxstudy.oraclefx.logic.service.logging;
 
+import java.util.concurrent.atomic.AtomicReference;
+
 /**
  * Статический фасад приложения над {@link LoggingService}: сервисы и
  * контроллеры пишут в него без прямых зависимостей от UI/Preferences, а запуск
@@ -15,7 +17,7 @@ public final class AppLog {
     public static final String COMPONENT_CONTENT = "content";
     public static final String COMPONENT_UNCAUGHT = "uncaught";
     private static final Object LOCK = new Object();
-    private static volatile LoggingService current;
+    private static final AtomicReference<LoggingService> CURRENT = new AtomicReference<>();
 
     private AppLog() {
     }
@@ -27,8 +29,8 @@ public final class AppLog {
      */
     public static void initialize() {
         synchronized (LOCK) {
-            if (current == null) {
-                current = LoggingService.applicationDefaults();
+            if (CURRENT.get() == null) {
+                CURRENT.set(LoggingService.applicationDefaults());
             }
         }
     }
@@ -39,67 +41,65 @@ public final class AppLog {
      */
     public static LoggingService install(LoggingService service) {
         synchronized (LOCK) {
-            LoggingService previous = current;
-            current = service;
-            return previous;
+            return CURRENT.getAndSet(service);
         }
     }
 
     public static LoggingService current() {
-        return current;
+        return CURRENT.get();
     }
 
     public static void info(String component, String message) {
-        LoggingService service = current;
+        LoggingService service = CURRENT.get();
         if (service != null) {
             service.info(component, message);
         }
     }
 
     public static void warn(String component, String message) {
-        LoggingService service = current;
+        LoggingService service = CURRENT.get();
         if (service != null) {
             service.warn(component, message);
         }
     }
 
     public static void warn(String component, String message, Throwable error) {
-        LoggingService service = current;
+        LoggingService service = CURRENT.get();
         if (service != null) {
             service.warn(component, message, error);
         }
     }
 
     public static void warnRedacted(String component, String message, Throwable error) {
-        LoggingService service = current;
+        LoggingService service = CURRENT.get();
         if (service != null) {
             service.warnRedacted(component, message, error);
         }
     }
 
     public static void error(String component, String message) {
-        LoggingService service = current;
+        LoggingService service = CURRENT.get();
         if (service != null) {
             service.error(component, message);
         }
     }
 
     public static void error(String component, String message, Throwable error) {
-        LoggingService service = current;
+        LoggingService service = CURRENT.get();
         if (service != null) {
             service.error(component, message, error);
         }
     }
 
     public static void errorRedacted(String component, String message, Throwable error) {
-        LoggingService service = current;
+        LoggingService service = CURRENT.get();
         if (service != null) {
             service.errorRedacted(component, message, error);
         }
     }
 
     public static void logUncaught(Thread thread, Throwable error) {
-        LoggingService service = current;
+        LoggingService service = CURRENT.get();
         if (service == null) {
             return;
         }
