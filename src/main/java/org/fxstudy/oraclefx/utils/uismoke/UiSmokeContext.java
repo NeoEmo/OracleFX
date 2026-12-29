@@ -46,6 +46,7 @@ public final class UiSmokeContext {
     private final Path isolatedHistoryDirectory;
     private final Path isolatedHistoryFile;
     private final Path isolatedContentFile;
+    private final YesNoContentRepository contentRepository;
     private final Path isolatedLogFile;
     private final LoggingService previousLoggingService;
     private LoggingService installedLoggingService;
@@ -71,6 +72,7 @@ public final class UiSmokeContext {
         System.setProperty(ReadingHistoryService.FILE_OVERRIDE_PROPERTY, isolatedHistoryFile.toString());
         System.setProperty(YesNoContentRepository.FILE_OVERRIDE_PROPERTY, isolatedContentFile.toString());
         System.setProperty(LoggingService.FILE_OVERRIDE_PROPERTY, isolatedLogFile.toString());
+        this.contentRepository = YesNoContentRepository.applicationDefaults();
         this.installedLoggingService = LoggingService.applicationDefaults();
         this.previousLoggingService = AppLog.install(installedLoggingService);
     }
@@ -129,6 +131,10 @@ public final class UiSmokeContext {
 
     public Path contentFile() {
         return isolatedContentFile;
+    }
+
+    public YesNoContentRepository contentRepository() {
+        return contentRepository;
     }
 
     public Path logFile() {

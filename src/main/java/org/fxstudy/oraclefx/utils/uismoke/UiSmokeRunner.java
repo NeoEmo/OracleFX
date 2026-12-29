@@ -124,7 +124,12 @@ public final class UiSmokeRunner {
                 FXMLLoader loader = new FXMLLoader(UiSmokeRunner.class.getResource(ResourcePaths.FXML_VIEW));
                 loader.setControllerFactory(controllerType -> {
                     if (controllerType == TarotController.class) {
-                        TarotService tarotService = new TarotService(new Random(ScenarioSupport.RANDOM_SEED));
+                        TarotService tarotService =
+                                new TarotService(
+                                        new Random(ScenarioSupport.RANDOM_SEED),
+                                        InterfaceLanguage.RU,
+                                        context.contentRepository()
+                        );
                         TarotControllerDependencies dependencies = new TarotControllerDependencies(
                                 context.languagePreferences(),
                                 context.soundPreferences(),

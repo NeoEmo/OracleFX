@@ -3,6 +3,7 @@ package org.fxstudy.oraclefx.launcher;
 import java.util.List;
 import java.util.Objects;
 import javafx.scene.image.Image;
+import org.fxstudy.oraclefx.logic.service.content.YesNoContentRepository;
 import org.fxstudy.oraclefx.logic.service.history.ReadingHistoryService;
 import org.fxstudy.oraclefx.logic.service.i18n.InterfaceLanguage;
 import org.fxstudy.oraclefx.logic.service.i18n.Messages;
@@ -17,6 +18,7 @@ final class StartupContext {
     private InterfaceLanguage language = InterfaceLanguage.RU;
     private GraphicsSettings graphicsSettings = GraphicsSettings.defaults();
     private Messages messages;
+    private YesNoContentRepository yesNoContentRepository;
     private ReadingHistoryService historyService;
     private List<Integer> historyCardIds = List.of();
     private String cardFontFamily;
@@ -44,6 +46,14 @@ final class StartupContext {
 
     void setMessages(Messages messages) {
         this.messages = Objects.requireNonNull(messages, "messages");
+    }
+
+    YesNoContentRepository yesNoContentRepository() {
+        return yesNoContentRepository;
+    }
+
+    void setYesNoContentRepository(YesNoContentRepository yesNoContentRepository) {
+        this.yesNoContentRepository = Objects.requireNonNull(yesNoContentRepository, "yesNoContentRepository");
     }
 
     ReadingHistoryService historyService() {
