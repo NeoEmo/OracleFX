@@ -24,12 +24,21 @@
   JSON-сида `content/yes_no_seed.json`; бинарный файл БД в репозиторий не
   входит. Модуль `com.h2database` получает дескриптор через Moditect и входит
   в jlink-образ и упакованное приложение.
+- **Локальное логирование** — собственный сервис
+  `logic.service.logging` без новых зависимостей и сети: UTF-8-файл
+  `logs/oraclefx.log` в пользовательской папке данных с ротацией
+  5 МБ × 3 архива, override `oraclefx.log.file`, форматом
+  `ISO-8601 timestamp LEVEL [component] message` и stacktrace для WARN/ERROR;
+  матрица событий, приватность (redacted-ошибки без имени пользователя,
+  вопроса, предсказаний, карт и буфера обмена) и отказ файла (один раз в
+  stderr, приложение продолжает работу) описаны в
+  [docs/logging.md](logging.md).
 - **Maven + обёртка** (`mvnw` / `mvnw.cmd`).
 
 ### Сборка и автоматизация
 
 - **mise + Makefile** — фасад команд: `format`, `check`, `test`, `package`,
-  `clean`, `preview`, `ui-smoke`, `distribution-check`.
+  `clean`, `preview`, `ui-smoke`, `full-smoke`, `distribution-check`.
 - **Spotless** (`com.diffplug.spotless:spotless-maven-plugin`) — форматирование
   Java-кода: пробелы, размер отступа 4, длина строки 120, `BALANCED`,
   `closingParenOnNewLine`, `trailingCommas`, `javaLanguageLevel 25`,
@@ -263,7 +272,14 @@ SFX, курсоров и PNG-карт, а также имя bundle сообще�
   конвейер `StartupPipeline`/`StartupPreparation`/`StartupStage`/
   `StartupProgress` с `StartupSplashPolicy` (порог показа 300 мс) и
   `StartupSplashWindow`, а также `WindowModeApplier` для применения
-  `WindowMode` к главному окну.
+  `WindowMode` к главному окну. `StartupPreparation` создаёт/прогревает
+  единственный `YesNoContentRepository` и сохраняет его в `StartupContext`, а
+  `TarotApplication.createDependencies` передаёт этот экземпляр в
+  `TarotControllerDependencies`/`TarotService` без второго экземпляра;
+  `Launcher`/`TarotApplication` инициализируют `AppLog`, ставят обработчики
+  необработанных исключений через общий `UncaughtExceptionHandlers` (redacted
+  ERROR в лог и stacktrace в stderr) и логируют старт, этапы загрузки и
+  завершение.
 - `org.fxstudy.oraclefx.engine` — фундамент движка рисования в одном
   Maven-модуле (без отдельных Maven-модулей и новых зависимостей):
   `engine.pipe` (генерация ассетов, не рантайм), `engine.scene` (рантайм-слой
@@ -313,8 +329,10 @@ SFX, курсоров и PNG-карт, а также имя bundle сообще�
   колоды; `isDeckSupported`), `YesNoCardMeaning` (полярность и три
   содержательно различных варианта для «Да»/«Нет»/рекомендации),
   `YesNoPosition` (позиции `YES`/`NO`/`RECOMMENDATION` вместо «магических»
-  индексов), `YesNoComposition`, `YesNoLabels`, `YesNoVerdict` (пять классов
-  итога по сумме полярностей), `YesNoVerdictTemplate`. Модель `logic.model`
+  индексов), `YesNoComposition`, `YesNoLabels` (подписи блоков `yesLabel` и
+  `noLabel`, шаблон строки итога и заголовок рекомендации — имена по ADR
+  0004), `YesNoVerdict` (пять классов итога по сумме полярностей),
+  `YesNoVerdictTemplate`. Модель `logic.model`
   не зависит от `logic.service`: `YesNoContent` и `YesNoSeed` относятся к
   сервисному слою контента.
 - `org.fxstudy.oraclefx.logic.model.spread` — доменный ход расклада
@@ -338,24 +356,36 @@ SFX, курсоров и PNG-карт, а также имя bundle сообще�
   (валидированный локализованный глоссарий и версионированный сид),
   `YesNoComposer` (чистая детерминированная композиция
   блоков «Да»/«Нет»/итога/рекомендации по упорядоченной тройке карт и
-  индексу варианта) и `YesNoContentRepository`
+  индексу варианта; стабильное вычисление индекса варианта из упорядоченной
+  тройки id карт через `mod 3`) и `YesNoContentRepository`
   (интерфейс репозитория контента «Да или Нет» с фабриками
   `applicationDefaults()`/`embedded(Path)`). Неэкспортируемая реализация
   `logic.service.content.internal.H2YesNoContentRepository` создаёт/обновляет
   файловую H2 (`content.mv.db`; таблицы `content_meta`, `content_label`,
   `verdict_template`, `card_glossary`), сверяет версии схемы/контента,
   пересоздаёт базу из сида при повреждении/устаревании и откатывается на
-  валидированный сид в памяти при ошибке файла или БД; потребители не зависят
-  от способа хранения.
+  валидированный сид в памяти при ошибке файла или БД; `tryLoadCurrent()`
+  перехватывает только ожидаемую `SQLException` (отсутствие/повреждение/
+  несовпадение версии → пересоздание из сида), а неожиданные runtime-ошибки
+  чтения логирует redacted с контекстом и пробрасывает, не маскируя под «нет
+  БД». В приложении один экземпляр репозитория создаётся при прогреве
+  (`StartupPreparation`), сохраняется в `StartupContext` и переиспользуется
+  `TarotService` через `TarotControllerDependencies` без повторной
+  инициализации; потребители не зависят от способа хранения.
 - `org.fxstudy.oraclefx.logic.service.game` — `TarotService`: гадание на двух
   колодах, запуск гадания из реестра
   `startReading(ReadingId, DeckKind)` (`daily` — единое дневное гадание на
   обеих колодах из пяти секций, `three_card` — расклад на три карты, `yes_no`
   — три позиции «Да»/«Нет»/«Рекомендация» с контентом из H2), ходы расклада,
-  ответы на вопросы (всегда полная колода), случайный выбор вариантов на
-  каждый расклад/вопрос, пересборка активного расклада при смене языка с
-  сохранением выбранных индексов вариантов и `restoreReading(...)` для
-  истории по `ReadingId` с fallback на снимок.
+  ответы на вопросы (всегда полная колода), случайный выбор вариантов для
+  дневного гадания, трёх карт и вопроса (для «Да или Нет» индекс варианта
+  детерминированно выводится из упорядоченной тройки карт), пересборка
+  активного расклада при смене языка с сохранением выбранных индексов
+  вариантов и `restoreReading(...)` для истории по `ReadingId` с fallback на
+  снимок. Репозиторий контента «Да или Нет» передаётся в `TarotService` из
+  композиционного корня (`StartupPreparation` → `StartupContext` →
+  `TarotControllerDependencies`); ленивое создание остаётся только для старых
+  конструкторов и тестов.
 - `org.fxstudy.oraclefx.logic.service.settings` — хранение настроек в
   `Preferences` на одном корневом узле без взаимной перезаписи ключей
   (`PreferenceValues`): `InterfaceLanguagePreferences` (язык интерфейса; по
@@ -394,7 +424,18 @@ SFX, курсоров и PNG-карт, а также имя bundle сообще�
   пользовательской папки данных приложения `ApplicationDataDirectory`
   (Windows `%APPDATA%\OracleFX`, Linux `$XDG_DATA_HOME/oraclefx` или
   `~/.local/share/oraclefx`, fallback `~/.oraclefx`, подмена файла системным
-  свойством); используется историей и контентом «Да или Нет» без цикла пакетов.
+  свойством); используется историей, контентом «Да или Нет» и логом без цикла
+  пакетов.
+- `org.fxstudy.oraclefx.logic.service.logging` — локальное логирование:
+  потокобезопасный `LoggingService` (файл `logs/oraclefx.log` в папке данных,
+  UTF-8, `ISO-8601 timestamp LEVEL [component] message`, внутренний
+  `LogLevel` для имени/выравнивания уровня и наличия stacktrace,
+  redacted-варианты для пользовательских операций, ротация 5 МБ × 3,
+  override `oraclefx.log.file`, внедряемые часы/путь, безопасный отказ файла
+  с однократным сообщением в stderr) и статический фасад `AppLog` с
+  компонентами `app`/`startup`/`settings`/`reading`/`history`/`export`/
+  `content`/`uncaught`. Подробности и матрица событий — в
+  [docs/logging.md](logging.md).
 - `org.fxstudy.oraclefx.logic.service.history` — история последних 100
   завершённых гаданий: `ReadingHistoryEntry` (новые записи хранят опциональный
   `ReadingId`, старые остаются legacy), `ReadingHistoryView`, `ReadingKind`,
@@ -522,6 +563,9 @@ SFX, курсоров и PNG-карт, а также имя bundle сообще�
   `UserNameSetupWindow` строит обязательное модальное окно знакомства при
   первом запуске и у пользователей без сохранённого имени (поле имени, ошибка,
   кнопка продолжения; закрытие окна ОС заблокировано);
+  `isModalWindowShowing()` учитывает окна настроек, истории и знакомства,
+  поэтому открытое окно ввода имени блокирует ambient-события (паука) и
+  интерактивные клики по сцене наравне с другими модальными окнами;
   `OracleBlipSpeaker` ведёт ритм, вариацию, включение/выключение и сброс
   blip-речи Оракула (при выключении сразу останавливает blip и не генерирует
   новые, без подмены на `oracle-voice`);
@@ -553,8 +597,11 @@ SFX, курсоров и PNG-карт, а также имя bundle сообще�
   `ReadingHistoryService`, копирование/экспорт предсказания со статусом,
   обрабатывает клики по интерактивным объектам/комете/пауку через
   `OracleInteractionLogic` с внедряемыми часами и `RandomGenerator`.
-  Пропуск, отмена, новая реплика, сброс и новый расклад останавливают
-  blip-речь. `MainMagicContext` задаёт цели магических кнопок главного окна
+  Изменения настроек пишутся в INFO через `AppLog` (имя настройки и безопасное
+  значение, для имени пользователя — только факт изменения), а ошибки
+  истории/копирования/экспорта и пользовательских операций — redacted на
+  ERROR/WARN. Пропуск, отмена, новая реплика, сброс и новый расклад
+  останавливают blip-речь. `MainMagicContext` задаёт цели магических кнопок главного окна
   (четыре кнопки гаданий — слоты 0–3, сброс — 4, поле вопроса — 5 с
   размещением `ABOVE_RIGHT`, кнопка «Меню» — слот 6 с размещением `BELOW` под
   кнопкой, активные «Копировать» и «Экспорт…» — слоты 7 и 8 с размещением
@@ -651,11 +698,26 @@ SFX, курсоров и PNG-карт, а также имя bundle сообще�
   кадров первым аргументом, exit code и мост к `PngWriter`). Пакет входит в
   модуль `org.fxstudy.oraclefx`, но не экспортируется другим модулям,
   исключён из JaCoCo/Sonar coverage и не требует `java.desktop`.
+- `org.fxstudy.oraclefx.utils.smoke` — общие помощники smoke-прогонов:
+  `SmokeIsolation` (изолированные `Preferences` с обёртками настроек,
+  временный каталог данных с `history.json`/`content.mv.db`, подмена
+  `oraclefx.history.file`/`oraclefx.content.file`/`oraclefx.log.file`,
+  установка и восстановление `LoggingService`, записывающие подмены
+  звука/музыки/ссылок и запросов выхода, очистка и удаление узла
+  `Preferences`), `SmokeLogLocation` (лог внутри удаляемого каталога данных
+  или в каталоге результатов), `SmokeFxRuntime` (подъём JavaFX, загрузка
+  production-FXML, стили и курсоры, показ окна и отчёт об ошибке запуска) и
+  `SmokeFxSession` (окно/сцена/контроллер). Используются одновременно
+  `UiSmokeContext`/`UiSmokeRunner` и
+  `FullSmokeContext`/`FullSmokeRunner`.
 - `org.fxstudy.oraclefx.utils.uismoke` — harness UI-smoke: `UiSmokeRunner`
-  (оркестратор), `UiSmokeContext` (изолированные `Preferences`, recorder'ы
-  звука/музыки/ссылок/буфера обмена/диалога экспорта, временные `history.json`
-  и `content.mv.db` через `oraclefx.history.file`/`oraclefx.content.file`,
-  восстановление свойств и очистка), `FxDriver` (ожидания и события FX-потока,
+  (оркестратор, запускает сцену через `SmokeFxRuntime`), `UiSmokeContext`
+  (общая изоляция `SmokeIsolation`: `Preferences`, recorder'ы
+  звука/музыки/ссылок/буфера обмена/диалога экспорта, временные `history.json`,
+  `content.mv.db` и `oraclefx.log` через
+  `oraclefx.history.file`/`oraclefx.content.file`/`oraclefx.log.file`, единый
+  `YesNoContentRepository` для `TarotService`, восстановление свойств/сервиса
+  логирования и очистка), `FxDriver` (ожидания и события FX-потока,
   снимки сцены), `UiSmokeAssert`, `ClipboardWriterRecorder`,
   `ExportChooserRecorder`; группы сценариев без наследования — в
   `utils.uismoke.scenarios` (`StartupMenuSettingsScenario`, `UserNameScenario`,
@@ -664,13 +726,36 @@ SFX, курсоров и PNG-карт, а также имя bundle сообще�
   `ActiveDeckPersistenceScenario`, `ReadingButtonBindingsScenario`,
   `Stage8IntegrationScenario`, `SpeechBubbleScenario`, `EngineSceneScenario`,
   `InteractionScenario`) с общим `ScenarioSupport`/`ScenarioFixture`.
+  Сценарии этапа 14 дополнительно проверяют детерминированный вариант «Да или
+  Нет» из упорядоченной тройки карт (`YesNoScenario`) и блокировку
+  ambient-событий открытым окном ввода имени (`InteractionScenario`).
+- `org.fxstudy.oraclefx.utils.fullsmoke` — отдельный полный сквозной прогон
+  `make full-smoke` (не входит в `mvn verify`/`ui-smoke`/CI): `FullSmokeRunner`
+  (точка входа, CLI-каталог по умолчанию `target/full-smoke` и общая
+  FX-сцена через `SmokeFxRuntime`), `FullSmokeContext` (общая изоляция
+  `SmokeIsolation` с `data-*` для истории, H2-контента и экспорта, логом
+  `target/full-smoke/oraclefx.log`, recorder'ами и ссылками на окно/сцену/
+  контроллер), `FullApplicationScenario` (полный пользовательский цикл),
+  `FullSmokeEvidence`, `FullSmokeForbiddenFragment` (метка и значение
+  запрещённого к логу фрагмента) и `FullSmokeLogValidator` (грамматическая
+  проверка INFO старта/настроек/завершения по production-компонентам и
+  перечислениям, отсутствия WARN/ERROR/stacktrace и приватных данных).
+  Актуальный лог прикладывается к PR (не коммитится); правило зафиксировано в
+  `AGENTS.md` и [docs/ui-smoke.md](ui-smoke.md).
 - `src/test/java` зеркалирует пакеты production-кода: модели и сервисы
   (`content`: `ReadingRegistryTest`, `YesNoContentTest` (включая проверку
   содержательной различности вариантов после префикса), `YesNoComposerTest`
   (включая проверку попарной уникальности всех `474552 × 3` композиций и
-  рекомендаций хешами), `H2YesNoContentRepositoryTest`, `TarotCatalogTest`;
+  рекомендаций хешами), `H2YesNoContentRepositoryTest`,
+  `H2YesNoContentRepositoryLoggingTest` (fallback H2 на ERROR без INFO,
+  неожиданная ошибка чтения redacted и не маскируется), `TarotCatalogTest`;
   `game`: `TarotServiceTest`, `YesNoReadingIntegrationTest`; `storage`:
-  `ApplicationDataDirectoryTest`; `history`: `ReadingHistoryServiceTest`;
+  `ApplicationDataDirectoryTest`; `logging`: `LoggingServiceTest` (формат,
+  уровни, stacktrace, redacted-ошибки, ротация 5 МБ × 3, override, отказ
+  файла/каталога, потокобезопасность), `AppLogTest` (инициализация,
+  подмена/восстановление, необработанные исключения); `history`:
+  `ReadingHistoryServiceTest`, `ReadingHistoryLoggingTest` (ошибки записи и
+  чтения истории без текста вопроса/предсказания);
   `export`: `ReadingExportWriter`, `ReadingTextFormatter`; `settings`:
   `ApplicationSettings*` (включая активную колоду по умолчанию/при повреждении
   и сохранение остальных полей), `ApplicationSettingsPreferences*` (ключ
@@ -684,10 +769,16 @@ SFX, курсоров и PNG-карт, а также имя bundle сообще�
   `DetailedSpeechBubbleRenderer`; `ui.internal.oracle`: `OracleAnimationState`,
   `OracleRenderStrategy`; `ui.internal.interaction`: `OracleHitTester`,
   `OracleInteractionLogic`, `OracleCometAnimation`, `OracleSpiderLogic`;
-  `controller`: `TarotControllerDependencies`, `OracleBlipSpeaker`,
+  `controller`: `TarotControllerDependenciesTest` (передача точного
+  `YesNoContentRepository` в `TarotService`), `OracleBlipSpeaker`,
   `RevealCoordinator`, `ReadingFlowCoordinatorTest` (восстановление активной
-  колоды, сохранение при старте гадания/вопросе, поведение при сбросе);
-  `launcher`: конвейер запуска, сплэш и режим окна;
+  колоды, сохранение при старте гадания/вопросе, поведение при сбросе),
+  `ReadingFlowCoordinatorLoggingTest` (ошибка старта гадания redacted со
+  stacktrace, успешные операции без INFO);
+  `launcher`: конвейер запуска, сплэш, режим окна, `StartupPreparationTest`
+  (единственный прогретый H2-репозиторий переиспользуется `TarotService`),
+  `TarotApplicationLoggingTest` (redacted-ошибка старта со stacktrace) и
+  `UncaughtExceptionHandlersTest` (redacted-лог и stacktrace в stderr);
   `engine.pipe`: `AssetPipelineCliTest` — CLI, размеры и побайтная повторяемость
   курсоров, превью и mockup-карт, совпадение курсоров с committed-ресурсами по
   декодированным пикселям с допуском, `CursorImageComparatorTest` — границы
@@ -696,7 +787,12 @@ SFX, курсоров и PNG-карт, а также имя bundle сообще�
   `engine.scene`: геометрия, точки, границы, палитра, кисти, формы, слои, кадр
   и `SceneEngine`; `engine.sdk`: неизменяемость контрактов, отсутствие
   запрещённых зависимостей и ошибки валидатора; `utils.uismoke`: структура
-  harness/сценариев). FX-сценарии, не выразимые модульными тестами,
+  harness/сценариев, `UiSmokeHarnessTest` (изоляция истории и контента);
+  `utils.fullsmoke`: `FullSmokeLogValidatorTest`
+  (отсутствие лога/событий, грамматика значений настроек, WARN/ERROR/
+  stacktrace, запрещённые данные) и `FullSmokeContextTest` (изоляция
+  `Preferences`, файлов и лога). FX-сценарии,
+  не выразимые модульными тестами,
   проверяются `UiSmoke` (окно имени, привязки кнопок с занятыми парами и
   автоподбором, откат legacy-дубликатов, сохранение активной колоды между
   перезапусками, дневное гадание и «Да или Нет», меню, окно настроек, история,
@@ -743,18 +839,22 @@ SFX, курсоров и PNG-карт, а также имя bundle сообще�
   после префикса не повторяется). Языковые каталоги, текст Оракула и H2-контент
   загружаются лениво по выбранному языку; каталоги и текст Оракула возвращают
   полный локализованный fallback при ошибке или некорректном содержимом файла,
-  а H2 при ошибке работает на валидированном сиде в памяти; выбор случайного
-  варианта идёт через `RandomVariantSelector` с внедряемым `RandomGenerator`:
+  а H2 при ошибке работает на валидированном сиде в памяти; случайный выбор
+  варианта (кроме «Да или Нет») идёт через `RandomVariantSelector` с
+  внедряемым `RandomGenerator`:
   дневное предсказание (пять локализованных секций, заголовки из `Messages`),
   ответ на вопрос и толкования выбираются на каждый расклад/вопрос; в раскладе
   на три карты позиции `past`, `present`, `future` выбираются независимо (27
   комбинаций на карту); в «Да или Нет» вариант один на всю тройку и задаёт
-  тексты всех трёх карт и рекомендации; Оракул выбирает новый вариант перед
-  каждой репликой (приветствие, вступление, призыв, фраза о перемешивании).
-  При смене языка активный расклад, подписи позиций, лица карт, кэш и контент
-  «Да или Нет» перерисовываются, а выбранные индексы вариантов сохраняются
-  (`RU-вариант N ↔ EN-вариант N`), чтобы смысл не менялся случайно; fallback
-  Оракула всегда на выбранном языке.
+  тексты всех трёх карт и рекомендации, а его индекс детерминированно
+  вычисляется из упорядоченной тройки id карт в порядке «Да»/«Нет»/
+  «Рекомендация» стабильной функцией `mod 3` (явные `fixedIndices` при
+  восстановлении истории и перелокализации имеют приоритет); Оракул выбирает
+  новый вариант перед каждой репликой (приветствие, вступление, призыв, фраза о
+  перемешивании). При смене языка активный расклад, подписи позиций, лица карт,
+  кэш и контент «Да или Нет» перерисовываются, а выбранные индексы вариантов
+  сохраняются (`RU-вариант N ↔ EN-вариант N`), чтобы смысл не менялся случайно;
+  fallback Оракула всегда на выбранном языке.
 - Между запусками сохраняются язык интерфейса, настройки звука (громкость
   музыки и эффектов, mute, музыкальная тема, речь Оракула), настройки графики
   (частицы, анимации карт, анимация Оракула, левитация магических кнопок,
@@ -783,8 +883,18 @@ SFX, курсоров и PNG-карт, а также имя bundle сообще�
   `ApplicationDataDirectory`) из `content/yes_no_seed.json` (схема и контент
   версионированы; при повреждении/несовпадении версии файл пересоздаётся,
   ошибка записи/БД не роняет приложение), а UI-smoke и тесты подменяют путь
-  свойством `oraclefx.content.file`. Бинарные файлы `*.mv.db` не коммитятся;
-  будущий перенос остальных фикстур в БД не должен менять потребителей.
+  свойством `oraclefx.content.file`. В приложении используется единственный
+  экземпляр `H2YesNoContentRepository` из `StartupPreparation`; неожиданные
+  ошибки чтения не маскируются под отсутствие БД и логируются redacted.
+  Бинарные файлы `*.mv.db` не коммитятся; будущий перенос остальных фикстур в
+  БД не должен менять потребителей.
+- Логирование идёт только через сервисный слой
+  `org.fxstudy.oraclefx.logic.service.logging` (`LoggingService`/`AppLog`), без
+  сети, удалённых сервисов, новых зависимостей и UI-переключателя. Матрица
+  событий, ротация 5 МБ × 3, override `oraclefx.log.file`, отказ файла и
+  приватность/анонимизация (никогда не логировать имя пользователя, вопрос,
+  предсказания, карты/расклад и буфер обмена) описаны в
+  [docs/logging.md](logging.md).
 - Внешние ссылки открываются через `LinkOpener`: в приложении —
   `HostServicesLinkOpener` на JavaFX `HostServices.showDocument` (без AWT),
   в UI-smoke — записывающая реализация без запуска браузера. Сбой открытия

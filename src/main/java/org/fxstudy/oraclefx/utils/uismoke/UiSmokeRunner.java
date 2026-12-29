@@ -7,17 +7,13 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Random;
-import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.atomic.AtomicInteger;
-import java.util.concurrent.atomic.AtomicReference;
 import java.util.prefs.BackingStoreException;
 import java.util.prefs.Preferences;
 import javafx.application.Platform;
 import javafx.event.Event;
-import javafx.fxml.FXMLLoader;
 import javafx.scene.Cursor;
 import javafx.scene.ImageCursor;
-import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
 import javafx.scene.control.TextArea;
@@ -26,7 +22,6 @@ import javafx.scene.image.PixelReader;
 import javafx.scene.image.WritableImage;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
-import javafx.stage.Stage;
 import org.fxstudy.oraclefx.controller.TarotController;
 import org.fxstudy.oraclefx.controller.TarotControllerDependencies;
 import org.fxstudy.oraclefx.logic.model.deck.DeckKind;
@@ -44,11 +39,11 @@ import org.fxstudy.oraclefx.logic.service.settings.KeyBindingsPreferences;
 import org.fxstudy.oraclefx.logic.service.settings.MusicTheme;
 import org.fxstudy.oraclefx.logic.service.settings.SoundSettings;
 import org.fxstudy.oraclefx.logic.service.settings.SoundSettingsPreferences;
-import org.fxstudy.oraclefx.resources.ResourcePaths;
 import org.fxstudy.oraclefx.ui.internal.AppCursors;
 import org.fxstudy.oraclefx.utils.LinkOpenerRecorder;
 import org.fxstudy.oraclefx.utils.RecordingMusicEngine;
 import org.fxstudy.oraclefx.utils.RecordingSoundEffects;
+import org.fxstudy.oraclefx.utils.smoke.SmokeFxRuntime;
 import org.fxstudy.oraclefx.utils.uismoke.scenarios.ActiveDeckPersistenceScenario;
 import org.fxstudy.oraclefx.utils.uismoke.scenarios.EngineSceneScenario;
 import org.fxstudy.oraclefx.utils.uismoke.scenarios.GameFlowScenario;
@@ -77,17 +72,16 @@ public final class UiSmokeRunner {
         Path outputDirectory = Path.of(arguments.length > 0 ? arguments[0] : "target/ui-smoke");
         Files.createDirectories(outputDirectory);
         Thread.setDefaultUncaughtExceptionHandler((thread, uncaughtError) -> FxDriver.recordUncaughtError(uncaughtError));
-        AtomicReference<Exception> failure = new AtomicReference<>();
         UiSmokeContext context = UiSmokeContext.open(outputDirectory);
         context
             .applicationPreferences()
             .save(ApplicationSettings.defaults().withTypingFrameMillis(ApplicationSettings.MIN_TYPING_FRAME_MILLIS));
-        CountDownLatch startupCompleted = new CountDownLatch(1);
+        SmokeFxRuntime fxRuntime = new SmokeFxRuntime(FxDriver::recordUncaughtError);
         Exception scenarioFailure = null;
         try {
-            startFxRuntime(context, failure, startupCompleted);
-            startupCompleted.await();
-            scenarioFailure = collectScenarioFailure(context, failure);
+            startFxRuntime(context, fxRuntime);
+            fxRuntime.awaitStartup();
+            scenarioFailure = collectScenarioFailure(context, fxRuntime.startupFailure());
             if (scenarioFailure == null) {
                 try {
                     assertSoundEventsRecorded(context.soundEffects());
@@ -97,6 +91,7 @@ public final class UiSmokeRunner {
                 }
             }
         } finally {
+            context.restoreLogging();
             context.restoreHistoryFileProperty();
             context.restoreContentFileProperty();
             context.deleteIsolatedHistoryDirectory();
@@ -109,21 +104,18 @@ public final class UiSmokeRunner {
         System.exit(0);
     }
 
-    private static void startFxRuntime(
-            UiSmokeContext context,
-            AtomicReference<Exception> failure,
-            CountDownLatch startupCompleted
-    ) {
-        Platform.startup(() -> {
-            Platform.setImplicitExit(false);
-            Thread
-                .currentThread()
-                .setUncaughtExceptionHandler((thread, uncaughtError) -> FxDriver.recordUncaughtError(uncaughtError));
-            try {
-                FXMLLoader loader = new FXMLLoader(UiSmokeRunner.class.getResource(ResourcePaths.FXML_VIEW));
-                loader.setControllerFactory(controllerType -> {
-                    if (controllerType == TarotController.class) {
-                        TarotService tarotService = new TarotService(new Random(ScenarioSupport.RANDOM_SEED));
+    private static void startFxRuntime(UiSmokeContext context, SmokeFxRuntime fxRuntime) {
+        fxRuntime.start(
+                "OracleFX UI smoke",
+                ScenarioSupport.SCENE_WIDTH,
+                ScenarioSupport.SCENE_HEIGHT,
+                    () -> {
+                        TarotService tarotService =
+                        new TarotService(
+                                new Random(ScenarioSupport.RANDOM_SEED),
+                                InterfaceLanguage.RU,
+                                context.contentRepository()
+                        );
                         TarotControllerDependencies dependencies = new TarotControllerDependencies(
                                 context.languagePreferences(),
                                 context.soundPreferences(),
@@ -140,43 +132,24 @@ public final class UiSmokeRunner {
                                 context.applicationPreferences()
                         );
                         return new TarotController(dependencies);
+                    },
+                    session -> {
+                        context.sceneReference().set(session.scene());
+                        context.controllerReference().set(session.controller());
                     }
-                    throw new IllegalStateException("Неожиданный контроллер FXML: " + controllerType.getName());
-                });
-                Parent root = loader.load();
-                TarotController controller = loader.getController();
-                Scene scene = new Scene(root, ScenarioSupport.SCENE_WIDTH, ScenarioSupport.SCENE_HEIGHT);
-                scene.getStylesheets().add(UiSmokeRunner.class.getResource(ResourcePaths.STYLES_CSS).toExternalForm());
-                scene.getStylesheets().add(UiSmokeRunner.class.getResource(ResourcePaths.THEME_CSS).toExternalForm());
-                AppCursors.applyDefaultCursor(scene);
-                Stage stage = new Stage();
-                stage.setTitle("OracleFX UI smoke");
-                stage.setScene(scene);
-                stage.show();
-                context.sceneReference().set(scene);
-                context.controllerReference().set(controller);
-            } catch (Exception exception) {
-                failure.set(exception);
-            } finally {
-                startupCompleted.countDown();
-            }
-        });
+        );
     }
 
-    private static Exception collectScenarioFailure(UiSmokeContext context, AtomicReference<Exception> failure)
-            throws Exception {
+    private static Exception collectScenarioFailure(UiSmokeContext context, Exception startupFailure) throws Exception {
         Exception scenarioFailure = null;
         try {
-            if (failure.get() != null) {
-                throw new IllegalStateException("Не удалось открыть сцену", failure.get());
+            if (startupFailure != null) {
+                throw new IllegalStateException("Не удалось открыть сцену", startupFailure);
             }
             try {
                 runScenario(context);
             } catch (Exception exception) {
                 scenarioFailure = exception;
-            }
-            if (failure.get() != null && scenarioFailure == null) {
-                scenarioFailure = failure.get();
             }
             if (FxDriver.uncaughtError() != null && scenarioFailure == null) {
                 scenarioFailure = new IllegalStateException("Необработанное исключение FX", FxDriver.uncaughtError());

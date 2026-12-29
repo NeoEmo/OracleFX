@@ -36,8 +36,8 @@ class YesNoContentTest {
             YesNoContent content = seed.content(language);
             Assertions.assertEquals(language, content.language());
             Assertions.assertEquals(seed.contentVersion(), content.contentVersion());
-            Assertions.assertFalse(content.labels().yes().isBlank());
-            Assertions.assertFalse(content.labels().no().isBlank());
+            Assertions.assertFalse(content.labels().yesLabel().isBlank());
+            Assertions.assertFalse(content.labels().noLabel().isBlank());
             Assertions.assertFalse(content.labels().recommendation().isBlank());
             Assertions.assertTrue(content.labels().outcomeLine("X").contains("X"));
             Assertions.assertEquals(YesNoVerdict.values().length, content.verdictTemplates().size());

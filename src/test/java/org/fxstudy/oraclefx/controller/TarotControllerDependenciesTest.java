@@ -13,6 +13,10 @@ import org.fxstudy.oraclefx.logic.service.audio.MusicEngine;
 import org.fxstudy.oraclefx.logic.service.audio.SilentMusicEngine;
 import org.fxstudy.oraclefx.logic.service.audio.SilentSoundEffects;
 import org.fxstudy.oraclefx.logic.service.audio.SoundEffects;
+import org.fxstudy.oraclefx.logic.service.content.YesNoContent;
+import org.fxstudy.oraclefx.logic.service.content.YesNoContentRepository;
+import org.fxstudy.oraclefx.logic.service.content.YesNoSeedLoader;
+import org.fxstudy.oraclefx.logic.service.i18n.InterfaceLanguage;
 import org.fxstudy.oraclefx.logic.service.link.LinkOpener;
 import org.fxstudy.oraclefx.logic.service.settings.ApplicationSettings;
 import org.fxstudy.oraclefx.logic.service.settings.ApplicationSettingsPreferences;
@@ -45,6 +49,29 @@ class TarotControllerDependenciesTest {
                 ApplicationSettings.DEFAULT_TYPING_FRAME_MILLIS,
                 dependencies.initialTypingFrameMillis(ApplicationSettings.defaults())
         );
+    }
+
+    @Test
+    void applicationDefaultsWithRepositoryPassesExactRepositoryIntoTarotService() {
+        AtomicInteger contentCalls = new AtomicInteger();
+        YesNoContentRepository repository = new YesNoContentRepository() {
+            @Override
+            public YesNoContent content(InterfaceLanguage language) {
+                contentCalls.incrementAndGet();
+                return YesNoSeedLoader.loadStandard().content(language);
+            }
+        };
+
+        TarotControllerDependencies dependencies = TarotControllerDependencies.applicationDefaults(repository);
+
+        Assertions.assertEquals(
+                YesNoSeedLoader.loadStandard().content(InterfaceLanguage.RU).labels(),
+                dependencies.tarotService().yesNoLabels(InterfaceLanguage.RU)
+        );
+        Assertions.assertEquals(1, contentCalls.get());
+        Assertions.assertThrows(NullPointerException.class, () -> TarotControllerDependencies.applicationDefaults(
+                (YesNoContentRepository) null
+        ));
     }
 
     @Test

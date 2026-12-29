@@ -1,7 +1,10 @@
 package org.fxstudy.oraclefx.logic.service.content;
 
 import java.util.Arrays;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
+import org.fxstudy.oraclefx.logic.model.prediction.YesNoCardMeaning;
 import org.fxstudy.oraclefx.logic.model.prediction.YesNoComposition;
 import org.fxstudy.oraclefx.logic.model.prediction.YesNoPosition;
 import org.fxstudy.oraclefx.logic.model.prediction.YesNoVerdict;
@@ -41,11 +44,40 @@ class YesNoComposerTest {
         Assertions.assertEquals(3, YesNoPosition.COUNT);
         Assertions.assertThrows(IllegalArgumentException.class, () -> YesNoPosition.fromIndex(-1));
         Assertions.assertThrows(IllegalArgumentException.class, () -> YesNoPosition.fromIndex(3));
-        Assertions.assertEquals(RUSSIAN.labels().yes(), YesNoPosition.YES.label(RUSSIAN.labels()));
-        Assertions.assertEquals(RUSSIAN.labels().no(), YesNoPosition.NO.label(RUSSIAN.labels()));
+        Assertions.assertEquals(RUSSIAN.labels().yesLabel(), YesNoPosition.YES.label(RUSSIAN.labels()));
+        Assertions.assertEquals(RUSSIAN.labels().noLabel(), YesNoPosition.NO.label(RUSSIAN.labels()));
         Assertions.assertEquals(RUSSIAN.labels().recommendation(), YesNoPosition.RECOMMENDATION.label(RUSSIAN.labels()));
-        Assertions.assertEquals(ENGLISH.labels().yes(), YesNoPosition.YES.label(ENGLISH.labels()));
+        Assertions.assertEquals(ENGLISH.labels().yesLabel(), YesNoPosition.YES.label(ENGLISH.labels()));
         Assertions.assertThrows(NullPointerException.class, () -> YesNoPosition.YES.label(null));
+    }
+
+    @Test
+    void derivesVariantIndexDeterministicallyFromOrderedTriple() {
+        Assertions.assertEquals(2, YesNoComposer.variantIndexFor(List.of(0, 15, 19)));
+        Assertions.assertEquals(1, YesNoComposer.variantIndexFor(List.of(0, 1, 2)));
+        Assertions.assertEquals(0, YesNoComposer.variantIndexFor(List.of(1, 2, 3)));
+        Assertions.assertEquals(
+                YesNoComposer.variantIndexFor(List.of(0, 15, 19)),
+                YesNoComposer.variantIndexFor(List.of(0, 15, 19))
+        );
+        Assertions.assertNotEquals(
+                YesNoComposer.variantIndexFor(List.of(0, 15, 19)),
+                YesNoComposer.variantIndexFor(List.of(15, 0, 19))
+        );
+        Set<Integer> observed = new HashSet<>();
+        for (int first = 0; first < YesNoContent.CARD_COUNT; first++) {
+            for (int second = 0; second < YesNoContent.CARD_COUNT; second++) {
+                for (int third = 0; third < YesNoContent.CARD_COUNT; third++) {
+                    int index = YesNoComposer.variantIndexFor(List.of(first, second, third));
+                    Assertions.assertTrue(index >= 0 && index < YesNoCardMeaning.VARIANT_COUNT);
+                    observed.add(index);
+                }
+            }
+        }
+        Assertions.assertEquals(Set.of(0, 1, 2), observed);
+        Assertions.assertThrows(NullPointerException.class, () -> YesNoComposer.variantIndexFor(null));
+        Assertions.assertThrows(IllegalArgumentException.class, () -> YesNoComposer.variantIndexFor(List.of(0, 1)));
+        Assertions.assertThrows(IllegalArgumentException.class, () -> YesNoComposer.variantIndexFor(List.of(0, 1, 2, 3)));
     }
 
     @Test

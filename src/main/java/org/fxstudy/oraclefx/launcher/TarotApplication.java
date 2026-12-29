@@ -2,6 +2,7 @@ package org.fxstudy.oraclefx.launcher;
 
 import java.io.IOException;
 import java.util.List;
+import java.util.Objects;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
 import javafx.animation.PauseTransition;
@@ -20,6 +21,11 @@ import org.fxstudy.oraclefx.logic.service.audio.MusicEngine;
 import org.fxstudy.oraclefx.logic.service.audio.SilentMusicEngine;
 import org.fxstudy.oraclefx.logic.service.audio.SilentSoundEffects;
 import org.fxstudy.oraclefx.logic.service.audio.SoundEffects;
+import org.fxstudy.oraclefx.logic.service.content.YesNoContentRepository;
+import org.fxstudy.oraclefx.logic.service.i18n.InterfaceLanguage;
+import org.fxstudy.oraclefx.logic.service.link.LinkOpener;
+import org.fxstudy.oraclefx.logic.service.logging.AppLog;
+import org.fxstudy.oraclefx.logic.service.settings.InterfaceLanguagePreferences;
 import org.fxstudy.oraclefx.logic.service.settings.WindowMode;
 import org.fxstudy.oraclefx.resources.ResourcePaths;
 import org.fxstudy.oraclefx.ui.internal.AppCursors;
@@ -34,6 +40,10 @@ public class TarotApplication extends Application {
 
     @Override
     public void start(Stage stage) throws IOException {
+        AppLog.initialize();
+        UncaughtExceptionHandlers.installDefault();
+        UncaughtExceptionHandlers.installCurrentThread();
+        logApplicationStart();
         long startedAtNanos = System.nanoTime();
         StartupSplashPolicy splashPolicy = new StartupSplashPolicy(startedAtNanos);
         StartupContext startupContext = new StartupContext();
@@ -61,6 +71,7 @@ public class TarotApplication extends Application {
         StartupPipeline pipeline = new StartupPipeline(steps, new StartupPipeline.Listener() {
             @Override
             public void onProgress(StartupProgress progress) {
+                logStartupProgress(progress);
                 latestProgress.set(progress);
                 Platform.runLater(() -> {
                     StartupSplashWindow splash = splashWindow.get();
@@ -79,6 +90,7 @@ public class TarotApplication extends Application {
         Thread startupThread = new Thread(() -> {
             try {
                 pipeline.run();
+                AppLog.info(AppLog.COMPONENT_STARTUP, "Application startup complete");
             } catch (Throwable error) {
                 logStartupFailure(null, error);
             } finally {
@@ -144,7 +156,7 @@ public class TarotApplication extends Application {
         startupFinished.set(true);
         StartupSplashWindow splash = splashWindow.getAndSet(null);
         try {
-            Scene scene = createMainScene();
+            Scene scene = createMainScene(startupContext);
             if (splash != null) {
                 splash.close();
             }
@@ -162,7 +174,7 @@ public class TarotApplication extends Application {
         }
     }
 
-    private Scene createMainScene() throws IOException {
+    private Scene createMainScene(StartupContext startupContext) throws IOException {
         FXMLLoader fxmlLoader = new FXMLLoader(TarotApplication.class.getResource(ResourcePaths.FXML_VIEW));
         HostServicesLinkOpener linkOpener = new HostServicesLinkOpener(getHostServices());
         if (isAudioDisabled()) {
@@ -172,10 +184,8 @@ public class TarotApplication extends Application {
             soundEffects = new AudioClipSfxEngine();
             musicEngine = new JavaFxMusicEngine();
         }
-        TarotControllerDependencies dependencies = TarotControllerDependencies
-            .applicationDefaults()
-            .withLinkOpener(linkOpener)
-            .withAudio(soundEffects, musicEngine);
+        TarotControllerDependencies dependencies =
+                createDependencies(startupContext, linkOpener, soundEffects, musicEngine);
         fxmlLoader.setControllerFactory(controllerType -> {
             if (controllerType == TarotController.class) {
                 return new TarotController(dependencies);
@@ -187,6 +197,21 @@ public class TarotApplication extends Application {
         scene.getStylesheets().add(getClass().getResource(ResourcePaths.THEME_CSS).toExternalForm());
         AppCursors.applyDefaultCursor(scene);
         return scene;
+    }
+
+    static TarotControllerDependencies createDependencies(
+            StartupContext startupContext,
+            LinkOpener linkOpener,
+            SoundEffects soundEffects,
+            MusicEngine musicEngine
+    ) {
+        Objects.requireNonNull(startupContext, "startupContext");
+        YesNoContentRepository contentRepository =
+                Objects.requireNonNull(startupContext.yesNoContentRepository(), "yesNoContentRepository");
+        return TarotControllerDependencies
+            .applicationDefaults(contentRepository)
+            .withLinkOpener(linkOpener)
+            .withAudio(soundEffects, musicEngine);
     }
 
     private void configureAndShowPrimaryStage(Stage stage, Scene scene, StartupContext startupContext) {
@@ -220,8 +245,66 @@ public class TarotApplication extends Application {
         }
     }
 
-    private static void logStartupFailure(StartupStage stage, Throwable error) {
+    public static void logApplicationStart() {
+        logApplicationStart(InterfaceLanguagePreferences.applicationDefaults().load());
+    }
+
+    public static void logApplicationStart(InterfaceLanguage language) {
+        Objects.requireNonNull(language, "language");
+        String version = applicationVersion();
+        String operatingSystem =
+                System.getProperty("os.name", "unknown") + " " + System.getProperty("os.version", "unknown");
+        String javaVersion = System.getProperty("java.version", "unknown");
+        AppLog.info(
+                AppLog.COMPONENT_APP,
+                "Starting OracleFX version="
+                + version
+                + ", language="
+                + language.code()
+                + ", os="
+                + operatingSystem
+                + ", java="
+                + javaVersion
+        );
+    }
+
+    public static void logApplicationFinished() {
+        AppLog.info(AppLog.COMPONENT_APP, "Application finished");
+    }
+
+    private static String applicationVersion() {
+        Package applicationPackage = TarotApplication.class.getPackage();
+        String implementationVersion = applicationPackage == null ? null : applicationPackage.getImplementationVersion();
+        return implementationVersion == null || implementationVersion.isBlank() ? "unknown" : implementationVersion;
+    }
+
+    private static void logStartupProgress(StartupProgress progress) {
+        StartupStage stage = progress.activeStage();
+        int stageIndex = StartupStage.orderedStages().indexOf(stage);
+        if (stageIndex < 0) {
+            return;
+        }
+        if (progress.completedStages() == stageIndex) {
+            AppLog.info(
+                    AppLog.COMPONENT_STARTUP,
+                    "Startup stage " + stage + " started (" + (stageIndex + 1) + "/" + progress.totalStages() + ")"
+            );
+        } else if (progress.completedStages() == stageIndex + 1) {
+            AppLog.info(
+                    AppLog.COMPONENT_STARTUP,
+                    "Startup stage " + stage + " completed (" + progress.completedStages() + "/" + progress.totalStages() + ")"
+            );
+        }
+    }
+
+    static void logStartupFailure(StartupStage stage, Throwable error) {
         String scope = stage == null ? "startup" : "startup stage " + stage;
+        String message = stage == null ? "Application startup failed" : "Startup stage " + stage + " failed";
+        if (error == null) {
+            AppLog.error(AppLog.COMPONENT_STARTUP, message);
+        } else {
+            AppLog.errorRedacted(AppLog.COMPONENT_STARTUP, message, error);
+        }
         System.err.println("OracleFX " + scope + " failed: " + error);
         if (error != null) {
             error.printStackTrace(System.err);
@@ -230,7 +313,11 @@ public class TarotApplication extends Application {
 
     @Override
     public void stop() {
-        stopAudio();
+        try {
+            stopAudio();
+        } finally {
+            logApplicationFinished();
+        }
     }
 
     private void stopAudio() {
