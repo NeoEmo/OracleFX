@@ -18,6 +18,7 @@ import org.fxstudy.oraclefx.logic.model.prediction.SpreadSize;
 import org.fxstudy.oraclefx.logic.service.game.TarotService;
 import org.fxstudy.oraclefx.logic.service.i18n.InterfaceLanguage;
 import org.fxstudy.oraclefx.logic.service.i18n.Messages;
+import org.fxstudy.oraclefx.logic.service.logging.AppLog;
 import org.fxstudy.oraclefx.logic.service.storage.ApplicationDataDirectory;
 
 /**
@@ -158,6 +159,11 @@ public final class ReadingHistoryService {
             );
             return new ReadingHistoryView(entry, restored.cardsText(), restored.prediction(), false);
         } catch (RuntimeException exception) {
+            AppLog.warnRedacted(
+                    AppLog.COMPONENT_HISTORY,
+                    "Не удалось восстановить запись истории по раскладу, показан сохранённый снимок",
+                    exception
+            );
             return snapshotView(entry, tarotService, messages);
         }
     }
@@ -178,8 +184,9 @@ public final class ReadingHistoryService {
     private void persist() {
         try {
             store.save(List.copyOf(entries));
-        } catch (IOException | RuntimeException ignored) {
+        } catch (IOException | RuntimeException exception) {
             // Ошибка файла истории не должна ломать гадание и интерфейс.
+            AppLog.errorRedacted(AppLog.COMPONENT_HISTORY, "Не удалось сохранить историю гаданий", exception);
         }
     }
 

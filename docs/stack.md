@@ -24,6 +24,15 @@
   JSON-сида `content/yes_no_seed.json`; бинарный файл БД в репозиторий не
   входит. Модуль `com.h2database` получает дескриптор через Moditect и входит
   в jlink-образ и упакованное приложение.
+- **Локальное логирование** — собственный сервис
+  `logic.service.logging` без новых зависимостей и сети: UTF-8-файл
+  `logs/oraclefx.log` в пользовательской папке данных с ротацией
+  5 МБ × 3 архива, override `oraclefx.log.file`, форматом
+  `ISO-8601 timestamp LEVEL [component] message` и stacktrace для WARN/ERROR;
+  матрица событий, приватность (redacted-ошибки без имени пользователя,
+  вопроса, предсказаний, карт и буфера обмена) и отказ файла (один раз в
+  stderr, приложение продолжает работу) описаны в
+  [docs/logging.md](logging.md).
 - **Maven + обёртка** (`mvnw` / `mvnw.cmd`).
 
 ### Сборка и автоматизация
@@ -397,7 +406,17 @@ SFX, курсоров и PNG-карт, а также имя bundle сообще�
   пользовательской папки данных приложения `ApplicationDataDirectory`
   (Windows `%APPDATA%\OracleFX`, Linux `$XDG_DATA_HOME/oraclefx` или
   `~/.local/share/oraclefx`, fallback `~/.oraclefx`, подмена файла системным
-  свойством); используется историей и контентом «Да или Нет» без цикла пакетов.
+  свойством); используется историей, контентом «Да или Нет» и логом без цикла
+  пакетов.
+- `org.fxstudy.oraclefx.logic.service.logging` — локальное логирование:
+  потокобезопасный `LoggingService` (файл `logs/oraclefx.log` в папке данных,
+  UTF-8, `ISO-8601 timestamp LEVEL [component] message`, stacktrace для
+  WARN/ERROR, redacted-варианты для пользовательских операций, ротация
+  5 МБ × 3, override `oraclefx.log.file`, внедряемые часы/путь, безопасный
+  отказ файла с однократным сообщением в stderr) и статический фасад `AppLog`
+  с компонентами `app`/`startup`/`settings`/`reading`/`history`/`export`/
+  `content`/`uncaught`. Подробности и матрица событий — в
+  [docs/logging.md](logging.md).
 - `org.fxstudy.oraclefx.logic.service.history` — история последних 100
   завершённых гаданий: `ReadingHistoryEntry` (новые записи хранят опциональный
   `ReadingId`, старые остаются legacy), `ReadingHistoryView`, `ReadingKind`,
@@ -673,7 +692,12 @@ SFX, курсоров и PNG-карт, а также имя bundle сообще�
   (включая проверку попарной уникальности всех `474552 × 3` композиций и
   рекомендаций хешами), `H2YesNoContentRepositoryTest`, `TarotCatalogTest`;
   `game`: `TarotServiceTest`, `YesNoReadingIntegrationTest`; `storage`:
-  `ApplicationDataDirectoryTest`; `history`: `ReadingHistoryServiceTest`;
+  `ApplicationDataDirectoryTest`; `logging`: `LoggingServiceTest` (формат,
+  уровни, stacktrace, redacted-ошибки, ротация 5 МБ × 3, override, отказ
+  файла/каталога, потокобезопасность), `AppLogTest` (инициализация,
+  подмена/восстановление, необработанные исключения); `history`:
+  `ReadingHistoryServiceTest`, `ReadingHistoryLoggingTest` (ошибки записи и
+  чтения истории без текста вопроса/предсказания);
   `export`: `ReadingExportWriter`, `ReadingTextFormatter`; `settings`:
   `ApplicationSettings*` (включая активную колоду по умолчанию/при повреждении
   и сохранение остальных полей), `ApplicationSettingsPreferences*` (ключ
@@ -689,7 +713,9 @@ SFX, курсоров и PNG-карт, а также имя bundle сообще�
   `OracleInteractionLogic`, `OracleCometAnimation`, `OracleSpiderLogic`;
   `controller`: `TarotControllerDependencies`, `OracleBlipSpeaker`,
   `RevealCoordinator`, `ReadingFlowCoordinatorTest` (восстановление активной
-  колоды, сохранение при старте гадания/вопросе, поведение при сбросе);
+  колоды, сохранение при старте гадания/вопросе, поведение при сбросе),
+  `ReadingFlowCoordinatorLoggingTest` (ошибка старта гадания redacted со
+  stacktrace, успешные операции без INFO);
   `launcher`: конвейер запуска, сплэш и режим окна;
   `engine.pipe`: `AssetPipelineCliTest` — CLI, размеры и побайтная повторяемость
   курсоров, превью и mockup-карт, совпадение курсоров с committed-ресурсами по

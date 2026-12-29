@@ -20,6 +20,9 @@ import org.fxstudy.oraclefx.logic.service.audio.MusicEngine;
 import org.fxstudy.oraclefx.logic.service.audio.SilentMusicEngine;
 import org.fxstudy.oraclefx.logic.service.audio.SilentSoundEffects;
 import org.fxstudy.oraclefx.logic.service.audio.SoundEffects;
+import org.fxstudy.oraclefx.logic.service.i18n.InterfaceLanguage;
+import org.fxstudy.oraclefx.logic.service.logging.AppLog;
+import org.fxstudy.oraclefx.logic.service.settings.InterfaceLanguagePreferences;
 import org.fxstudy.oraclefx.logic.service.settings.WindowMode;
 import org.fxstudy.oraclefx.resources.ResourcePaths;
 import org.fxstudy.oraclefx.ui.internal.AppCursors;
@@ -34,6 +37,9 @@ public class TarotApplication extends Application {
 
     @Override
     public void start(Stage stage) throws IOException {
+        AppLog.initialize();
+        installUncaughtExceptionHandlers();
+        logApplicationStart();
         long startedAtNanos = System.nanoTime();
         StartupSplashPolicy splashPolicy = new StartupSplashPolicy(startedAtNanos);
         StartupContext startupContext = new StartupContext();
@@ -61,6 +67,7 @@ public class TarotApplication extends Application {
         StartupPipeline pipeline = new StartupPipeline(steps, new StartupPipeline.Listener() {
             @Override
             public void onProgress(StartupProgress progress) {
+                logStartupProgress(progress);
                 latestProgress.set(progress);
                 Platform.runLater(() -> {
                     StartupSplashWindow splash = splashWindow.get();
@@ -79,6 +86,7 @@ public class TarotApplication extends Application {
         Thread startupThread = new Thread(() -> {
             try {
                 pipeline.run();
+                AppLog.info(AppLog.COMPONENT_STARTUP, "Application startup complete");
             } catch (Throwable error) {
                 logStartupFailure(null, error);
             } finally {
@@ -220,8 +228,70 @@ public class TarotApplication extends Application {
         }
     }
 
+    private static void logApplicationStart() {
+        String version = applicationVersion();
+        InterfaceLanguage language = InterfaceLanguagePreferences.applicationDefaults().load();
+        String operatingSystem =
+                System.getProperty("os.name", "unknown") + " " + System.getProperty("os.version", "unknown");
+        String javaVersion = System.getProperty("java.version", "unknown");
+        AppLog.info(
+                AppLog.COMPONENT_APP,
+                "Starting OracleFX version="
+                + version
+                + ", language="
+                + language.code()
+                + ", os="
+                + operatingSystem
+                + ", java="
+                + javaVersion
+        );
+    }
+
+    private static String applicationVersion() {
+        Package applicationPackage = TarotApplication.class.getPackage();
+        String implementationVersion = applicationPackage == null ? null : applicationPackage.getImplementationVersion();
+        return implementationVersion == null || implementationVersion.isBlank() ? "unknown" : implementationVersion;
+    }
+
+    private static void logStartupProgress(StartupProgress progress) {
+        StartupStage stage = progress.activeStage();
+        int stageIndex = StartupStage.orderedStages().indexOf(stage);
+        if (stageIndex < 0) {
+            return;
+        }
+        if (progress.completedStages() == stageIndex) {
+            AppLog.info(
+                    AppLog.COMPONENT_STARTUP,
+                    "Startup stage " + stage + " started (" + (stageIndex + 1) + "/" + progress.totalStages() + ")"
+            );
+        } else if (progress.completedStages() == stageIndex + 1) {
+            AppLog.info(
+                    AppLog.COMPONENT_STARTUP,
+                    "Startup stage " + stage + " completed (" + progress.completedStages() + "/" + progress.totalStages() + ")"
+            );
+        }
+    }
+
+    private static void installUncaughtExceptionHandlers() {
+        Thread.setDefaultUncaughtExceptionHandler(TarotApplication::reportUncaughtException);
+        Thread.currentThread().setUncaughtExceptionHandler(TarotApplication::reportUncaughtException);
+    }
+
+    private static void reportUncaughtException(Thread thread, Throwable error) {
+        AppLog.logUncaught(thread, error);
+        if (error != null) {
+            error.printStackTrace(System.err);
+        }
+    }
+
     private static void logStartupFailure(StartupStage stage, Throwable error) {
         String scope = stage == null ? "startup" : "startup stage " + stage;
+        String message = stage == null ? "Application startup failed" : "Startup stage " + stage + " failed";
+        if (error == null) {
+            AppLog.error(AppLog.COMPONENT_STARTUP, message);
+        } else {
+            AppLog.error(AppLog.COMPONENT_STARTUP, message, error);
+        }
         System.err.println("OracleFX " + scope + " failed: " + error);
         if (error != null) {
             error.printStackTrace(System.err);
@@ -230,7 +300,11 @@ public class TarotApplication extends Application {
 
     @Override
     public void stop() {
-        stopAudio();
+        try {
+            stopAudio();
+        } finally {
+            AppLog.info(AppLog.COMPONENT_APP, "Application finished");
+        }
     }
 
     private void stopAudio() {
