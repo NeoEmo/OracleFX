@@ -10,7 +10,9 @@ else
 DIST_CHECK := bash scripts/verify-distribution.sh
 endif
 
-.PHONY: format check test package clean preview ui-smoke distribution-check
+FULL_SMOKE_DIR ?= target/full-smoke
+
+.PHONY: format check test package clean preview ui-smoke full-smoke distribution-check
 
 format:
 	$(MVNW) -B spotless:apply
@@ -32,6 +34,9 @@ preview:
 
 ui-smoke:
 	$(MVNW) -B javafx:run -Djavafx.mainClass=org.fxstudy.oraclefx.utils.UiSmoke
+
+full-smoke:
+	$(MVNW) -B javafx:run -Djavafx.mainClass=org.fxstudy.oraclefx.utils.fullsmoke.FullSmokeRunner -Djavafx.args=$(FULL_SMOKE_DIR)
 
 distribution-check:
 	$(DIST_CHECK)
